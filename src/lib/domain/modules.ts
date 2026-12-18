@@ -8,6 +8,7 @@ export const MODULES = {
   clients_projects: { name: "Clients & Projects", dependsOn: [], kind: "business", built: true },
   resource_planning: { name: "Resource Planning", dependsOn: CP, kind: "business", built: true },
   commercial: { name: "Commercial", dependsOn: CP, kind: "business", built: true },
+  timesheets: { name: "Time", dependsOn: CP, kind: "business", built: true },
   progress_reports: { name: "Progress reports", dependsOn: CP, kind: "project", built: false },
   photos: { name: "Photos", dependsOn: CP, kind: "project", built: true },
   delay_reports: { name: "Delay reports", dependsOn: CP, kind: "project", built: false },

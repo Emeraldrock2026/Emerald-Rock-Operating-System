@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Building2, Check, ChevronsUpDown, LayoutDashboard, LogOut, Users, Briefcase, FolderKanban, Menu, CircleUser, Settings, CalendarDays, Sun, Moon, Monitor, Download } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, LayoutDashboard, LogOut, Users, Briefcase, FolderKanban, Menu, CircleUser, Settings, CalendarDays, Clock, Sun, Moon, Monitor, Download } from "lucide-react";
 import { availableExports } from "@/lib/domain/exports";
 import { BrandMark } from "./brand-mark";
 import { signOut } from "./sign-out";
@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 
 interface NavItem {
   label: string;
-  to: "/t/$tenantId" | "/t/$tenantId/people" | "/t/$tenantId/clients" | "/t/$tenantId/projects" | "/t/$tenantId/settings/users" | "/t/$tenantId/planner" | "/t/$tenantId/settings/appearance" | "/t/$tenantId/exports";
+  to: "/t/$tenantId" | "/t/$tenantId/people" | "/t/$tenantId/clients" | "/t/$tenantId/projects" | "/t/$tenantId/settings/users" | "/t/$tenantId/planner" | "/t/$tenantId/settings/appearance" | "/t/$tenantId/exports" | "/t/$tenantId/time";
   icon: typeof LayoutDashboard;
   exact?: boolean;
 }
@@ -46,6 +46,9 @@ function navItems(ctx: TenantContext): NavItem[] {
   }
   if (ctx.access && can(ctx.access, "allocations.view_own")) {
     items.push({ label: can(ctx.access, "allocations.view_all") ? "Planner" : "My work", to: "/t/$tenantId/planner", icon: CalendarDays });
+  }
+  if (ctx.access && can(ctx.access, "time.own")) {
+    items.push({ label: "Time", to: "/t/$tenantId/time", icon: Clock });
   }
   if (ctx.access && can(ctx.access, "clients.view")) {
     items.push({ label: "Clients", to: "/t/$tenantId/clients", icon: Briefcase });

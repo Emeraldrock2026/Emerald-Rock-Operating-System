@@ -27,7 +27,10 @@ export type Permission =
   | "allocations.view_own"
   | "allocations.manage"
   | "commercial.view"
-  | "commercial.edit";
+  | "commercial.edit"
+  | "time.own"
+  | "time.approve"
+  | "time.worklog";
 
 /** Module each permission belongs to; core permissions have none. */
 const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
@@ -41,6 +44,9 @@ const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
   "allocations.manage": "resource_planning",
   "commercial.view": "commercial",
   "commercial.edit": "commercial",
+  "time.own": "timesheets",
+  "time.approve": "timesheets",
+  "time.worklog": "timesheets",
 };
 
 const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
@@ -60,6 +66,9 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "allocations.manage",
     "commercial.view",
     "commercial.edit",
+    "time.own",
+    "time.approve",
+    "time.worklog",
   ],
   resource_manager: [
     "employees.view_all",
@@ -72,8 +81,10 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "allocations.view_all",
     "allocations.view_own",
     "allocations.manage",
+    "time.own",
+    "time.worklog",
   ],
-  employee: ["projects.view_allocated", "allocations.view_own"],
+  employee: ["projects.view_allocated", "allocations.view_own", "time.own"],
 };
 
 const COMMERCIAL: readonly Permission[] = ["commercial.view", "commercial.edit"];
