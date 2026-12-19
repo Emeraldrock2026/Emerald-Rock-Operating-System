@@ -11,6 +11,7 @@ import { formatDateGB, formatTimestamp, todayIn } from "@/lib/domain/dates";
 import { checkAppointment, checkOpportunity, isOpenStage, keyDates, missingInputs, OPEN_STAGES, STAGE_LABEL, weightedFee, type AppointmentForm, type Opportunity, type OpportunityForm, type Stage } from "@/lib/domain/opportunities";
 import { clientContactsQuery } from "@/lib/client-profile-data";
 import { clientActivitiesQuery, confirmAppointment, opportunityEventsQuery, saveOpportunity, setOpportunityStage } from "@/lib/opportunities-data";
+import { proposalRevisionsQuery } from "@/lib/proposals-data";
 import { useTenant } from "@/lib/use-tenant";
 import { CodeFields, ReferencePreview } from "@/components/numbering/code-fields";
 import { numberingState, previewNextReference } from "@/lib/domain/project-numbering";
@@ -233,6 +234,7 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
   const linked = (activities.data ?? []).filter((a) => a.opportunity_id === o.id);
   const numbering = useQuery(numberingQuery(tenantId));
   const standard = numberingState(numbering.data?.settings) !== "off";
+  const revisions = useQuery(proposalRevisionsQuery(tenantId, o.id));
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
@@ -275,6 +277,18 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
           {o.stage !== "won" ? <Button size="sm" variant="outline" onClick={() => onDo("stage")}>{open ? "Change stage" : "Reopen"}</Button> : null}
           <Button size="sm" variant="outline" onClick={() => onDo("activity")}>Record activity</Button>
         </div>
+        <section aria-label="Proposal and quotation" className="rounded-md border border-border p-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div className="min-w-0">
+              <h3 className="font-display text-base font-bold text-foreground">Proposal and quotation</h3>
+              <p className="text-sm text-muted-foreground">
+                {revisions.error ? friendlyError(revisions.error) : revisions.isPending ? "Checking…" : revisions.data.length
+                  ? `Latest final copy: Rev ${revisions.data[0]!.revision_code}, ${formatTimestamp(revisions.data[0]!.finalised_at, timeZone)}.` : "No final copy yet. Drafts are saved and nothing is sent to the client."}
+              </p>
+            </div>
+            <Button asChild size="sm" variant="outline" className="shrink-0"><Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }}>{open ? "Open generator" : "View copies"}</Link></Button>
+          </div>
+        </section>
         <section aria-label="Stage history">
           <h3 className="mb-2 font-display text-base font-bold text-foreground">History</h3>
           {events.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(events.error)}</p> : events.isPending ? <p className="text-sm text-muted-foreground">Loading history…</p> : (
@@ -282,7 +296,7 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
               {(events.data ?? []).map((e) => (
                 <li key={e.id} className="break-words">
                   <span className="font-mono text-xs text-muted-foreground">{formatTimestamp(e.changed_at, timeZone)}</span>{" "}
-                  <span className="text-foreground">{e.action === "created" ? `Added at ${STAGE_LABEL[e.to_stage]}` : e.action === "won" ? "Appointment confirmed: Won, project created" : e.action === "number" ? "Project number reserved" : `${e.from_stage ? STAGE_LABEL[e.from_stage] : "—"} to ${STAGE_LABEL[e.to_stage]}`}</span>
+                  <span className="text-foreground">{e.action === "created" ? `Added at ${STAGE_LABEL[e.to_stage]}` : e.action === "won" ? "Appointment confirmed: Won, project created" : e.action === "number" ? "Project number reserved" : e.action === "proposal" ? "Proposal finalised" : `${e.from_stage ? STAGE_LABEL[e.from_stage] : "—"} to ${STAGE_LABEL[e.to_stage]}`}</span>
                   <span className="text-muted-foreground"> · {who(e.changed_by)}{e.reason ? ` · ${e.reason}` : ""}</span>
                 </li>
               ))}

@@ -25,7 +25,7 @@ export const opportunitiesQuery = (tenantId: string) =>
     },
   });
 
-export interface OpportunityEvent { id: string; action: "created" | "stage" | "won" | "number"; from_stage: Stage | null; to_stage: Stage; reason: string; changed_by: string | null; changed_at: string }
+export interface OpportunityEvent { id: string; action: "created" | "stage" | "won" | "number" | "proposal"; from_stage: Stage | null; to_stage: Stage; reason: string; changed_by: string | null; changed_at: string }
 
 /** The kept stage history of one opportunity, oldest first. */
 export const opportunityEventsQuery = (tenantId: string, opportunityId: string) =>
@@ -35,7 +35,7 @@ export const opportunityEventsQuery = (tenantId: string, opportunityId: string) 
     queryFn: async (): Promise<OpportunityEvent[]> => {
       const rows = await readAllPages((a, b) => supabase.from("opportunity_events").select("id, action, from_stage, to_stage, reason, changed_by, changed_at")
         .eq("tenant_id", tenantId).eq("opportunity_id", opportunityId).order("changed_at").order("id").range(a, b));
-      return rows.map((r) => ({ id: r.id, action: r.action === "won" || r.action === "stage" || r.action === "number" ? r.action : "created", from_stage: isStage(r.from_stage) ? r.from_stage : null,
+      return rows.map((r) => ({ id: r.id, action: r.action === "won" || r.action === "stage" || r.action === "number" || r.action === "proposal" ? r.action : "created", from_stage: isStage(r.from_stage) ? r.from_stage : null,
         to_stage: isStage(r.to_stage) ? r.to_stage : "enquiry", reason: r.reason, changed_by: r.changed_by, changed_at: r.changed_at }));
     },
   });

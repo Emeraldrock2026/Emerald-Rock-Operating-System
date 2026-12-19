@@ -44,6 +44,7 @@ import { Route as AuthenticatedTTenantIdSettingsNumberingRouteImport } from './r
 import { Route as AuthenticatedTTenantIdSettingsTemplatesRouteImport } from './routes/_authenticated/t.$tenantId.settings.templates'
 import { Route as AuthenticatedTTenantIdSettingsUsersRouteImport } from './routes/_authenticated/t.$tenantId.settings.users'
 import { Route as AuthenticatedTTenantIdSettingsXeroRouteImport } from './routes/_authenticated/t.$tenantId.settings.xero'
+import { Route as AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRouteImport } from './routes/_authenticated/t.$tenantId.opportunities_.$opportunityId.proposal'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -248,6 +249,12 @@ const AuthenticatedTTenantIdSettingsXeroRoute =
     path: '/settings/xero',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
+const AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRoute =
+  AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRouteImport.update({
+    id: '/opportunities_/$opportunityId/proposal',
+    path: '/opportunities/$opportunityId/proposal',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -284,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/people/': typeof AuthenticatedTTenantIdPeopleIndexRoute
   '/t/$tenantId/projects/': typeof AuthenticatedTTenantIdProjectsIndexRoute
   '/t/$tenantId/settings/': typeof AuthenticatedTTenantIdSettingsIndexRoute
+  '/t/$tenantId/opportunities/$opportunityId/proposal': typeof AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -319,6 +327,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/people': typeof AuthenticatedTTenantIdPeopleIndexRoute
   '/t/$tenantId/projects': typeof AuthenticatedTTenantIdProjectsIndexRoute
   '/t/$tenantId/settings': typeof AuthenticatedTTenantIdSettingsIndexRoute
+  '/t/$tenantId/opportunities/$opportunityId/proposal': typeof AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -357,6 +366,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/people/': typeof AuthenticatedTTenantIdPeopleIndexRoute
   '/_authenticated/t/$tenantId/projects/': typeof AuthenticatedTTenantIdProjectsIndexRoute
   '/_authenticated/t/$tenantId/settings/': typeof AuthenticatedTTenantIdSettingsIndexRoute
+  '/_authenticated/t/$tenantId/opportunities_/$opportunityId/proposal': typeof AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -395,6 +405,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/people/'
     | '/t/$tenantId/projects/'
     | '/t/$tenantId/settings/'
+    | '/t/$tenantId/opportunities/$opportunityId/proposal'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -430,6 +441,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/people'
     | '/t/$tenantId/projects'
     | '/t/$tenantId/settings'
+    | '/t/$tenantId/opportunities/$opportunityId/proposal'
   id:
     | '__root__'
     | '/'
@@ -467,6 +479,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/people/'
     | '/_authenticated/t/$tenantId/projects/'
     | '/_authenticated/t/$tenantId/settings/'
+    | '/_authenticated/t/$tenantId/opportunities_/$opportunityId/proposal'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -723,6 +736,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTTenantIdSettingsXeroRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
+    '/_authenticated/t/$tenantId/opportunities_/$opportunityId/proposal': {
+      id: '/_authenticated/t/$tenantId/opportunities_/$opportunityId/proposal'
+      path: '/opportunities/$opportunityId/proposal'
+      fullPath: '/t/$tenantId/opportunities/$opportunityId/proposal'
+      preLoaderRoute: typeof AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
   }
 }
 
@@ -753,6 +773,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdPeopleIndexRoute: typeof AuthenticatedTTenantIdPeopleIndexRoute
   AuthenticatedTTenantIdProjectsIndexRoute: typeof AuthenticatedTTenantIdProjectsIndexRoute
   AuthenticatedTTenantIdSettingsIndexRoute: typeof AuthenticatedTTenantIdSettingsIndexRoute
+  AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRoute: typeof AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRoute
 }
 
 const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
@@ -800,6 +821,8 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
       AuthenticatedTTenantIdProjectsIndexRoute,
     AuthenticatedTTenantIdSettingsIndexRoute:
       AuthenticatedTTenantIdSettingsIndexRoute,
+    AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRoute:
+      AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRoute,
   }
 
 const AuthenticatedTTenantIdRouteWithChildren =

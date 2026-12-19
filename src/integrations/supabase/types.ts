@@ -2972,6 +2972,125 @@ export type Database = {
           },
         ]
       }
+      opportunity_proposal_revisions: {
+        Row: {
+          basis: NonNullable<Json>
+          finalised_at: string
+          finalised_by: string | null
+          id: string
+          opportunity_id: string
+          reference: string | null
+          request_id: string
+          revision_code: string
+          revision_no: number
+          sha256: string
+          size_bytes: number
+          snapshot: NonNullable<Json>
+          storage_path: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          basis: NonNullable<Json>
+          finalised_at?: string
+          finalised_by?: string | null
+          id?: string
+          opportunity_id: string
+          reference?: string | null
+          request_id: string
+          revision_code: string
+          revision_no: number
+          sha256: string
+          size_bytes: number
+          snapshot: NonNullable<Json>
+          storage_path: string
+          tenant_id: string
+        }
+        Update: {
+          basis?: NonNullable<Json>
+          finalised_at?: string
+          finalised_by?: string | null
+          id?: string
+          opportunity_id?: string
+          reference?: string | null
+          request_id?: string
+          revision_code?: string
+          revision_no?: number
+          sha256?: string
+          size_bytes?: number
+          snapshot?: NonNullable<Json>
+          storage_path?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunity_proposal_revisions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opportunity_proposal_revisions_tenant_id_opportunity_id_fkey"
+            columns: ["tenant_id", "opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      opportunity_proposals: {
+        Row: {
+          content: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          id: string
+          opportunity_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          content: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          opportunity_id: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          content?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          opportunity_id?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunity_proposals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opportunity_proposals_tenant_id_opportunity_id_fkey"
+            columns: ["tenant_id", "opportunity_id"]
+            isOneToOne: true
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       performance_reviews: {
         Row: {
           agreed_goals: string
@@ -5738,6 +5857,20 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      finalise_proposal: {
+        Args: {
+          _confirmed: boolean
+          _expected: Json
+          _expected_version: number
+          _opportunity: string
+          _path: string
+          _request_id: string
+          _sha256: string
+          _size: number
+          _tenant: string
+        }
+        Returns: string
+      }
       finance_admin: { Args: { _tenant: string }; Returns: boolean }
       finance_day_capacity: {
         Args: { _from: string; _tenant: string; _to: string }
@@ -6007,6 +6140,11 @@ export type Database = {
         Args: { _project: string; _tenant: string }
         Returns: string
       }
+      proposal_clean: { Args: { _c: Json }; Returns: Json }
+      proposal_object_ok: { Args: { _name: string }; Returns: boolean }
+      proposal_problems: { Args: { _c: Json }; Returns: string[] }
+      proposal_revision_code: { Args: { _n: number }; Returns: string }
+      proposal_totals: { Args: { _c: Json }; Returns: Json }
       recall_timesheet: {
         Args: { _timesheet: string; _version: number }
         Returns: number
@@ -6193,6 +6331,15 @@ export type Database = {
           _tenant: string
         }
         Returns: string
+      }
+      save_proposal_draft: {
+        Args: {
+          _content: Json
+          _expected_version?: number
+          _opportunity: string
+          _tenant: string
+        }
+        Returns: number
       }
       save_timesheet: {
         Args: { _lines: Json; _timesheet: string; _version: number }

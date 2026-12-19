@@ -1,0 +1,205 @@
+import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import { formatDateGB } from "@/lib/domain/dates";
+import { KIND_LABEL, formatPence, lineBasis, listItems, totalLabel, validityStatement, vatStatement, type ProposalSnapshot } from "@/lib/domain/proposals";
+import { wrapText } from "@/lib/domain/reports";
+
+/**
+ * The client-facing proposal or quotation as a paginated A4 PDF, built only from a snapshot: the document content, its reference,
+ * revision, client and consultancy. A draft carries an unmistakable mark on every page; only a finalised revision is clean.
+ */
+export interface ProposalBrand { colour: string; logo: { bytes: ArrayBuffer; mime: string; onDark: boolean } | null }
+export interface DrawnText { page: number; x: number; y: number; width: number; size: number; text: string }
+export interface ProposalPdf { bytes: Uint8Array; pages: number; drawn: DrawnText[] }
+
+export const PAGE = { width: 595.28, height: 841.89, margin: 48, foot: 64 } as const;
+const W = PAGE.width, H = PAGE.height, M = PAGE.margin, CW = W - 2 * M;
+const INK = rgb(0.07, 0.09, 0.08), GREY = rgb(0.38, 0.41, 0.4), LINE = rgb(0.82, 0.84, 0.82), PAPER = rgb(0.945, 0.941, 0.918), DARK = rgb(0.031, 0.043, 0.039), WHITE = rgb(1, 1, 1), ALERT = rgb(0.72, 0.11, 0.11);
+const hex = (h: string): RGB => { const m = /^#?([0-9a-f]{6})$/i.exec(h); const n = m ? parseInt(m[1]!, 16) : 0x2f8c6c; return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
+
+export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boolean; brand: ProposalBrand }): Promise<ProposalPdf> {
+  const c = s.content;
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const known = new Set(font.getCharacterSet());
+  // The built-in fonts cover Western European text, £, dashes and curly quotes; anything else is shown as "?" rather than breaking the file.
+  const safe = (t: string) => Array.from(t.replace(/\r\n?/g, "\n").replace(/\t/g, "  ")).map((ch) => (ch === "\n" || known.has(ch.codePointAt(0)!) ? ch : "?")).join("");
+  const one = (t: string) => safe(t).replace(/\s*\n\s*/g, " ").trim();
+  const accent = hex(opts.brand.colour);
+  const kind = KIND_LABEL[c.kind];
+  const refText = s.reference ?? (opts.draft ? "Reference not yet reserved" : "");
+  const revText = opts.draft ? "Draft" : `Rev ${s.revision}`;
+  doc.setTitle(one(`${s.reference ?? c.title} ${kind} ${opts.draft ? "DRAFT" : revText}`)); doc.setAuthor(one(s.consultancy)); doc.setCreator("Emerald Rock OS"); doc.setSubject(one(c.title));
+
+  let logo: PDFImage | null = null;
+  try {
+    if (opts.brand.logo?.mime === "image/png") logo = await doc.embedPng(opts.brand.logo.bytes);
+    else if (opts.brand.logo && /jpe?g/.test(opts.brand.logo.mime)) logo = await doc.embedJpg(opts.brand.logo.bytes);
+  } catch { logo = null; }
+
+  const drawn: DrawnText[] = [];
+  let page!: PDFPage; let pageNo = 0; let y = 0;
+  const put = (text: string, x: number, yy: number, size: number, f: PDFFont, color: RGB = INK) => {
+    if (!text) return;
+    page.drawText(text, { x, y: yy, size, font: f, color });
+    drawn.push({ page: pageNo, x, y: yy, width: f.widthOfTextAtSize(text, size), size, text });
+  };
+  /** One line that must fit: shrinks, then shortens, rather than running off the page. */
+  const fit = (text: string, f: PDFFont, size: number, max: number): { text: string; size: number } => {
+    let t = one(text), sz = size;
+    while (sz > 6.5 && f.widthOfTextAtSize(t, sz) > max) sz -= 0.5;
+    while (t.length > 1 && f.widthOfTextAtSize(t, sz) > max) t = `${t.slice(0, -4).trimEnd()}...`;
+    return { text: t, size: sz };
+  };
+  const putFit = (text: string, x: number, yy: number, size: number, f: PDFFont, max: number, color: RGB = INK, align: "left" | "right" = "left") => {
+    const r = fit(text, f, size, max);
+    put(r.text, align === "right" ? x + max - f.widthOfTextAtSize(r.text, r.size) : x, yy, r.size, f, color);
+  };
+  const lines = (text: string, f: PDFFont, size: number, width: number) => wrapText(safe(text), width, (t) => f.widthOfTextAtSize(t, size));
+  const rule = (yy: number, color: RGB = LINE, thickness = 0.6, x1: number = M, x2: number = W - M) => page.drawLine({ start: { x: x1, y: yy }, end: { x: x2, y: yy }, thickness, color });
+
+  const newPage = (first = false) => {
+    page = doc.addPage([W, H]); pageNo += 1;
+    if (first) {
+      const dark = !logo || !!opts.brand.logo?.onDark;
+      const top = opts.draft ? H - 18 : H, bandH = 104;
+      page.drawRectangle({ x: 0, y: top - bandH, width: W, height: bandH, color: dark ? DARK : PAPER });
+      page.drawRectangle({ x: 0, y: top - bandH - 3, width: W, height: 3, color: accent });
+      if (logo) { const sc = logo.scaleToFit(190, 52); page.drawImage(logo, { x: M, y: top - bandH / 2 - sc.height / 2, width: sc.width, height: sc.height }); }
+      else putFit(s.consultancy, M, top - bandH / 2 - 6, 18, bold, CW - 170, WHITE);
+      putFit(kind.toUpperCase().split("").join(" "), W - M - 160, top - bandH / 2 + 2, 13, bold, 160, dark ? WHITE : INK, "right");
+      putFit(opts.draft ? "DRAFT" : revText, W - M - 160, top - bandH / 2 - 14, 9, font, 160, dark ? rgb(0.75, 0.8, 0.77) : GREY, "right");
+      y = top - bandH - 40;
+    } else {
+      const top = opts.draft ? H - 18 : H;
+      putFit(s.consultancy, M, top - 34, 9, bold, CW / 2 - 10);
+      putFit([kind, refText, revText].filter(Boolean).join("  ·  "), M + CW / 2, top - 34, 8.5, font, CW / 2, GREY, "right");
+      rule(top - 42, accent, 1.2);
+      y = top - 66;
+    }
+  };
+  const ensure = (h: number) => { if (y - h < PAGE.foot) newPage(); };
+  const para = (text: string, size = 10, f: PDFFont = font, color: RGB = INK, x = M, width = CW) => {
+    const lead = size * 1.42;
+    for (const l of lines(text, f, size, width)) { ensure(lead); put(l, x, y - size, size, f, color); y -= lead; }
+  };
+  const heading = (label: string, keep = 54) => {
+    ensure(keep); y -= 8;
+    put(safe(label.toUpperCase()), M, y - 9, 9, bold, accent); y -= 15;
+    rule(y); y -= 10;
+  };
+  const bullets = (text: string) => {
+    for (const item of listItems(text)) {
+      const ls = lines(item, font, 10, CW - 16);
+      ls.forEach((l, i) => { ensure(14.2); if (i === 0) put(safe("•"), M + 2, y - 10, 10, bold, accent); put(l, M + 16, y - 10, 10, font); y -= 14.2; });
+      y -= 2;
+    }
+  };
+
+  // ---- Page one: title, document details, parties ----
+  newPage(true);
+  for (const l of lines(c.title, bold, 20, CW)) { ensure(26); put(l, M, y - 20, 20, bold); y -= 26; }
+  y -= 10;
+  const cells: [string, string][] = [["Reference", refText || "-"], ["Revision", revText], ["Date of issue", formatDateGB(c.issue_date)], ["Valid until", formatDateGB(s.valid_until)]];
+  const cellW = CW / cells.length;
+  ensure(46);
+  page.drawRectangle({ x: M, y: y - 42, width: CW, height: 42, color: PAPER });
+  cells.forEach(([label, value], i) => {
+    put(label.toUpperCase(), M + i * cellW + 10, y - 15, 7, bold, GREY);
+    putFit(value, M + i * cellW + 10, y - 31, 10, bold, cellW - 16);
+  });
+  y -= 60;
+  const colW = (CW - 24) / 2;
+  const party = (label: string, name: string, rest: string[]) => {
+    const out: { text: string; f: PDFFont; size: number; color: RGB }[] = [{ text: label.toUpperCase(), f: bold, size: 7, color: GREY }];
+    for (const l of lines(name, bold, 11, colW)) out.push({ text: l, f: bold, size: 11, color: INK });
+    for (const r of rest.filter((t) => t.trim())) for (const l of lines(r, font, 9.5, colW)) out.push({ text: l, f: font, size: 9.5, color: INK });
+    return out;
+  };
+  const left = party("Prepared for", s.client_name, [c.attention ? `For the attention of ${c.attention}` : "", c.client_address]);
+  const right = party("Prepared by", s.consultancy, [c.author_name, c.author_role]);
+  const rows = Math.max(left.length, right.length);
+  ensure(Math.min(rows, 12) * 14 + 6);
+  for (let i = 0; i < rows; i++) {
+    ensure(14);
+    const a = left[i], b = right[i];
+    if (a) put(a.text, M, y - a.size, a.size, a.f, a.color);
+    if (b) put(b.text, M + colW + 24, y - b.size, b.size, b.f, b.color);
+    y -= i === 0 ? 13 : 14;
+  }
+  y -= 8;
+
+  // ---- Body ----
+  if (c.scope) { heading("Scope of services"); para(c.scope); }
+  if (listItems(c.deliverables).length) { heading("Deliverables"); bullets(c.deliverables); }
+  if (c.programme) { heading("Programme"); para(c.programme); }
+  if (listItems(c.assumptions).length) { heading("Assumptions"); bullets(c.assumptions); }
+  if (listItems(c.exclusions).length) { heading("Exclusions"); bullets(c.exclusions); }
+
+  // ---- Fees ----
+  heading("Fees", 150);
+  const amountW = 86, basisW = 132, descW = CW - amountW - basisW - 24;
+  const xBasis = M + descW + 12, xAmount = W - M - amountW;
+  const tableHead = (continued: boolean) => {
+    page.drawRectangle({ x: M, y: y - 20, width: CW, height: 20, color: PAPER });
+    put(continued ? "DESCRIPTION (CONTINUED)" : "DESCRIPTION", M + 8, y - 13.5, 7.5, bold, GREY);
+    put("BASIS", xBasis, y - 13.5, 7.5, bold, GREY);
+    const a = "AMOUNT"; put(a, W - M - 8 - bold.widthOfTextAtSize(a, 7.5), y - 13.5, 7.5, bold, GREY);
+    y -= 26;
+  };
+  ensure(70); tableHead(false);
+  if (!c.lines.length) para("No fee lines have been entered.", 9.5, font, GREY);
+  c.lines.forEach((l, i) => {
+    const d = lines(l.description || "(no description)", font, 9.5, descW - 8);
+    const b = lines(lineBasis(l), font, 9, basisW);
+    const rowH = Math.max(d.length, b.length) * 13 + 9;
+    if (y - rowH < PAGE.foot) { newPage(); tableHead(true); }
+    d.forEach((t, k) => put(t, M + 8, y - 9.5 - k * 13, 9.5, font));
+    b.forEach((t, k) => put(t, xBasis, y - 9.5 - k * 13, 9, font, GREY));
+    putFit(formatPence(s.totals.lines[i] ?? 0), xAmount, y - 9.5, 9.5, font, amountW - 8, INK, "right");
+    y -= rowH; rule(y + 3);
+  });
+  const totals: [string, string, boolean][] = [["Subtotal excluding VAT", formatPence(s.totals.subtotal), false]];
+  if (s.totals.vat !== null) totals.push(["VAT at 20%", formatPence(s.totals.vat), false]);
+  totals.push([totalLabel(c.vat), formatPence(s.totals.total), true]);
+  const vatLines = lines(vatStatement(c), font, 9, CW);
+  ensure(totals.length * 18 + 22 + vatLines.length * 12.8);
+  y -= 6;
+  const boxW = 250, xBox = W - M - boxW;
+  for (const [label, value, strong] of totals) {
+    if (strong) { rule(y, accent, 1.2, xBox); y -= 5; }
+    const f = strong ? bold : font, size = strong ? 11 : 9.5;
+    putFit(label, xBox, y - size, size, f, boxW - amountW - 16);
+    putFit(value, xAmount, y - size, size, f, amountW - 8, INK, "right");
+    y -= 18;
+  }
+  y -= 4;
+  para(vatStatement(c), 9, font, GREY);
+
+  heading("Validity");
+  para(validityStatement(c));
+  if (c.terms) { heading("Terms"); para(c.terms, 9.5); }
+
+  // ---- Every page: footer with reference, revision and page number; draft marks ----
+  const pages = doc.getPages();
+  pages.forEach((pg, i) => {
+    page = pg; pageNo = i + 1;
+    rule(50);
+    const third = CW / 3;
+    putFit(opts.draft ? "DRAFT - not for issue" : [refText, revText].filter(Boolean).join("  ·  "), M, 36, 8, opts.draft ? bold : font, third + 40, opts.draft ? ALERT : GREY);
+    const mid = fit(s.consultancy, font, 8, third - 50); put(mid.text, W / 2 - font.widthOfTextAtSize(mid.text, mid.size) / 2, 36, mid.size, font, GREY);
+    putFit(`Page ${i + 1} of ${pages.length}`, W - M - third + 10, 36, 8, font, third - 10, GREY, "right");
+    if (opts.draft) {
+      pg.drawRectangle({ x: 0, y: H - 18, width: W, height: 18, color: ALERT });
+      const t = "DRAFT PREVIEW  -  NOT FOR ISSUE  -  NOT AN OFFER";
+      put(t, W / 2 - bold.widthOfTextAtSize(t, 8.5) / 2, H - 12.5, 8.5, bold, WHITE);
+      pg.drawText("DRAFT", { x: 118, y: 250, size: 150, font: bold, color: ALERT, opacity: 0.07, rotate: degrees(52) });
+    }
+  });
+  return { bytes: await doc.save(), pages: pages.length, drawn };
+}
+
+export async function sha256OfBytes(bytes: Uint8Array): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}

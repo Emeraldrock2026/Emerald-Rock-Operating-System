@@ -477,6 +477,20 @@
       "when": 1797710251355,
       "tag": "0067_erc_project_numbering_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797711897805,
+      "tag": "0068_opportunity_proposals",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797712479967,
+      "tag": "0069_opportunity_proposals_lockdown",
+      "breakpoints": true
     }
   ]
 }
