@@ -139,3 +139,27 @@ describe("draft from planned work message", () => {
     expect(draftMessage(null)).toBe("Timesheet started.");
   });
 });
+
+import { copyLastWeek as copyWeek, nextOutstandingWeek as nextWeek, rowKey as gridRow } from "./timesheets";
+describe("My Week helpers", () => {
+  const base = { id: "x", planned_hours: null, from_plan: false, private_note: "secret", client_narrative: "Did the thing", activity: "" } as const;
+  const proj = (date: string, project: string, hours: number, extra: Partial<TimesheetLine> = {}): TimesheetLine => ({ ...base, work_date: date, kind: "project_chargeable", project_id: project, internal_category: null, actual_hours: hours, ...extra });
+  it("copies last week's work seven days on without notes", () => {
+    const out = copyWeek([], [proj("2026-11-30", "p1", 4, { activity: "Review" }), proj("2026-12-01", "p1", 0)]);
+    expect(out).toEqual([{ ...base, id: null, work_date: "2026-12-07", kind: "project_chargeable", project_id: "p1", internal_category: null, actual_hours: 4, activity: "Review", private_note: "", client_narrative: "" }]);
+  });
+  it("never doubles a planned row already on the day", () => {
+    const current = [proj("2026-12-07", "p1", 6, { from_plan: true, planned_hours: 6 })];
+    expect(copyWeek(current, [proj("2026-11-30", "p1", 4), proj("2026-11-30", "p2", 2)]).map((l) => l.project_id)).toEqual(["p2"]);
+  });
+  it("finds the earliest week that still needs the person", () => {
+    expect(nextWeek([{ week_start: "2026-11-30", status: "approved" }, { week_start: "2026-12-07", status: "returned" }], "2026-12-14")).toBe("2026-12-07");
+    expect(nextWeek([{ week_start: "2026-11-30", status: "approved" }, { week_start: "2026-12-14", status: "submitted" }], "2026-12-14")).toBe("2026-12-07");
+    expect(nextWeek([{ week_start: "2026-12-14", status: "submitted" }], "2026-12-14")).toBeNull();
+    expect(nextWeek([], "2026-12-14")).toBe("2026-12-14");
+  });
+  it("groups grid rows by work and activity", () => {
+    expect(gridRow(proj("2026-12-07", "p1", 1, { activity: " Review " }))).toBe(gridRow(proj("2026-12-08", "p1", 2, { activity: "review" })));
+    expect(gridRow(proj("2026-12-07", "p1", 1))).not.toBe(gridRow(proj("2026-12-07", "p1", 1, { kind: "project_non_chargeable" })));
+  });
+});

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { categoryLabel, hrs } from "@/components/time/sheet-view";
 import { approvalInboxQuery } from "@/lib/approvals-data";
+import { ExpenseApprovals } from "@/components/expenses/expense-approvals";
 import { myLineManagerQuery, useMyNotifications, type MyNotifications } from "@/lib/notifications-data";
 import { managerSentence, type Notification } from "@/lib/domain/notifications";
 import { friendlyError } from "@/lib/db-errors";
@@ -80,6 +81,7 @@ function ApprovalsPage() {
                     : <ul className="space-y-3">{inbox.data.timesheets.map((s) => <li key={`${s.id}:${s.version}`}><SheetItem tenantId={tenantId} s={s} /></li>)}</ul>}
                   {inbox.data.timeOn ? <p className="text-xs text-muted-foreground">Approved time is locked and reaches the client worklog. A returned timesheet goes back to the person with your reason. A project you can't open is not named and its work description is left out.</p> : null}
                 </section>
+                {inbox.data.timeOn ? <ExpenseApprovals tenantId={tenantId} admin={admin} /> : null}
               </>
             ) : null}
           </>

@@ -34,7 +34,7 @@ interface Props {
 interface Preview { url: string; pages: number; fileName: string }
 
 /** Loads the business logo for the document. An SVG can't be placed in a PDF, so the business name is used instead. */
-async function loadBrand(t: Props["tenant"]): Promise<ProposalBrand> {
+export async function loadBrand(t: Pick<Props["tenant"], "colour" | "logoPath" | "logoDarkPath">): Promise<ProposalBrand> {
   for (const [path, onDark] of [[t.logoDarkPath, true], [t.logoPath, false]] as const) {
     if (!path || !/\.(png|jpe?g)$/i.test(path)) continue;
     const dl = await supabase.storage.from(BRANDING_BUCKET).download(path);

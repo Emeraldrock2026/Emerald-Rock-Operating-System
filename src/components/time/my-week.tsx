@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, Lock, Plus, Split, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Lock, Plus, Receipt, Split, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,14 +14,16 @@ import { addDays, formatDateGB, formatTimestamp, startOfWeek, todayIn, type Date
 import {
   canRemoveLine, INTERNAL_CATEGORIES, isEditable, KIND_LABEL, lineProblems, parseTimesheetHours, splitLine, submitProblems, weekTotals,
   type LineKind, type TimesheetLine,
-  draftMessage,
+  draftMessage, copyLastWeek, nextOutstandingWeek, rowKey,
 } from "@/lib/domain/timesheets";
 import { friendlyError } from "@/lib/db-errors";
 import { leaveStillToDeduct, weekAvailable, type WeekAvailable } from "@/lib/domain/hours-review";
 import { useAvailability } from "@/lib/calendar-data";
 import { patternsQuery } from "@/lib/people";
 import { projectsQuery } from "@/lib/projects-data";
-import { myEmployeeQuery, weekSheetQuery, type SheetDetail } from "@/lib/time-data";
+import { myEmployeeQuery, mySheetWeeksQuery, weekPlannedProjectsQuery, weekSheetQuery, type SheetDetail } from "@/lib/time-data";
+import { DAY_LABELS } from "@/lib/people";
+import { WeekGrid } from "./week-grid";
 import { dayHeading, hrs, ReadOnlyLines, SheetHistory, SheetStatus, TotalsBar, WeekMatrix } from "./sheet-view";
 
 const SELECT = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground disabled:opacity-70";
@@ -35,6 +37,8 @@ export function MyWeek({ week, onWeek }: { week: DateOnly; onWeek: (w: DateOnly)
   const thisWeek = startOfWeek(todayIn(tz));
   const me = useQuery(myEmployeeQuery(tenantId, user.id));
   const admin = ctx.access ? can(ctx.access, "tenant.users.manage") : false;
+  const weeks = useQuery({ ...mySheetWeeksQuery(tenantId, me.data?.id ?? ""), enabled: !!me.data?.active });
+  const outstanding = weeks.data ? nextOutstandingWeek(weeks.data, thisWeek) : null;
 
   return (
     <div className="space-y-4">
@@ -45,6 +49,9 @@ export function MyWeek({ week, onWeek }: { week: DateOnly; onWeek: (w: DateOnly)
           <Button variant="ghost" size="icon" className="h-full w-10 text-primary" aria-label="Next week" onClick={() => onWeek(addDays(week, 7))}><ChevronRight className="size-5" /></Button>
         </div>
         <Button variant="outline" size="sm" disabled={week === thisWeek} onClick={() => onWeek(thisWeek)}>This week</Button>
+        {outstanding && outstanding !== week ? <Button variant="outline" size="sm" onClick={() => onWeek(outstanding)}>Next outstanding week ({formatDateGB(outstanding)})</Button>
+          : weeks.data && !outstanding ? <span className="text-xs text-muted-foreground">No weeks outstanding</span> : null}
+        <Button asChild variant="ghost" size="sm" className="ml-auto"><Link to="/t/$tenantId/time" params={{ tenantId }} search={{ view: "expenses" }}><Receipt className="size-4" aria-hidden />Expenses</Link></Button>
       </div>
       {me.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p>
         : me.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(me.error)}</p>
@@ -164,15 +171,18 @@ function WeekSheet({ employeeId, week }: { employeeId: string; week: DateOnly })
 
 const toEdit = (l: TimesheetLine): EditLine => ({ ...l, key: l.id ?? newKey(), hoursText: String(l.actual_hours) });
 const comparable = (lines: readonly EditLine[]) =>
-  JSON.stringify(lines.map((l) => [l.id, l.work_date, l.kind, l.project_id, l.internal_category, l.hoursText.trim(), l.private_note, l.client_narrative]));
+  JSON.stringify(lines.map((l) => [l.id, l.work_date, l.kind, l.project_id, l.internal_category, l.hoursText.trim(), l.private_note, l.client_narrative, l.activity.trim()]));
 
 function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
   detail: SheetDetail; week: DateOnly; projectLabel: (id: string | null) => string; onBringInPlan: (() => void) | null; busy: boolean;
   capacity: WeekAvailable | undefined;
 }) {
-  const { tenantId } = useTenant();
+  const { tenantId, ctx } = useTenant();
   const qc = useQueryClient();
   const projects = useQuery(projectsQuery(tenantId));
+  const planned = useQuery(weekPlannedProjectsQuery(tenantId, detail.sheet.employee_id, week, addDays(week, 6)));
+  const today = todayIn(ctx.tenant?.timezone ?? "Europe/London");
+  const [sel, setSel] = useState<DateOnly>(() => (today >= week && today <= addDays(week, 6) ? today : week));
   const [lines, setLines] = useState<EditLine[]>(() => detail.lines.map(toEdit));
   const original = useMemo(() => comparable(detail.lines.map(toEdit)), [detail.lines]);
   const dirty = comparable(lines) !== original;
@@ -195,7 +205,7 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
     if (problems[0]) throw new Error(problems[0]);
     return parsed.map((l) => ({
       ...(l.id ? { id: l.id } : {}), work_date: l.work_date, kind: l.kind, project_id: l.project_id, internal_category: l.internal_category,
-      actual_hours: l.actual_hours, private_note: l.private_note.trim(), client_narrative: l.client_narrative.trim(),
+      actual_hours: l.actual_hours, private_note: l.private_note.trim(), client_narrative: l.client_narrative.trim(), activity: l.activity.trim(),
     }));
   }
 
@@ -224,7 +234,7 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
     patch(l.key, kind === "internal" ? { kind, project_id: null, internal_category: l.internal_category ?? "admin" } : { kind, internal_category: null });
   const addLine = (date: DateOnly) => setLines((cur) => [...cur, {
     id: null, key: newKey(), work_date: date, kind: bookable.length ? "project_chargeable" : "internal", project_id: null,
-    internal_category: bookable.length ? null : "admin", planned_hours: null, actual_hours: 0, hoursText: "", from_plan: false, private_note: "", client_narrative: "",
+    internal_category: bookable.length ? null : "admin", planned_hours: null, actual_hours: 0, hoursText: "", from_plan: false, private_note: "", client_narrative: "", activity: "",
   }]);
   const split = (l: EditLine) => setLines((cur) => {
     const i = cur.findIndex((x) => x.key === l.key);
@@ -232,8 +242,48 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
     return [...cur.slice(0, i + 1), copy, ...cur.slice(i + 1)];
   });
 
+  const plannedIds = new Set([...(planned.data ?? []), ...detail.lines.filter((l) => l.from_plan && l.project_id).map((l) => l.project_id as string)]);
+  const mine = bookable.filter((p) => plannedIds.has(p.id));
+  const others = bookable.filter((p) => !plannedIds.has(p.id));
+  /** Typing in a grid cell changes that day's line for the row, or starts one. A day with several lines for the row is edited below. */
+  const onCell = (sample: EditLine, date: DateOnly, text: string) => setLines((cur) => {
+    const k = rowKey(sample);
+    const hit = cur.filter((l) => l.work_date === date && rowKey(l) === k);
+    if (hit.length === 1) return cur.map((l) => (l.key === hit[0]!.key ? { ...l, hoursText: text } : l));
+    if (hit.length === 0) return [...cur, { ...sample, id: null, key: newKey(), work_date: date, planned_hours: null, from_plan: false, hoursText: text, actual_hours: 0, private_note: "", client_narrative: "" }];
+    return cur;
+  });
+  const copy = useMutation({
+    mutationFn: async () => {
+      const last = await qc.fetchQuery(weekSheetQuery(tenantId, detail.sheet.employee_id, addDays(week, -7)));
+      if (!last) throw new Error("There is no timesheet for last week to copy.");
+      const ok = new Set(bookable.map((p) => p.id));
+      const add = copyLastWeek(counted, last.lines).filter((l) => l.kind === "internal" || (l.project_id !== null && ok.has(l.project_id)));
+      if (!add.length) throw new Error("Nothing to copy: last week's work is already on this week, or its projects are closed.");
+      setLines((cur) => [...cur, ...add.map((l): EditLine => ({ ...l, key: newKey(), hoursText: String(l.actual_hours) }))]);
+      return add.length;
+    },
+    onSuccess: (n) => toast.success(`${n} ${n === 1 ? "line" : "lines"} copied from last week. Add the client notes, then save.`),
+    onError: (e) => toast.error(friendlyError(e)),
+  });
+
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" size="sm" disabled={copy.isPending || save.isPending} onClick={() => copy.mutate()}><Copy className="size-4" aria-hidden />Copy last week</Button>
+        <span className="text-xs text-muted-foreground">Copies last week's work and hours onto the same days. Days that already have that work are left alone.</span>
+      </div>
+      <WeekGrid lines={lines} weekStart={week} selected={sel} onSelect={setSel} onCell={onCell} disabled={save.isPending}
+        label={(l) => (l.kind === "internal" ? INTERNAL_CATEGORIES[(l.internal_category ?? "other") as keyof typeof INTERNAL_CATEGORIES] ?? "Internal" : projectLabel(l.project_id))} blocked={capacity?.blocked} />
+      <div role="tablist" aria-label="Day to edit" className="grid grid-cols-7 gap-1">
+        {totals.days.map((d, i) => (
+          <button key={d.date} type="button" role="tab" aria-selected={d.date === sel} onClick={() => setSel(d.date)}
+            className={`rounded-md border px-1 py-2 text-center text-xs font-medium ${d.date === sel ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card text-foreground"}`}>
+            <span className="block">{DAY_LABELS[i]}</span>
+            <span className="block tabular-nums opacity-80">{d.actual ? hrs(d.actual) : "–"}</span>
+          </button>
+        ))}
+      </div>
       {onBringInPlan ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4 text-sm">
           <p className="min-w-0 flex-1 text-muted-foreground">Planned work hasn't been brought into this week. It can be added once and won't change the lines you've entered.</p>
@@ -243,6 +293,7 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
       <fieldset disabled={save.isPending} className="space-y-3">
         <legend className="sr-only">Time for the week</legend>
         {totals.days.map((day, i) => {
+          if (day.date !== sel) return null;
           const dayLines = lines.filter((l) => l.work_date === day.date);
           return (
             <section key={day.date} className="rounded-lg border bg-card" aria-label={dayHeading(day.date, i)}>
@@ -281,7 +332,9 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
                               <select id={`proj-${l.key}`} className={SELECT} disabled={l.from_plan} value={l.project_id ?? ""} onChange={(e) => patch(l.key, { project_id: e.target.value || null })}>
                                 {l.project_id ? null : <option value="">Choose a project…</option>}
                                 {unlisted ? <option value={l.project_id ?? ""}>{projectLabel(l.project_id)}</option> : null}
-                                {bookable.map((p) => <option key={p.id} value={p.id}>{p.reference} {p.name}</option>)}
+                                {mine.length ? <optgroup label="Planned for you this week">{mine.map((p) => <option key={p.id} value={p.id}>{p.reference} {p.name}</option>)}</optgroup> : null}
+                                {mine.length ? <optgroup label="Other projects">{others.map((p) => <option key={p.id} value={p.id}>{p.reference} {p.name}</option>)}</optgroup>
+                                  : others.map((p) => <option key={p.id} value={p.id}>{p.reference} {p.name}</option>)}
                               </select>
                             </div>
                           )}
@@ -301,10 +354,14 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
                             ) : null}
                           </div>
                         </div>
+                        <div className="mt-3 grid gap-1 sm:max-w-sm">
+                          <Label htmlFor={`act-${l.key}`}>Activity (optional)</Label>
+                          <Input id={`act-${l.key}`} maxLength={120} value={l.activity} placeholder="For example: programme review" onChange={(e) => patch(l.key, { activity: e.target.value })} />
+                        </div>
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
                           {l.kind === "internal" ? null : (
                             <div className="grid gap-1">
-                              <Label htmlFor={`narr-${l.key}`}>Client narrative{l.kind === "project_chargeable" ? " (needed to submit)" : ""}</Label>
+                              <Label htmlFor={`narr-${l.key}`}>Client note for the day{l.kind === "project_chargeable" ? " (needed to submit)" : ""}</Label>
                               <Textarea id={`narr-${l.key}`} rows={2} maxLength={2000} value={l.client_narrative} onChange={(e) => patch(l.key, { client_narrative: e.target.value })} />
                             </div>
                           )}

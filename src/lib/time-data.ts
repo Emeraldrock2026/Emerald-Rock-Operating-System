@@ -37,7 +37,7 @@ const SHEET_COLS = "id, employee_id, week_start, status, generated_at, submitted
 async function loadDetail(sheet: Sheet): Promise<SheetDetail> {
   const [lines, events] = await Promise.all([
     supabase.from("timesheet_lines")
-      .select("id, work_date, kind, project_id, internal_category, planned_hours, actual_hours, source_allocation_id, private_note, client_narrative")
+      .select("id, work_date, kind, project_id, internal_category, planned_hours, actual_hours, source_allocation_id, private_note, client_narrative, activity")
       .eq("timesheet_id", sheet.id).order("work_date").order("created_at").order("id"),
     supabase.from("timesheet_events").select("id, action, actor_email, occurred_at, detail")
       .eq("timesheet_id", sheet.id).order("id", { ascending: false }).limit(200),
@@ -49,7 +49,7 @@ async function loadDetail(sheet: Sheet): Promise<SheetDetail> {
     lines: (lines.data ?? []).map((l) => ({
       id: l.id, work_date: l.work_date, kind: l.kind as LineKind, project_id: l.project_id, internal_category: l.internal_category,
       planned_hours: l.planned_hours === null ? null : Number(l.planned_hours), actual_hours: Number(l.actual_hours),
-      from_plan: l.source_allocation_id !== null, private_note: l.private_note, client_narrative: l.client_narrative,
+      from_plan: l.source_allocation_id !== null, private_note: l.private_note, client_narrative: l.client_narrative, activity: l.activity,
     })),
     events: (events.data ?? []).map((e) => ({ ...e, detail: (e.detail ?? {}) as Record<string, unknown> })),
   };
@@ -138,5 +138,29 @@ export const hoursReviewQuery = (tenantId: string) =>
         draft_hours: num(r.draft_hours), submitted_hours: num(r.submitted_hours), returned_hours: num(r.returned_hours),
         first_approved_date: (r.first_approved_date as string | null) ?? null, last_approved_date: (r.last_approved_date as string | null) ?? null,
       }));
+    },
+  });
+
+/** The person's own timesheet weeks and where each stands, newest first: used to find the next week that needs them. */
+export const mySheetWeeksQuery = (tenantId: string, employeeId: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "time", "weeks", employeeId],
+    queryFn: async (): Promise<{ week_start: string; status: TimesheetStatus }[]> => {
+      const { data, error } = await supabase.from("timesheets").select("week_start, status").eq("tenant_id", tenantId).eq("employee_id", employeeId)
+        .order("week_start", { ascending: false }).limit(60);
+      if (error) throw error;
+      return (data ?? []).map((r) => ({ week_start: r.week_start, status: r.status as TimesheetStatus }));
+    },
+  });
+
+/** Projects the person is planned on in a week, so they can be offered first. Empty when Resource Planning is off or nothing is planned. */
+export const weekPlannedProjectsQuery = (tenantId: string, employeeId: string, weekStart: string, weekEnd: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "time", "planned-projects", employeeId, weekStart],
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await supabase.from("allocations").select("project_id").eq("tenant_id", tenantId).eq("employee_id", employeeId)
+        .gte("allocation_date", weekStart).lte("allocation_date", weekEnd).limit(500);
+      if (error) return [];
+      return [...new Set((data ?? []).map((r) => r.project_id))];
     },
   });

@@ -48,6 +48,8 @@ export interface TimesheetLine {
   from_plan: boolean;
   private_note: string;
   client_narrative: string;
+  /** Optional short label for the kind of work, such as "Programme review". */
+  activity: string;
 }
 
 export function isWeekStart(date: string): boolean {
@@ -155,6 +157,46 @@ export function weekTotals(lines: readonly TimesheetLine[], weekStart: DateOnly)
 /** A second line for the same day and work, so hours can be divided. Planned hours stay on the original. */
 export function splitLine(line: TimesheetLine): TimesheetLine {
   return { ...line, id: null, planned_hours: null, from_plan: false, actual_hours: 0, private_note: "", client_narrative: "" };
+}
+
+/** One row of the weekly grid: the same type, project or category, and activity. */
+export const rowKey = (l: Pick<TimesheetLine, "kind" | "project_id" | "internal_category" | "activity">): string =>
+  `${l.kind}|${l.project_id ?? l.internal_category ?? ""}|${l.activity.trim().toLowerCase()}`;
+
+const sameWork = (a: TimesheetLine, b: TimesheetLine) =>
+  a.work_date === b.work_date && (a.kind === "internal" ? b.kind === "internal" && a.internal_category === b.internal_category : b.kind !== "internal" && a.project_id === b.project_id);
+
+/**
+ * Lines to add when copying last week: each line with hours moves on seven days, keeping its work, activity and hours.
+ * A day that already has that project or category (planned work brought in, or typed already) is left alone, so nothing is doubled.
+ * Notes are not copied: they describe a particular day.
+ */
+export function copyLastWeek(current: readonly TimesheetLine[], last: readonly TimesheetLine[]): TimesheetLine[] {
+  const out: TimesheetLine[] = [];
+  for (const l of last) {
+    if (!(l.actual_hours > 0)) continue;
+    const next: TimesheetLine = { ...l, id: null, work_date: addDays(l.work_date, 7), planned_hours: null, from_plan: false, private_note: "", client_narrative: "" };
+    if (current.some((c) => sameWork(c, next)) || out.some((c) => sameWork(c, next) && c.activity === next.activity)) continue;
+    out.push(next);
+  }
+  return out;
+}
+
+/**
+ * The earliest week, looking back up to `lookback` weeks from this week, that still needs the person: no timesheet yet,
+ * a draft, or one returned for changes. Weeks before their first timesheet are not counted. null = nothing outstanding.
+ */
+export function nextOutstandingWeek(sheets: readonly { week_start: DateOnly; status: TimesheetStatus }[], thisWeek: DateOnly, lookback = 12): DateOnly | null {
+  const by = new Map(sheets.map((s) => [s.week_start, s.status]));
+  const first = sheets.reduce<DateOnly | null>((m, s) => (m === null || s.week_start < m ? s.week_start : m), null);
+  for (let i = lookback; i >= 0; i--) {
+    const w = addDays(thisWeek, -7 * i);
+    if (first !== null && w < first) continue;
+    if (first === null && i > 0) continue;
+    const st = by.get(w);
+    if (st === undefined || st === "draft" || st === "returned") return w;
+  }
+  return null;
 }
 
 /** Only lines added by hand can be removed; planned lines are set to 0 hours so the plan stays visible. */

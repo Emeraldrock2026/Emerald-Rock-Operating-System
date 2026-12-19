@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedSelectBusinessRouteImport } from './routes/_authenticated/select-business'
+import { Route as ReviewTokenRouteImport } from './routes/review.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedTTenantIdRouteImport } from './routes/_authenticated/t.$tenantId'
 import { Route as AuthenticatedXeroCallbackRouteImport } from './routes/_authenticated/xero.callback'
@@ -72,6 +73,11 @@ const AuthenticatedSelectBusinessRoute =
     path: '/select-business',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ReviewTokenRoute = ReviewTokenRouteImport.update({
+  id: '/review/$token',
+  path: '/review/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-business': typeof AuthenticatedSelectBusinessRoute
+  '/review/$token': typeof ReviewTokenRoute
   '/t/$tenantId': typeof AuthenticatedTTenantIdRouteWithChildren
   '/xero/callback': typeof AuthenticatedXeroCallbackRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -306,6 +313,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-business': typeof AuthenticatedSelectBusinessRoute
+  '/review/$token': typeof ReviewTokenRoute
   '/xero/callback': typeof AuthenticatedXeroCallbackRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/businesses/$tenantId': typeof AuthenticatedAdminBusinessesTenantIdRoute
@@ -345,6 +353,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/select-business': typeof AuthenticatedSelectBusinessRoute
+  '/review/$token': typeof ReviewTokenRoute
   '/_authenticated/t/$tenantId': typeof AuthenticatedTTenantIdRouteWithChildren
   '/_authenticated/xero/callback': typeof AuthenticatedXeroCallbackRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -385,6 +394,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/select-business'
+    | '/review/$token'
     | '/t/$tenantId'
     | '/xero/callback'
     | '/admin/'
@@ -423,6 +433,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/select-business'
+    | '/review/$token'
     | '/xero/callback'
     | '/admin'
     | '/admin/businesses/$tenantId'
@@ -461,6 +472,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/select-business'
+    | '/review/$token'
     | '/_authenticated/t/$tenantId'
     | '/_authenticated/xero/callback'
     | '/_authenticated/admin/'
@@ -500,6 +512,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ReviewTokenRoute: typeof ReviewTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -538,6 +551,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/select-business'
       preLoaderRoute: typeof AuthenticatedSelectBusinessRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/review/$token': {
+      id: '/review/$token'
+      path: '/review/$token'
+      fullPath: '/review/$token'
+      preLoaderRoute: typeof ReviewTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
       id: '/_authenticated/admin/'
@@ -878,6 +898,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ReviewTokenRoute: ReviewTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

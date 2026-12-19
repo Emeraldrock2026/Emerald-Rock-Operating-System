@@ -69,20 +69,23 @@ export function settingsNav(access: MembershipContext | null): { to: SettingsPat
   ];
 }
 
-export type TimeView = "approvals" | "worklog" | "hours";
+export type TimeView = "approvals" | "worklog" | "hours" | "expenses" | "client";
 
 /** Time sections. The hours review mirrors the database: commercial access on top of the worklog. */
 export function timeNav(access: MembershipContext | null): { view: TimeView | undefined; label: string }[] {
   if (!access || !can(access, "time.own")) return [];
   return [
     { view: undefined, label: "My week" },
+    { view: "expenses" as const, label: "Expenses" },
     ...(can(access, "time.approve") ? [{ view: "approvals" as const, label: "Approvals" }] : []),
     ...(can(access, "time.worklog") ? [{ view: "worklog" as const, label: "Client worklog" }] : []),
     ...(can(access, "commercial.view") && can(access, "time.worklog") ? [{ view: "hours" as const, label: "Project hours" }] : []),
+    // Mirrors can_manage_project for managers; a project admin who is not a manager is still let in by the database.
+    ...(can(access, "time.worklog") && can(access, "projects.manage") ? [{ view: "client" as const, label: "Client approval" }] : []),
   ];
 }
 
-export type FinanceView = "rates" | "utilisation" | "forecast" | "invoices" | "cash" | "xero";
+export type FinanceView = "rates" | "utilisation" | "forecast" | "invoices" | "cash" | "xero" | "billing" | "profit";
 
 /**
  * Finance sits under My Business. It mirrors the database gate `finance_admin()`: an active Owner/Admin with the
@@ -98,7 +101,9 @@ export function financeNav(access: MembershipContext | null): { view: FinanceVie
     { view: undefined, label: "Project fee performance" },
     { view: "utilisation", label: "Utilisation" },
     { view: "forecast", label: "Forecast" },
+    { view: "billing", label: "Billing and bulk invoices" },
     { view: "invoices", label: "Invoice preparation" },
+    { view: "profit", label: "Project profitability" },
     { view: "cash", label: "Cash flow and payments" },
     { view: "xero", label: "Xero reconciliation" },
     { view: "rates", label: "Rates and costs" },

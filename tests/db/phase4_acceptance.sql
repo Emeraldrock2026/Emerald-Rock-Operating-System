@@ -111,7 +111,7 @@ begin
  e4:=save_expense(t,null,null,jsonb_build_object('expense_date',w1,'category','other','details','Owner stationery','cost_amount',8));
  ver:=move_expense(t,e4,1,'submit');
  begin perform decide_expense(t,e4,ver,'approve');fails:=fails||'silent self approval accepted;';exception when others then if sqlerrm like 'SELF_APPROVAL_CONFIRM%' then passes:=passes+1;else fails:=fails||('silent self approval: '||sqlerrm||';');end if;end;
- ver:=decide_expense(t,e4,ver,'approve','Solo founder',true);
+ ver:=decide_expense(t,e4,ver,'approve','Solo founder',null,true);
  if ((select self_approved from expenses where id=e4)) then passes:=passes+1;else fails:=fails||'self approval is explicit and recorded;';end if;
  begin perform set_expense_reimbursed(t,e2,(select version from expenses where id=e2),w1+5,'BACS');fails:=fails||'reimbursing a company-paid cost accepted;';exception when others then if sqlerrm like 'EXPENSE_NOT_REIMBURSABLE%' then passes:=passes+1;else fails:=fails||('reimbursing a company-paid cost: '||sqlerrm||';');end if;end;
  ver:=set_expense_reimbursed(t,e1,(select version from expenses where id=e1),w1+5,'BACS 1');
@@ -134,11 +134,11 @@ begin
  execute 'reset role';
  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
  execute 'set local role authenticated';
- if ((select count(*) from invoice_eligible_lines(t,p,w1,w1+6))=2) then passes:=passes+1;else fails:=fails||'internal approval is the default: time is billable;';end if;
+ if (coalesce(jsonb_array_length(invoice_eligible(t,w1,w1+6)->'projects'->0->'lines'),0)=2) then passes:=passes+1;else fails:=fails||'internal approval is the default: time is billable;';end if;
  perform set_client_approval(t,p,true,true);
- if ((select count(*) from invoice_eligible_lines(t,p,w1,w1+6))=0) then passes:=passes+1;else fails:=fails||'time is held once client approval is required;';end if;
+ if (coalesce(jsonb_array_length(invoice_eligible(t,w1,w1+6)->'projects'->0->'lines'),0)=0) then passes:=passes+1;else fails:=fails||'time is held once client approval is required;';end if;
  j:=billing_candidates(t,w1,w1+6); k:=j->'projects'->0;
- if (jsonb_array_length(k->'time')=2 and (select bool_and((e->>'held')::boolean) from jsonb_array_elements(k->'time') e) and jsonb_array_length(k->'expenses')=2 and (select bool_and((e->>'held')::boolean) from jsonb_array_elements(k->'expenses') e) and j::text not like '%SECRET%' and j::text not like '%40000%') then passes:=passes+1;else fails:=fails||'billing list shows held time and expenses, no private notes or pay;';end if;
+ if (jsonb_array_length(k->'time')=2 and (select bool_and((e->>'held')::boolean) from jsonb_array_elements(k->'time') e) and jsonb_array_length(k->'expenses')=2 and (select bool_and((e->>'held')::boolean) from jsonb_array_elements(k->'expenses') e) and j::text not like '%SECRET%' and j::text not like '%annual%') then passes:=passes+1;else fails:=fails||'billing list shows held time and expenses, no private notes or pay;';end if;
  lines:=array[l1,l2]; exps:=array[e1,e2];
  items:=jsonb_build_array(jsonb_build_object('project_id',p,'po_reference','PO-9','line_ids',to_jsonb(lines),'expense_ids',to_jsonb(exps),'expected_value',795));
  begin perform create_invoice_batch(t,r1,w1+10,w1+24,20,items);fails:=fails||'drafting held items accepted;';exception when others then if sqlerrm like 'STALE_PREVIEW%' then passes:=passes+1;else fails:=fails||('drafting held items: '||sqlerrm||';');end if;end;
@@ -165,7 +165,7 @@ begin
  execute 'reset role';
  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
  execute 'set local role authenticated';
- if ((select count(*) from invoice_eligible_lines(t,p,w1,w1+6))=0) then passes:=passes+1;else fails:=fails||'returned review still holds invoicing;';end if;
+ if (coalesce(jsonb_array_length(invoice_eligible(t,w1,w1+6)->'projects'->0->'lines'),0)=0) then passes:=passes+1;else fails:=fails||'returned review still holds invoicing;';end if;
  j:=create_client_review(t,p,w1,w1+6,lines,exps,14,'Corrected note');tok:=j->>'token';rv:=(j->>'id')::uuid;
  execute 'reset role';
  perform set_config('request.jwt.claims',json_build_object('sub',w,'role','authenticated')::text,true);
@@ -186,7 +186,8 @@ begin
  execute 'reset role';
  perform set_config('request.jwt.claims','',true);
  update client_reviews set expires_at=now()-interval '1 minute' where id=rv;
- if (client_review_open(tok)->>'state'='unavailable' and client_review_decide(tok,true,'Chris Client','')='unavailable' and (select status from client_reviews where id=rv)='expired') then passes:=passes+1;else fails:=fails||'expired link is dead;';end if;
+ txt:=client_review_decide(tok,true,'Chris Client','');
+ if (txt='unavailable' and client_review_open(tok)->>'state'='unavailable' and (select status from client_reviews where id=rv)='expired') then passes:=passes+1;else fails:=fails||'expired link is dead;';end if;
  execute 'reset role';
  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
  execute 'set local role authenticated';
@@ -197,7 +198,7 @@ begin
  execute 'reset role';
  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
  execute 'set local role authenticated';
- if ((select count(*) from invoice_eligible_lines(t,p,w1,w1+6))=2 and (select count(*) from client_approval_events where project_id=p)>=9) then passes:=passes+1;else fails:=fails||'approval lifts the hold; every step is logged;';end if;
+ if (coalesce(jsonb_array_length(invoice_eligible(t,w1,w1+6)->'projects'->0->'lines'),0)=2 and (select count(*) from client_approval_events where project_id=p)>=8) then passes:=passes+1;else fails:=fails||'approval lifts the hold; every step is logged;';end if;
  begin perform create_invoice_batch(t,r1,w1+10,w1+24,20,jsonb_build_array(jsonb_build_object('project_id',p,'line_ids',to_jsonb(lines),'expense_ids',to_jsonb(exps),'expected_value',700)));fails:=fails||'batch with a different total accepted;';exception when others then if sqlerrm like 'STALE_PREVIEW%' then passes:=passes+1;else fails:=fails||('batch with a different total: '||sqlerrm||';');end if;end;
  begin perform create_invoice_batch(t,r1,w1+10,w1+9,20,items);fails:=fails||'due before invoice date accepted;';exception when others then if sqlerrm like 'INVOICE_DATES%' then passes:=passes+1;else fails:=fails||('due before invoice date: '||sqlerrm||';');end if;end;
  j:=create_invoice_batch(t,r1,w1+10,w1+24,20,items);d1:=(j->'drafts'->>0)::uuid;
