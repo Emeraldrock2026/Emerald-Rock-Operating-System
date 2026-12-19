@@ -130,7 +130,13 @@ People → My space → CV, and the same section on a person's page for Owner/Ad
 
 On a person's page in People, an Owner/Admin can name one active line manager for them and switch on, separately, whether that manager may decide the person's annual leave and whether they may decide the person's timesheets. Only Owner/Admins can change this; Resource Managers cannot. Approvals in the right-hand menu lists pending leave requests and submitted timesheets with the dates, hours and work breakdown needed to decide, and a reason is required to decline or return. Owner/Admins see everything in the business as before; a line manager sees only their direct reports and only for the approvals switched on. Line managers get no other access: no leave records or entitlements, private timesheet notes, diaries, pay, fees or projects they could not already open. Changing or removing the line manager, making them inactive or suspending their login stops their approvals at once. Nobody decides their own leave or time through this route; the existing Owner/Admin and solo-founder self-approval rules are unchanged. Timesheets are offered only while Time is switched on. Time's weekly "available hours" now leave out closure days and booked leave, without altering any hours recorded.
 
-Not yet built: notifications to approvers and a signed-in browser regression of these screens.
+A line manager who cannot open a project sees neither its name nor its work description on a direct report's timesheet.
+
+## Notifications (19/12/2026)
+
+The Approvals destination is now one Notifications and Approvals page, second in the right-hand menu after Home (named "Approvals" for people who decide them, "Notifications" for everyone else) with a count. Every active, linked person sees their own reminders: returned and draft timesheets (while Time is on), their open check-in actions with due dates where set, and training that has expired or expires within 30 days. People who may approve also see the leave requests and timesheets waiting for them on the same page. My Day's Outstanding card shows the same items in short form with direct links, and My Team shows the same approval counts. Nothing is stored: each item is worked out from the live records, so it clears as soon as the thing behind it is done or decided. No emails or phone alerts are sent. A person can see the name of their own line manager and what that manager may decide, without access to the people directory.
+
+Not yet built: email or push notifications, and a signed-in check of these screens against real data.
 
 
 ## People → My space (19/12/2026)

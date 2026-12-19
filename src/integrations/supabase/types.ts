@@ -3893,6 +3893,7 @@ export type Database = {
         Args: { _module: string; _tenant: string }
         Returns: boolean
       }
+      my_line_manager: { Args: { _tenant: string }; Returns: Json }
       my_project_client_names: {
         Args: { _tenant: string }
         Returns: {

@@ -122,7 +122,7 @@ function PersonPage() {
         </div>
       ) : null}
       {section === "details" && spaceItems.length ? <SectionHeading label="Details & working hours" /> : null}
-      <div className={section === "details" ? "grid gap-8 lg:grid-cols-[minmax(0,22rem)_1fr]" : "hidden"}>
+      <div className={section === "details" ? "grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]" : "hidden"}>
         <section aria-labelledby="details-h" className="space-y-4">
           <h2 id="details-h" className="text-sm font-semibold">Details</h2>
           <form key={e.version} onSubmit={submitDetails} className="space-y-4">

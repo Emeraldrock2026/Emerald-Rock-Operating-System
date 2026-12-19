@@ -2,15 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, RotateCcw } from "lucide-react";
+import { ArrowRight, BellRing, CheckCircle2, FileClock, GraduationCap, RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { NotPermitted } from "@/components/app/not-permitted";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { categoryLabel, hrs } from "@/components/time/sheet-view";
-import { approvalInboxQuery, approvalSummaryQuery } from "@/lib/approvals-data";
+import { approvalInboxQuery } from "@/lib/approvals-data";
+import { myLineManagerQuery, useMyNotifications, type MyNotifications } from "@/lib/notifications-data";
+import { managerSentence, type Notification } from "@/lib/domain/notifications";
 import { friendlyError } from "@/lib/db-errors";
 import { decisionProblem, sheetBreakdown, type InboxLeave, type InboxTimesheet } from "@/lib/domain/approvals";
 import { addDays, formatDateGB, formatTimestamp } from "@/lib/domain/dates";
@@ -22,10 +23,10 @@ import { useTenant } from "@/lib/use-tenant";
 export const Route = createFileRoute("/_authenticated/t/$tenantId/approvals")({
   head: () => ({
     meta: [
-      { title: "Approvals — Emerald Rock OS" },
-      { name: "description", content: "Leave requests and timesheets waiting for your decision." },
-      { property: "og:title", content: "Approvals — Emerald Rock OS" },
-      { property: "og:description", content: "Leave requests and timesheets waiting for your decision." },
+      { title: "Notifications and approvals — Emerald Rock OS" },
+      { name: "description", content: "Your own reminders, and leave requests and timesheets waiting for your decision." },
+      { property: "og:title", content: "Notifications and approvals — Emerald Rock OS" },
+      { property: "og:description", content: "Your own reminders, and leave requests and timesheets waiting for your decision." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -36,60 +37,114 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/approvals")({
 const CARD = "rounded-lg border border-border bg-card";
 
 function ApprovalsPage() {
-  const { ctx, tenantId } = useTenant();
+  const { ctx, tenantId, user } = useTenant();
   const usable = !!ctx.access && ctx.access.status === "active" && ctx.access.tenantActive;
-  const summary = useQuery({ ...approvalSummaryQuery(tenantId), enabled: usable, retry: false });
-  const allowed = canSeeApprovals(ctx.access, summary.data?.approver ?? false);
+  // The same read as the menu and My Day. Everyone sees their own notifications; approvals appear only for people
+  // the database says may decide something, and it alone decides which items.
+  const mine = useMyNotifications(ctx, tenantId, user.id);
+  const allowed = canSeeApprovals(ctx.access, mine.summary?.approver ?? false);
   const inbox = useQuery({ ...approvalInboxQuery(tenantId), enabled: allowed });
+  const admin = inbox.data?.admin ?? mine.summary?.admin ?? false;
 
-  if (usable && summary.isPending) return <p className="text-sm text-muted-foreground">Checking what you can approve…</p>;
-  if (summary.error && !allowed) {
-    return (
-      <div role="alert" className="max-w-lg space-y-3 rounded-lg border bg-card p-5 text-sm">
-        <p className="text-destructive">Approvals didn't load. Nothing has been changed.</p>
-        <Button variant="outline" size="sm" onClick={() => void summary.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
-      </div>
-    );
-  }
-  if (!allowed) {
-    return <NotPermitted title="Approvals aren't available to you">Approvals are for Owner/Admins and for line managers who have been given leave or timesheet approval for someone. Ask an Owner/Admin if you expected to see requests here.</NotPermitted>;
-  }
-
-  const admin = inbox.data?.admin ?? summary.data?.admin ?? false;
+  if (!usable) return <p className="max-w-lg rounded-lg border bg-card p-5 text-sm text-muted-foreground">Notifications aren't available because your access to this business isn't active.</p>;
   return (
     <div className="max-w-4xl">
-      <PageHeader title="Approvals"
-        description={admin
-          ? "Leave requests and submitted timesheets across the business that are waiting for a decision."
-          : "Leave requests and submitted timesheets from the people you line manage. You see only what you have been asked to decide."} />
-      {inbox.isPending ? <p className="text-sm text-muted-foreground">Loading what is waiting…</p> : null}
-      {inbox.error ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm text-destructive">
-          <span>{friendlyError(inbox.error)} Nothing has been changed.</span>
-          <Button variant="outline" size="sm" onClick={() => void inbox.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
-        </div>
-      ) : null}
-      {inbox.data ? (
-        <div className="space-y-8">
-          {inbox.data.leave.length === 0 && inbox.data.timesheets.length === 0 ? (
-            <p className={`${CARD} flex items-center gap-2 p-5 text-sm text-muted-foreground`}><CheckCircle2 className="size-4 shrink-0" aria-hidden /> Nothing is waiting for your decision.</p>
-          ) : null}
-          <section aria-labelledby="leave-h" className="space-y-3">
-            <h2 id="leave-h" className="text-sm font-semibold text-foreground">Leave requests ({inbox.data.leave.length})</h2>
-            {inbox.data.leave.length === 0 ? <p className="text-sm text-muted-foreground">No leave requests are waiting.</p>
-              : <ul className="space-y-3">{inbox.data.leave.map((r) => <li key={`${r.id}:${r.version}`}><LeaveItem tenantId={tenantId} r={r} /></li>)}</ul>}
-            <p className="text-xs text-muted-foreground">Approved leave makes the person unavailable in the planner on those days. Approving is refused if it would take the person over their leave entitlement.{admin ? "" : " Cancelling leave that is already booked stays with an Owner/Admin."}</p>
-          </section>
-          <section aria-labelledby="sheets-h" className="space-y-3">
-            <h2 id="sheets-h" className="text-sm font-semibold text-foreground">Timesheets ({inbox.data.timesheets.length})</h2>
-            {!inbox.data.timeOn ? <p className="text-sm text-muted-foreground">Time is switched off for this business, so there are no timesheets to decide.</p>
-              : inbox.data.timesheets.length === 0 ? <p className="text-sm text-muted-foreground">No timesheets are waiting.</p>
-              : <ul className="space-y-3">{inbox.data.timesheets.map((s) => <li key={`${s.id}:${s.version}`}><SheetItem tenantId={tenantId} s={s} /></li>)}</ul>}
-            {inbox.data.timeOn ? <p className="text-xs text-muted-foreground">Approved time is locked and reaches the client worklog. A returned timesheet goes back to the person with your reason.</p> : null}
-          </section>
-        </div>
-      ) : null}
+      <PageHeader title={allowed ? "Notifications and approvals" : "Notifications"}
+        description={allowed
+          ? (admin ? "Your own reminders, then leave requests and submitted timesheets across the business that are waiting for a decision."
+            : "Your own reminders, then leave requests and submitted timesheets from the people you line manage. You see only what you have been asked to decide.")
+          : "Reminders about your own work and records. They clear by themselves once the thing behind them is done; no emails are sent."} />
+      <div className="space-y-8">
+        <ForYou mine={mine} approvals={allowed} />
+        {allowed ? (
+          <>
+            {inbox.isPending ? <p className="text-sm text-muted-foreground">Loading what is waiting…</p> : null}
+            {inbox.error ? (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm text-destructive">
+                <span>Approvals didn't load. {friendlyError(inbox.error)} Nothing has been changed.</span>
+                <Button variant="outline" size="sm" onClick={() => void inbox.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+              </div>
+            ) : null}
+            {inbox.data ? (
+              <>
+                <section aria-labelledby="leave-h" className="space-y-3">
+                  <h2 id="leave-h" className="text-sm font-semibold text-foreground">Leave requests to decide ({inbox.data.leave.length})</h2>
+                  {inbox.data.leave.length === 0 ? <p className="text-sm text-muted-foreground">No leave requests are waiting.</p>
+                    : <ul className="space-y-3">{inbox.data.leave.map((r) => <li key={`${r.id}:${r.version}`}><LeaveItem tenantId={tenantId} r={r} /></li>)}</ul>}
+                  <p className="text-xs text-muted-foreground">Approved leave makes the person unavailable in the planner on those days. Approving is refused if it would take the person over their leave entitlement.{admin ? "" : " Cancelling leave that is already booked stays with an Owner/Admin."}</p>
+                </section>
+                <section aria-labelledby="sheets-h" className="space-y-3">
+                  <h2 id="sheets-h" className="text-sm font-semibold text-foreground">Timesheets to decide ({inbox.data.timesheets.length})</h2>
+                  {!inbox.data.timeOn ? <p className="text-sm text-muted-foreground">Time is switched off for this business, so there are no timesheets to decide.</p>
+                    : inbox.data.timesheets.length === 0 ? <p className="text-sm text-muted-foreground">No timesheets are waiting.</p>
+                    : <ul className="space-y-3">{inbox.data.timesheets.map((s) => <li key={`${s.id}:${s.version}`}><SheetItem tenantId={tenantId} s={s} /></li>)}</ul>}
+                  {inbox.data.timeOn ? <p className="text-xs text-muted-foreground">Approved time is locked and reaches the client worklog. A returned timesheet goes back to the person with your reason. A project you can't open is not named and its work description is left out.</p> : null}
+                </section>
+              </>
+            ) : null}
+          </>
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+const TONE: Record<Notification["urgency"], string> = { overdue: "text-destructive", soon: "text-warning-foreground", open: "text-muted-foreground" };
+const URGENCY_LABEL: Record<Notification["urgency"], string> = { overdue: "Needs attention", soon: "Soon", open: "Open" };
+
+/** The person's own reminders. Approval alerts are left out here because the items themselves are listed below. */
+function ForYou({ mine, approvals }: { mine: MyNotifications; approvals: boolean }) {
+  const { ctx, tenantId } = useTenant();
+  const timeOn = ctx.enabledModules.includes("timesheets");
+  const own = mine.list.filter((n) => n.kind !== "approve_leave" && n.kind !== "approve_time");
+  const manager = useQuery({ ...myLineManagerQuery(tenantId, mine.employeeId ?? ""), enabled: !!mine.employeeId, retry: false });
+  const row = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
+  const body = (n: Notification) => (
+    <>
+      {n.kind === "training" ? <GraduationCap className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : n.kind === "action" ? <BellRing className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : <FileClock className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+      <span className="min-w-0">
+        <span className="block truncate font-medium text-foreground">{n.title}</span>
+        <span className="block text-xs text-muted-foreground"><span className={`font-medium ${TONE[n.urgency]}`}>{URGENCY_LABEL[n.urgency]}</span> · {n.detail}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1 font-medium text-primary">Open <ArrowRight className="size-4" aria-hidden /></span>
+    </>
+  );
+  return (
+    <section aria-labelledby="for-you-h" className="space-y-3">
+      <h2 id="for-you-h" className="text-sm font-semibold text-foreground">For you{mine.loading ? "" : ` (${own.length})`}</h2>
+      {mine.failed.length ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm text-destructive">
+          <span>Some notifications didn't load ({mine.failed.join(", ")}), so this list may be incomplete. Nothing has been changed.</span>
+          <Button variant="outline" size="sm" onClick={mine.retry}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+        </div>
+      ) : null}
+      {mine.loading && !mine.failed.length ? <p className="text-sm text-muted-foreground">Checking what needs you…</p> : null}
+      {!mine.loading && mine.employeeId === null && !mine.failed.length ? (
+        <p className={`${CARD} p-5 text-sm text-muted-foreground`}>Your login isn't linked to a person record in this business, so there are no personal reminders to show. Ask an Owner/Admin to link it in People.</p>
+      ) : null}
+      {!mine.loading && mine.employeeId && own.length === 0 && !mine.failed.length ? (
+        <p className={`${CARD} flex items-center gap-2 p-5 text-sm text-muted-foreground`}><CheckCircle2 className="size-4 shrink-0" aria-hidden /> You have no notifications.{approvals ? " Anything waiting for your decision is listed below." : ""}</p>
+      ) : null}
+      {own.length ? (
+        <ul className={`${CARD} divide-y overflow-hidden`}>
+          {own.map((n) => (
+            <li key={n.key}>
+              {n.link.to === "time"
+                ? <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ week: n.link.week }} className={row}>{body(n)}</Link>
+                : n.link.to === "space"
+                ? <Link to="/t/$tenantId/people/me" params={{ tenantId }} search={{ section: n.link.section }} className={row}>{body(n)}</Link>
+                : <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={row}>{body(n)}</Link>}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {mine.employeeId ? (
+        <p className="text-sm text-muted-foreground" aria-label="Your line manager">
+          {manager.isPending ? "Checking who your line manager is…" : manager.error ? "Your line manager didn't load." : managerSentence(manager.data ?? null, timeOn)}
+        </p>
+      ) : null}
+      <p className="text-xs text-muted-foreground">Reminders cover your returned and draft timesheets, your open check-in actions, and training that has expired or expires within 30 days. They clear by themselves when dealt with; no emails or phone alerts are sent.</p>
+    </section>
   );
 }
 

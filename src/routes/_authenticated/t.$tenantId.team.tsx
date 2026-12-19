@@ -11,7 +11,8 @@ import { can } from "@/lib/domain/permissions";
 import { dayLabelGB } from "@/lib/domain/home";
 import { teamWeek, type TeamRow } from "@/lib/domain/team";
 import { useAvailability } from "@/lib/calendar-data";
-import { pendingApprovalsCountQuery, teamWeekAllocationsQuery } from "@/lib/home-data";
+import { teamWeekAllocationsQuery } from "@/lib/home-data";
+import { approvalSummaryQuery } from "@/lib/approvals-data";
 import { employeesQuery, patternsQuery } from "@/lib/people";
 import { useTenant } from "@/lib/use-tenant";
 
@@ -42,11 +43,13 @@ function TeamPage() {
   const days = weekDates(todayIn(ctx.tenant?.timezone ?? "Europe/London"));
   const from = days[0]!;
   const to = days[6]!;
-  const canApprove = ctx.access ? can(ctx.access, "time.approve") : false;
+  // The same count as the menu and My Day: what this person may decide, as the database reports it.
   const people = useQuery(employeesQuery(tenantId));
   const patterns = useQuery(patternsQuery(tenantId));
   const allocs = useQuery(teamWeekAllocationsQuery(tenantId, from, to));
-  const pending = useQuery({ ...pendingApprovalsCountQuery(tenantId), enabled: canApprove });
+  const pending = useQuery({ ...approvalSummaryQuery(tenantId), retry: false });
+  const canApprove = pending.data?.approver === true || !!pending.error;
+  const waiting = pending.data ? pending.data.timesheets + pending.data.leave : undefined;
   const avq = useAvailability(tenantId, from, to);
   const failed = people.error || patterns.error || allocs.error || avq.error;
   const week = people.data && patterns.data && allocs.data && avq.av ? teamWeek(people.data, patterns.data, allocs.data, days, avq.av) : null;
@@ -102,9 +105,10 @@ function TeamPage() {
 
       {canApprove ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          {pending.error ? "The number of timesheets awaiting a decision didn't load. " : pending.data === undefined ? "Checking timesheets awaiting a decision… "
-            : pending.data === 0 ? "No timesheets are waiting for a decision. " : `${pending.data} ${pending.data === 1 ? "timesheet is" : "timesheets are"} waiting for a decision. `}
-          <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ view: "approvals" }} className={link}><ClipboardCheck className="size-4" aria-hidden /> Open approvals</Link>
+          {pending.error ? "The number of approvals waiting didn't load. "
+            : waiting === 0 ? "Nothing is waiting for your decision. "
+            : `${pending.data!.timesheets} ${pending.data!.timesheets === 1 ? "timesheet" : "timesheets"} and ${pending.data!.leave} ${pending.data!.leave === 1 ? "leave request" : "leave requests"} are waiting for your decision. `}
+          <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={link}><ClipboardCheck className="size-4" aria-hidden /> Open approvals</Link>
         </p>
       ) : null}
     </div>

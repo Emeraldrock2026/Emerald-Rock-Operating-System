@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, FileClock, RotateCcw } from "lucide-react";
+import { ArrowRight, BellRing, CalendarDays, CheckCircle2, ClipboardCheck, FileClock, GraduationCap, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/domain/permissions";
@@ -9,8 +9,9 @@ import { formatDateGB, todayIn } from "@/lib/domain/dates";
 import { roundHours } from "@/lib/domain/capacity";
 import { dayLabelGB, firstName, longDateGB, myDay, offDays, outstandingItems, scheduleRange, type DayPlan } from "@/lib/domain/home";
 import { useAvailability } from "@/lib/calendar-data";
-import { myOpenSheetsQuery, myScheduleQuery } from "@/lib/home-data";
-import { approvalSummaryQuery } from "@/lib/approvals-data";
+import { myScheduleQuery } from "@/lib/home-data";
+import { useMyNotifications } from "@/lib/notifications-data";
+import { reminderRows } from "@/lib/domain/notifications";
 import { projectsQuery } from "@/lib/projects-data";
 import { myEmployeeQuery } from "@/lib/time-data";
 import { useTenant } from "@/lib/use-tenant";
@@ -202,25 +203,21 @@ function MyDayCard({ today, me }: { today: string; me: Me }) {
 }
 
 function OutstandingCard({ me }: { me: Me }) {
-  const { ctx, tenantId } = useTenant();
-  const canTime = ctx.access ? can(ctx.access, "time.own") : false;
-  // Owner/Admins and line managers: the database counts only what this person may decide. Shared with the menu.
-  const canApprove = !!ctx.access && ctx.access.status === "active" && ctx.access.tenantActive;
-  const employeeId = me.data?.id;
-  const sheets = useQuery({ ...myOpenSheetsQuery(tenantId, employeeId ?? ""), enabled: canTime && !!employeeId });
-  const pending = useQuery({ ...approvalSummaryQuery(tenantId), enabled: canApprove, retry: false });
-  const waitingOnMe = canTime && me.isPending;
-  const loading = waitingOnMe || (canTime && !!employeeId && sheets.isPending) || (canApprove && pending.isPending);
-  const failed = (canTime && !!me.error) || !!sheets.error || !!pending.error;
-  const approver = pending.data?.approver === true;
-  const items = outstandingItems(sheets.data ?? [], approver ? (pending.data?.timesheets ?? null) : null, approver ? (pending.data?.leave ?? null) : null);
+  const { ctx, tenantId, user } = useTenant();
+  // The same read as the menu and the Notifications page, so the three never disagree. Nothing is created by looking.
+  const mine = useMyNotifications(ctx, tenantId, user.id);
+  const approver = mine.summary?.approver === true;
+  const loading = mine.loading;
+  const failed = mine.failed.length > 0;
+  const items = outstandingItems(mine.sheets, approver ? (mine.summary?.timesheets ?? null) : null, approver ? (mine.summary?.leave ?? null) : null);
+  const reminders = me.data ? reminderRows(mine.list) : [];
   const row = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2.5 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
 
   return (
     <Card id="outstanding" title="Outstanding">
-      {failed ? <Failed what="Your outstanding items" retry={() => { if (me.error) void me.refetch(); if (sheets.error) void sheets.refetch(); if (pending.error) void pending.refetch(); }} /> : null}
+      {failed ? <Failed what={`Some outstanding items (${mine.failed.join(", ")})`} retry={mine.retry} /> : null}
       {loading && !failed ? <Quiet>Checking what needs you…</Quiet> : null}
-      {!loading && !failed && items.length === 0 ? (
+      {!loading && !failed && items.length === 0 && reminders.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 shrink-0" aria-hidden /> Nothing needs your attention.</p>
       ) : null}
       {items.length ? (
@@ -248,6 +245,27 @@ function OutstandingCard({ me }: { me: Me }) {
             </li>
           ))}
         </ul>
+      ) : null}
+      {reminders.length ? (
+        <ul className={`-mx-2 divide-y divide-border ${items.length ? "border-t border-border" : ""}`} aria-label="Reminders">
+          {reminders.map((r) => (
+            <li key={r.kind}>
+              <Link to="/t/$tenantId/people/me" params={{ tenantId }} search={{ section: r.section }} className={row}>
+                {r.kind === "training" ? <GraduationCap className="size-4 text-muted-foreground" aria-hidden /> : <BellRing className="size-4 text-muted-foreground" aria-hidden />}
+                <span className="min-w-0">
+                  <span className="block text-foreground">{r.text}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{r.detail}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1 font-medium text-primary">Open <ArrowRight className="size-4" aria-hidden /></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {!loading && (items.length || reminders.length) ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          <Link to="/t/$tenantId/approvals" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">See all notifications</Link>
+        </p>
       ) : null}
     </Card>
   );

@@ -22,10 +22,10 @@ describe("Main navigation", () => {
     expect(mainNav(ctx("owner_admin"), true).find((i) => i.key === "overview")?.to).toBe("/t/$tenantId/overview");
   });
   it("gives managers My Team and My Business", () => {
-    expect(labels(ctx("resource_manager")).slice(0, 3)).toEqual(["Home", "My Team", "My Business"]);
+    expect(labels(ctx("resource_manager")).slice(0, 4)).toEqual(["Home", "Notifications", "My Team", "My Business"]);
   });
   it("shows an employee only their own areas: no My Team, no My Business", () => {
-    expect(labels(ctx("employee"))).toEqual(["Home", "My hours", "Projects", "My work", "Time", "Exports", "Settings"]);
+    expect(labels(ctx("employee"))).toEqual(["Home", "Notifications", "My hours", "Projects", "My work", "Time", "Exports", "Settings"]);
     expect(mainNav(ctx("employee"), true).at(-1)?.to).toBe("/t/$tenantId/settings/appearance");
     expect(canSeeBusiness(ctx("employee"))).toBe(false);
     expect(canSeeTeam(ctx("employee"))).toBe(false);
@@ -57,12 +57,15 @@ describe("Settings and Time submenus", () => {
   });
 });
 
-describe("approvals in the menu", () => {
-  it("shows for Owner/Admins and for line managers only, straight after Home", () => {
-    expect(mainNav(ctx("owner_admin"), true)[1]?.key).toBe("approvals");
-    expect(mainNav(ctx("employee"), true).some((i) => i.key === "approvals")).toBe(false);
-    expect(mainNav(ctx("resource_manager"), true).some((i) => i.key === "approvals")).toBe(false);
-    expect(mainNav(ctx("employee"), true, true)[1]).toEqual({ key: "approvals", label: "Approvals", to: "/t/$tenantId/approvals" });
+describe("notifications and approvals in the menu", () => {
+  it("is one destination straight after Home, named Approvals only for people who decide them", () => {
+    expect(mainNav(ctx("owner_admin"), true)[1]).toEqual({ key: "approvals", label: "Approvals", to: "/t/$tenantId/approvals" });
+    expect(mainNav(ctx("employee"), true)[1]).toEqual({ key: "approvals", label: "Notifications", to: "/t/$tenantId/approvals" });
+    expect(mainNav(ctx("resource_manager"), true)[1]?.label).toBe("Notifications");
+    expect(mainNav(ctx("employee"), true, true)[1]?.label).toBe("Approvals");
+    expect(mainNav(ctx("employee"), true).filter((i) => i.key === "approvals")).toHaveLength(1);
+    expect(mainNav({ ...ctx("employee"), status: "suspended" }, true).some((i) => i.key === "approvals")).toBe(false);
+    expect(canSeeApprovals(ctx("employee"), false)).toBe(false);
     expect(canSeeApprovals(null, true)).toBe(false);
   });
 });

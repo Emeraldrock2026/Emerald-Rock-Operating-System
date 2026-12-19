@@ -275,3 +275,11 @@ A line manager gains no row access. `approval_summary()` (counts, used by the me
 | Read leave records, entitlements, private notes | Yes | No | No | Own only |
 
 Time's weekly available hours come from `weekAvailable()` (domain/hours-review.ts): the working pattern less closure days and the person's booked leave, by the same `dayBlock` rule as the planner. Leave recorded on a day that is already blocked is not taken off twice (`leaveStillToDeduct()`); recorded hours are never changed.
+
+### Notifications (migration 0049)
+
+Notifications are derived, never stored. `useMyNotifications()` (src/lib/notifications-data.ts) is the one read shared by the menu badge, My Day's Outstanding card and the Notifications and Approvals page, so their counts cannot disagree; My Team reads the same `approval_summary()`. It reads only the signed-in person's own rows through existing row-level rules (own returned/draft timesheets, own open employee-owned check-in actions, own training expiring within 30 days) plus the approval counts. `src/lib/domain/notifications.ts` builds the list (one entry per record, keyed so nothing repeats) and the short My Day lines. Because nothing is stored, an item disappears on the next read after it is resolved or decided; no emails or push messages exist.
+
+The page lives at the existing `/t/$tenantId/approvals` route. Everyone active sees "For you"; the approvals sections and `approval_inbox()` are requested only when `canSeeApprovals()` holds, and the database still decides the items. `my_line_manager()` returns only the caller's own manager's name, the two grants and whether the manager is active, so a person learns who decides their leave and time without reading `employees`.
+
+`approval_inbox()` blanks `client_narrative` on lines whose project the caller cannot open (`can_view_project()`), as well as leaving the project unnamed.

@@ -29,18 +29,6 @@ export const myOpenSheetsQuery = (tenantId: string, employeeId: string) =>
     },
   });
 
-/** How many timesheets await a decision. Only requested for approvers; a count, never the rows. */
-export const pendingApprovalsCountQuery = (tenantId: string) =>
-  queryOptions({
-    queryKey: ["tenant", tenantId, "time", "home-pending"],
-    queryFn: async (): Promise<number> => {
-      const { count, error } = await supabase.from("timesheets").select("id", { count: "exact", head: true })
-        .eq("tenant_id", tenantId).eq("status", "submitted");
-      if (error) throw error;
-      return count ?? 0;
-    },
-  });
-
 /** Everyone's planned hours for one week. Row-level rules return the whole team only to people allowed to see it. */
 export const teamWeekAllocationsQuery = (tenantId: string, from: string, to: string) =>
   queryOptions({

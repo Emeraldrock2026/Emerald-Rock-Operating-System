@@ -7,7 +7,7 @@ import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
 import { mainNav, settingsNav, timeNav, type NavKey } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
-import { approvalSummaryQuery } from "@/lib/approvals-data";
+import { useMyNotifications } from "@/lib/notifications-data";
 import { BrandMark } from "./brand-mark";
 import { SectionNavContext, type SectionGroup } from "./section-nav";
 import { signOut } from "./sign-out";
@@ -70,7 +70,7 @@ export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { 
   const navBody = (
     <div className={cn("nav-surface flex min-h-full flex-col text-sidebar-foreground", standard && "nav-emerald-rock")}>
       <Masthead tenant={tenant} standard={standard} />
-      <MainNav ctx={ctx} tenantId={tenant.id} group={group} onNavigate={() => setMenuOpen(false)} />
+      <MainNav ctx={ctx} tenantId={tenant.id} userId={user.id} group={group} onNavigate={() => setMenuOpen(false)} />
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-sidebar-border px-6 py-4 text-[11px] text-sidebar-foreground/75">
         <BrandMark className="text-[11px] font-medium" />
         <span className="font-mono">{ENVIRONMENT_LABEL}</span>
@@ -148,7 +148,7 @@ function Masthead({ tenant, standard }: { tenant: NonNullable<TenantContext["ten
   );
 }
 
-function MainNav({ ctx, tenantId, group, onNavigate }: { ctx: TenantContext; tenantId: string; group: SectionGroup | null; onNavigate: () => void }) {
+function MainNav({ ctx, tenantId, userId, group, onNavigate }: { ctx: TenantContext; tenantId: string; userId: string; group: SectionGroup | null; onNavigate: () => void }) {
   const location = useRouterState({ select: (s) => s.location });
   const search = location.search as Record<string, unknown>;
   const base = `/t/${tenantId}`;
@@ -157,11 +157,11 @@ function MainNav({ ctx, tenantId, group, onNavigate }: { ctx: TenantContext; ten
   const onTime = location.pathname === `${base}/time`;
   const view = onTime ? search["view"] : undefined;
   const week = typeof search["week"] === "string" ? (search["week"] as string) : undefined;
-  // Being a line manager is not a role, so the database is asked once whether this person has anything to approve for.
-  const usable = !!ctx.access && ctx.access.status === "active" && ctx.access.tenantActive;
-  const approvals = useQuery({ ...approvalSummaryQuery(tenantId), enabled: usable, retry: false });
-  const waiting = (approvals.data?.timesheets ?? 0) + (approvals.data?.leave ?? 0);
-  const items = mainNav(ctx.access, availableExports(ctx.access).length > 0, approvals.data?.approver ?? false);
+  // The same read as My Day and the Notifications page, so the number here always matches them. Being a line
+  // manager is not a role, so the database says whether this person has anything to approve for.
+  const mine = useMyNotifications(ctx, tenantId, userId);
+  const waiting = mine.count;
+  const items = mainNav(ctx.access, availableExports(ctx.access).length > 0, mine.summary?.approver ?? false);
   const timeItems = timeNav(ctx.access);
   const activeView = timeItems.some((t) => t.view === view) ? view : undefined;
 

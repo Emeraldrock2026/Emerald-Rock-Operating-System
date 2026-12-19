@@ -28,10 +28,13 @@ export function canSeeApprovals(access: MembershipContext | null, approver: bool
   return !!access && access.status === "active" && access.tenantActive && (can(access, "hr.admin") || approver);
 }
 
-/** Home (My Day) is always first; Approvals, My Team and My Business follow only for people allowed to open them. */
+/** Home (My Day) is always first, then Notifications (named Approvals for people who decide them); My Team and My Business follow only for people allowed to open them. */
 export function mainNav(access: MembershipContext | null, hasExports: boolean, approver = false): NavEntry[] {
   const items: NavEntry[] = [{ key: "home", label: "Home", to: "/t/$tenantId" }];
-  if (canSeeApprovals(access, approver)) items.push({ key: "approvals", label: "Approvals", to: "/t/$tenantId/approvals" });
+  // One destination for everyone: their own notifications, plus approvals for the people allowed to decide them.
+  if (access && access.status === "active" && access.tenantActive) {
+    items.push({ key: "approvals", label: canSeeApprovals(access, approver) ? "Approvals" : "Notifications", to: "/t/$tenantId/approvals" });
+  }
   if (canSeeTeam(access)) items.push({ key: "team", label: "My Team", to: "/t/$tenantId/team" });
   if (canSeeBusiness(access)) items.push({ key: "overview", label: "My Business", to: "/t/$tenantId/overview" });
   if (!access) return items;
