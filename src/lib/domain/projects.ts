@@ -65,14 +65,14 @@ export interface ProjectFilter {
   clientId?: string | undefined;
 }
 
-/** "open" = Draft, Active or On Hold. Search matches reference or name, case-insensitive. */
-export function filterProjects<T extends { reference: string; name: string; status: ProjectStatus; client_id: string | null }>(
+/** "open" = Draft, Active or On Hold. Search matches reference, former references or name, case-insensitive. */
+export function filterProjects<T extends { reference: string; name: string; status: ProjectStatus; client_id: string | null; aliases?: readonly string[] }>(
   projects: readonly T[],
   f: ProjectFilter,
 ): T[] {
   const q = (f.search ?? "").trim().toLowerCase();
   return projects.filter((p) => {
-    if (q && !p.reference.toLowerCase().includes(q) && !p.name.toLowerCase().includes(q)) return false;
+    if (q && !p.reference.toLowerCase().includes(q) && !p.name.toLowerCase().includes(q) && !(p.aliases ?? []).some((a) => a.toLowerCase().includes(q))) return false;
     const s = f.status ?? "open";
     if (s === "open" && !["draft", "active", "on_hold"].includes(p.status)) return false;
     if (s !== "open" && s !== "all" && p.status !== s) return false;

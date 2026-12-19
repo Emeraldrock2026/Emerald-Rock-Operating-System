@@ -2802,6 +2802,7 @@ export type Database = {
           next_action_date: string | null
           owner_employee_id: string | null
           project_id: string | null
+          reference: string | null
           request_id: string
           scope: string
           stage: string
@@ -2834,6 +2835,7 @@ export type Database = {
           next_action_date?: string | null
           owner_employee_id?: string | null
           project_id?: string | null
+          reference?: string | null
           request_id: string
           scope?: string
           stage?: string
@@ -2865,6 +2867,7 @@ export type Database = {
           next_action_date?: string | null
           owner_employee_id?: string | null
           project_id?: string | null
+          reference?: string | null
           request_id?: string
           scope?: string
           stage?: string
@@ -3652,6 +3655,128 @@ export type Database = {
           },
         ]
       }
+      project_numbering_settings: {
+        Row: {
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          id: string
+          next_number: number | null
+          reserved_through: number
+          tenant_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          next_number?: number | null
+          reserved_through: number
+          tenant_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          next_number?: number | null
+          reserved_through?: number
+          tenant_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_numbering_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_numbers: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string
+          number: number
+          opportunity_id: string | null
+          project_id: string | null
+          reference: string
+          request_id: string | null
+          sector: string
+          service: string
+          source: string
+          tenant_id: string
+          title: string
+          year2: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          number: number
+          opportunity_id?: string | null
+          project_id?: string | null
+          reference: string
+          request_id?: string | null
+          sector: string
+          service: string
+          source: string
+          tenant_id: string
+          title?: string
+          year2: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          number?: number
+          opportunity_id?: string | null
+          project_id?: string | null
+          reference?: string
+          request_id?: string | null
+          sector?: string
+          service?: string
+          source?: string
+          tenant_id?: string
+          title?: string
+          year2?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_numbers_opportunity_fk"
+            columns: ["tenant_id", "opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "project_numbers_project_fk"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "project_numbers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_organisations: {
         Row: {
           contact_email: string | null
@@ -3820,6 +3945,52 @@ export type Database = {
           },
         ]
       }
+      project_reference_aliases: {
+        Row: {
+          alias: string
+          created_at: string
+          created_by: string | null
+          id: string
+          project_id: string
+          reason: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alias: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          project_id: string
+          reason?: string
+          tenant_id: string
+        }
+        Update: {
+          alias?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          project_id?: string
+          reason?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_reference_aliases_project_fk"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "project_reference_aliases_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_reference_counters: {
         Row: {
           last_value: number
@@ -3967,10 +4138,13 @@ export type Database = {
           description: string
           id: string
           name: string
+          number_id: string | null
           planned_finish_date: string
           project_manager_id: string | null
           reference: string
           scope: string
+          sector_code: string | null
+          service_code: string | null
           site_address: string
           start_date: string
           status: Database["public"]["Enums"]["project_status"]
@@ -3991,10 +4165,13 @@ export type Database = {
           description?: string
           id?: string
           name: string
+          number_id?: string | null
           planned_finish_date: string
           project_manager_id?: string | null
           reference: string
           scope?: string
+          sector_code?: string | null
+          service_code?: string | null
           site_address?: string
           start_date: string
           status?: Database["public"]["Enums"]["project_status"]
@@ -4014,10 +4191,13 @@ export type Database = {
           description?: string
           id?: string
           name?: string
+          number_id?: string | null
           planned_finish_date?: string
           project_manager_id?: string | null
           reference?: string
           scope?: string
+          sector_code?: string | null
+          service_code?: string | null
           site_address?: string
           start_date?: string
           status?: Database["public"]["Enums"]["project_status"]
@@ -4028,6 +4208,13 @@ export type Database = {
           version?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "projects_number_fk"
+            columns: ["tenant_id", "number_id"]
+            isOneToOne: false
+            referencedRelation: "project_numbers"
+            referencedColumns: ["tenant_id", "id"]
+          },
           {
             foreignKeyName: "projects_tenant_id_client_id_fkey"
             columns: ["tenant_id", "client_id"]
@@ -5322,6 +5509,15 @@ export type Database = {
       }
       approval_inbox: { Args: { _tenant: string }; Returns: Json }
       approval_summary: { Args: { _tenant: string }; Returns: Json }
+      assign_project_number: {
+        Args: {
+          _expected_version: number
+          _number: string
+          _project: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
       auth_user_id_by_email: { Args: { _email: string }; Returns: string }
       availability_blocks: {
         Args: { _from: string; _tenant: string; _to: string }
@@ -5456,6 +5652,15 @@ export type Database = {
         }
         Returns: string
       }
+      confirm_next_project_number: {
+        Args: {
+          _confirmed: boolean
+          _expected_version: number
+          _next: number
+          _tenant: string
+        }
+        Returns: number
+      }
       confirm_opportunity_appointment: {
         Args: {
           _budget_hours: number
@@ -5466,6 +5671,8 @@ export type Database = {
           _opportunity: string
           _project_name: string
           _request_id: string
+          _sector?: string
+          _service?: string
           _start_date: string
           _tenant: string
         }
@@ -5691,6 +5898,22 @@ export type Database = {
         }[]
       }
       my_timesheet_employee: { Args: { _tenant: string }; Returns: string }
+      numbering_admin_guard: { Args: { _tenant: string }; Returns: undefined }
+      numbering_attach: {
+        Args: {
+          _expected_version: number
+          _number: string
+          _project: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      numbering_issue: {
+        Args: { _sector: string; _service: string; _tenant: string }
+        Returns: string
+      }
+      numbering_sector_ok: { Args: { _code: string }; Returns: boolean }
+      numbering_service_ok: { Args: { _code: string }; Returns: boolean }
       open_timesheet: {
         Args: { _generate?: boolean; _tenant: string; _week_start: string }
         Returns: string
@@ -5866,8 +6089,27 @@ export type Database = {
         }
         Returns: string
       }
+      register_historic_number: {
+        Args: {
+          _note: string
+          _number: number
+          _project?: string
+          _project_version?: number
+          _request_id: string
+          _sector: string
+          _service: string
+          _tenant: string
+          _title: string
+          _year2: number
+        }
+        Returns: string
+      }
       remove_employee_rate: {
         Args: { _expected_version: number; _rate: string; _tenant: string }
+        Returns: undefined
+      }
+      remove_historic_number: {
+        Args: { _number: string; _reason: string; _tenant: string }
         Returns: undefined
       }
       remove_shutdown: {
@@ -5880,6 +6122,17 @@ export type Database = {
       }
       request_leave: {
         Args: { _from: string; _note?: string; _tenant: string; _to: string }
+        Returns: string
+      }
+      reserve_opportunity_number: {
+        Args: {
+          _expected_version: number
+          _number?: string
+          _opportunity: string
+          _sector: string
+          _service: string
+          _tenant: string
+        }
         Returns: string
       }
       reverse_invoice_receipt: {
