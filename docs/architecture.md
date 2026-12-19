@@ -309,3 +309,13 @@ The page lives at the existing `/t/$tenantId/approvals` route. Everyone active s
 - Double billing is stopped by the partial unique index `invoice_draft_lines_one_live (tenant_id, timesheet_line_id) where active`. Lines are frozen (trigger allows only active true → false). `set_invoice_draft_status()` handles review / withdraw review / void with a version check; void needs a reason, is final, and releases the lines. `invoice_draft_events` is the kept history.
 - Preview grouping, per-line rounding, fee warning (only against an entered agreed fee; nothing inferred or capped) and the 14-day default due date live in src/lib/domain/invoicing.ts.
 - Checks: `tests/db/invoice_drafts_acceptance.sql` (always rolls back). Expected: `RESULT passes=61 fails=`.
+
+### Xero CSV export (manual import)
+
+- No connection to Xero. `src/lib/domain/xero-export.ts` reads the business's own blank Xero sales invoice template in the browser (headings only, Xero column names only, no repeats, never uploaded or stored), keeps its heading row byte for byte, and fills only ContactName, InvoiceNumber, Reference, InvoiceDate, DueDate (DD/MM/YYYY), Description, Quantity (hours), UnitAmount (rate ex VAT), AccountCode, TaxType and Currency (GBP). Total and TaxAmount stay blank; tax is never worked out.
+- One row per person and rate. Where Quantity × UnitAmount would differ by a penny from the draft, that person's entries are written one per row; the file is offered only when it equals the draft's hours and value.
+- Text is written as typed (commas, quotes, Unicode, leading zeros). Values that start with `=`, `+`, `-` or `@`, or hold control characters, are refused in the form and by the database rather than altered.
+- `record_invoice_export()` (finance_admin) re-checks at export time: draft still `reviewed`, version unchanged, total equals the draft, Xero number differs from the internal reference and is not used by another draft, repeat needs `_confirm_repeat`. It writes `invoice_draft_exports` (select-only, update refused, not in `audit_log`) and returns the frozen lines the file is built from.
+- `invoice_eligible()` marks entries that were on an exported draft (`exported_before`), and the void dialog warns that Xero is not changed.
+- `confirm_invoice_draft()` wraps `create_invoice_draft()` and refuses with `STALE_PREVIEW` unless the entries drafted are exactly those previewed.
+- Checks: `tests/db/invoice_export_acceptance.sql` (always rolls back). Expected: `RESULT passes=64 fails=`.

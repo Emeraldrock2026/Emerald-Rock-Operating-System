@@ -18,6 +18,7 @@ import { checkDraftDates, clientOptions, defaultDueDate, DRAFT_STATUS_LABEL, fee
 import { financeKey } from "@/lib/finance-data";
 import { createInvoiceDraft, invoiceDraftQuery, invoiceDraftsQuery, invoiceEligibleQuery, setInvoiceDraftStatus, type DraftLine, type InvoiceDraft } from "@/lib/invoice-data";
 import { useTenant } from "@/lib/use-tenant";
+import { ExportHistory, XeroExport } from "./xero-export";
 
 const gbp = (n: number) => formatGBP(n).replace("-", "−");
 const perHour = (n: number | null) => (n === null ? "No rate" : `${gbp(n)}/h`);
@@ -69,7 +70,7 @@ function Prepare() {
       if (!project || !preview || preview.value === null) throw new Error("INVOICE_RATE_MISSING: rates are missing");
       return createInvoiceDraft(tenantId, {
         projectId: project.project_id, from: range.from, to: range.to, invoiceDate, dueDate: due, poReference: po.trim(), note: note.trim(),
-        overrides: preview.overrides, lines: preview.lineCount, hours: preview.hours, value: preview.value, requestId,
+        overrides: preview.overrides, lines: preview.lineCount, hours: preview.hours, value: preview.value, lineIds: project.lines.map((l) => l.line_id), requestId,
       });
     },
     onSuccess: (id) => {
@@ -146,6 +147,11 @@ function Prepare() {
             <p role="status" className="rounded-lg border border-warning/40 bg-warning-surface px-4 py-3 text-sm text-warning-foreground">
               {hrs(preview.missingHours)} have no charge rate for the day worked. Nothing is assumed: set the rate in{" "}
               <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "rates" }} className="font-semibold underline underline-offset-2">Rates and costs</Link>, or type a rate for this draft below.
+            </p>
+          ) : null}
+          {project.lines.some((l) => l.exported_before) ? (
+            <p role="status" className="rounded-lg border border-warning/40 bg-warning-surface px-4 py-3 text-sm text-warning-foreground">
+              <span className="font-semibold">{`${project.lines.filter((l) => l.exported_before).length} of these time entries were on a draft that was exported for Xero and later voided.`}</span> Check that the earlier invoice has been removed or credited in Xero before billing these hours again.
             </p>
           ) : null}
           {warning ? (
@@ -259,6 +265,7 @@ function ProjectRow({ p, selected, onPick }: { p: EligibleProject; selected: boo
           <p className="break-words text-sm text-muted-foreground">{p.client_name ?? "No client on this project"}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {!p.client_id ? <StatusBadge tone="paused">Add a client before drafting</StatusBadge> : null}
+            {p.lines.some((l) => l.exported_before) ? <StatusBadge tone="paused">Includes hours exported for Xero before</StatusBadge> : null}
             {pv.missingHours > 0 ? <StatusBadge tone="paused">{`${hrs(pv.missingHours)} with no charge rate`}</StatusBadge> : null}
             {p.agreed_fee !== null ? <StatusBadge tone="pending">{`Agreed fee ${gbp(p.agreed_fee)}`}</StatusBadge> : null}
           </div>
@@ -350,7 +357,7 @@ function DraftView({ draftId }: { draftId: string }) {
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (q.error) return <div className="space-y-3">{back}<p role="alert" className="text-sm text-destructive">{friendlyError(q.error)}</p></div>;
   if (!q.data) return <div className="space-y-3">{back}<p className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">That draft isn't in this business. It may belong to another business or the link may be wrong.</p></div>;
-  const { draft: d, lines, events } = q.data;
+  const { draft: d, lines, events, exports } = q.data;
   const groups = byRate(lines);
   const live = d.status !== "void";
 
@@ -427,6 +434,10 @@ function DraftView({ draftId }: { draftId: string }) {
         </details>
       </section>
 
+      {d.status === "reviewed" ? <XeroExport key={`${tenantId}:${d.id}`} tenantId={tenantId} draft={d} lines={lines} exports={exports} />
+        : d.status === "draft" ? <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">Mark this draft as reviewed to prepare a Xero CSV file from it.</p> : null}
+      <ExportHistory exports={exports} timeZone={timeZone} />
+
       <section aria-label="Draft history" className="rounded-lg border border-border bg-card p-4 sm:p-5">
         <h3 className={HEAD}>History</h3>
         <ol className="mt-2 space-y-1.5 text-sm">
@@ -441,6 +452,11 @@ function DraftView({ draftId }: { draftId: string }) {
               <DialogTitle>{`Void ${d.reference}?`}</DialogTitle>
               <DialogDescription>The draft is kept in the list as void with your reason, and can't be brought back. Its hours are released so they can go on a new draft. The reference is not used again.</DialogDescription>
             </DialogHeader>
+            {exports.length > 0 ? (
+              <p role="alert" className="rounded-lg border border-warning/40 bg-warning-surface px-4 py-3 text-sm text-warning-foreground">
+                A Xero file was prepared from this draft as invoice {exports[exports.length - 1]?.xero_invoice_number}. Voiding here does not change Xero. If that file was imported, remove or credit the invoice in Xero yourself before these hours are billed again.
+              </p>
+            ) : null}
             <div className="space-y-1.5">
               <Label htmlFor="void-reason">Reason</Label>
               <Textarea id="void-reason" value={reason} maxLength={500} required onChange={(e) => setReason(e.target.value)} />

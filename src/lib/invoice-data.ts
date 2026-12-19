@@ -4,6 +4,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { readAllPages } from "@/lib/read-all-pages";
 import { financeKey } from "@/lib/finance-data";
 import type { DraftStatus, EligibleProject, OverridePayload } from "@/lib/domain/invoicing";
+import type { ExportDraft, ExportForm, ExportLine } from "@/lib/domain/xero-export";
 
 /**
  * Invoice drafts. Every read and action is refused by the database unless the signed-in person is an active
@@ -35,7 +36,7 @@ export const invoiceEligibleQuery = (tenantId: string, from: string, to: string)
           agreed_fee: nn(p["agreed_fee"]), drafted_value: Number(p["drafted_value"] ?? 0),
           lines: list(p["lines"]).map((l) => ({
             line_id: str(l["line_id"]), employee_id: str(l["employee_id"]), employee_name: str(l["employee_name"]), work_date: str(l["work_date"]),
-            hours: Number(l["hours"] ?? 0), rate: nn(l["rate"]), narrative: str(l["narrative"]),
+            hours: Number(l["hours"] ?? 0), rate: nn(l["rate"]), narrative: str(l["narrative"]), exported_before: l["exported_before"] === true,
           })),
         })),
       };
@@ -64,7 +65,9 @@ export const invoiceDraftsQuery = (tenantId: string) =>
 
 export interface DraftLine { id: string; employee_id: string; employee_name: string; work_date: string; hours: number; standard_rate: number | null; rate: number; rate_overridden: boolean; value: number; narrative: string }
 export interface DraftEvent { id: string; action: "created" | "reviewed" | "review_withdrawn" | "voided"; reason: string; occurred_at: string }
-export interface DraftDetail { draft: InvoiceDraft; lines: DraftLine[]; events: DraftEvent[] }
+/** One recorded Xero CSV export. The file itself is never stored. */
+export interface DraftExport { id: string; xero_invoice_number: string; xero_contact_name: string; account_code: string; tax_type: string; reference: string; row_count: number; total_value: number; repeat: boolean; exported_at: string }
+export interface DraftDetail { draft: InvoiceDraft; lines: DraftLine[]; events: DraftEvent[]; exports: DraftExport[] }
 
 /** One draft with its frozen lines and its history. null = no such draft in this business. */
 export const invoiceDraftQuery = (tenantId: string, draftId: string) =>
@@ -81,10 +84,15 @@ export const invoiceDraftQuery = (tenantId: string, draftId: string) =>
       const events = await supabase.from("invoice_draft_events").select("id, action, reason, occurred_at")
         .eq("tenant_id", tenantId).eq("draft_id", draftId).order("occurred_at").order("id").limit(200);
       if (events.error) throw events.error;
+      const exports = await supabase.from("invoice_draft_exports")
+        .select("id, xero_invoice_number, xero_contact_name, account_code, tax_type, reference, row_count, total_value, repeat, exported_at")
+        .eq("tenant_id", tenantId).eq("draft_id", draftId).order("exported_at").order("id").limit(200);
+      if (exports.error) throw exports.error;
       return {
         draft: toDraft(data),
         lines: lines.map((l) => ({ ...l, hours: Number(l.hours), standard_rate: nn(l.standard_rate), rate: Number(l.rate), value: Number(l.value) })),
         events: (events.data ?? []).map((e) => ({ ...e, action: e.action as DraftEvent["action"] })),
+        exports: (exports.data ?? []).map((x) => ({ ...x, total_value: Number(x.total_value) })),
       };
     },
   });
@@ -92,15 +100,17 @@ export const invoiceDraftQuery = (tenantId: string, draftId: string) =>
 export interface CreateDraftInput {
   projectId: string; from: string; to: string; invoiceDate: string; dueDate: string; poReference: string; note: string;
   overrides: OverridePayload[]; lines: number; hours: number; value: number;
+  /** The exact time entries the preview showed; the draft is refused if different ones would be used. */
+  lineIds: string[];
   /** The same id is sent if the confirm is repeated, so the database creates one draft, not two. */
   requestId: string;
 }
 
 export async function createInvoiceDraft(tenantId: string, input: CreateDraftInput): Promise<string> {
-  const { data, error } = await supabase.rpc("create_invoice_draft", {
+  const { data, error } = await supabase.rpc("confirm_invoice_draft", {
     _tenant: tenantId, _project: input.projectId, _from: input.from, _to: input.to, _invoice_date: input.invoiceDate, _due_date: input.dueDate,
     _po_reference: input.poReference, _note: input.note, _overrides: input.overrides as unknown as Json, _expected_lines: input.lines,
-    _expected_hours: input.hours, _expected_value: input.value, _request_id: input.requestId,
+    _expected_hours: input.hours, _expected_value: input.value, _request_id: input.requestId, _expected_line_ids: input.lineIds,
   });
   if (error) throw error;
   return data as string;
@@ -109,4 +119,24 @@ export async function createInvoiceDraft(tenantId: string, input: CreateDraftInp
 export async function setInvoiceDraftStatus(tenantId: string, draft: Pick<InvoiceDraft, "id" | "version">, action: "review" | "unreview" | "void", reason: string): Promise<void> {
   const { error } = await supabase.rpc("set_invoice_draft_status", { _tenant: tenantId, _draft: draft.id, _action: action, _reason: reason, _expected_version: draft.version });
   if (error) throw error;
+}
+
+export interface RecordedExport { repeat: boolean; draft: ExportDraft; lines: ExportLine[] }
+
+/**
+ * Asks the database to check the draft as it is now (still reviewed, unchanged, adds up, number not used elsewhere),
+ * record the export, and hand back the frozen figures the file must be built from. Nothing is sent anywhere.
+ */
+export async function recordInvoiceExport(tenantId: string, draft: Pick<InvoiceDraft, "id" | "version">, form: ExportForm, rowCount: number, total: number, confirmRepeat: boolean): Promise<RecordedExport> {
+  const { data, error } = await supabase.rpc("record_invoice_export", {
+    _tenant: tenantId, _draft: draft.id, _expected_version: draft.version, _xero_invoice_number: form.invoiceNumber, _xero_contact_name: form.contactName,
+    _account_code: form.accountCode, _tax_type: form.taxType, _reference: form.reference, _row_count: rowCount, _total_value: total, _confirm_repeat: confirmRepeat,
+  });
+  if (error) throw error;
+  const d = obj(obj(data)["draft"]);
+  return {
+    repeat: obj(data)["repeat"] === true,
+    draft: { project_reference: str(d["project_reference"]), project_name: str(d["project_name"]), invoice_date: str(d["invoice_date"]), due_date: str(d["due_date"]), total_hours: Number(d["total_hours"] ?? 0), total_value: Number(d["total_value"] ?? 0) },
+    lines: list(obj(data)["lines"]).map((l) => ({ id: str(l["id"]), employee_id: str(l["employee_id"]), employee_name: str(l["employee_name"]), work_date: str(l["work_date"]), hours: Number(l["hours"] ?? 0), rate: Number(l["rate"] ?? 0), value: Number(l["value"] ?? 0) })),
+  };
 }

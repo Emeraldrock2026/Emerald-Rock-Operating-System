@@ -379,6 +379,20 @@
       "when": 1797683774806,
       "tag": "0053_invoice_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797684418300,
+      "tag": "0054_invoice_draft_exports",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797684522850,
+      "tag": "0055_invoice_draft_confirm_exact_lines",
+      "breakpoints": true
     }
   ]
 }

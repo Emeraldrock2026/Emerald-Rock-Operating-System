@@ -1715,6 +1715,73 @@ export type Database = {
           },
         ]
       }
+      invoice_draft_exports: {
+        Row: {
+          account_code: string
+          draft_id: string
+          draft_version: number
+          exported_at: string
+          exported_by: string | null
+          id: string
+          reference: string
+          repeat: boolean
+          row_count: number
+          tax_type: string
+          tenant_id: string
+          total_value: number
+          xero_contact_name: string
+          xero_invoice_number: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_code: string
+          draft_id: string
+          draft_version: number
+          exported_at?: string
+          exported_by?: string | null
+          id?: string
+          reference?: string
+          repeat?: boolean
+          row_count: number
+          tax_type: string
+          tenant_id: string
+          total_value: number
+          xero_contact_name: string
+          xero_invoice_number: string
+        }
+        Update: {
+          account_code?: string
+          draft_id?: string
+          draft_version?: number
+          exported_at?: string
+          exported_by?: string | null
+          id?: string
+          reference?: string
+          repeat?: boolean
+          row_count?: number
+          tax_type?: string
+          tenant_id?: string
+          total_value?: number
+          xero_contact_name?: string
+          xero_invoice_number?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_draft_exports_draft_fk"
+            columns: ["tenant_id", "draft_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_drafts"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "invoice_draft_exports_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_draft_lines: {
         Row: {
           active: boolean
@@ -4231,6 +4298,25 @@ export type Database = {
           work_date: string
         }[]
       }
+      confirm_invoice_draft: {
+        Args: {
+          _due_date: string
+          _expected_hours: number
+          _expected_line_ids: string[]
+          _expected_lines: number
+          _expected_value: number
+          _from: string
+          _invoice_date: string
+          _note: string
+          _overrides: Json
+          _po_reference: string
+          _project: string
+          _request_id: string
+          _tenant: string
+          _to: string
+        }
+        Returns: string
+      }
       create_invoice_draft: {
         Args: {
           _due_date: string
@@ -4354,6 +4440,10 @@ export type Database = {
           rate: number
           work_date: string
         }[]
+      }
+      invoice_export_text_ok: {
+        Args: { _max: number; _required: boolean; _value: string }
+        Returns: boolean
       }
       is_active_member: { Args: { _tenant: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -4531,6 +4621,22 @@ export type Database = {
       reconcile_leave_closures: {
         Args: { _request: string; _tenant: string; _version: number }
         Returns: number
+      }
+      record_invoice_export: {
+        Args: {
+          _account_code: string
+          _confirm_repeat?: boolean
+          _draft: string
+          _expected_version: number
+          _reference: string
+          _row_count: number
+          _tax_type: string
+          _tenant: string
+          _total_value: number
+          _xero_contact_name: string
+          _xero_invoice_number: string
+        }
+        Returns: Json
       }
       record_project_file_version: {
         Args: {

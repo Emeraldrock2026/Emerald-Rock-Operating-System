@@ -16,6 +16,8 @@ export interface EligibleLine {
   /** Charge-out rate in force on the day worked, excluding VAT. null = no rate for that day. */
   rate: number | null;
   narrative: string;
+  /** This entry was on a draft that was exported for Xero (since voided). Check Xero before billing it again. */
+  exported_before?: boolean;
 }
 
 export interface EligibleProject {
@@ -59,6 +61,8 @@ export interface DraftPreview {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+/** hours × rate to the penny, halves rounded up, in whole numbers so the preview always matches the database. */
+const lineValue = (hours: number, rate: number) => Math.floor((Math.round(hours * 100) * Math.round(rate * 100) + 50) / 100) / 100;
 export const groupKey = (employeeId: string, rate: number | null) => `${employeeId}|${rate ?? "none"}`;
 const MAX_RATE = 99_999.99;
 
@@ -91,7 +95,7 @@ export function previewDraft(lines: readonly EligibleLine[], typed: Readonly<Rec
     g.items.push(l);
     g.lines += 1;
     g.hours = round2(g.hours + l.hours);
-    if (g.rate !== null && g.value !== null) g.value = round2(g.value + round2(l.hours * g.rate));
+    if (g.rate !== null && g.value !== null) g.value = round2(g.value + lineValue(l.hours, g.rate));
     if (l.work_date < g.from) g.from = l.work_date;
     if (l.work_date > g.to) g.to = l.work_date;
   }

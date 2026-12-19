@@ -82,6 +82,7 @@ Still not built: invoicing, Xero, payment tracking, HR and payroll, a leave cale
 | Finance database checks (`tests/db/finance_acceptance.sql`) | 118 passed, rolled back, 19/12/2026 |
 | Finance utilisation and forecast database checks (`tests/db/finance_forecast_acceptance.sql`) | 80 passed, rolled back, 19/12/2026 |
 | Invoice draft database checks (`tests/db/invoice_drafts_acceptance.sql`) | 61 passed, rolled back, 19/12/2026 |
+| Xero export database checks (`tests/db/invoice_export_acceptance.sql`) | 64 passed, rolled back, 19/12/2026 |
 | Earlier database check scripts re-run after this release | Not re-run — unverified |
 | Time screens checked in a browser, desktop and phone | Not done — unverified (Time is switched off for every business) |
 | Time module switched on for Emerald Rock by the platform administrator | Not done |
