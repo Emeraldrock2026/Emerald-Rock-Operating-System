@@ -94,6 +94,16 @@ export async function accessToken(admin: Admin, tenantId: string, fetcher: Fetch
   }, cfg, tenantId, fetcher);
 }
 
+/**
+ * Connection ids at Xero that another business here still relies on (chosen or awaiting a choice). One Xero user can
+ * link the same organisation for two businesses; deleting it for one would cut the other off, so these are left alone.
+ */
+async function sharedConnectionIds(admin: Admin, tenantId: string): Promise<Set<string>> {
+  const others = await admin.from("xero_connections").select("xero_connection_id, candidates").neq("tenant_id", tenantId);
+  dbFail(others.error);
+  return new Set((others.data ?? []).flatMap((o) => [o.xero_connection_id, ...candidates(o.candidates).map((c) => c.connectionId)]).filter((x): x is string => !!x));
+}
+
 function candidates(v: unknown): XeroOrganisation[] {
   return Array.isArray(v) ? v.flatMap((c) => {
     const r = c as Record<string, unknown> | null;
@@ -110,7 +120,8 @@ export async function chooseOrganisation(admin: Admin, tenantId: string, xeroTen
   const chosen = all.find((o) => o.xeroTenantId === xeroTenantId);
   if (!chosen) throw new XeroError("XERO_ORGANISATION_NOT_AUTHORISED");
   const token = await accessToken(admin, tenantId, fetcher);
-  for (const other of all) if (other !== chosen) await deleteConnection(fetcher, token, other.connectionId);
+  const shared = await sharedConnectionIds(admin, tenantId);
+  for (const other of all) if (other !== chosen && !shared.has(other.connectionId)) await deleteConnection(fetcher, token, other.connectionId);
   const done = await admin.from("xero_connections").update({ status: "connected", xero_tenant_id: chosen.xeroTenantId, xero_tenant_name: chosen.name, xero_connection_id: chosen.connectionId, candidates: [], selected_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq("tenant_id", tenantId).eq("status", "pending").select("tenant_id").maybeSingle();
   dbFail(done.error);
@@ -130,7 +141,8 @@ export async function disconnect(admin: Admin, tenantId: string, fetcher: Fetch 
     try {
       const cfg = xeroConfig(env());
       const token = await accessToken(admin, tenantId, fetcher);
-      const ids = [c.data.xero_connection_id, ...candidates(c.data.candidates).map((o) => o.connectionId)].filter((x): x is string => !!x);
+      const inUse = await sharedConnectionIds(admin, tenantId);
+      const ids = [c.data.xero_connection_id, ...candidates(c.data.candidates).map((o) => o.connectionId)].filter((x): x is string => !!x && !inUse.has(x));
       confirmed = (await Promise.all(ids.map((id) => deleteConnection(fetcher, token, id)))).every(Boolean);
       const shared = c.data.xero_user_id ? await admin.from("xero_connections").select("tenant_id", { count: "exact", head: true }).eq("xero_user_id", c.data.xero_user_id).neq("tenant_id", tenantId) : null;
       if (shared && !shared.error && (shared.count ?? 0) === 0) {

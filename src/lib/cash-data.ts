@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { readAllPages } from "@/lib/read-all-pages";
 import { financeKey } from "@/lib/finance-data";
-import type { CashPosition, IssuedInvoiceInput, OpenInvoice } from "@/lib/domain/cash-flow";
+import type { CashPosition, IssuedInvoiceInput, OpenInvoice, XeroCash, XeroCashItem } from "@/lib/domain/cash-flow";
 
 /**
  * Cash flow and payment tracking. Every read and action is refused by the database unless the signed-in person is an
@@ -17,6 +17,21 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const date = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 const nn = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 const days = (v: unknown) => list(v).map((d) => ({ day: str(d["day"]), amount: Number(d["amount"] ?? 0) }));
+
+function xeroCash(v: unknown): XeroCash | null {
+  if (!v) return null;
+  const x = obj(v);
+  const status = str(x["status"]);
+  return {
+    status: status === "pending" || status === "connected" || status === "reauthorise" ? status : null, organisation: date(x["organisation"]),
+    last_success_at: date(x["last_success_at"]), last_error: date(x["last_error"]), paid_after_balance: nn(x["paid_after_balance"]),
+    items: list(x["items"]).map((i): XeroCashItem => ({
+      id: str(i["id"]), xero_invoice_id: str(i["xero_invoice_id"]), invoice_number: str(i["invoice_number"]), contact_name: str(i["contact_name"]),
+      due_date: date(i["due_date"]), expected_date: date(i["expected_date"]), total: Number(i["total"] ?? 0), amount_paid: nn(i["amount_paid"]),
+      amount_credited: nn(i["amount_credited"]), amount_due: Number(i["amount_due"] ?? 0), state: str(i["state"]) as XeroCashItem["state"], version: Number(i["version"] ?? 0),
+    })),
+  };
+}
 
 /** Opening balance, movements since it, open invoices and planned outflows, added up in the database in one read. */
 export const cashPositionQuery = (tenantId: string) =>
@@ -39,6 +54,7 @@ export const cashPositionQuery = (tenantId: string) =>
           outstanding: Number(i["outstanding"] ?? 0), expected_date: date(i["expected_date"]), follow_up_note: str(i["follow_up_note"]),
           last_received_on: date(i["last_received_on"]), version: Number(i["version"] ?? 0),
         })),
+        xero: xeroCash(d["xero"]),
         planned_out: list(d["planned_out"]).map((x) => ({ id: str(x["id"]), planned_date: str(x["planned_date"]), description: str(x["description"]), amount: Number(x["amount"] ?? 0), version: Number(x["version"] ?? 0) })),
       };
     },
@@ -185,4 +201,17 @@ export async function saveOutflow(tenantId: string, input: OutflowInput, existin
 
 export async function setOutflowStatus(tenantId: string, outflow: Versioned, action: "pay" | "unpay" | "cancel", paidOn: string | null, paidAmount: number | null, reason: string): Promise<void> {
   fail((await supabase.rpc("set_cash_outflow_status", { _tenant: tenantId, _outflow: outflow.id, _action: action, _paid_on: paidOn as string, _paid_amount: paidAmount as number, _reason: reason, _expected_version: outflow.version })).error);
+}
+
+/** Adds chosen Xero invoices to the forecast. `runId` is the copy that was on screen; the database refuses if it has changed or is stale. */
+export async function selectXeroForCash(tenantId: string, runId: string, xeroInvoiceIds: string[], requestId: string): Promise<void> {
+  fail((await supabase.rpc("select_xero_invoices_for_cash", { _tenant: tenantId, _run: runId, _invoice_ids: xeroInvoiceIds, _request_id: requestId })).error);
+}
+
+export async function setXeroCashExpectedDate(tenantId: string, item: Versioned, expectedDate: string | null): Promise<void> {
+  fail((await supabase.rpc("set_xero_cash_expected_date", { _tenant: tenantId, _selection: item.id, _expected_date: expectedDate as string, _expected_version: item.version })).error);
+}
+
+export async function removeXeroFromCash(tenantId: string, item: Versioned): Promise<void> {
+  fail((await supabase.rpc("remove_xero_cash_selection", { _tenant: tenantId, _selection: item.id, _expected_version: item.version })).error);
 }

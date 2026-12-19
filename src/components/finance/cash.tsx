@@ -10,6 +10,7 @@ import { formatDateGB, formatTimestamp, isDateOnly } from "@/lib/domain/dates";
 import { useTenant } from "@/lib/use-tenant";
 import { FollowUpDialog, FollowUpList, InvoiceDialog, IssuedList, ReceiptDialog, RecordInvoiceDialog } from "./cash-invoices";
 import { Outflows } from "./cash-outflows";
+import { XeroCashSection } from "./cash-xero";
 import { CHECK_FORM, FormDialog, gbp, HEAD, TextField, useCashAction } from "./cash-parts";
 
 type Open = { kind: "record" | "balance" | "reserve" } | { kind: "receipt" | "follow" | "invoice"; id: string };
@@ -83,8 +84,8 @@ function WeekTable({ f }: { f: CashForecast }) {
               <td className="px-3 py-2 text-right tabular-nums">{w.outflow ? gbp(w.outflow) : "—"}</td>
               <td className={`px-3 py-2 text-right font-semibold tabular-nums ${w.closing === null ? "text-muted-foreground" : ""}`}>{bal(w.closing)}</td>
               <td className="px-3 py-2 text-xs text-muted-foreground">
-                {[w.belowReserve ? "Below reserve" : "", f.lowest?.week === w.start ? "Lowest balance" : "", k === 0 && f.lateOutflowTotal > 0 ? `Includes ${gbp(f.lateOutflowTotal)} past its date` : "",
-                  w.invoices.length ? w.invoices.map((i) => i.invoice_number).join(", ") : ""].filter(Boolean).join(" · ")}
+                {[w.belowReserve ? "Below reserve" : "", f.lowest && !f.lowest.today && f.lowest.week === w.start ? "Lowest balance" : "", k === 0 && f.lateOutflowTotal > 0 ? `Includes ${gbp(f.lateOutflowTotal)} past its date` : "",
+                  w.invoices.length ? w.invoices.map((i) => i.invoice_number).join(", ") : "", w.xero.length ? `Xero: ${w.xero.map((i) => i.invoice_number || "no number").join(", ")}` : ""].filter(Boolean).join(" · ")}
               </td>
             </tr>
           ))}
@@ -119,17 +120,17 @@ export function Cash() {
   return (
     <div>
       <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
-        Everything here is entered by hand. It is not connected to your bank or to Xero, nothing is sent to clients, and no payment is made from this page.
+        Everything here is entered by hand, except Xero balances you chose one by one, which are listed separately below. It is not connected to your bank, nothing is sent to clients or to Xero, and no payment is made from this page.
         Drafts, planned work and staff pay are not counted unless you record them here.
       </p>
 
       <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Balance today" value={f.balanceToday === null ? "Not entered" : gbp(f.balanceToday)} muted={f.balanceToday === null}
           note={p.opening ? `${gbp(p.opening.amount)} at close of ${formatDateGB(p.opening.balance_date)}, plus ${gbp(f.receivedSince)} received, less ${gbp(f.paidSince)} paid since` : "Enter an opening balance to see balances"} />
-        <Kpi label="Owed to you" value={gbp(f.owed)} note={`${p.open_invoices.length} ${p.open_invoices.length === 1 ? "invoice" : "invoices"} outstanding${f.partPaidCount ? `, ${f.partPaidCount} partially paid` : ""}`} />
+        <Kpi label="Owed to you" value={gbp(f.owed + f.xeroOwed)} note={`${p.open_invoices.length} ${p.open_invoices.length === 1 ? "invoice" : "invoices"} recorded here${f.partPaidCount ? `, ${f.partPaidCount} partially paid` : ""}${f.xeroCounted.length ? ` (${gbp(f.owed)}) · ${gbp(f.xeroOwed)} on ${f.xeroCounted.length} followed from Xero` : ""}`} />
         <Kpi label="Overdue" value={gbp(f.overdue)} muted={f.overdue === 0} note={f.overdueCount ? `${f.overdueCount} past the due date` : "Nothing past its due date"} />
         <Kpi label={`Lowest in ${WEEKS} weeks`} value={f.lowest ? gbp(f.lowest.closing) : "No balance"} muted={!f.lowest}
-          note={f.lowest ? `Week from ${formatDateGB(f.lowest.week)}${f.reserve === null ? "" : f.firstBelowReserve ? ` · below the ${gbp(f.reserve)} reserve from ${formatDateGB(f.firstBelowReserve)}` : ` · stays above the ${gbp(f.reserve)} reserve`}` : "Needs an opening balance"} />
+          note={f.lowest ? `${f.lowest.today ? "Today's balance" : `Week from ${formatDateGB(f.lowest.week)}`}${f.reserve === null ? "" : f.firstBelowReserve ? ` · below the ${gbp(f.reserve)} reserve from ${formatDateGB(f.firstBelowReserve)}` : ` · stays above the ${gbp(f.reserve)} reserve`}` : "Needs an opening balance"} />
       </dl>
 
       <div className="mt-3 flex flex-wrap gap-2">
@@ -140,6 +141,8 @@ export function Cash() {
       <div className="mt-3 flex flex-wrap gap-1.5">
         {f.balanceToday === null ? <StatusBadge tone="paused">Balances withheld: no opening balance</StatusBadge> : null}
         {f.undated.length ? <StatusBadge tone="paused">{`${gbp(f.undatedTotal)} overdue with no new date: not in the forecast`}</StatusBadge> : null}
+        {f.xeroUndated.length ? <StatusBadge tone="paused">{`${gbp(f.xeroUndatedTotal)} from Xero past its date: not in the forecast`}</StatusBadge> : null}
+        {f.xeroExcluded.length ? <StatusBadge tone="paused">{`${f.xeroExcluded.length} Xero ${f.xeroExcluded.length === 1 ? "balance" : "balances"} no longer counted`}</StatusBadge> : null}
         {f.lateOutflowTotal > 0 ? <StatusBadge tone="paused">{`${gbp(f.lateOutflowTotal)} of outflows past their date, counted this week`}</StatusBadge> : null}
         {f.firstBelowReserve ? <StatusBadge tone="paused">{`Below reserve from ${formatDateGB(f.firstBelowReserve)}`}</StatusBadge> : null}
         {!outflows.data.some((o) => o.status === "planned") ? <StatusBadge tone="pending">No planned outflows entered</StatusBadge> : null}
@@ -154,6 +157,7 @@ export function Cash() {
           <ul className="mt-2 list-disc space-y-1.5 pl-5">
             <li>The opening balance is the bank balance you typed for the close of its date. Receipts and payments dated on or before that date are taken to be inside it; those dated after it are added once.</li>
             <li>Money in is what is still outstanding on invoices you recorded as issued, in the week of the expected date you set, otherwise the due date. Amounts are gross, in pounds.</li>
+            <li>Xero balances you chose are added the same way, using what Xero said was outstanding at the last successful refresh. One that is paid, missing, disconnected or also recorded by hand stops being counted and is flagged. Payments recorded in Xero are never added to your bank balance.</li>
             <li>An invoice whose date has passed with no new expected date is shown as overdue and left out, rather than assumed collected.</li>
             <li>Money out is the planned outflows you entered. One past its date and not marked paid is counted in the current week.</li>
             <li>Not counted: invoice drafts, planned or unbilled work, staff pay and tax unless entered as outflows, and anything not typed here.</li>
@@ -164,6 +168,10 @@ export function Cash() {
 
       <Section title="Payment follow-up">
         <FollowUpList invoices={p.open_invoices} today={today} onReceipt={(id) => setOpen({ kind: "receipt", id })} onFollowUp={(id) => setOpen({ kind: "follow", id })} onOpen={(id) => setOpen({ kind: "invoice", id })} />
+      </Section>
+
+      <Section title="Xero balances in the forecast">
+        <XeroCashSection tenantId={tenantId} timeZone={timeZone} position={p} forecast={f} />
       </Section>
 
       <Section title="Issued invoices">

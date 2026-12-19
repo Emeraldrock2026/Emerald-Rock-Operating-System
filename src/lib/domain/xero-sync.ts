@@ -118,3 +118,33 @@ export function reconcileXero(xero: readonly XeroInvoice[], manual: readonly Man
     agree: rows.filter((r) => r.match === "agrees").length, differ: rows.filter((r) => r.match === "differs").length, notRecorded: rows.filter((r) => r.match === "not_recorded").length,
   };
 }
+
+/* ---------- Choosing Xero balances for the cash forecast ---------- */
+
+export type CashChoice = "eligible" | "in_forecast" | "paid" | "nothing_due" | "recorded_by_hand";
+export const CASH_CHOICE_LABEL: Record<CashChoice, string> = {
+  eligible: "Can be added to the forecast", in_forecast: "In the cash forecast", paid: "Paid: nothing to forecast",
+  nothing_due: "Nothing outstanding", recorded_by_hand: "Recorded by hand: counted there, not twice",
+};
+
+/**
+ * Whether one Xero invoice may be added to the cash forecast. Only an authorised invoice with money still outstanding,
+ * not already chosen (by Xero's InvoiceID, so a renumbered invoice is still the same one) and not already recorded by
+ * hand under the same number. The database applies the same rules again when the choice is saved.
+ */
+export function cashChoice(row: ReconRow, chosenInvoiceIds: ReadonlySet<string>): CashChoice {
+  if (chosenInvoiceIds.has(row.xero.xero_invoice_id)) return "in_forecast";
+  if (row.xero.status === "PAID") return "paid";
+  if (row.xero.amount_due <= 0) return "nothing_due";
+  if (row.manual) return "recorded_by_hand";
+  return "eligible";
+}
+
+/** Choosing needs a live connection and a copy from the last 24 hours; otherwise the reason it is switched off. */
+export function cashChoiceBlocked(status: "pending" | "connected" | "reauthorise" | null, lastSuccessAt: string | null, now: Date): string | null {
+  if (status !== "connected") return "Connect to Xero again before adding balances to the forecast.";
+  const fresh = xeroFreshness(lastSuccessAt, now);
+  if (fresh === "never") return "Refresh from Xero before adding balances to the forecast.";
+  if (fresh === "stale") return `This copy is older than ${XERO_STALE_HOURS} hours. Refresh from Xero before adding balances to the forecast.`;
+  return null;
+}

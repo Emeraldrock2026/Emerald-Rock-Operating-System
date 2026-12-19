@@ -12,12 +12,33 @@ export interface OpenInvoice {
   gross_total: number; received: number; outstanding: number; expected_date: DateOnly | null; follow_up_note: string;
   last_received_on: DateOnly | null; version: number;
 }
+/** Why a Xero balance the owner chose is, or is not, counted. Decided by the database from the latest complete copy. */
+export type XeroCashState = "counted" | "paid" | "nothing_due" | "missing" | "recorded_by_hand" | "disconnected" | "other_organisation" | "no_copy" | "too_old";
+export interface XeroCashItem {
+  id: string; xero_invoice_id: string; invoice_number: string; contact_name: string; due_date: DateOnly | null; expected_date: DateOnly | null;
+  /** Xero's own figures as at the last successful refresh. Paid and credited are null when the invoice is not in the copy. */
+  total: number; amount_paid: number | null; amount_credited: number | null; amount_due: number; state: XeroCashState; version: number;
+}
+export interface XeroCash {
+  /** null = this business has no Xero connection. */
+  status: "pending" | "connected" | "reauthorise" | null; organisation: string | null; last_success_at: string | null; last_error: string | null;
+  /** Xero payments on chosen invoices dated after the opening balance: reported, never added to the balance. null = none or no balance. */
+  paid_after_balance: number | null; items: XeroCashItem[];
+}
+export const XERO_CASH_STATE_LABEL: Record<XeroCashState, string> = {
+  counted: "In the forecast", paid: "Paid in Xero: not counted", nothing_due: "Nothing outstanding in Xero: not counted",
+  missing: "No longer in Xero's copy (voided, deleted or changed): not counted", recorded_by_hand: "Also recorded by hand under this number: not counted twice",
+  disconnected: "Xero disconnected: not counted", other_organisation: "Chosen from another Xero organisation: not counted",
+  no_copy: "No Xero copy yet: not counted", too_old: "Xero copy older than 7 days: not counted",
+};
 export interface PlannedOutflow { id: string; planned_date: DateOnly; description: string; amount: number; version: number }
 export interface CashPosition {
   today: DateOnly; opening: OpeningBalance | null; reserve: number | null; reserve_version: number | null;
   /** Receipts (net of reversals) and paid outflows dated AFTER the balance date, up to today. Empty with no balance. */
   actual_in: DayAmount[]; actual_out: DayAmount[];
   open_invoices: OpenInvoice[]; planned_out: PlannedOutflow[];
+  /** Xero balances the owner chose to follow. Absent or null = none. */
+  xero?: XeroCash | null;
 }
 
 export const WEEKS = 13;
@@ -59,7 +80,7 @@ export interface CashWeek {
   start: DateOnly; end: DateOnly; inflow: number; outflow: number; net: number;
   /** null while there is no opening balance. */
   opening: number | null; closing: number | null; belowReserve: boolean;
-  invoices: OpenInvoice[]; outflows: PlannedOutflow[];
+  invoices: OpenInvoice[]; outflows: PlannedOutflow[]; xero: XeroCashItem[];
 }
 export interface CashForecast {
   today: DateOnly; horizonEnd: DateOnly;
@@ -73,7 +94,10 @@ export interface CashForecast {
   lateOutflows: PlannedOutflow[]; lateOutflowTotal: number;
   /** Expected after the last week shown. */
   laterIn: number; laterOut: number;
-  lowest: { closing: number; week: DateOnly } | null;
+  /** `today` = the lowest figure is today's balance, not a week's closing. */
+  lowest: { closing: number; week: DateOnly; today: boolean } | null;
+  /** Chosen Xero balances: counted ones (also inside the weeks), those past their date with no new date, and those not counted. */
+  xeroOwed: number; xeroCounted: XeroCashItem[]; xeroUndated: XeroCashItem[]; xeroUndatedTotal: number; xeroExcluded: XeroCashItem[];
   reserve: number | null; firstBelowReserve: DateOnly | null;
 }
 
@@ -87,7 +111,7 @@ export function buildCashForecast(p: CashPosition, weeks: number = WEEKS): CashF
 
   const rows: CashWeek[] = Array.from({ length: weeks }, (_, k) => {
     const start = addDays(monday, k * 7);
-    return { start: k === 0 ? today : start, end: addDays(start, 6), inflow: 0, outflow: 0, net: 0, opening: null, closing: null, belowReserve: false, invoices: [], outflows: [] };
+    return { start: k === 0 ? today : start, end: addDays(start, 6), inflow: 0, outflow: 0, net: 0, opening: null, closing: null, belowReserve: false, invoices: [], outflows: [], xero: [] };
   });
   const weekOf = (date: DateOnly): CashWeek | null => (date > horizonEnd ? null : rows[Math.floor(daysBetween(monday, date) / 7)] ?? null);
 
@@ -103,6 +127,17 @@ export function buildCashForecast(p: CashPosition, weeks: number = WEEKS): CashF
     w.inflow += i.outstanding;
     w.invoices.push(i);
   }
+  // Chosen Xero balances: only what Xero says is still outstanding, once, and only while the database counts them.
+  const xeroCounted = (p.xero?.items ?? []).filter((x) => x.state === "counted" && x.amount_due > 0);
+  const xeroUndated: XeroCashItem[] = [];
+  for (const x of xeroCounted) {
+    const when = collectionDate({ expected_date: x.expected_date, due_date: x.due_date ?? "" }, today).date;
+    if (!when) { xeroUndated.push(x); continue; }
+    const w = weekOf(when);
+    if (!w) { laterIn += x.amount_due; continue; }
+    w.inflow += x.amount_due;
+    w.xero.push(x);
+  }
   const lateOutflows: PlannedOutflow[] = [];
   for (const o of p.planned_out) {
     const late = o.planned_date < today;
@@ -115,7 +150,7 @@ export function buildCashForecast(p: CashPosition, weeks: number = WEEKS): CashF
 
   let running = balanceToday;
   // Today's balance counts too: a week that closes higher must not hide that the bank is low now.
-  let lowest: CashForecast["lowest"] = balanceToday === null ? null : { closing: balanceToday, week: today };
+  let lowest: CashForecast["lowest"] = balanceToday === null ? null : { closing: balanceToday, week: today, today: true };
   let firstBelowReserve: DateOnly | null = balanceToday !== null && p.reserve !== null && balanceToday < p.reserve ? today : null;
   for (const w of rows) {
     w.inflow = r2(w.inflow);
@@ -125,7 +160,7 @@ export function buildCashForecast(p: CashPosition, weeks: number = WEEKS): CashF
       w.opening = running;
       running = r2(running + w.net);
       w.closing = running;
-      if (!lowest || running < lowest.closing) lowest = { closing: running, week: w.start };
+      if (!lowest || running < lowest.closing) lowest = { closing: running, week: w.start, today: false };
       if (p.reserve !== null && running < p.reserve) {
         w.belowReserve = true;
         firstBelowReserve ??= w.start;
@@ -142,6 +177,8 @@ export function buildCashForecast(p: CashPosition, weeks: number = WEEKS): CashF
     undated, undatedTotal: sum(undated.map((i) => i.outstanding)),
     lateOutflows, lateOutflowTotal: sum(lateOutflows.map((o) => o.amount)),
     laterIn: r2(laterIn), laterOut: r2(laterOut), lowest, reserve: p.reserve, firstBelowReserve,
+    xeroOwed: sum(xeroCounted.map((x) => x.amount_due)), xeroCounted, xeroUndated, xeroUndatedTotal: sum(xeroUndated.map((x) => x.amount_due)),
+    xeroExcluded: (p.xero?.items ?? []).filter((x) => x.state !== "counted"),
   };
 }
 

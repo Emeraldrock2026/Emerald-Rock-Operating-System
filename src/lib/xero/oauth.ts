@@ -224,7 +224,8 @@ export async function usableAccessToken(store: TokenStore, cfg: XeroConfig, tena
     if (!(await store.lease(row.refreshSealed))) { await clock.wait(1500); continue; }
     try {
       const fresh = await refreshTokens(fetcher, cfg, await openToken(cfg.tokenKey, tenantId, row.refreshSealed), clock.now());
-      await store.save(fresh);
+      // Xero has already retired the old refresh token, so a failed save is tried once more before giving up.
+      try { await store.save(fresh); } catch { await store.save(fresh); }
       return fresh.accessToken;
     } catch (e) {
       await store.release();

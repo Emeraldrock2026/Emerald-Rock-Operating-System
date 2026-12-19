@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCashForecast, checkReceipt, collectionDate, followUpOrder, invoiceState, parseAmount, parseIssuedInvoice, type CashPosition, type OpenInvoice } from "./cash-flow";
+import { buildCashForecast, checkReceipt, collectionDate, followUpOrder, invoiceState, parseAmount, parseIssuedInvoice, type CashPosition, type OpenInvoice, type XeroCashItem } from "./cash-flow";
 
 // Saturday 19/12/2026; its week starts Monday 14/12/2026.
 const TODAY = "2026-12-19";
@@ -54,7 +54,7 @@ describe("13-week cash forecast", () => {
     expect(f.weeks[2]).toMatchObject({ start: "2026-12-28", inflow: 700, closing: 8020 });
     expect(f.weeks[4]).toMatchObject({ start: "2027-01-11", inflow: 300.1, outflow: 250.05, net: 50.05, closing: 8070.05 });
     expect(f.weeks[12]?.closing).toBe(8070.05);
-    expect(f.lowest).toEqual({ closing: 7320, week: "2026-12-21" });
+    expect(f.lowest).toEqual({ closing: 7320, week: "2026-12-21", today: false });
     expect(f.firstBelowReserve).toBe(TODAY);
     expect(f.owed).toBe(1000.1);
     expect(f.overdue).toBe(700);
@@ -79,13 +79,45 @@ describe("13-week cash forecast", () => {
   it("counts today's balance in the lowest balance and the reserve check", () => {
     const f = buildCashForecast({ ...base, reserve: 2000, opening: { balance_date: TODAY, amount: 1000, note: "", recorded_at: "" }, open_invoices: [inv({ id: "1", due_date: TODAY, outstanding: 5000 })] });
     expect(f.weeks[0]).toMatchObject({ closing: 6000, belowReserve: false });
-    expect(f.lowest).toEqual({ closing: 1000, week: TODAY });
+    expect(f.lowest).toEqual({ closing: 1000, week: TODAY, today: true });
     expect(f.firstBelowReserve).toBe(TODAY);
   });
   it("handles an overdrawn opening balance and a zero reserve", () => {
     const f = buildCashForecast({ ...base, reserve: 0, opening: { balance_date: TODAY, amount: -250.5, note: "", recorded_at: "" } });
     expect(f.balanceToday).toBe(-250.5);
     expect(f.weeks.every((w) => w.belowReserve)).toBe(true);
+  });
+});
+
+describe("chosen Xero balances in the forecast", () => {
+  const xi = (o: Partial<XeroCashItem> & Pick<XeroCashItem, "id" | "amount_due">): XeroCashItem => ({
+    xero_invoice_id: `x-${o.id}`, invoice_number: `XINV-${o.id}`, contact_name: "Acme", due_date: "2026-12-30", expected_date: null, total: 1000, amount_paid: 0, amount_credited: 0, state: "counted", version: 1, ...o,
+  });
+  const xero = (items: XeroCashItem[]) => ({ status: "connected" as const, organisation: "Org", last_success_at: "2026-12-19T09:00:00Z", last_error: null, paid_after_balance: null, items });
+  it("counts nothing from Xero unless chosen", () => {
+    const f = buildCashForecast({ ...base, xero: null });
+    expect([f.xeroOwed, f.xeroCounted.length, f.weeks.every((w) => w.inflow === 0)]).toEqual([0, 0, true]);
+    expect(buildCashForecast(base).xeroOwed).toBe(0);
+  });
+  it("adds only the outstanding balance, once, beside invoices recorded by hand", () => {
+    const f = buildCashForecast({ ...base, opening: { balance_date: "2026-12-10", amount: 1000, note: "", recorded_at: "" }, open_invoices: [inv({ id: "1", due_date: "2026-12-30", outstanding: 200 })],
+      xero: xero([xi({ id: "a", total: 1200, amount_paid: 500, amount_credited: 100, amount_due: 600 }), xi({ id: "b", amount_due: 300, expected_date: "2027-01-12" })]) });
+    expect(f.weeks[2]).toMatchObject({ start: "2026-12-28", inflow: 800 });
+    expect(f.weeks[2]?.xero.map((x) => x.id)).toEqual(["a"]);
+    expect(f.weeks[4]).toMatchObject({ start: "2027-01-11", inflow: 300 });
+    expect([f.owed, f.xeroOwed, f.balanceToday, f.receivedSince]).toEqual([200, 900, 1000, 0]);
+    expect(f.weeks[12]?.closing).toBe(2100);
+  });
+  it("leaves out paid, missing, disconnected and hand-recorded balances and reports them", () => {
+    const states = ["paid", "nothing_due", "missing", "recorded_by_hand", "disconnected", "other_organisation", "no_copy", "too_old"] as const;
+    const f = buildCashForecast({ ...base, xero: xero([xi({ id: "ok", amount_due: 50 }), ...states.map((state, k) => xi({ id: String(k), amount_due: 999, state }))]) });
+    expect([f.xeroOwed, f.xeroExcluded.length, f.weeks.reduce((a, w) => a + w.inflow, 0)]).toEqual([50, 8, 50]);
+  });
+  it("never forecasts a past date, a missing due date or a zero balance as collected", () => {
+    const f = buildCashForecast({ ...base, xero: xero([xi({ id: "late", due_date: "2026-12-01", amount_due: 70 }), xi({ id: "nodate", due_date: null, amount_due: 30 }), xi({ id: "zero", amount_due: 0 }),
+      xi({ id: "moved", due_date: "2026-12-01", expected_date: "2026-12-22", amount_due: 10 }), xi({ id: "far", due_date: "2027-06-01", amount_due: 5 })]) });
+    expect(f.xeroUndated.map((x) => x.id)).toEqual(["late", "nodate"]);
+    expect([f.xeroUndatedTotal, f.weeks[1]?.inflow, f.laterIn, f.xeroOwed]).toEqual([100, 10, 5, 115]);
   });
 });
 

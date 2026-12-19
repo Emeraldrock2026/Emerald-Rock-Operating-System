@@ -4564,6 +4564,72 @@ export type Database = {
           },
         ]
       }
+      xero_cash_selections: {
+        Row: {
+          amount_due: number
+          contact_name: string
+          due_date: string | null
+          expected_date: string | null
+          id: string
+          invoice_number: string
+          removed_at: string | null
+          removed_by: string | null
+          request_id: string
+          selected_at: string
+          selected_by: string | null
+          tenant_id: string
+          total: number
+          version: number
+          xero_invoice_id: string
+          xero_tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_due: number
+          contact_name?: string
+          due_date?: string | null
+          expected_date?: string | null
+          id?: string
+          invoice_number?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          request_id: string
+          selected_at?: string
+          selected_by?: string | null
+          tenant_id: string
+          total: number
+          version?: number
+          xero_invoice_id: string
+          xero_tenant_id: string
+        }
+        Update: {
+          amount_due?: number
+          contact_name?: string
+          due_date?: string | null
+          expected_date?: string | null
+          id?: string
+          invoice_number?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          request_id?: string
+          selected_at?: string
+          selected_by?: string | null
+          tenant_id?: string
+          total?: number
+          version?: number
+          xero_invoice_id?: string
+          xero_tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_cash_selections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       xero_connections: {
         Row: {
           authorised_at: string
@@ -5486,6 +5552,10 @@ export type Database = {
         Args: { _closure: string; _tenant: string }
         Returns: undefined
       }
+      remove_xero_cash_selection: {
+        Args: { _expected_version: number; _selection: string; _tenant: string }
+        Returns: undefined
+      }
       request_leave: {
         Args: { _from: string; _note?: string; _tenant: string; _to: string }
         Returns: string
@@ -5541,6 +5611,15 @@ export type Database = {
       }
       save_timesheet: {
         Args: { _lines: Json; _timesheet: string; _version: number }
+        Returns: number
+      }
+      select_xero_invoices_for_cash: {
+        Args: {
+          _invoice_ids: string[]
+          _request_id: string
+          _run: string
+          _tenant: string
+        }
         Returns: number
       }
       set_cash_opening_balance:
@@ -5651,6 +5730,15 @@ export type Database = {
         }
         Returns: number
       }
+      set_xero_cash_expected_date: {
+        Args: {
+          _expected_date: string
+          _expected_version: number
+          _selection: string
+          _tenant: string
+        }
+        Returns: number
+      }
       submit_client_profile_change: {
         Args: {
           _client: string
@@ -5688,6 +5776,23 @@ export type Database = {
           _tenant: string
         }
         Returns: undefined
+      }
+      xero_cash_items: {
+        Args: { _tenant: string }
+        Returns: {
+          amount_credited: number
+          amount_due: number
+          amount_paid: number
+          contact_name: string
+          due_date: string
+          expected_date: string
+          id: string
+          invoice_number: string
+          state: string
+          total: number
+          version: number
+          xero_invoice_id: string
+        }[]
       }
     }
     Enums: {

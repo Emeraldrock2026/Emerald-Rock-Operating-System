@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildXeroSnapshot, readAllXeroPages, reconcileXero, xeroDate, xeroFreshness } from "./xero-sync";
+import { buildXeroSnapshot, cashChoice, cashChoiceBlocked, readAllXeroPages, reconcileXero, xeroDate, xeroFreshness } from "./xero-sync";
 
 const inv = (o: Record<string, unknown>) => ({ Type: "ACCREC", Status: "AUTHORISED", CurrencyCode: "GBP", InvoiceID: "i1", InvoiceNumber: "INV-0001", Contact: { Name: "Acme" },
   DateString: "2026-11-09T00:00:00", DueDateString: "2026-12-09T00:00:00", Total: 1200, AmountPaid: 500, AmountCredited: 0, AmountDue: 700, ...o });
@@ -65,5 +65,27 @@ describe("Xero freshness and reconciliation", () => {
     expect(r.onlyHere.map((m) => m.invoice_number)).toEqual(["INV-0009"]);
     expect([r.xeroOutstanding, r.xeroOverdue, r.agree, r.differ, r.notRecorded]).toEqual([1090, 790, 1, 1, 1]);
     expect(JSON.stringify(manual)).toBe(before);
+  });
+});
+
+describe("choosing Xero balances for the cash forecast", () => {
+  const x = (id: string, number: string, due: number, status: "AUTHORISED" | "PAID" = "AUTHORISED") => ({ xero_invoice_id: id, invoice_number: number, contact_name: "Acme", status, issue_date: null, due_date: "2027-01-10", total: 100, amount_paid: 100 - due, amount_credited: 0, amount_due: due });
+  it("allows only authorised invoices with money outstanding that are not already counted", () => {
+    const r = reconcileXero([x("a", "INV-1", 100), x("b", "INV-2", 0, "PAID"), x("c", "INV-3", 0), x("d", "inv-4", 40), x("e", "INV-5", 60), x("f", "", 20)],
+      [{ invoice_number: "INV-4", gross_total: 100, outstanding: 40, cancelled: false }, { invoice_number: "INV-1", gross_total: 100, outstanding: 100, cancelled: true }], "2026-12-19");
+    const by = Object.fromEntries(r.rows.map((row) => [row.xero.xero_invoice_id, cashChoice(row, new Set(["e"]))]));
+    expect(by).toEqual({ a: "eligible", b: "paid", c: "nothing_due", d: "recorded_by_hand", e: "in_forecast", f: "eligible" });
+  });
+  it("keeps a chosen invoice chosen after it is renumbered, by Xero's invoice identity", () => {
+    const r = reconcileXero([x("e", "INV-5-REISSUED", 60)], [], "2026-12-19");
+    expect(cashChoice(r.rows[0]!, new Set(["e"]))).toBe("in_forecast");
+  });
+  it("switches choosing off without a live connection and a copy under 24 hours old", () => {
+    const now = new Date("2026-12-19T12:00:00Z");
+    expect(cashChoiceBlocked("connected", "2026-12-19T09:00:00Z", now)).toBeNull();
+    expect(cashChoiceBlocked("connected", "2026-12-18T11:00:00Z", now)).toMatch(/older than 24 hours/);
+    expect(cashChoiceBlocked("connected", null, now)).toMatch(/Refresh from Xero/);
+    expect(cashChoiceBlocked("reauthorise", "2026-12-19T09:00:00Z", now)).toMatch(/Connect to Xero again/);
+    expect(cashChoiceBlocked(null, null, now)).not.toBeNull();
   });
 });
