@@ -21,8 +21,8 @@ begin
  insert into clients(id,tenant_id,name) values(c,t,'Acme Developments');
  insert into xero_connections(tenant_id,status,xero_tenant_id,xero_tenant_name,xero_connection_id) values(t,'connected','org-1','Acme Org','c-1');
  insert into xero_sync_runs(id,tenant_id,xero_tenant_id) values(r1,t,'org-1');
- insert into xero_invoice_snapshots(tenant_id,run_id,xero_invoice_id,invoice_number,contact_name,status,due_date,total,amount_paid,amount_credited,amount_due) values (t,r1,'x1','INV-100','Acme','AUTHORISED',td+10,1200,500,0,700),(t,r1,'x2','INV-200','Acme','PAID',td-10,300,300,0,0),(t,r1,'x3','INV-300','Beta','AUTHORISED',td+20,500,0,100,400),(t,r1,'x4','INV-400','Acme','AUTHORISED',td+5,250,0,0,250);
- insert into xero_payment_snapshots(tenant_id,run_id,xero_payment_id,xero_invoice_id,payment_date,amount) values (t,r1,'p1','x1',td-2,500);
+ insert into xero_invoice_snapshots(tenant_id,run_id,xero_invoice_id,invoice_number,contact_name,status,due_date,total,amount_paid,amount_credited,amount_due) values (t,r1,'x1','INV-100','Acme','AUTHORISED',td+10,1000,600,0,400),(t,r1,'x2','INV-200','Acme','PAID',td-10,300,300,0,0),(t,r1,'x3','INV-300','Beta','AUTHORISED',td+20,500,0,100,400),(t,r1,'x4','INV-400','Acme','AUTHORISED',td+5,250,0,0,250);
+ insert into xero_payment_snapshots(tenant_id,run_id,xero_payment_id,xero_invoice_id,payment_date,amount) values (t,r1,'p1','x1',td-2,600);
  perform xero_activate_run(t,r1,4,1,0);
  execute 'reset role';
  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
@@ -51,13 +51,13 @@ begin
  begin perform select_xero_invoices_for_cash(t,r1,array['x1'],gen_random_uuid());fails:=fails||'invoice chosen twice accepted;';exception when others then if sqlerrm like 'XERO_CASH_SELECTED%' then passes:=passes+1;else fails:=fails||('invoice chosen twice: '||sqlerrm||';');end if;end;
  select id into s1 from xero_cash_selections where tenant_id=t and xero_invoice_id='x1'; select id into s3 from xero_cash_selections where tenant_id=t and xero_invoice_id='x3';
  j:=cash_position(t);
- if (select count(*) from jsonb_array_elements(j->'xero'->'items') x where x->>'state'='counted')=2 and (select sum((x->>'amount_due')::numeric) from jsonb_array_elements(j->'xero'->'items') x)=1100 then passes:=passes+1;else fails:=fails||'chosen balances not counted at Xero outstanding;';end if;
- if (select (x->>'total')::numeric=1200 and (x->>'amount_paid')::numeric=500 and (x->>'amount_due')::numeric=700 from jsonb_array_elements(j->'xero'->'items') x where x->>'xero_invoice_id'='x1') then passes:=passes+1;else fails:=fails||'gross, paid and remaining not shown separately;';end if;
+ if (select count(*) from jsonb_array_elements(j->'xero'->'items') x where x->>'state'='counted')=2 and (select sum((x->>'amount_due')::numeric) from jsonb_array_elements(j->'xero'->'items') x)=800 then passes:=passes+1;else fails:=fails||'chosen balances not counted at Xero outstanding;';end if;
+ if (select (x->>'total')::numeric=1000 and (x->>'amount_paid')::numeric=600 and (x->>'amount_due')::numeric=400 from jsonb_array_elements(j->'xero'->'items') x where x->>'xero_invoice_id'='x1') then passes:=passes+1;else fails:=fails||'part-paid invoice (gross 1000, due 400) not counted at 400 only;';end if;
  if (select (x->>'amount_credited')::numeric=100 and (x->>'amount_due')::numeric=400 from jsonb_array_elements(j->'xero'->'items') x where x->>'xero_invoice_id'='x3') then passes:=passes+1;else fails:=fails||'credit turned into cash;';end if;
- if (j->'xero'->>'paid_after_balance')::numeric=500 and (select sum((x->>'amount')::numeric) from jsonb_array_elements(j->'actual_in') x)=60 and (j->'opening'->>'amount')::numeric=10000 then passes:=passes+1;else fails:=fails||'Xero payment added to the bank balance;';end if;
+ if (j->'xero'->>'paid_after_balance')::numeric=600 and (select sum((x->>'amount')::numeric) from jsonb_array_elements(j->'actual_in') x)=60 and (j->'opening'->>'amount')::numeric=10000 then passes:=passes+1;else fails:=fails||'Xero payment added to the bank balance;';end if;
  if jsonb_array_length(j->'open_invoices')=1 and (select count(*) from issued_invoices where tenant_id=t)=1 and (select count(*) from invoice_receipts where tenant_id=t)=2 then passes:=passes+1;else fails:=fails||'choice created manual records;';end if;
  -- ===== The other direction: no hand record of a counted number =====
- begin perform record_issued_invoice(t,c,'inv-100',td-20,td+5,1200,null,'',gen_random_uuid());fails:=fails||'hand record of a counted Xero number accepted;';exception when others then if sqlerrm like 'CASH_NUMBER_IN_XERO%' then passes:=passes+1;else fails:=fails||('hand record of a counted Xero number: '||sqlerrm||';');end if;end;
+ begin perform record_issued_invoice(t,c,'inv-100',td-20,td+5,1000,null,'',gen_random_uuid());fails:=fails||'hand record of a counted Xero number accepted;';exception when others then if sqlerrm like 'CASH_NUMBER_IN_XERO%' then passes:=passes+1;else fails:=fails||('hand record of a counted Xero number: '||sqlerrm||';');end if;end;
  if (select count(*) from issued_invoices where tenant_id=t)=1 then passes:=passes+1;else fails:=fails||'refused hand record left a row;';end if;
  -- ===== Direct writes closed =====
  begin insert into xero_cash_selections(tenant_id,request_id,xero_tenant_id,xero_invoice_id,total,amount_due) values(t,gen_random_uuid(),'org-1','x4',1,1);fails:=fails||'direct insert of a choice accepted;';exception when others then if sqlerrm like 'permission denied%' then passes:=passes+1;else fails:=fails||('direct insert of a choice: '||sqlerrm||';');end if;end;
@@ -73,20 +73,20 @@ begin
  execute 'reset role';
  perform set_config('request.jwt.claims','',true);
  insert into xero_sync_runs(id,tenant_id,xero_tenant_id) values(r2,t,'org-1');
- insert into xero_invoice_snapshots(tenant_id,run_id,xero_invoice_id,invoice_number,contact_name,status,due_date,total,amount_paid,amount_credited,amount_due) values (t,r2,'x1','INV-100A','Acme','AUTHORISED',td+10,1200,900,0,300),(t,r2,'x3','INV-300','Beta','PAID',td+20,500,400,100,0),(t,r2,'x4','INV-400','Acme','AUTHORISED',td+5,250,0,0,250);
+ insert into xero_invoice_snapshots(tenant_id,run_id,xero_invoice_id,invoice_number,contact_name,status,due_date,total,amount_paid,amount_credited,amount_due) values (t,r2,'x1','INV-100A','Acme','AUTHORISED',td+10,1000,900,0,100),(t,r2,'x3','INV-300','Beta','PAID',td+20,500,400,100,0),(t,r2,'x4','INV-400','Acme','AUTHORISED',td+5,250,0,0,250);
  perform xero_activate_run(t,r2,3,0,0);
  execute 'reset role';
  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
  execute 'set local role authenticated';
  j:=cash_position(t);
- if (select x->>'state'='counted' and (x->>'amount_due')::numeric=300 and x->>'invoice_number'='INV-100A' and (x->>'expected_date')::date=td+30 from jsonb_array_elements(j->'xero'->'items') x where x->>'xero_invoice_id'='x1') then passes:=passes+1;else fails:=fails||'renumbered invoice not followed at its new balance;';end if;
+ if (select x->>'state'='counted' and (x->>'amount_due')::numeric=100 and x->>'invoice_number'='INV-100A' and (x->>'expected_date')::date=td+30 from jsonb_array_elements(j->'xero'->'items') x where x->>'xero_invoice_id'='x1') then passes:=passes+1;else fails:=fails||'renumbered invoice not followed at its new balance;';end if;
  if (select x->>'state'='paid' from jsonb_array_elements(j->'xero'->'items') x where x->>'xero_invoice_id'='x3') then passes:=passes+1;else fails:=fails||'paid invoice still counted;';end if;
  begin perform record_issued_invoice(t,c,'INV-100A',td-20,td+5,1200,null,'',gen_random_uuid());fails:=fails||'hand record of the new Xero number accepted;';exception when others then if sqlerrm like 'CASH_NUMBER_IN_XERO%' then passes:=passes+1;else fails:=fails||('hand record of the new Xero number: '||sqlerrm||';');end if;end;
  -- ===== Renumbered onto a hand-recorded number: not counted twice; then missing =====
  execute 'reset role';
  perform set_config('request.jwt.claims','',true);
  insert into xero_sync_runs(id,tenant_id,xero_tenant_id) values(r3,t,'org-1');
- insert into xero_invoice_snapshots(tenant_id,run_id,xero_invoice_id,invoice_number,contact_name,status,due_date,total,amount_paid,amount_credited,amount_due) values (t,r3,'x1','inv-400','Acme','AUTHORISED',td+10,1200,900,0,300),(t,r3,'x6','INV-600','Gamma','AUTHORISED',null,80,0,0,80);
+ insert into xero_invoice_snapshots(tenant_id,run_id,xero_invoice_id,invoice_number,contact_name,status,due_date,total,amount_paid,amount_credited,amount_due) values (t,r3,'x1','inv-400','Acme','AUTHORISED',td+10,1000,900,0,100),(t,r3,'x6','INV-600','Gamma','AUTHORISED',null,80,0,0,80);
  perform xero_activate_run(t,r3,2,0,0);
  execute 'reset role';
  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
@@ -101,7 +101,7 @@ begin
  execute 'reset role';
  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
  execute 'set local role authenticated';
- if (select x->>'state'='missing' and (x->>'amount_due')::numeric=700 from jsonb_array_elements(cash_position(t)->'xero'->'items') x where x->>'xero_invoice_id'='x1') then passes:=passes+1;else fails:=fails||'voided invoice still counted;';end if;
+ if (select x->>'state'='missing' and (x->>'amount_due')::numeric=400 from jsonb_array_elements(cash_position(t)->'xero'->'items') x where x->>'xero_invoice_id'='x1') then passes:=passes+1;else fails:=fails||'voided invoice still counted;';end if;
  -- ===== Stale and broken connections =====
  execute 'reset role';
  perform set_config('request.jwt.claims','',true);

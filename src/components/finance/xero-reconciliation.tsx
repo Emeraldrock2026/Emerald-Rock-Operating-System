@@ -101,7 +101,7 @@ export function XeroReconciliation() {
                 <table className="w-full min-w-[52rem] text-left text-sm">
                   <thead>
                     <tr className="border-b border-border text-xs text-muted-foreground">
-                      <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Add to forecast</span></th><th scope="col" className="px-3 py-2 font-medium">Invoice</th><th scope="col" className="px-3 py-2 font-medium">Contact</th><th scope="col" className="px-3 py-2 font-medium">Due</th>
+                      <th scope="col" aria-label="Add to forecast" className="px-3 py-2" /><th scope="col" className="px-3 py-2 font-medium">Invoice</th><th scope="col" className="px-3 py-2 font-medium">Contact</th><th scope="col" className="px-3 py-2 font-medium">Due</th>
                       <th scope="col" className="px-3 py-2 text-right font-medium">Total</th><th scope="col" className="px-3 py-2 text-right font-medium">Paid</th><th scope="col" className="px-3 py-2 text-right font-medium">Credited</th>
                       <th scope="col" className="px-3 py-2 text-right font-medium">Outstanding</th><th scope="col" className="px-3 py-2 font-medium">Against your records</th><th scope="col" className="px-3 py-2 font-medium">Cash forecast</th>
                     </tr>

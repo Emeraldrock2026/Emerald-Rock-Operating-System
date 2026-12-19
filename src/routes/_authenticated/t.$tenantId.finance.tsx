@@ -48,8 +48,8 @@ const ABOUT: Record<FinanceView | "performance", string> = {
   rates: "What each person costs and what their time is charged at, by date.",
   utilisation: "Planned and approved chargeable hours against each person's available hours, month by month.",
   forecast: "The next six months: estimated work value, the cost of staff and the business, and what is left.",
-  cash: "Invoices you have issued, money received, and a 13-week view of the bank balance. Nothing is sent or connected.",
-  xero: "A read-only copy of sales invoices and payments from Xero, beside what you recorded by hand. Nothing is changed in Xero or in your cash position.",
+  cash: "Invoices you have issued, money received, and a 13-week view of the bank balance. Xero balances count only if you chose them; nothing is sent.",
+  xero: "A read-only copy of sales invoices and payments from Xero, beside what you recorded by hand. Nothing is changed in Xero, and nothing reaches the cash forecast unless you tick it.",
   invoices: "Turn approved chargeable hours into internal invoice drafts, project by project. Nothing is sent or posted.",
 };
 

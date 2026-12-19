@@ -91,6 +91,10 @@ Still not built: a live Xero connection, sent or posted invoices, VAT calculatio
 | Cash flow screens in a browser, desktop and phone | Not done — unverified (component smoke test only) |
 | Xero connection database checks (`tests/db/xero_acceptance.sql`) | 70 passed, rolled back, 19/12/2026 |
 | Xero sign-in and refresh rules (`src/lib/xero/oauth.test.ts`, `src/lib/domain/xero-sync.test.ts`) | 24 passed with fixtures; no call to Xero |
+| Xero balances in the cash forecast, database checks (`tests/db/xero_cash_acceptance.sql`) | 69 passed, rolled back, 19/12/2026 |
+| Cash flow database checks re-run after the Xero handoff (`tests/db/cash_flow_acceptance.sql`) | 167 passed, rolled back, 19/12/2026 |
+| Xero server steps end to end with a stand-in database and a scripted Xero (`src/lib/xero.server.test.ts`) | 6 passed; no network call |
+| Xero settings, reconciliation and cash flow screens in a browser with stand-in data, 1280, 390 and 320 px | 57 checks passed, 19/12/2026 |
 | Xero sign-in, organisation choice, refresh and disconnect against real Xero | Not done — unverified (no credentials configured) |
 | Earlier database check scripts re-run after this release | Not re-run — unverified |
 | Time screens checked in a browser, desktop and phone | With stand-in data only, 144 passed; not checked signed in against real data. Timesheets is switched on for Emerald Rock and off for the other businesses (read 19/12/2026) |
@@ -177,4 +181,8 @@ Each business connects its own Xero organisation in Settings > Xero. The app onl
 5. Open Settings > Xero as an Owner/Admin. It shows which settings are missing and whether the saved callback matches the address in use. Choose Connect to Xero, sign in, tick one organisation, then choose it in the app.
 6. In Finance > Xero reconciliation choose Refresh from Xero.
 
-Limits: GBP sales invoices that are authorised or paid only; other currencies are left out, not converted; all unpaid invoices, plus paid invoices and payments changed in the last 400 days; up to 5,000 records per list per refresh, otherwise the refresh fails and the earlier copy stays; refresh is manual; figures are as at the last refresh; nothing is counted in Cash flow and payments.
+Requirements checked in code: the callback must be this app's own `/xero/callback` over https, written exactly, with nothing after the path (`redirectProblem`), and it is compared with the value stored when the sign-in started; the only scopes requested are `offline_access accounting.invoices.read accounting.payments.read`, so the app cannot create, change or send anything in Xero.
+
+Xero balances in the cash forecast: nothing from Xero is counted until an Owner/Admin ticks an invoice in Finance > Xero reconciliation and confirms. Only what Xero says is still outstanding is forecast (a 1,000 invoice with 400 due adds 400), by Xero's invoice identity, from a copy under 24 hours old. After each successful refresh the balance follows Xero; a paid, voided, missing, disconnected, other-organisation or hand-recorded invoice stops being counted and is flagged, as is a copy older than 7 days. Xero payments are never added to the bank balance; the page says when the balance needs updating.
+
+Limits: GBP sales invoices that are authorised or paid only; other currencies are left out, not converted; all unpaid invoices, plus paid invoices and payments changed in the last 400 days; up to 5,000 records per list per refresh, otherwise the refresh fails and the earlier copy stays; refresh is manual; figures are as at the last refresh; nothing is counted in Cash flow and payments unless chosen as above. Not verified: any real Xero sign-in, refresh or disconnect; Xero's behaviour when a refresh token is reused; how Xero reports an invoice paid by overpayment or prepayment. A renumbered invoice that was also recorded by hand under its old number cannot be detected. Expected-date changes on a Xero balance keep no history. The Xero copy does not refresh on its own.

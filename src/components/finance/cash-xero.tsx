@@ -56,7 +56,7 @@ export function XeroCashSection({ tenantId, timeZone, position: p, forecast: f }
             <tr className="border-b border-border text-xs text-muted-foreground">
               <th scope="col" className="px-3 py-2 font-medium">Invoice</th><th scope="col" className="px-3 py-2 font-medium">Forecast date</th>
               <th scope="col" className="px-3 py-2 text-right font-medium">Gross</th><th scope="col" className="px-3 py-2 text-right font-medium">Paid or credited</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">Remaining</th><th scope="col" className="px-3 py-2 font-medium">Status</th><th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">Remaining</th><th scope="col" className="px-3 py-2 font-medium">Status</th><th scope="col" aria-label="Actions" className="px-3 py-2" />
             </tr>
           </thead>
           <tbody>

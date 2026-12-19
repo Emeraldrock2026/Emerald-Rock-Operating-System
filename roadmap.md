@@ -115,3 +115,6 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [ ] Later: saved hiring scenarios; start and leaving dates for people (staff cost currently runs from the first rate; inactive people are left out).
 - [ ] F3 Not built: live Xero connection, sent or posted invoices, payment tracking, expenses and subcontract costs, per-project forecasts to completion, rate import, per-project or per-client rates.
 - [x] F8 Final Phase 2 acceptance (brief 19/12/2026 13:01): checks re-run, stale README and roadmap statements corrected. No features added.
+
+- [x] F10 Xero balances chosen into the cash forecast (reviewed, followed by InvoiceID, never doubled)
+- [x] F10a Final cash/Xero acceptance: part-paid 1000/400 example, stale and duplicate cases, DB rollback, mocked sync, desktop and phone screens, docs with limits, callback and scope requirements

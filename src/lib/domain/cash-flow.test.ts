@@ -108,6 +108,11 @@ describe("chosen Xero balances in the forecast", () => {
     expect([f.owed, f.xeroOwed, f.balanceToday, f.receivedSince]).toEqual([200, 900, 1000, 0]);
     expect(f.weeks[12]?.closing).toBe(2100);
   });
+  it("forecasts 400 for a part-paid invoice of 1,000 with 400 due, and adds no receipt", () => {
+    const f = buildCashForecast({ ...base, opening: { balance_date: "2026-12-10", amount: 5000, note: "", recorded_at: "" }, xero: { ...xero([xi({ id: "pp", total: 1000, amount_paid: 600, amount_due: 400 })]), paid_after_balance: 600 } });
+    expect(f.weeks.reduce((a, w) => a + w.inflow, 0)).toBe(400);
+    expect([f.xeroOwed, f.receivedSince, f.balanceToday, f.weeks[12]?.closing]).toEqual([400, 0, 5000, 5400]);
+  });
   it("leaves out paid, missing, disconnected and hand-recorded balances and reports them", () => {
     const states = ["paid", "nothing_due", "missing", "recorded_by_hand", "disconnected", "other_organisation", "no_copy", "too_old"] as const;
     const f = buildCashForecast({ ...base, xero: xero([xi({ id: "ok", amount_due: 50 }), ...states.map((state, k) => xi({ id: String(k), amount_due: 999, state }))]) });
