@@ -3046,6 +3046,7 @@ export type Database = {
           created_by: string | null
           id: string
           opportunity_id: string
+          resume_step: number
           tenant_id: string
           updated_at: string
           updated_by: string | null
@@ -3058,6 +3059,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           opportunity_id: string
+          resume_step?: number
           tenant_id: string
           updated_at?: string
           updated_by?: string | null
@@ -3069,6 +3071,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           opportunity_id?: string
+          resume_step?: number
           tenant_id?: string
           updated_at?: string
           updated_by?: string | null
@@ -4688,6 +4691,33 @@ export type Database = {
           },
         ]
       }
+      tenant_proposal_templates: {
+        Row: {
+          created_at: string
+          template: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          template: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          template?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_proposal_templates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_readiness_settings: {
         Row: {
           config: NonNullable<Json>
@@ -6144,6 +6174,8 @@ export type Database = {
       proposal_object_ok: { Args: { _name: string }; Returns: boolean }
       proposal_problems: { Args: { _c: Json }; Returns: string[] }
       proposal_revision_code: { Args: { _n: number }; Returns: string }
+      proposal_tender_clean: { Args: { _t: Json }; Returns: Json }
+      proposal_tender_lines: { Args: { _t: Json }; Returns: Json }
       proposal_totals: { Args: { _c: Json }; Returns: Json }
       recall_timesheet: {
         Args: { _timesheet: string; _version: number }
@@ -6337,6 +6369,7 @@ export type Database = {
           _content: Json
           _expected_version?: number
           _opportunity: string
+          _step?: number
           _tenant: string
         }
         Returns: number

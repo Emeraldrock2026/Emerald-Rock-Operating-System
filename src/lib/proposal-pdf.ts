@@ -1,6 +1,7 @@
 import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { formatDateGB } from "@/lib/domain/dates";
-import { KIND_LABEL, formatPence, lineBasis, listItems, totalLabel, validityStatement, vatStatement, type ProposalSnapshot } from "@/lib/domain/proposals";
+import { feeBasisStatement, NO_AGREEMENT, tenderHours, tenderReturn } from "@/lib/domain/tender-template";
+import { KIND_LABEL, formatHundredths, formatPence, lineBasis, listItems, totalLabel, validityStatement, vatStatement, type ProposalSnapshot } from "@/lib/domain/proposals";
 import { wrapText } from "@/lib/domain/reports";
 
 /**
@@ -130,14 +131,63 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
   y -= 8;
 
   // ---- Body ----
-  if (c.scope) { heading("Scope of services"); para(c.scope); }
-  if (listItems(c.deliverables).length) { heading("Deliverables"); bullets(c.deliverables); }
-  if (c.programme) { heading("Programme"); para(c.programme); }
-  if (listItems(c.assumptions).length) { heading("Assumptions"); bullets(c.assumptions); }
-  if (listItems(c.exclusions).length) { heading("Exclusions"); bullets(c.exclusions); }
+  const t = c.tender;
+  /** A labelled row: the label on the left, the wrapped value beside it. Empty values are left out. */
+  const kv = (label: string, value: string) => {
+    if (!value.trim()) return;
+    const lw = 132, lab = lines(label, bold, 8.5, lw - 12), val = lines(value, font, 9.5, CW - lw);
+    for (let i = 0; i < Math.max(lab.length, val.length); i++) {
+      ensure(13.6);
+      if (lab[i]) put(lab[i]!, M, y - 9.5, 8.5, bold, GREY);
+      if (val[i]) put(val[i]!, M + lw, y - 9.5, 9.5, font);
+      y -= 13.6;
+    }
+    y -= 5;
+  };
+  const sub = (label: string) => { ensure(30); put(safe(label.toUpperCase()), M, y - 8, 7.5, bold, GREY); y -= 13; };
+  if (t) {
+    heading("Contract confirmation note");
+    kv("Commencement", t.commencement ? formatDateGB(t.commencement) : "");
+    kv("Completion", t.completion ? formatDateGB(t.completion) : "");
+    kv("Timesheets to", t.timesheet_contact);
+    kv("Invoices to", t.invoice_contact);
+    kv("Hours of work", t.hours_of_work);
+    kv("Additional disbursements", t.disbursements);
+    kv("Payment terms", t.payment_terms);
+    kv("Facilities", t.facilities);
+    kv("Insurance", t.insurance);
+
+    heading("Schedule 1 – Nature of consultancy services");
+    if (t.introduction) { para(t.introduction); y -= 6; }
+    if (t.project_summary) { sub("Project summary"); para(t.project_summary); y -= 6; }
+    kv("Procurement route", t.procurement_route);
+    kv("Form of contract", t.form_of_contract);
+    kv("End client", t.end_client);
+    kv("Tender return", tenderReturn(t));
+    if (listItems(t.key_reviews).length) { sub("Key reviews"); bullets(t.key_reviews); }
+
+    heading("Scope of services by stage", 90);
+    for (const st of t.stages.filter((x) => x.included)) {
+      ensure(64);
+      for (const l of lines(`${st.label}${st.title ? ` – ${st.title}` : ""}`, bold, 11, CW)) { ensure(16); put(l, M, y - 11, 11, bold); y -= 16; }
+      if (st.objective) para(st.objective, 9.5, font, GREY);
+      y -= 4;
+      if (st.actions) { sub("Actions"); para(st.actions, 9.5); y -= 4; }
+      if (st.deliverables) { sub("Deliverables"); para(st.deliverables, 9.5); }
+      y -= 10;
+    }
+    const extras = t.extras.filter((x) => x.included && x.text);
+    if (extras.length) { sub("Additional deliverables"); bullets(extras.map((x) => x.text).join("\n")); }
+  } else {
+    if (c.scope) { heading("Scope of services"); para(c.scope); }
+    if (listItems(c.deliverables).length) { heading("Deliverables"); bullets(c.deliverables); }
+    if (c.programme) { heading("Programme"); para(c.programme); }
+    if (listItems(c.assumptions).length) { heading("Assumptions"); bullets(c.assumptions); }
+    if (listItems(c.exclusions).length) { heading("Exclusions"); bullets(c.exclusions); }
+  }
 
   // ---- Fees ----
-  heading("Fees", 150);
+  heading(t ? "Estimate of fee" : "Fees", 150);
   const amountW = 86, basisW = 132, descW = CW - amountW - basisW - 24;
   const xBasis = M + descW + 12, xAmount = W - M - amountW;
   const tableHead = (continued: boolean) => {
@@ -175,10 +225,22 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
   }
   y -= 4;
   para(vatStatement(c), 9, font, GREY);
+  if (t) {
+    y -= 6;
+    kv("Basis", t.fee_basis === "estimate" ? "Estimated fee allowance" : "Fixed fee");
+    kv("Total hours", `${formatHundredths(tenderHours(t))} h`);
+    para(feeBasisStatement(t.fee_basis, s.consultancy), 9.5);
+    if (t.fee_note) { y -= 4; para(t.fee_note, 9.5); }
+    if (t.timeline) { heading("Timeline"); para(t.timeline); }
+    const info = t.client_info.filter((x) => x.included && x.text), excl = t.exclusions.filter((x) => x.included && x.text);
+    if (info.length) { heading("Client information required (ERSF06)"); bullets(info.map((x) => x.text).join("\n")); }
+    if (excl.length) { heading("Exclusions"); bullets(excl.map((x) => x.text).join("\n")); }
+  }
 
   heading("Validity");
   para(validityStatement(c));
-  if (c.terms) { heading("Terms"); para(c.terms, 9.5); }
+  if (t) { heading("Consultancy agreement"); para(t.agreement || NO_AGREEMENT, 9.5); }
+  else if (c.terms) { heading("Terms"); para(c.terms, 9.5); }
 
   // ---- Every page: footer with reference, revision and page number; draft marks ----
   const pages = doc.getPages();

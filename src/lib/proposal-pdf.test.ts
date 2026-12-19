@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { buildSnapshot, type ProposalContent } from "@/lib/domain/proposals";
+import { NO_AGREEMENT, newTender, tenderLines } from "@/lib/domain/tender-template";
 import { buildProposalPdf, PAGE } from "./proposal-pdf";
 
 const brand = { colour: "#2F8C6C", logo: null };
@@ -67,5 +68,30 @@ describe("proposal PDF", () => {
     const pdf = await buildProposalPdf(s, { draft: false, brand });
     expect(pdf.pages).toBeGreaterThan(0);
     expect(pdf.drawn.map((d) => d.text).join(" ")).toContain("tender – café");
+  });
+
+  it("prints the tender planning sections that were selected, the fee from the stages and nothing that was left out", async () => {
+    const t = newTender({ delivery_start: "2027-01-04", delivery_end: "2027-02-12", submission_deadline: "2027-02-05" });
+    [4, 12, 48, 16, 8].forEach((h, i) => { t.stages[i]!.qty = h * 100; t.stages[i]!.rate = 7500; });
+    t.stages[3]!.included = false; t.extras[0]!.included = true; t.exclusions[3]!.included = false; t.client_info[1]!.included = false;
+    Object.assign(t, { project_summary: "A new teaching block.", return_time: "12:00", key_reviews: "Tender workshop – 11/01/2027", end_client: "A Trust", timesheet_contact: "Site lead" });
+    const tc: ProposalContent = { ...content, scope: "GENERAL SCOPE", terms: "GENERAL TERMS", deliverables: "", assumptions: "", exclusions: "", lines: tenderLines(t), vat: "excluded", tender: t };
+    const pdf = await buildProposalPdf(snap({ content: tc }), { draft: false, brand });
+    const all = pdf.drawn.map((d) => d.text).join(" ").replace(/\s+/g, " ");
+    for (const want of ["CONTRACT CONFIRMATION NOTE", "04/01/2027", "12/02/2027", "Site lead", "55p per mile", "bi-weekly", "SCHEDULE 1 – NATURE OF CONSULTANCY SERVICES", "A new teaching block.", "05/02/2027 at 12:00", "Tender workshop – 11/01/2027",
+      "Stage 0 – Project setup and contractual engagement", "Stage 4 – Final Tender Deliverables", "Site visit report", "ESTIMATE OF FEE", "4 h × £75.00", "48 h × £75.00", "72 h", "£5,400.00", "Estimated fee allowance",
+      "actual hours worked at the agreed rates", "CLIENT INFORMATION REQUIRED (ERSF06)", "The tender pack", "Cash loading of the programme.", "CONSULTANCY AGREEMENT", "A separate consultancy agreement is required."]) expect(all, want).toContain(want);
+    for (const not of ["Stage 3", "Programme Review & Tender Assurance", "4D modelling", "Contract milestones", "Logistics and phasing plans", "GENERAL SCOPE", "GENERAL TERMS", "INSURANCE", "FACILITIES"]) expect(all, not).not.toContain(not);
+    expect(NO_AGREEMENT).toContain("separate consultancy agreement is required");
+    for (const d of pdf.drawn) {
+      expect(d.x, d.text).toBeGreaterThanOrEqual(PAGE.margin - 0.01);
+      expect(d.x + d.width, d.text).toBeLessThanOrEqual(PAGE.width - PAGE.margin + 0.01);
+      expect(d.y, d.text).toBeGreaterThanOrEqual(30);
+    }
+    const agreed = await buildProposalPdf(snap({ content: { ...tc, tender: { ...t, agreement: "Clause one as pasted." } } }), { draft: true, brand });
+    const text = agreed.drawn.map((d) => d.text).join(" ");
+    expect(text).toContain("Clause one as pasted.");
+    expect(text).not.toContain("separate consultancy agreement");
+    expect(text).toContain("DRAFT");
   });
 });

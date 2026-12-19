@@ -1,5 +1,6 @@
 import { addDays, formatDateGB, isDateOnly, type DateOnly } from "./dates";
 import type { Opportunity } from "./opportunities";
+import { checkTender, readTender, tenderLines, tenderProblems, tenderToForm, type TenderContent, type TenderForm } from "./tender-template";
 
 /**
  * Proposal and quotation rules: what a document holds, money in whole pence, VAT wording, revisions and readiness.
@@ -15,6 +16,8 @@ export interface ProposalContent {
   kind: ProposalKind; title: string; attention: string; client_address: string; author_name: string; author_role: string;
   scope: string; deliverables: string; assumptions: string; exclusions: string; programme: string;
   issue_date: DateOnly; valid_days: number; lines: FeeLine[]; vat: VatMode; vat_note: string; terms: string;
+  /** Present only when the guided ERC tender planning template is used; its stages are then the only source of the fee lines. */
+  tender?: TenderContent;
 }
 
 export const KIND_LABEL: Record<ProposalKind, string> = { proposal: "Proposal", quotation: "Quotation" };
@@ -107,18 +110,20 @@ export function readContent(raw: unknown): ProposalContent | null {
     else if (l?.["kind"] === "fixed") { const amount = int("amount"); if (amount === null) return null; out.push({ description, kind: "fixed", amount }); }
     else return null;
   }
-  return { kind, title: text("title"), attention: text("attention"), client_address: text("client_address"), author_name: text("author_name"), author_role: text("author_role"),
+  const tender = r["tender"] == null ? null : readTender(r["tender"]);
+  if (r["tender"] != null && !tender) return null;
+  return { ...(tender ? { tender } : {}), kind, title: text("title"), attention: text("attention"), client_address: text("client_address"), author_name: text("author_name"), author_role: text("author_role"),
     scope: text("scope"), deliverables: text("deliverables"), assumptions: text("assumptions"), exclusions: text("exclusions"), programme: text("programme"),
     issue_date: issue, valid_days: days, lines: out, vat, vat_note: text("vat_note"), terms: text("terms") };
 }
 
 // ---- The form ----
 export interface LineForm { key: string; description: string; kind: "time" | "fixed"; qty: string; rate: string; amount: string }
-export type ProposalForm = Record<TextKey, string> & { kind: ProposalKind; issue_date: string; valid_days: string; vat: VatMode; lines: LineForm[] };
+export type ProposalForm = Record<TextKey, string> & { kind: ProposalKind; issue_date: string; valid_days: string; vat: VatMode; lines: LineForm[]; tender: TenderForm | null };
 
 const money = (pence: number) => `${Math.floor(pence / 100)}.${pad2(pence % 100)}`;
 export function toForm(c: ProposalContent, key: () => string): ProposalForm {
-  return { kind: c.kind, title: c.title, attention: c.attention, client_address: c.client_address, author_name: c.author_name, author_role: c.author_role, scope: c.scope, deliverables: c.deliverables,
+  return { tender: c.tender ? tenderToForm(c.tender, key) : null, kind: c.kind, title: c.title, attention: c.attention, client_address: c.client_address, author_name: c.author_name, author_role: c.author_role, scope: c.scope, deliverables: c.deliverables,
     assumptions: c.assumptions, exclusions: c.exclusions, programme: c.programme, vat_note: c.vat_note, terms: c.terms, issue_date: c.issue_date, valid_days: String(c.valid_days), vat: c.vat,
     lines: c.lines.map((l) => ({ key: key(), description: l.description, kind: l.kind, qty: l.kind === "time" ? formatHundredths(l.qty) : "", rate: l.kind === "time" ? money(l.rate) : "", amount: l.kind === "fixed" ? money(l.amount) : "" })) };
 }
@@ -150,9 +155,11 @@ export function checkForm(f: ProposalForm): CheckedForm {
   const days = /^\d{1,3}$/.test(f.valid_days.trim()) ? Number(f.valid_days) : NaN;
   if (Number.isNaN(days) || days < 1 || days > 365) errors["valid_days"] = "Validity is a whole number of days, 1 to 365.";
   if (f.vat === "none" && !f.vat_note.trim()) errors["vat_note"] = "Say why no VAT is charged. It is printed on the document.";
-  if (f.lines.length > MAX_LINES) errors["lines"] = `A document can have up to ${MAX_LINES} fee lines.`;
+  // With the guided template the stages are the fee lines, so the hidden manual lines are not checked or used.
+  const formLines = f.tender ? [] : f.lines;
+  if (formLines.length > MAX_LINES) errors["lines"] = `A document can have up to ${MAX_LINES} fee lines.`;
   const lines: FeeLine[] = [];
-  f.lines.forEach((l, i) => {
+  formLines.forEach((l, i) => {
     const description = l.description.trim();
     if (description.length > 300) errors[`line.${i}.description`] = "Keep the description to 300 characters.";
     const read = (field: "qty" | "rate" | "amount", max: number, what: string): number => {
@@ -164,11 +171,12 @@ export function checkForm(f: ProposalForm): CheckedForm {
     if (l.kind === "time") lines.push({ description, kind: "time", qty: read("qty", 10_000_000, "the hours"), rate: read("rate", 100_000_000, "the hourly rate") });
     else lines.push({ description, kind: "fixed", amount: read("amount", 100_000_000_000, "the amount") });
   });
+  const tender = f.tender ? checkTender(f.tender, errors) : null;
   if (Object.keys(errors).length) return { ok: false, errors };
   const t = (k: TextKey) => f[k].trim();
   return { ok: true, value: { kind: f.kind, title: t("title"), attention: t("attention"), client_address: t("client_address"), author_name: t("author_name"), author_role: t("author_role"), scope: t("scope"),
-    deliverables: t("deliverables"), assumptions: t("assumptions"), exclusions: t("exclusions"), programme: t("programme"), issue_date: f.issue_date, valid_days: days, lines, vat: f.vat,
-    vat_note: f.vat === "none" ? t("vat_note") : "", terms: t("terms") } };
+    deliverables: t("deliverables"), assumptions: t("assumptions"), exclusions: t("exclusions"), programme: t("programme"), issue_date: f.issue_date, valid_days: days, lines: tender ? tenderLines(tender) : lines, vat: f.vat,
+    vat_note: f.vat === "none" ? t("vat_note") : "", terms: t("terms"), ...(tender ? { tender } : {}) } };
 }
 
 /**
@@ -179,8 +187,9 @@ export function finaliseProblems(c: ProposalContent, v: { standard: boolean; ref
   const out: string[] = [];
   if (!v.open) out.push("This opportunity is closed, so its proposal can't be changed or finalised.");
   if (v.standard && !v.reference) out.push("No project number is reserved for this opportunity. Reserve it on the opportunity first; nothing is issued from here.");
-  if (!c.scope) out.push("Write the scope of services.");
   if (!c.author_name) out.push("Say who the document is from.");
+  if (c.tender) return [...out, ...tenderProblems(c.tender, c).map((p) => p.text)];
+  if (!c.scope) out.push("Write the scope of services.");
   if (!c.lines.length) out.push("Add at least one fee line.");
   if (c.lines.some((l) => !l.description)) out.push("Describe every fee line.");
   if (c.lines.some((l) => linePence(l) <= 0)) out.push("Every fee line needs an amount above zero.");

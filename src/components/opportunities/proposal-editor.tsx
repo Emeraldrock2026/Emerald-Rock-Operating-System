@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, ExternalLink, FileText, Plus, Trash2 } from "lucide-react";
+import { Download, ExternalLink, FileText, ListChecks, Plus, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/components/app/status-badge";
 import { FormDialog, TextField } from "@/components/finance/cash-parts";
 import { Button } from "@/components/ui/button";
@@ -16,9 +16,11 @@ import { formatDateGB, formatTimestamp, isDateOnly, todayIn } from "@/lib/domain
 import { isOpenStage, type Opportunity } from "@/lib/domain/opportunities";
 import { buildSnapshot, checkForm, DEFAULT_VALID_DAYS, finaliseProblems, formatPence, KIND_LABEL, linePence, MAX_LINES, prefill, proposalFileName, proposalTotals, revisionCode, sameDocument, TEXT_LIMITS, toForm,
   totalLabel, validUntil, VAT_LABEL, vatStatement, type FormErrors, type LineForm, type ProposalContent, type ProposalForm, type ProposalKind, type VatMode } from "@/lib/domain/proposals";
+import { newTender, stepOfError, STEPS, TENDER_TEMPLATE, tenderProblems, tenderToForm, type TenderProblem } from "@/lib/domain/tender-template";
 import { buildProposalPdf, sha256OfBytes, type ProposalBrand } from "@/lib/proposal-pdf";
 import { finaliseProposal, revisionDownloadUrl, saveProposalDraft, type ProposalDraft, type ProposalRevision } from "@/lib/proposals-data";
 import { AreaField, CHECK_FORM, SelectField, SELECT, StageBadge } from "./parts";
+import { TenderSteps } from "./tender-steps";
 
 const CARD = "rounded-lg border border-border bg-card p-4 sm:p-5";
 const H2 = "font-display text-lg font-bold text-foreground";
@@ -26,7 +28,7 @@ const newKey = () => crypto.randomUUID();
 
 interface Props {
   tenantId: string; opportunity: Opportunity; clientName: string; contactName: string; author: { name: string; role: string };
-  people: { user_id: string | null; full_name: string }[]; standard: boolean; draft: ProposalDraft | null; revisions: ProposalRevision[];
+  people: { user_id: string | null; full_name: string }[]; standard: boolean; templates: string[]; draft: ProposalDraft | null; revisions: ProposalRevision[];
   tenant: { businessName: string; colour: string; logoPath: string | null; logoDarkPath: string | null; timezone: string };
 }
 interface Preview { url: string; pages: number; fileName: string }
@@ -41,16 +43,29 @@ async function loadBrand(t: Props["tenant"]): Promise<ProposalBrand> {
   return { colour: t.colour, logo: null };
 }
 
-export function ProposalEditor({ tenantId, opportunity: o, clientName, contactName, author, people, standard, draft, revisions, tenant }: Props) {
+export function ProposalEditor({ tenantId, opportunity: o, clientName, contactName, author, people, standard, templates, draft, revisions, tenant }: Props) {
   const queryClient = useQueryClient();
   const today = todayIn(tenant.timezone);
   const open = isOpenStage(o.stage);
-  const initial = useMemo(() => toForm(draft?.content ?? prefill(o, { attention: contactName, authorName: author.name, authorRole: author.role, today }), newKey), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const formOf = (d: ProposalDraft | null) => toForm(d?.content ?? prefill(o, { attention: contactName, authorName: author.name, authorRole: author.role, today }), newKey);
+  const initial = useMemo(() => formOf(draft), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState<ProposalForm>(initial);
+  // What this form was started from. A newer saved draft never replaces typed text by itself: see `behind`.
+  const [base, setBase] = useState<{ version: number | null; form: ProposalForm }>({ version: draft?.version ?? null, form: initial });
+  const [step, setStep] = useState(draft?.step ?? 0);
   const [errors, setErrors] = useState<FormErrors>({});
   const [preview, setPreview] = useState<Preview | null>(null);
   const [finalising, setFinalising] = useState(false);
-  const dirty = draft === null || JSON.stringify(form) !== JSON.stringify(initial);
+  const [templateAsk, setTemplateAsk] = useState<"use" | "leave" | null>(null);
+  const dirty = base.version === null || JSON.stringify(form) !== JSON.stringify(base.form);
+  const serverVersion = draft?.version ?? null;
+  const behind = serverVersion !== base.version;
+  const ownSave = useRef(false), dirtyNow = useRef(dirty);
+  dirtyNow.current = dirty;
+  const loadLatest = () => { const f = formOf(draft); setForm(f); setBase({ version: serverVersion, form: f }); setStep(draft?.step ?? 0); setErrors({}); ownSave.current = false; };
+  // Take the saved draft only after this person's own save, or when they have typed nothing. Otherwise keep their text and say so.
+  useEffect(() => { if (behind && (ownSave.current || !dirtyNow.current)) loadLatest(); }, [serverVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saved = draft !== null && !dirty && !behind ? draft : null;
   const set = <K extends keyof ProposalForm>(k: K) => (v: ProposalForm[K]) => setForm((p) => ({ ...p, [k]: v }));
   const setLine = (i: number, patch: Partial<LineForm>) => setForm((p) => ({ ...p, lines: p.lines.map((l, k) => (k === i ? { ...l, ...patch } : l)) }));
 
@@ -59,14 +74,23 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
   const totals = live ? proposalTotals(live) : null;
   const nextCode = revisionCode((revisions[0]?.revision_no ?? 0) + 1);
   const snapshotOf = (content: ProposalContent) => buildSnapshot({ reference: o.reference, revision: nextCode, clientName, consultancy: tenant.businessName, content });
-  const problems = draft && !dirty ? finaliseProblems(draft.content, { standard, reference: o.reference, open }) : [];
-  const unchanged = !!draft && !dirty && !!revisions[0]?.snapshot && sameDocument(revisions[0].snapshot, snapshotOf(draft.content));
+  const problems = saved ? finaliseProblems(saved.content, { standard, reference: o.reference, open }) : [];
+  const unchanged = !!saved && !!revisions[0]?.snapshot && sameDocument(revisions[0].snapshot, snapshotOf(saved.content));
+  const canTemplate = templates.includes(TENDER_TEMPLATE);
+  const issues: TenderProblem[] = live?.tender ? [
+    ...(standard && !o.reference ? [{ step: 5, text: "No project number is reserved for this opportunity. Reserve it on the opportunity first; nothing is issued from here." }] : []),
+    ...(!live.author_name ? [{ step: 0, text: "Say who the document is from." }] : []),
+    ...tenderProblems(live.tender, live)] : [];
   const until = isDateOnly(form.issue_date) && /^\d{1,3}$/.test(form.valid_days) && Number(form.valid_days) >= 1 && Number(form.valid_days) <= 365 ? validUntil({ issue_date: form.issue_date, valid_days: Number(form.valid_days) }) : null;
   const who = (userId: string | null) => people.find((p) => p.user_id && p.user_id === userId)?.full_name ?? "Recorded user";
 
   const validate = (): ProposalContent => {
     const r = checkForm(form);
-    if (!r.ok) { setErrors(r.errors); toast.error("Check the highlighted boxes."); throw new Error(CHECK_FORM); }
+    if (!r.ok) {
+      setErrors(r.errors);
+      if (form.tender) setStep(Math.min(...Object.keys(r.errors).map(stepOfError)));
+      toast.error("Check the highlighted boxes."); throw new Error(CHECK_FORM);
+    }
     setErrors({});
     return r.value;
   };
@@ -74,8 +98,8 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
   const fail = (e: unknown) => { if (!(e instanceof Error && e.message === CHECK_FORM)) toast.error(friendlyError(e)); };
 
   const save = useMutation({
-    mutationFn: async () => saveProposalDraft(tenantId, o.id, validate(), draft?.version ?? null),
-    onSuccess: () => { toast.success("Draft saved. Nothing has been sent."); void refresh(); },
+    mutationFn: async () => saveProposalDraft(tenantId, o.id, validate(), base.version, step),
+    onSuccess: () => { ownSave.current = true; toast.success("Draft saved. Nothing has been sent."); void refresh(); },
     onError: (e) => { fail(e); if (!(e instanceof Error && e.message === CHECK_FORM)) void refresh(); },
   });
   const makePreview = useMutation({
@@ -114,10 +138,35 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
           </p>
         ) : null}
         {!open ? <p className="mt-3 rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground" role="status">This opportunity is closed. Its final copies stay available, but the proposal can't be changed.</p> : null}
+        {behind && dirty ? (
+          <div className="mt-3 rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} role="alert">
+            <p>This draft was saved by someone else while you were editing. Your text is still here, but it can't be saved over theirs. Copy anything you want to keep, then load the latest draft.</p>
+            <Button type="button" size="sm" variant="outline" className="mt-2" onClick={loadLatest}>Load the latest draft</Button>
+          </div>
+        ) : null}
         {draft === null && open ? <p className="mt-3 text-sm text-muted-foreground">Started from the opportunity: title, contact, expected dates and the fee excluding VAT. Its internal scope note, estimated hours, win probability and next action are never copied. Nothing is saved until you save the draft.</p> : null}
       </section>
 
+      {(canTemplate || form.tender) && open ? (
+        <section className={CARD} aria-label="Template">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div className="min-w-0">
+              <h2 className={H2}>{form.tender ? "ERC tender planning steps" : "General proposal or quotation"}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{form.tender
+                ? `${STEPS.length} short steps: contract confirmation note, Schedule 1, scope by stage, fee, client information and review. The same draft, preview and final copies are used.`
+                : "For a tender planning commission you can use the guided ERC tender planning steps instead. Nothing changes unless you choose it."}</p>
+            </div>
+            {form.tender ? <Button type="button" variant="outline" onClick={() => setTemplateAsk("leave")}>Back to the general form</Button>
+              : <Button type="button" variant="outline" onClick={() => setTemplateAsk("use")}><ListChecks className="size-4" aria-hidden />Use ERC tender planning steps</Button>}
+          </div>
+        </section>
+      ) : null}
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        {form.tender ? (
+          <TenderSteps form={form} tender={form.tender} setForm={setForm} errors={errors} step={step} setStep={setStep} open={open} live={live} totals={totals} issues={issues} clientName={clientName} consultancy={tenant.businessName}
+            reference={o.reference} standard={standard} until={until} canSave={open && dirty && !behind} saving={save.isPending} onSave={() => save.mutate()} previewing={makePreview.isPending} onPreview={() => makePreview.mutate()} newKey={newKey} />
+        ) : (
         <fieldset disabled={!open} className="m-0 min-w-0 space-y-6 border-0 p-0">
           <section className={CARD} aria-label="Document">
             <h2 className={H2}>Document</h2>
@@ -221,24 +270,25 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
             <div className="mt-3"><AreaField id="prop-terms" label="Terms (optional)" value={form.terms} onChange={set("terms")} maxLength={TEXT_LIMITS.terms} error={errors["terms"]} rows={8} /></div>
           </section>
         </fieldset>
+        )}
 
         <div className="space-y-6 lg:sticky lg:top-6">
           <section className={CARD} aria-label="Draft and final copy">
             <h2 className={H2}>Draft</h2>
             <p className="mt-1 text-sm text-muted-foreground" role="status">
-              {draft === null ? "Not saved yet." : dirty ? "You have changes that aren't saved." : `Saved ${formatTimestamp(draft.updated_at, tenant.timezone)}.`}
+              {behind && dirty ? "Changed by someone else. Load the latest draft to carry on." : draft === null ? "Not saved yet." : dirty ? "You have changes that aren't saved." : `Saved ${formatTimestamp(draft.updated_at, tenant.timezone)}.`}
             </p>
             <div className="mt-3 grid gap-2">
-              <Button onClick={() => save.mutate()} disabled={!open || !dirty || save.isPending}>{save.isPending ? "Saving…" : "Save draft"}</Button>
+              <Button onClick={() => save.mutate()} disabled={!open || !dirty || behind || save.isPending}>{save.isPending ? "Saving…" : "Save draft"}</Button>
               <Button variant="outline" onClick={() => makePreview.mutate()} disabled={makePreview.isPending}><FileText className="size-4" aria-hidden />{makePreview.isPending ? "Building preview…" : "Preview draft PDF"}</Button>
             </div>
             <h3 className="mt-5 font-display text-base font-bold text-foreground">Final copy</h3>
-            {draft === null || dirty ? <p className="mt-1 text-sm text-muted-foreground">Save the draft to see whether it can be made final.</p>
+            {!saved ? <p className="mt-1 text-sm text-muted-foreground">Save the draft to see whether it can be made final.</p>
               : problems.length ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground" aria-label="Before this can be final">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
               ) : unchanged ? <p className="mt-1 text-sm text-muted-foreground">Nothing has changed since Rev {revisions[0]?.revision_code}, so there is nothing new to finalise.</p>
                 : <p className="mt-1 text-sm text-muted-foreground">Ready. A final copy is stored as Rev {nextCode} and can never be changed. It is not sent to anyone.</p>}
-            <Button className="mt-3 w-full" variant="outline" disabled={!open || draft === null || dirty || problems.length > 0 || unchanged} onClick={() => setFinalising(true)}>Finalise as Rev {nextCode}</Button>
+            <Button className="mt-3 w-full" variant="outline" disabled={!open || !saved || problems.length > 0 || unchanged} onClick={() => setFinalising(true)}>Finalise as Rev {nextCode}</Button>
           </section>
 
           <section className={CARD} aria-label="Final copies">
@@ -278,7 +328,21 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
           </DialogContent>
         </Dialog>
       ) : null}
-      {finalising && draft ? <FinaliseDialog tenantId={tenantId} opportunityId={o.id} draft={draft} snapshot={snapshotOf(draft.content)} tenant={tenant} onClose={() => setFinalising(false)} onDone={() => { setFinalising(false); void refresh(); }} /> : null}
+      {templateAsk ? (
+        <FormDialog title={templateAsk === "use" ? "Use the ERC tender planning steps?" : "Go back to the general form?"}
+          description={templateAsk === "use"
+            ? "The steps start from ERC's standard tender planning wording, with no client, hours or rates filled in. The fee lines become one line per stage. Your scope, deliverables, assumptions, exclusions and terms text is kept but isn't printed while the steps are in use. The saved draft only changes when you save."
+            : "The tender planning sections and stage wording are removed from this draft when you save. The stage fees stay as ordinary fee lines, and your earlier general text comes back."}
+          submit={templateAsk === "use" ? "Use the steps" : "Use the general form"} pending={false} onClose={() => setTemplateAsk(null)}
+          onSubmit={() => {
+            if (templateAsk === "use") { setForm((f) => ({ ...f, tender: tenderToForm(newTender(o), newKey) })); setStep(0); }
+            else setForm((f) => ({ ...f, tender: null, lines: live ? toForm(live, newKey).lines : f.lines }));
+            setErrors({}); setTemplateAsk(null);
+          }}>
+          <p className="text-sm text-muted-foreground">{draft ? "Final copies already stored are never changed." : "Nothing is saved until you save the draft."}</p>
+        </FormDialog>
+      ) : null}
+      {finalising && saved ? <FinaliseDialog tenantId={tenantId} opportunityId={o.id} draft={saved} snapshot={snapshotOf(saved.content)} tenant={tenant} onClose={() => setFinalising(false)} onDone={() => { setFinalising(false); void refresh(); }} /> : null}
     </div>
   );
 }
