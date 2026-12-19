@@ -281,6 +281,13 @@
       "when": 1797629501444,
       "tag": "0039_timesheets",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797640467487,
+      "tag": "0040_project_hours_review",
+      "breakpoints": true
     }
   ]
 }

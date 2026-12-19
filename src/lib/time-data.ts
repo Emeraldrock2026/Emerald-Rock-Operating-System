@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { readAllPages } from "@/lib/read-all-pages";
+import type { HoursReviewRow } from "@/lib/domain/hours-review";
 import type { LineKind, TimesheetLine, TimesheetStatus, WorklogRow } from "@/lib/domain/timesheets";
 
 /** The signed-in person's own person record in this business, or null when their login isn't linked. */
@@ -117,5 +118,25 @@ export const worklogQuery = (tenantId: string, from: string, to: string, project
       const rows = await readAllPages((a, b) =>
         supabase.rpc("client_worklog", { _tenant: tenantId, _from: from, _to: to, ...(projectId ? { _project: projectId } : {}) }).range(a, b));
       return rows.map((r) => ({ ...r, hours: Number(r.hours) }));
+    },
+  });
+
+/**
+ * Lifetime approved project hours against budget hours. The database function refuses anyone
+ * without commercial access in this business, so nothing here widens access.
+ */
+export const hoursReviewQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "time", "hours-review"],
+    queryFn: async (): Promise<HoursReviewRow[]> => {
+      const rows = await readAllPages((a, b) => supabase.rpc("project_hours_review", { _tenant: tenantId }).range(a, b));
+      const num = (v: number | null) => (v === null ? 0 : Number(v));
+      return rows.map((r) => ({
+        project_id: r.project_id, project_reference: r.project_reference, project_name: r.project_name, project_status: r.project_status,
+        budget_hours: (r.budget_hours as number | null) === null ? null : Number(r.budget_hours),
+        approved_chargeable: num(r.approved_chargeable), approved_non_chargeable: num(r.approved_non_chargeable), approved_hours: num(r.approved_hours),
+        draft_hours: num(r.draft_hours), submitted_hours: num(r.submitted_hours), returned_hours: num(r.returned_hours),
+        first_approved_date: (r.first_approved_date as string | null) ?? null, last_approved_date: (r.last_approved_date as string | null) ?? null,
+      }));
     },
   });

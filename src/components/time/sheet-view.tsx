@@ -2,6 +2,7 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { DAY_LABELS } from "@/lib/people";
 import { formatDateGB, formatTimestamp, type DateOnly } from "@/lib/domain/dates";
 import { INTERNAL_CATEGORIES, isInternalCategory, KIND_LABEL, STATUS_LABEL, weekTotals, type TimesheetLine, type TimesheetStatus, type WeekTotals } from "@/lib/domain/timesheets";
+import { unaccountedHours } from "@/lib/domain/hours-review";
 import type { SheetEvent } from "@/lib/time-data";
 
 export const hrs = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })} h`;
@@ -17,16 +18,21 @@ export function categoryLabel(value: string | null): string {
 }
 
 /** Planned against actual for the week, with the split by type. */
-export function TotalsBar({ totals }: { totals: WeekTotals }) {
+export function TotalsBar({ totals, capacity }: { totals: WeekTotals; capacity?: number | undefined }) {
   const items: [string, string][] = [
     ["Planned", hrs(totals.planned)],
-    ["Actual", hrs(totals.actual)],
+    ["Worked", hrs(totals.worked)],
     ["Chargeable", hrs(totals.chargeable)],
     ["Non-chargeable", hrs(totals.nonChargeable)],
     ["Internal", hrs(totals.internal)],
+    ["Leave", hrs(totals.leave)],
+    ...(capacity === undefined ? [] : [
+      ["Your working hours", hrs(capacity)] as [string, string],
+      ["Not yet accounted for", hrs(unaccountedHours(capacity, totals.worked, totals.leave))] as [string, string],
+    ]),
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border bg-card p-4 text-sm sm:grid-cols-5" aria-label="Week totals">
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border bg-card p-4 text-sm sm:grid-cols-4" aria-label="Week totals">
       {items.map(([label, value]) => (
         <div key={label}>
           <dt className="text-muted-foreground">{label}</dt>
@@ -42,8 +48,8 @@ export function dayHeading(date: DateOnly, index: number): string {
 }
 
 /** Lines as recorded, for submitted and approved weeks and for the approver. */
-export function ReadOnlyLines({ lines, weekStart, projectLabel, showPrivate }: {
-  lines: readonly TimesheetLine[]; weekStart: DateOnly; projectLabel: (id: string | null) => string; showPrivate: boolean;
+export function ReadOnlyLines({ lines, weekStart, projectLabel, showPrivate, capacity }: {
+  lines: readonly TimesheetLine[]; weekStart: DateOnly; projectLabel: (id: string | null) => string; showPrivate: boolean; capacity?: number | undefined;
 }) {
   const totals = weekTotals(lines, weekStart);
   return (
@@ -76,7 +82,7 @@ export function ReadOnlyLines({ lines, weekStart, projectLabel, showPrivate }: {
         );
       })}
       {lines.length === 0 ? <p className="text-sm text-muted-foreground">No time recorded.</p> : null}
-      <TotalsBar totals={totals} />
+      <TotalsBar totals={totals} capacity={capacity} />
     </div>
   );
 }

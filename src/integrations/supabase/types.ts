@@ -3039,6 +3039,25 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      project_hours_review: {
+        Args: { _project?: string; _tenant: string }
+        Returns: {
+          approved_chargeable: number
+          approved_hours: number
+          approved_non_chargeable: number
+          budget_hours: number
+          draft_hours: number
+          first_approved_date: string
+          last_approved_date: string
+          project_id: string
+          project_name: string
+          project_reference: string
+          project_status: string
+          remaining_hours: number
+          returned_hours: number
+          submitted_hours: number
+        }[]
+      }
       project_module_active: {
         Args: { _module: string; _project: string; _tenant: string }
         Returns: boolean

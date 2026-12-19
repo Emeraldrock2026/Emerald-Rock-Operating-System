@@ -58,6 +58,37 @@ Create a restrained, professional interface suitable for a consultancy director 
 
 This project was built with [Lovable](https://lovable.dev).
 
+## Revised scope (18/12/2026)
+
+The exclusions above applied to the first iteration only. The current aim is a working internal operating system for Emerald Rock Consultancy; selling it to other businesses, subscriptions and billing remain out of scope.
+
+Built since the first iteration: multi-business tenancy and module switches, configurable project modules, the project dashboard, client profiles and appointments, and **Time** (ERC internal release 1):
+
+- Weekly timesheets per person and Monday week, with a draft created once from planned work, planned against actual hours, chargeable, non-chargeable and internal time, private notes kept apart from the client narrative.
+- Submit, recall, Owner/Admin approve or return with a reason, resubmit; approved weeks are locked; history and audit.
+- Approved-only client worklog by project and date with CSV download; no private notes or rates.
+- Project hours review for people with commercial access: approved hours against budget hours.
+
+Still not built: invoicing, Xero, payment tracking, HR and payroll, a leave calendar, email sending.
+
+## Release checklist (ERC internal release 1)
+
+| Item | Status |
+| --- | --- |
+| Rule tests (`bunx vitest run src/lib/domain`) | 235 passed on 19/12/2026 |
+| Typecheck | Clean on 19/12/2026 |
+| Timesheet database checks (`tests/db/timesheets_acceptance.sql`) | 67 passed, rolled back, 18/12/2026 |
+| Project hours review database checks (`tests/db/project_hours_review_acceptance.sql`) | 34 passed, rolled back, 19/12/2026 |
+| Earlier database check scripts re-run after this release | Not re-run — unverified |
+| Time screens checked in a browser, desktop and phone | Not done — unverified (Time is switched off for every business) |
+| Time module switched on for Emerald Rock by the platform administrator | Not done |
+| People linked to their logins in People | Dan Thorpe linked; others not linked |
+| Environment: separate test and live environments | One environment only, labelled Test — a separate live environment is not set up |
+| Backup and restore demonstrated | Unverified — no restore has been demonstrated |
+| Git: changes committed | Committed in the project repository |
+| Git: GitHub connection and remote copy | Unverified |
+| Published | No — not published |
+
 ## Build with Lovable
 
 Continue developing this project in the [Lovable editor](https://lovable.dev/projects/33227cd4-f4b1-569a-b159-ba78dade449c).

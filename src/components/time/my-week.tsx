@@ -16,6 +16,8 @@ import {
   type LineKind, type TimesheetLine,
 } from "@/lib/domain/timesheets";
 import { friendlyError } from "@/lib/db-errors";
+import { weekCapacity } from "@/lib/domain/hours-review";
+import { patternsQuery } from "@/lib/people";
 import { projectsQuery } from "@/lib/projects-data";
 import { myEmployeeQuery, weekSheetQuery, type SheetDetail } from "@/lib/time-data";
 import { dayHeading, hrs, ReadOnlyLines, SheetHistory, SheetStatus, TotalsBar } from "./sheet-view";
@@ -69,6 +71,9 @@ function WeekSheet({ employeeId, week }: { employeeId: string; week: DateOnly })
   const planOn = ctx.enabledModules.includes("resource_planning");
   const q = useQuery(weekSheetQuery(tenantId, employeeId, week));
   const projects = useQuery(projectsQuery(tenantId));
+  const patterns = useQuery(patternsQuery(tenantId));
+  // The person's own effective-dated working hours (part-time included). Leave and holidays aren't in the pattern.
+  const capacity = patterns.data ? weekCapacity(patterns.data.get(employeeId) ?? [], week) : undefined;
   const refresh = () => qc.invalidateQueries({ queryKey: ["tenant", tenantId, "time"] });
   const open = useMutation({
     mutationFn: async (generate: boolean) => {
@@ -127,7 +132,7 @@ function WeekSheet({ employeeId, week }: { employeeId: string; week: DateOnly })
         </div>
       ) : null}
       {isEditable(s.status) ? (
-        <Editor key={`${s.id}:${s.version}`} detail={d} week={week} projectLabel={projectLabel}
+        <Editor key={`${s.id}:${s.version}`} detail={d} week={week} projectLabel={projectLabel} capacity={capacity}
           onBringInPlan={planOn && !s.generated_at ? () => open.mutate(true) : null} busy={open.isPending} />
       ) : (
         <>
@@ -140,7 +145,7 @@ function WeekSheet({ employeeId, week }: { employeeId: string; week: DateOnly })
             </p>
             {s.status === "submitted" ? <Button variant="outline" size="sm" disabled={recall.isPending} onClick={() => recall.mutate(d)}>Recall to draft</Button> : null}
           </div>
-          <ReadOnlyLines lines={d.lines} weekStart={week} projectLabel={projectLabel} showPrivate />
+          <ReadOnlyLines lines={d.lines} weekStart={week} projectLabel={projectLabel} showPrivate capacity={capacity?.total} />
         </>
       )}
       <SheetHistory events={d.events} timeZone={tz} />
@@ -152,8 +157,9 @@ const toEdit = (l: TimesheetLine): EditLine => ({ ...l, key: l.id ?? newKey(), h
 const comparable = (lines: readonly EditLine[]) =>
   JSON.stringify(lines.map((l) => [l.id, l.work_date, l.kind, l.project_id, l.internal_category, l.hoursText.trim(), l.private_note, l.client_narrative]));
 
-function Editor({ detail, week, projectLabel, onBringInPlan, busy }: {
+function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
   detail: SheetDetail; week: DateOnly; projectLabel: (id: string | null) => string; onBringInPlan: (() => void) | null; busy: boolean;
+  capacity: { days: number[]; total: number } | undefined;
 }) {
   const { tenantId } = useTenant();
   const qc = useQueryClient();
@@ -233,7 +239,7 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy }: {
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
                 <h3 className="font-medium text-foreground">{dayHeading(day.date, i)}</h3>
                 <div className="flex items-center gap-3">
-                  <span className="tabular-nums text-muted-foreground">Planned {hrs(day.planned)} · Actual {hrs(day.actual)}</span>
+                  <span className="tabular-nums text-muted-foreground">{capacity ? `Working hours ${hrs(capacity.days[i] ?? 0)} · ` : ""}Planned {hrs(day.planned)} · Actual {hrs(day.actual)}</span>
                   <Button type="button" variant="ghost" size="sm" onClick={() => addLine(day.date)}><Plus className="size-4" aria-hidden />Add line</Button>
                 </div>
               </div>
@@ -307,7 +313,7 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy }: {
           );
         })}
       </fieldset>
-      <TotalsBar totals={totals} />
+      <TotalsBar totals={totals} capacity={capacity?.total} />
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" disabled={save.isPending || !dirty} onClick={() => save.mutate(false)}>Save draft</Button>
         <Button disabled={save.isPending} onClick={() => save.mutate(true)}>{detail.sheet.status === "returned" ? "Resubmit for approval" : "Submit for approval"}</Button>

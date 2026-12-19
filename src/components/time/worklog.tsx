@@ -15,14 +15,15 @@ import { projectsQuery } from "@/lib/projects-data";
 import { worklogQuery } from "@/lib/time-data";
 import { hrs } from "./sheet-view";
 
-export function Worklog() {
+export function Worklog({ initial }: { initial?: { project?: string | undefined; from?: string | undefined; to?: string | undefined } }) {
   const { ctx, tenantId } = useTenant();
   const tenant = ctx.tenant!;
   const today = todayIn(tenant.timezone);
-  const [from, setFrom] = useState<DateOnly>(today.slice(0, 8) + "01");
-  const [to, setTo] = useState<DateOnly>(today);
-  const [projectId, setProjectId] = useState("");
-  const [chargeableOnly, setChargeableOnly] = useState(true);
+  // Opened from the project hours review: that project and its approved dates, chargeable and non-chargeable alike.
+  const [from, setFrom] = useState<DateOnly>(initial?.from ?? today.slice(0, 8) + "01");
+  const [to, setTo] = useState<DateOnly>(initial?.to ?? today);
+  const [projectId, setProjectId] = useState(initial?.project ?? "");
+  const [chargeableOnly, setChargeableOnly] = useState(!initial?.project);
   const valid = isDateOnly(from) && isDateOnly(to) && from <= to;
   const projects = useQuery(projectsQuery(tenantId));
   const q = useQuery({ ...worklogQuery(tenantId, from, to, projectId), enabled: valid });

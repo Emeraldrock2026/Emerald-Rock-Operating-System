@@ -45,6 +45,7 @@
 | `clients_projects` | Clients & Projects | — |
 | `resource_planning` | Resource Planning | `clients_projects` |
 | `commercial` | Commercial (agreed fee, budget hours) | `clients_projects` |
+| `timesheets` | Time (weekly timesheets, approval, approved client worklog, project hours review) | `clients_projects` |
 
 - `tenant_modules` (tenant, module, enabled, changed_by, changed_at). Only platform admins write it.
 - Policies on module-owned tables require `module_enabled(tenant_id, '<module>')`, so a disabled
@@ -62,6 +63,10 @@
 | Allocations (view all/manage) | Yes | Yes | View own only |
 | Commercial fee & budget hours | Yes | Only with commercial grant | No |
 | Commercial change history | Yes | Only with commercial grant | No |
+| Own weekly timesheet (record, submit, recall) | Yes, if linked to a person | Yes, if linked | Yes, if linked |
+| Other people's timesheets; approve or return | Yes (own time only as solo Owner/Admin, confirmed with a reason) | No | No |
+| Approved client worklog (no private notes, no rates) | Yes | Yes | No |
+| Project hours review (approved hours v budget hours) | Yes | Only with commercial grant | No |
 
 Commercial values live in a separate `project_commercials` table so the restriction is enforced by
 its own policies. The rules are mirrored in `src/lib/domain/permissions.ts` for the UI; the
@@ -93,7 +98,7 @@ database policies are the source of truth.
 - Capacity excludes leave and public holidays in Release 1.
 
 ## Future modules (roadmap only — not built, cannot be enabled)
-Timesheets & Approvals · Expanded Commercial Reporting · CRM & Opportunities · Programme & Project
+Expanded Commercial Reporting · CRM & Opportunities · Programme & Project
 Controls · NEC/JCT Contract Registers · Documents & Project Governance · People & HR · Assets &
 Equipment · Property · Advanced Reporting & Integrations.
 
@@ -213,3 +218,16 @@ Which cards and exports a person gets is decided by `overviewCards` / `available
 ## Appointment PO documents and readiness requirements
 - PO documents link an exact project file version from appointment_commercials (po_file_id/po_file_version), so only commercial users see them; guard_po_document() requires the file to belong to the appointment's project with its module active.
 - tenant_readiness_settings holds per-business boolean requirements (Owner/Admin write, active members read, audited); readinessRequirements() in src/lib/domain/readiness.ts applies defaults for missing keys.
+
+## Time (ERC internal release 1; migrations 0039–0040)
+- Tables `timesheets` (one per tenant, person and Monday `week_start`), `timesheet_lines` and append-only `timesheet_events`. Signed-in users have SELECT only; every write goes through SECURITY DEFINER functions that lock the timesheet row, check the caller and compare `version` (`STALE_RECORD`).
+- Identity: `my_timesheet_employee()` uses the employee row whose `user_id` is the caller. No link means `NOT_LINKED`; nothing is inferred from email. The screen sends Owner/Admins to People to link the login.
+- `open_timesheet(tenant, monday, generate)` creates the week if absent. With `generate`, this week's allocations for that person are copied once (`generated_at`, unique `(timesheet_id, source_allocation_id)`); repeats and later plan changes never alter the timesheet. Planned lines keep project, date and `planned_hours`, and cannot be removed (set hours to 0).
+- `save_timesheet` replaces the whole line set in one transaction: date inside the week, hours 0–24 (two decimals), at most 24 h a day, project in the same business, not Draft/Archived, and either a manager or planned on it. `submit_timesheet` needs hours and a client narrative on chargeable time. `recall_timesheet` returns a submitted week to draft.
+- `decide_timesheet` is Owner/Admin only: return needs a reason; approving your own time is refused while another active Owner/Admin exists, and otherwise needs `_confirm_self` and a reason (`self_approved`, `self_approval_reason`, `self_approved` event, audit). Transitions are also enforced by `guard_timesheet`; approved timesheets and their lines are locked for every writer.
+- Read access: own timesheets, or all for Owner/Admin, only while the Time module is on. Lines and events follow their timesheet. Audit category `timesheet` (Owner/Admin).
+- `client_worklog(tenant, from, to, project)`: approved project lines only, for managers; returns no private notes and no rates. CSV built by `worklogCsvRows` with formula-safe cells.
+- `project_hours_review(tenant, project)`: lifetime approved hours (chargeable, non-chargeable) against `project_commercials.budget_hours`, signed remaining, and draft/submitted/returned hours separately. `budget_hours` null means not set (remaining null), distinct from 0. Requires Time on and `has_commercial_access()`; a project outside the business is refused. Internal lines, including leave, are never included. Mirrored by `src/lib/domain/hours-review.ts`.
+- Working hours in Time come from the person's own effective-dated working pattern (`weekCapacity`), so part-time patterns apply. Leave is an internal category: it is taken off working hours once and is not counted as worked or project time.
+- Rules mirrored and tested in `src/lib/domain/timesheets.ts` and `hours-review.ts`. Checks: `tests/db/timesheets_acceptance.sql` (67) and `tests/db/project_hours_review_acceptance.sql` (34), both rolled back.
+- Not built: approval by anyone other than Owner/Admin, unlocking an approved week, a leave calendar, time by appointment, billable/invoiced/paid states, Xero.

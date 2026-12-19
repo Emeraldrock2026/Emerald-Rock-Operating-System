@@ -122,12 +122,17 @@ export interface WeekTotals {
   actual: number;
   chargeable: number;
   nonChargeable: number;
+  /** Internal time other than leave. */
   internal: number;
+  /** Leave and absence: recorded so the week adds up, but not work and never project time. */
+  leave: number;
+  /** Actual hours less leave. */
+  worked: number;
 }
 
 export function weekTotals(lines: readonly TimesheetLine[], weekStart: DateOnly): WeekTotals {
   const days = Array.from({ length: 7 }, (_, i) => ({ date: addDays(weekStart, i), planned: 0, actual: 0 }));
-  const t: WeekTotals = { days, planned: 0, actual: 0, chargeable: 0, nonChargeable: 0, internal: 0 };
+  const t: WeekTotals = { days, planned: 0, actual: 0, chargeable: 0, nonChargeable: 0, internal: 0, leave: 0, worked: 0 };
   for (const l of lines) {
     const day = days.find((d) => d.date === l.work_date);
     if (!day) continue;
@@ -137,11 +142,13 @@ export function weekTotals(lines: readonly TimesheetLine[], weekStart: DateOnly)
     t.actual += l.actual_hours;
     if (l.kind === "project_chargeable") t.chargeable += l.actual_hours;
     else if (l.kind === "project_non_chargeable") t.nonChargeable += l.actual_hours;
+    else if (l.internal_category === "leave") t.leave += l.actual_hours;
     else t.internal += l.actual_hours;
   }
   for (const d of days) { d.planned = round2(d.planned); d.actual = round2(d.actual); }
   t.planned = round2(t.planned); t.actual = round2(t.actual);
   t.chargeable = round2(t.chargeable); t.nonChargeable = round2(t.nonChargeable); t.internal = round2(t.internal);
+  t.leave = round2(t.leave); t.worked = round2(t.actual - t.leave);
   return t;
 }
 

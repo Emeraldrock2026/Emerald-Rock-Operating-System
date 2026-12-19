@@ -3,22 +3,30 @@ import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
 import { Approvals } from "@/components/time/approvals";
 import { MyWeek } from "@/components/time/my-week";
+import { ProjectHours } from "@/components/time/project-hours";
 import { Worklog } from "@/components/time/worklog";
 import { useTenant } from "@/lib/use-tenant";
 import { can } from "@/lib/domain/permissions";
-import { startOfWeek, todayIn } from "@/lib/domain/dates";
+import { isDateOnly, startOfWeek, todayIn } from "@/lib/domain/dates";
 import { isWeekStart } from "@/lib/domain/timesheets";
 import { cn } from "@/lib/utils";
 
-type View = "approvals" | "worklog";
+type View = "approvals" | "worklog" | "hours";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/time")({
-  validateSearch: (search: Record<string, unknown>): { week?: string; view?: View } => {
+  validateSearch: (search: Record<string, unknown>): { week?: string; view?: View; project?: string; from?: string; to?: string } => {
     const week = search["week"];
     const view = search["view"];
+    const project = search["project"];
+    const from = search["from"];
+    const to = search["to"];
     return {
       ...(typeof week === "string" && isWeekStart(week) ? { week } : {}),
-      ...(view === "approvals" || view === "worklog" ? { view } : {}),
+      ...(view === "approvals" || view === "worklog" || view === "hours" ? { view } : {}),
+      ...(typeof project === "string" && UUID.test(project) ? { project } : {}),
+      ...(typeof from === "string" && isDateOnly(from) ? { from } : {}),
+      ...(typeof to === "string" && isDateOnly(to) ? { to } : {}),
     };
   },
   head: () => ({
@@ -44,12 +52,15 @@ function TimePage() {
   const navigate = Route.useNavigate();
   const approve = ctx.access ? can(ctx.access, "time.approve") : false;
   const worklog = ctx.access ? can(ctx.access, "time.worklog") : false;
-  const view = (search.view === "approvals" && approve) || (search.view === "worklog" && worklog) ? search.view : undefined;
+  // Mirrors the database: the review needs commercial access (and the Commercial module) on top of Time.
+  const hours = ctx.access ? can(ctx.access, "commercial.view") && can(ctx.access, "time.worklog") : false;
+  const view = (search.view === "approvals" && approve) || (search.view === "worklog" && worklog) || (search.view === "hours" && hours) ? search.view : undefined;
   const week = search.week ?? startOfWeek(todayIn(ctx.tenant?.timezone ?? "Europe/London"));
   const tabs: { label: string; view: View | undefined }[] = [
     { label: "My week", view: undefined },
     ...(approve ? [{ label: "Approvals", view: "approvals" as const }] : []),
     ...(worklog ? [{ label: "Client worklog", view: "worklog" as const }] : []),
+    ...(hours ? [{ label: "Project hours", view: "hours" as const }] : []),
   ];
 
   return (
@@ -66,7 +77,9 @@ function TimePage() {
           ))}
         </nav>
       ) : null}
-      {view === "approvals" ? <Approvals /> : view === "worklog" ? <Worklog /> : (
+      {view === "approvals" ? <Approvals />
+        : view === "worklog" ? <Worklog key={`${search.project ?? ""}:${search.from ?? ""}:${search.to ?? ""}`} initial={{ project: search.project, from: search.from, to: search.to }} />
+        : view === "hours" ? <ProjectHours /> : (
         <MyWeek week={week} onWeek={(w) => void navigate({ to: ".", search: { week: w } })} />
       )}
     </div>
