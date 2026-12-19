@@ -69,7 +69,11 @@ Built since the first iteration: multi-business tenancy and module switches, con
 - Approved-only client worklog by project and date with CSV download; no private notes or rates.
 - Project hours review for people with commercial access: approved hours against budget hours.
 
-Still not built: invoicing, Xero, payment tracking, HR and payroll, a leave calendar, email sending.
+Built since: internal invoice drafts for hourly work and a Xero CSV file for manual import (Finance, Owner/Admin only), People > My space, leave with a working calendar, line-manager approvals.
+
+Draft CSV, not a live integration: the app prepares a file from a reviewed draft and records that it did so. It is not connected to Xero, does not send, post or sync anything, and cannot tell whether a file was imported. Invoices exist in Xero only after someone imports the file there by hand.
+
+Still not built: a live Xero connection, sent or posted invoices, VAT calculation, payment tracking, payroll, email sending.
 
 ## Release checklist (ERC internal release 1)
 
@@ -84,7 +88,8 @@ Still not built: invoicing, Xero, payment tracking, HR and payroll, a leave cale
 | Invoice draft database checks (`tests/db/invoice_drafts_acceptance.sql`) | 61 passed, rolled back, 19/12/2026 |
 | Xero export database checks (`tests/db/invoice_export_acceptance.sql`) | 64 passed, rolled back, 19/12/2026 |
 | Earlier database check scripts re-run after this release | Not re-run — unverified |
-| Time screens checked in a browser, desktop and phone | Not done — unverified (Time is switched off for every business) |
+| Time screens checked in a browser, desktop and phone | With stand-in data only, 144 passed; not checked signed in against real data. Timesheets is switched on for Emerald Rock and off for the other businesses (read 19/12/2026) |
+| Xero export screens and downloaded CSV, desktop 1280, phone 390 and 320 | 216 passed with stand-in data, 19/12/2026; file not imported into a real Xero organisation |
 | Time module switched on for Emerald Rock by the platform administrator | Not done |
 | People linked to their logins in People | Dan Thorpe linked; others not linked |
 | Environment: separate test and live environments | One environment only, labelled Test — a separate live environment is not set up |
