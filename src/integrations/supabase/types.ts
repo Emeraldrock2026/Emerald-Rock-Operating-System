@@ -3726,6 +3726,10 @@ export type Database = {
         Args: { _project: string; _tenant: string }
         Returns: boolean
       }
+      employee_cv_source: {
+        Args: { _employee: string; _tenant: string }
+        Returns: Json
+      }
       employee_document_path_parts: {
         Args: { _name: string }
         Returns: {

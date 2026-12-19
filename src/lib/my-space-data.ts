@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { parseCvSource } from "@/lib/domain/cv";
 import { DOCUMENT_BUCKET, type DocumentKind } from "@/lib/domain/my-space";
 
 /**
@@ -79,4 +80,10 @@ export async function downloadEmployeeDocument(path: string, fileName: string) {
 export const myPersonQuery = (tenantId: string, userId: string) => queryOptions({
   queryKey: ["tenant", tenantId, "space", "me", userId],
   queryFn: async () => must(await supabase.from("employees").select("id, full_name, job_title, email, active, user_id").eq("tenant_id", tenantId).eq("user_id", userId).maybeSingle()),
+});
+
+/** The allowlisted CV details for one person. The database refuses anyone but that person or an Owner/Admin. */
+export const cvSourceQuery = (tenantId: string, employeeId: string) => queryOptions({
+  queryKey: key(tenantId, employeeId, "cv"),
+  queryFn: async () => parseCvSource(must(await supabase.rpc("employee_cv_source", { _tenant: tenantId, _employee: employeeId }))),
 });

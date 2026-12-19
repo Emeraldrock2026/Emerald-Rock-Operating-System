@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { formatDateGB } from "@/lib/domain/dates";
 import { leaveBalance, quarterOf, spaceSections, type SpaceSection } from "@/lib/domain/my-space";
 import { checkInsQuery, leaveQuery, reviewsQuery, trainingQuery } from "@/lib/my-space-data";
+import { CvSection } from "./cv";
 import { DocumentsSection } from "./documents";
 import { LeaveSection } from "./leave";
 import { CheckInsSection, DiarySection, ProfileSection, ReviewsSection, TrainingSection } from "./sections";
@@ -20,6 +21,7 @@ export function EmployeeSpace({ v, section, onSelect }: { v: Viewer; section: Sp
     case "profile": return <ProfileSection v={v} />;
     case "payslips": return <DocumentsSection v={v} kind="payslip" />;
     case "contracts": return <DocumentsSection v={v} kind="contract" />;
+    case "cv": return <CvSection v={v} />;
     default: return <Summary v={v} onSelect={onSelect} />;
   }
 }
@@ -56,6 +58,7 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
     profile: "Directory details and private contact details.",
     payslips: "By pay period.",
     contracts: "By effective date.",
+    cv: "Branded PDF from real project history and completed training.",
   };
   return (
     <ul className="grid gap-3 sm:grid-cols-2">

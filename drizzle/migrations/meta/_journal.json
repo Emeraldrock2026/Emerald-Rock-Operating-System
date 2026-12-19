@@ -316,6 +316,20 @@
       "when": 1797670549439,
       "tag": "0044_working_calendar_tighten_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797671280622,
+      "tag": "0045_employee_cv_source",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797671507437,
+      "tag": "0046_employee_cv_source_no_goals",
+      "breakpoints": true
     }
   ]
 }

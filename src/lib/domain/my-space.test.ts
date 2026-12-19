@@ -9,8 +9,8 @@ const req = (starts_on: string, ends_on: string, hours: number, status: string) 
 const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]);
 
 describe("My space sections", () => {
-  it("offers all eight sections plus a summary to the person themselves", () => {
-    expect(spaceSections(true).map((s) => s.label)).toEqual(["Summary", "My diary", "Check-ins", "Quarterly reviews", "Training & development", "Annual leave", "Personal profile", "Payslips", "Employment contracts"]);
+  it("offers all eight sections, the CV and a summary to the person themselves", () => {
+    expect(spaceSections(true).map((s) => s.label)).toEqual(["Summary", "My diary", "Check-ins", "Quarterly reviews", "Training & development", "Annual leave", "Personal profile", "Payslips", "Employment contracts", "CV"]);
   });
   it("never offers someone else's diary", () => {
     expect(spaceSections(false).some((s) => s.value === "diary")).toBe(false);

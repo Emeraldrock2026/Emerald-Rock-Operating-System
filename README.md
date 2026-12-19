@@ -116,6 +116,16 @@ Every role lands on a short personal Home (today's date, My day, Outstanding). T
 
 The pinned Home button opens My Day (own planned work and outstanding items). My Team (`/team`) shows this week's planned hours per active person against their own working pattern and who needs attention; it needs Resource Planning and a role that sees everyone's plan. My Business is the former Overview, still at `/overview`, now for Owner/Admins and Resource Managers only, with business figures first and account details last. The module list is shown only in Settings → Modules (read-only, Owner/Admin). Checked with rule tests and a mocked browser harness on desktop and phone only; not checked signed in against real data.
 
+## Working calendar, leave and availability (19/12/2026)
+
+Settings → Working calendar (Owner/Admin only) holds the days the business is closed: UK bank holidays for a chosen region, brought in from the official GOV.UK list through a preview-then-confirm step, and company shutdowns. Closure days are non-working for everyone, cost no leave in new requests and are left out of draft timesheets. Approved leave blocks a person's availability and cancelling it releases the days. The planner, My Team, My Business, My Day and the diary show available hours; work already booked on a blocked day is kept and flagged as a clash, and new work on a blocked day is refused by the database. Leave booked before a closure day was added is flagged for an Owner/Admin to reconcile and is never repriced silently. Planners see only who is unavailable, never why.
+
+Not yet done: bank holidays are not refreshed automatically; an individual bank holiday cannot be removed (it would return on the next refresh); Time's own weekly working-hours figure still ignores leave and closure days; leave on someone's behalf.
+
+## Employee CV (19/12/2026)
+
+People → My space → CV, and the same section on a person's page for Owner/Admins, builds a branded A4 PDF with a live preview. Project experience comes only from work the person was actually planned on up to today (work still planned is shown as ongoing, never as finished) and training only from completed courses and certificates. The summary, role and contribution bullets are typed by whoever prepares the CV; nothing is written for them. Choices are held only in the open preview and are never saved or uploaded.
+
 ## People → My space (19/12/2026)
 
 Supersedes the original "no HR data" exclusion for this scope only. Every linked, active person gets My space under People: My diary, Check-ins, Quarterly reviews, Training & development, Annual leave, Personal profile, Payslips and Employment contracts. Owner/Admins administer the shared sections from People → the individual person (never the diary). It is part of core People, so there is no module switch.

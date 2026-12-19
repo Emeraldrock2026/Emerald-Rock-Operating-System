@@ -77,5 +77,13 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 ## People → My space (brief: 19/12/2026)
 - [x] S1 Database: nine tables, leave and document functions, private employee-documents storage with path-bound rules (migrations 0041, 0042); 167 rolled-back access checks.
 - [x] S2 My space for the linked person and Owner/Admin sections on the person page; right-hand contextual menu; unlinked and inactive states.
-- [ ] S3 Not built yet: reminders for check-ins and expiring training, leave shown in the planner and team capacity, bank-holiday calendar, a history log for HR changes, leave requested on someone's behalf.
+- [ ] S3 Not built yet: reminders for check-ins and expiring training, a history log for HR changes, leave requested on someone's behalf. (Leave in the planner and the bank-holiday calendar: done in W1.)
 
+
+## Phase 1 — Working calendar, leave and availability (brief: 19/12/2026)
+- [x] W1 Settings → Working calendar (Owner/Admin): UK region, bank holidays from the official GOV.UK list via preview then confirm, company shutdowns incl. ranges; closure days non-working; new leave leaves them out; existing leave and bookings flagged for reconciliation, never repriced silently; approved leave blocks availability and cancelling releases it; planner, My Team, My Business, diary and My Day use available hours; new bookings refused on blocked days in the database; draft timesheet leaves blocked days out. Migrations 0043, 0044; tests/db/working_calendar_acceptance.sql (115 rolled-back checks).
+- [ ] W1 browser regression with the mock harness deferred at the owner's request (script prepared, not yet run).
+
+## Phase 1 — Employee CV generator (brief: 19/12/2026)
+- [x] CV1 People → My space and Owner/Admin → individual: branded A4 PDF with preview; editable summary, role and bullet contributions; selectable project experience from real allocation history and completed training; customisations kept only in the current preview; allowlisted fields only; self or Owner/Admin enforced in the database. Migrations 0045, 0046; tests/db/cv_acceptance.sql (40 rolled-back checks); 84 mock browser checks incl. downloaded PDFs, desktop and phone.
+- [ ] CV later: project role on the CV, photo, saved CV versions, Word export, tenant logo in the on-screen preview.
