@@ -115,3 +115,13 @@ Every role lands on a short personal Home (today's date, My day, Outstanding). T
 ## My Day, My Team, My Business (19/12/2026)
 
 The pinned Home button opens My Day (own planned work and outstanding items). My Team (`/team`) shows this week's planned hours per active person against their own working pattern and who needs attention; it needs Resource Planning and a role that sees everyone's plan. My Business is the former Overview, still at `/overview`, now for Owner/Admins and Resource Managers only, with business figures first and account details last. The module list is shown only in Settings → Modules (read-only, Owner/Admin). Checked with rule tests and a mocked browser harness on desktop and phone only; not checked signed in against real data.
+
+## People → My space (19/12/2026)
+
+Supersedes the original "no HR data" exclusion for this scope only. Every linked, active person gets My space under People: My diary, Check-ins, Quarterly reviews, Training & development, Annual leave, Personal profile, Payslips and Employment contracts. Owner/Admins administer the shared sections from People → the individual person (never the diary). It is part of core People, so there is no module switch.
+
+- Privacy is enforced in the database and in file storage: the person themselves or an Owner/Admin of that business. Resource Managers and other employees get nothing of anyone else's. Diary entries are readable only by their author.
+- Annual leave is in hours. An Owner/Admin sets each person's leave period and entitlement; nothing is assumed. Requests are counted from the working pattern in force on each day. Public and bank holidays are not held and are not deducted automatically. Nobody decides their own leave.
+- Payslips and contracts are PDFs (10 MB or less) uploaded by an Owner/Admin to private storage; files are never overwritten or deleted, only withdrawn. No payroll is generated.
+- Migrations 0041 and 0042. Checked with `tests/db/my_space_acceptance.sql` (rolled back), rule tests and a mocked browser harness; not yet checked signed in against real data, and a real file upload and download through storage has not been exercised.
+

@@ -73,3 +73,9 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] N4 My Day / My Team / My Business: Home heading is My Day; My Team at /team (team-wide plan permission + Resource Planning; planned hours, over working hours, no planned work, working hours not set; rules in src/lib/domain/team.ts); Overview renamed My Business at /overview for Owner/Admins and managers, insights first; module list moved to Settings → Modules only (read-only, Owner/Admin).
 - [x] N3 Emerald Rock masthead (mark, petrol/graphite, contour lines) for businesses on the standard colours; businesses with their own colours keep their logo and colours.
 - [ ] Checked with a mock harness only (167 checks, desktop and phone); not yet seen signed in against real data. Uploaded logos are not shown in the masthead for businesses on the standard colours.
+
+## People → My space (brief: 19/12/2026)
+- [x] S1 Database: nine tables, leave and document functions, private employee-documents storage with path-bound rules (migrations 0041, 0042); 167 rolled-back access checks.
+- [x] S2 My space for the linked person and Owner/Admin sections on the person page; right-hand contextual menu; unlinked and inactive states.
+- [ ] S3 Not built yet: reminders for check-ins and expiring training, leave shown in the planner and team capacity, bank-holiday calendar, a history log for HR changes, leave requested on someone's behalf.
+

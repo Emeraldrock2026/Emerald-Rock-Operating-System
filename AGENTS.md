@@ -57,3 +57,4 @@ use the editor.
 
 - Dashboard inputs and linked record lists use readAllPages with unique ordering, so API page limits never silently truncate counts or exact-record navigation.
 - Client identity, groups, contacts and appointments use tenant-composite links. Verified identity changes require reviewed proposals; appointment identity snapshots never auto-sync. Defaults and appointment terms stay separately commercial-protected, never in profile JSON.
+- HR (My space) data: only via hr_self/hr_admin, never logged; see docs/architecture.md.

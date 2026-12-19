@@ -10,11 +10,6 @@ import { DOCUMENT_BUCKET, type DocumentKind } from "@/lib/domain/my-space";
 const key = (tenantId: string, employeeId: string, what: string) => ["tenant", tenantId, "space", employeeId, what] as const;
 const must = <T,>(r: { data: T; error: unknown }): T => { if (r.error) throw r.error; return r.data; };
 
-export const spaceEmployeeQuery = (tenantId: string, employeeId: string) => queryOptions({
-  queryKey: key(tenantId, employeeId, "person"),
-  queryFn: async () => must(await supabase.from("employees").select("id, full_name, job_title, email, active, user_id").eq("tenant_id", tenantId).eq("id", employeeId).maybeSingle()),
-});
-
 export const diaryQuery = (tenantId: string, employeeId: string) => queryOptions({
   queryKey: key(tenantId, employeeId, "diary"),
   queryFn: async () => must(await supabase.from("diary_entries").select("id, entry_date, title, body, version").eq("tenant_id", tenantId).eq("employee_id", employeeId).order("entry_date", { ascending: false }).order("id").limit(500)) ?? [],
