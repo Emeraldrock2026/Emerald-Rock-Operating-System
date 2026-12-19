@@ -19,7 +19,7 @@ import { friendlyError } from "@/lib/db-errors";
 import { formatTimestamp } from "@/lib/domain/dates";
 import { can } from "@/lib/domain/permissions";
 import { checkHistoric, checkNextNumber, codeLabel, formatProjectReference, fourDigits, highestKnown, numberingState, reviewItems, SECTORS, SERVICES, type HistoricForm, type NumberingSettings, type RegisterEntry } from "@/lib/domain/project-numbering";
-import { confirmNextNumber, numberingQuery, registerHistoric, registerQuery, removeHistoric } from "@/lib/numbering-data";
+import { confirmNextNumber, numberingQuery, assignProjectNumber, registerHistoric, registerQuery, removeHistoric } from "@/lib/numbering-data";
 import { opportunitiesQuery } from "@/lib/opportunities-data";
 import { projectsQuery, type ProjectRow } from "@/lib/projects-data";
 import { canSeeOpportunities } from "@/lib/domain/navigation";
@@ -73,6 +73,7 @@ function NumberingPage() {
   const [adding, setAdding] = useState<{ project?: ProjectRow } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState<RegisterEntry | null>(null);
+  const [linking, setLinking] = useState<RegisterEntry | null>(null);
   const [q, setQ] = useState("");
 
   const error = numbering.error ?? register.error ?? projects.error;
@@ -96,6 +97,7 @@ function NumberingPage() {
   const state = numberingState(s);
   const top = highestKnown(s, rows);
   const review = reviewItems(s, rows, all);
+  const unnumbered = all.filter((p) => !p.number_id);
   const projectOf = (id: string | null) => all.find((p) => p.id === id) ?? null;
   const oppOf = (id: string | null) => (opps.data ?? []).find((o) => o.id === id) ?? null;
   const needle = q.trim().toLowerCase();
@@ -188,7 +190,12 @@ function NumberingPage() {
                         {r.note ? <span className="block text-xs text-muted-foreground">{r.note}</span> : null}
                       </td>
                       <td className={TD}>{r.source === "issued" ? "Issued here" : "Historic, typed"}</td>
-                      <td className={`${TD} text-right`}>{r.source === "historic" && !r.project_id && !r.opportunity_id ? <Button size="sm" variant="outline" onClick={() => setRemoving(r)}>Remove</Button> : null}</td>
+                      <td className={`${TD} text-right`}>{r.source === "historic" && !r.project_id && !r.opportunity_id ? (
+                        <div className="flex flex-wrap justify-end gap-2">
+                          {unnumbered.length ? <Button size="sm" onClick={() => setLinking(r)}>Give to a project</Button> : null}
+                          <Button size="sm" variant="outline" onClick={() => setRemoving(r)}>Remove</Button>
+                        </div>
+                      ) : null}</td>
                     </tr>
                   );
                 })}
@@ -198,7 +205,8 @@ function NumberingPage() {
         ) : <p className="mt-3 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">{rows.length ? "Nothing in the register matches that search." : "The register is empty."}</p>}
       </section>
 
-      {adding ? <HistoricDialog tenantId={tenantId} company={company} settings={s} register={rows} project={adding.project ?? null} unnumbered={all.filter((p) => !p.number_id)} onClose={() => setAdding(null)} /> : null}
+      {adding ? <HistoricDialog tenantId={tenantId} company={company} settings={s} register={rows} project={adding.project ?? null} unnumbered={unnumbered} onClose={() => setAdding(null)} /> : null}
+      {linking ? <LinkDialog tenantId={tenantId} entry={linking} unnumbered={unnumbered} onClose={() => setLinking(null)} /> : null}
       {confirming ? <ConfirmNextDialog tenantId={tenantId} settings={s} register={rows} onClose={() => setConfirming(false)} /> : null}
       {removing ? <RemoveDialog tenantId={tenantId} entry={removing} onClose={() => setRemoving(null)} /> : null}
     </div>
@@ -242,6 +250,28 @@ function HistoricDialog({ tenantId, company, settings, register, project, unnumb
       </SelectField>
       <TextField id="hist-title" label={f.project_id ? "Used for (optional)" : "Used for"} value={f.title} onChange={set("title")} maxLength={200} error={errors.title} hint="For example the proposal or client name." />
       <AreaField id="hist-note" label="Note (optional)" value={f.note} onChange={set("note")} maxLength={500} error={errors.note} rows={2} />
+    </FormDialog>
+  );
+}
+
+function LinkDialog({ tenantId, entry, unnumbered, onClose }: { tenantId: string; entry: RegisterEntry; unnumbered: ProjectRow[]; onClose: () => void }) {
+  const [projectId, setProjectId] = useState("");
+  const [error, setError] = useState<string>();
+  // Versions are fixed when the form opens, so a change made elsewhere meanwhile is refused rather than overwritten.
+  const [versions] = useState(() => new Map(unnumbered.map((p) => [p.id, p.version])));
+  const save = useNumberingAction(tenantId, async () => {
+    const version = versions.get(projectId);
+    if (!projectId || version === undefined) { setError("Choose the project this reference was issued for."); throw new Error(CHECK_FORM); }
+    setError(undefined);
+    await assignProjectNumber(tenantId, projectId, entry.id, version);
+  }, "Reference given to the project. Its old reference stays searchable.", onClose);
+  return (
+    <FormDialog title={`Give ${entry.reference} to a project`} description="The project takes this reference exactly as registered. It can't be changed afterwards, and the project's old reference stays searchable."
+      submit="Give to project" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      <SelectField id="link-project" label="Existing project" value={projectId} onChange={setProjectId} error={error} hint="Only projects without a reference under the standard are listed.">
+        <option value="">Choose a project</option>
+        {unnumbered.map((p) => <option key={p.id} value={p.id}>{p.reference} · {p.name}</option>)}
+      </SelectField>
     </FormDialog>
   );
 }

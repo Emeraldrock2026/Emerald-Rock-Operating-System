@@ -45,6 +45,12 @@ export async function registerHistoric(tenantId: string, v: HistoricPayload, req
   if (error) throw error;
 }
 
+/** Gives a project a historic reference that is already in the register and not linked to anything. */
+export async function assignProjectNumber(tenantId: string, projectId: string, numberId: string, projectVersion: number): Promise<void> {
+  const { error } = await supabase.rpc("assign_project_number", { _tenant: tenantId, _project: projectId, _number: numberId, _expected_version: projectVersion });
+  if (error) throw error;
+}
+
 export async function removeHistoric(tenantId: string, numberId: string, reason: string): Promise<void> {
   const { error } = await supabase.rpc("remove_historic_number", { _tenant: tenantId, _number: numberId, _reason: reason });
   if (error) throw error;

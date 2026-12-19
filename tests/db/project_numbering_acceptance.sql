@@ -1,7 +1,6 @@
 -- Project numbering standard: register, historic references, confirmed next number, issuing on project creation,
 -- opportunity reservation carried to award, former references, and businesses that keep the old numbering.
--- Last run 19/12/2026: 102 passed, 1 failed; the one failure was this script reading the result in the same statement as the action
--- (corrected below and re-checked on its own: passed). Isolated fixtures only; the final RESULT exception rolls everything back. Run through the privileged database query tool.
+-- Last full run 19/12/2026: 106 passed, 0 failed. Isolated fixtures only; the final RESULT exception rolls everything back. Run through the privileged database query tool.
 do $$
 declare
  t uuid:='00000000-0000-0000-0000-00000000c401'; t2 uuid:='00000000-0000-0000-0000-00000000c402';
@@ -33,6 +32,8 @@ begin
  if ((select reference is null from opportunities where id=o1)) then passes:=passes+1;else fails:=fails||'unnumbered enquiry can be logged;';end if;
  begin perform reserve_opportunity_number(t,o1,'EDU','TND',1);fails:=fails||'reserve before confirmation accepted;';exception when others then if sqlerrm like 'NUMBERING_NOT_CONFIRMED%' then passes:=passes+1;else fails:=fails||'reserve before confirmation: '||sqlerrm||';';end if;end;
  if ((select count(*) from project_numbers where tenant_id=t)=0 and (select next_number is null from project_numbering_settings where tenant_id=t)) then passes:=passes+1;else fails:=fails||'nothing issued yet;';end if;
+ update projects set name='Legacy job (checked)', planned_finish_date=td+45 where id=p0;
+ if ((select name||'|'||reference||'|'||(planned_finish_date=td+45) from projects where id=p0)='Legacy job (checked)|NMQ-0001|true' and (select next_number is null from project_numbering_settings where tenant_id=t)) then passes:=passes+1;else fails:=fails||'existing project details editable before confirmation;';end if;
  -- ===== Historic references =====
  h553:=register_historic_number(t,26,553,'BUI','TND','Issued proposal 0553','',('00000000-0000-0000-0000-0000000f0553')::uuid);
  if ((select reference||'|'||source from project_numbers where id=h553)='NMQ-26-0553-BUI-TND|historic') then passes:=passes+1;else fails:=fails||'historic reference format;';end if;
@@ -51,6 +52,8 @@ begin
  if ((select reference||'|'||sector_code||'|'||service_code||'|'||(number_id=h556) from projects where id=p0)='NMQ-26-0556-BUI-TND|BUI|TND|true') then passes:=passes+1;else fails:=fails||'legacy project renumbered;';end if;
  if ((select count(*) from project_reference_aliases where tenant_id=t and project_id=p0 and alias='NMQ-0001')=1) then passes:=passes+1;else fails:=fails||'old reference kept as alias;';end if;
  if ((select project_id from project_numbers where id=h556)=p0) then passes:=passes+1;else fails:=fails||'register row linked to project;';end if;
+ if ((select project_id from project_reference_aliases where tenant_id=t and alias ilike 'nmq-0001')=p0) then passes:=passes+1;else fails:=fails||'old reference finds the project;';end if;
+ if ((select count(*) from project_numbers where tenant_id=t and source='historic')=2 and (select next_number is null and confirmed_at is null from project_numbering_settings where tenant_id=t)) then passes:=passes+1;else fails:=fails||'historic registration works before confirmation;';end if;
  begin perform assign_project_number(t,p0,h553,(select version from projects where id=p0));fails:=fails||'second number for a numbered project accepted;';exception when others then if sqlerrm like 'NUMBERING_PROJECT_NUMBERED%' then passes:=passes+1;else fails:=fails||'second number for a numbered project: '||sqlerrm||';';end if;end;
  begin update projects set reference='NMQ-26-0999-BUI-TND' where id=p0;fails:=fails||'hand edit of reference accepted;';exception when others then if sqlerrm like 'IMMUTABLE%' then passes:=passes+1;else fails:=fails||'hand edit of reference: '||sqlerrm||';';end if;end;
  begin update projects set sector_code='COM' where id=p0;fails:=fails||'hand edit of sector accepted;';exception when others then if sqlerrm like 'IMMUTABLE%' then passes:=passes+1;else fails:=fails||'hand edit of sector: '||sqlerrm||';';end if;end;

@@ -25,6 +25,22 @@ describe("project numbering standard", () => {
     expect(SERVICES.map((s) => s.code)).toEqual(["TND", "PRE", "BAS", "PM", "PC", "FPL", "CLM", "RES", "AUD", "ADV", "PMO", "TRN", "INT", "REM"]);
   });
 
+  it("labels sectors and services exactly as the approved standard, sections 5 and 6", () => {
+    expect(SECTORS.filter((s) => s.code !== "BUI").map((s) => `${s.code}=${s.label}`)).toEqual([
+      "LOG=Industrial & Logistics", "COM=Commercial", "RES=Residential", "DAT=Data Centres", "EDU=Education", "HLT=Healthcare", "CUS=Custodial", "DEF=Defence", "RAI=Rail",
+      "AVI=Aviation", "INF=Infrastructure", "ENE=Energy", "RET=Retail", "MIX=Mixed Use", "FAC=Facades", "ROF=Roofing", "DEV=Development",
+    ]);
+    expect(SERVICES.filter((s) => s.code !== "REM").map((s) => `${s.code}=${s.label}`)).toEqual([
+      "TND=Tender Planning", "PRE=Pre-construction Planning", "BAS=Baseline Programme", "PM=Programme Management", "PC=Project Controls", "FPL=Forensic Planning",
+      "CLM=Claims Support", "RES=Resource Planning", "AUD=Programme Audit", "ADV=Advisory", "PMO=PMO Support", "TRN=Training", "INT=Internal Project",
+    ]);
+  });
+
+  it("keeps BUI and REM selectable as legacy codes without an invented expansion", () => {
+    expect(SECTORS.find((s) => s.code === "BUI")?.label).toBe("Legacy code in use");
+    expect(SERVICES.find((s) => s.code === "REM")?.label).toBe("Legacy code in use");
+  });
+
   it("issues nothing until the next number is confirmed", () => {
     expect(numberingState(null)).toBe("off");
     expect(numberingState(awaiting)).toBe("awaiting");

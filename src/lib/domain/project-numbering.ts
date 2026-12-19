@@ -5,21 +5,24 @@
  */
 export interface Code { code: string; label: string }
 
+/** Labels are exactly those in ERG-STD-ADM-001 P01 section 5. BUI is not in the standard: it is a legacy code on issued proposals, kept selectable with no expansion. */
+export const LEGACY_LABEL = "Legacy code in use";
 export const SECTORS: readonly Code[] = [
-  { code: "LOG", label: "Logistics and industrial" }, { code: "COM", label: "Commercial" }, { code: "RES", label: "Residential" },
-  { code: "DAT", label: "Data centres" }, { code: "EDU", label: "Education" }, { code: "HLT", label: "Healthcare" },
+  { code: "LOG", label: "Industrial & Logistics" }, { code: "COM", label: "Commercial" }, { code: "RES", label: "Residential" },
+  { code: "DAT", label: "Data Centres" }, { code: "EDU", label: "Education" }, { code: "HLT", label: "Healthcare" },
   { code: "CUS", label: "Custodial" }, { code: "DEF", label: "Defence" }, { code: "RAI", label: "Rail" },
   { code: "AVI", label: "Aviation" }, { code: "INF", label: "Infrastructure" }, { code: "ENE", label: "Energy" },
-  { code: "RET", label: "Retail" }, { code: "MIX", label: "Mixed use" }, { code: "FAC", label: "Facilities" },
-  { code: "ROF", label: "Roofing and façades" }, { code: "DEV", label: "Development" }, { code: "BUI", label: "Building (as used on issued proposals)" },
+  { code: "RET", label: "Retail" }, { code: "MIX", label: "Mixed Use" }, { code: "FAC", label: "Facades" },
+  { code: "ROF", label: "Roofing" }, { code: "DEV", label: "Development" }, { code: "BUI", label: LEGACY_LABEL },
 ];
 
+/** Labels are exactly those in ERG-STD-ADM-001 P01 section 6. REM is a legacy code in use, kept selectable with no expansion. */
 export const SERVICES: readonly Code[] = [
-  { code: "TND", label: "Tender planning" }, { code: "PRE", label: "Pre-construction planning" }, { code: "BAS", label: "Baseline programme" },
-  { code: "PM", label: "Programme management" }, { code: "PC", label: "Project controls" }, { code: "FPL", label: "Forensic planning" },
-  { code: "CLM", label: "Claims support" }, { code: "RES", label: "Resourcing" }, { code: "AUD", label: "Programme audit" },
-  { code: "ADV", label: "Advisory" }, { code: "PMO", label: "PMO support" }, { code: "TRN", label: "Training" },
-  { code: "INT", label: "Internal" }, { code: "REM", label: "Remediation (as used in practice)" },
+  { code: "TND", label: "Tender Planning" }, { code: "PRE", label: "Pre-construction Planning" }, { code: "BAS", label: "Baseline Programme" },
+  { code: "PM", label: "Programme Management" }, { code: "PC", label: "Project Controls" }, { code: "FPL", label: "Forensic Planning" },
+  { code: "CLM", label: "Claims Support" }, { code: "RES", label: "Resource Planning" }, { code: "AUD", label: "Programme Audit" },
+  { code: "ADV", label: "Advisory" }, { code: "PMO", label: "PMO Support" }, { code: "TRN", label: "Training" },
+  { code: "INT", label: "Internal Project" }, { code: "REM", label: LEGACY_LABEL },
 ];
 
 export const isSector = (c: string) => SECTORS.some((s) => s.code === c);
