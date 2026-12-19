@@ -815,6 +815,51 @@ export type Database = {
           },
         ]
       }
+      client_approval_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_label: string
+          detail: NonNullable<Json>
+          id: number
+          occurred_at: string
+          project_id: string
+          review_id: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_label?: string
+          detail?: NonNullable<Json>
+          id?: never
+          occurred_at?: string
+          project_id: string
+          review_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_label?: string
+          detail?: NonNullable<Json>
+          id?: never
+          occurred_at?: string
+          project_id?: string
+          review_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_approval_events_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       client_commercial_defaults: {
         Row: {
           client_id: string
@@ -1073,6 +1118,147 @@ export type Database = {
             columns: ["tenant_id", "proposed_group_id"]
             isOneToOne: false
             referencedRelation: "client_groups"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      client_review_items: {
+        Row: {
+          expense_id: string | null
+          id: string
+          kind: string
+          live: boolean
+          review_id: string
+          tenant_id: string
+          timesheet_line_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          expense_id?: string | null
+          id?: string
+          kind: string
+          live?: boolean
+          review_id: string
+          tenant_id: string
+          timesheet_line_id?: string | null
+        }
+        Update: {
+          expense_id?: string | null
+          id?: string
+          kind?: string
+          live?: boolean
+          review_id?: string
+          tenant_id?: string
+          timesheet_line_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_review_items_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_review_items_tenant_id_review_id_fkey"
+            columns: ["tenant_id", "review_id"]
+            isOneToOne: false
+            referencedRelation: "client_reviews"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "client_review_items_timesheet_line_id_fkey"
+            columns: ["timesheet_line_id"]
+            isOneToOne: false
+            referencedRelation: "timesheet_lines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_reviews: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          decided_name: string | null
+          decision_note: string | null
+          expense_total: number
+          expires_at: string
+          id: string
+          item_count: number
+          manager_note: string
+          period_from: string
+          period_to: string
+          project_id: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          snapshot: NonNullable<Json>
+          status: string
+          tenant_id: string
+          token_hash: string
+          total_hours: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_name?: string | null
+          decision_note?: string | null
+          expense_total?: number
+          expires_at: string
+          id?: string
+          item_count: number
+          manager_note?: string
+          period_from: string
+          period_to: string
+          project_id: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          snapshot: NonNullable<Json>
+          status?: string
+          tenant_id: string
+          token_hash: string
+          total_hours?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_name?: string | null
+          decision_note?: string | null
+          expense_total?: number
+          expires_at?: string
+          id?: string
+          item_count?: number
+          manager_note?: string
+          period_from?: string
+          period_to?: string
+          project_id?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          snapshot?: NonNullable<Json>
+          status?: string
+          tenant_id?: string
+          token_hash?: string
+          total_hours?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_reviews_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["tenant_id", "id"]
           },
         ]
@@ -1845,6 +2031,212 @@ export type Database = {
           },
         ]
       }
+      expense_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          detail: NonNullable<Json>
+          expense_id: string
+          id: number
+          occurred_at: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          detail?: NonNullable<Json>
+          expense_id: string
+          id?: never
+          occurred_at?: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          detail?: NonNullable<Json>
+          expense_id?: string
+          id?: never
+          occurred_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_events_tenant_id_expense_id_fkey"
+            columns: ["tenant_id", "expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      expense_settings: {
+        Row: {
+          recharge_rate: number | null
+          reimburse_rate: number | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          recharge_rate?: number | null
+          reimburse_rate?: number | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          recharge_rate?: number | null
+          reimburse_rate?: number | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          category: string
+          cost_amount: number
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          decided_by: string | null
+          details: string
+          employee_id: string
+          expense_date: string
+          from_place: string
+          id: string
+          mileage_rate: number | null
+          miles: number | null
+          paid_by: string
+          private_note: string
+          project_id: string | null
+          receipt_name: string | null
+          receipt_path: string | null
+          recharge_amount: number | null
+          rechargeable: boolean
+          reimburse_amount: number
+          reimbursed_by: string | null
+          reimbursed_on: string | null
+          reimbursed_ref: string
+          return_reason: string | null
+          self_approved: boolean
+          status: string
+          submitted_at: string | null
+          tenant_id: string
+          to_place: string
+          updated_at: string
+          vat_amount: number | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          cost_amount: number
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          details: string
+          employee_id: string
+          expense_date: string
+          from_place?: string
+          id?: string
+          mileage_rate?: number | null
+          miles?: number | null
+          paid_by?: string
+          private_note?: string
+          project_id?: string | null
+          receipt_name?: string | null
+          receipt_path?: string | null
+          recharge_amount?: number | null
+          rechargeable?: boolean
+          reimburse_amount?: number
+          reimbursed_by?: string | null
+          reimbursed_on?: string | null
+          reimbursed_ref?: string
+          return_reason?: string | null
+          self_approved?: boolean
+          status?: string
+          submitted_at?: string | null
+          tenant_id: string
+          to_place?: string
+          updated_at?: string
+          vat_amount?: number | null
+          version?: number
+        }
+        Update: {
+          category?: string
+          cost_amount?: number
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          details?: string
+          employee_id?: string
+          expense_date?: string
+          from_place?: string
+          id?: string
+          mileage_rate?: number | null
+          miles?: number | null
+          paid_by?: string
+          private_note?: string
+          project_id?: string | null
+          receipt_name?: string | null
+          receipt_path?: string | null
+          recharge_amount?: number | null
+          rechargeable?: boolean
+          reimburse_amount?: number
+          reimbursed_by?: string | null
+          reimbursed_on?: string | null
+          reimbursed_ref?: string
+          return_reason?: string | null
+          self_approved?: boolean
+          status?: string
+          submitted_at?: string | null
+          tenant_id?: string
+          to_place?: string
+          updated_at?: string
+          vat_amount?: number | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       finance_month_cost_changes: {
         Row: {
           action: string
@@ -1935,6 +2327,42 @@ export type Database = {
           },
         ]
       }
+      invoice_batches: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          draft_count: number
+          id: string
+          request_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          draft_count?: number
+          id?: string
+          request_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          draft_count?: number
+          id?: string
+          request_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_batches_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_draft_counters: {
         Row: {
           last_number: number
@@ -2002,6 +2430,67 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_draft_expenses: {
+        Row: {
+          active: boolean
+          amount: number
+          category: string
+          created_at: string
+          details: string
+          draft_id: string
+          expense_date: string
+          expense_id: string
+          id: string
+          person: string
+          receipt_path: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          amount: number
+          category: string
+          created_at?: string
+          details: string
+          draft_id: string
+          expense_date: string
+          expense_id: string
+          id?: string
+          person: string
+          receipt_path?: string | null
+          tenant_id: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          category?: string
+          created_at?: string
+          details?: string
+          draft_id?: string
+          expense_date?: string
+          expense_id?: string
+          id?: string
+          person?: string
+          receipt_path?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_draft_expenses_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_draft_expenses_tenant_id_draft_id_fkey"
+            columns: ["tenant_id", "draft_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_drafts"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -2144,11 +2633,13 @@ export type Database = {
       }
       invoice_drafts: {
         Row: {
+          batch_id: string | null
           client_id: string
           client_name: string
           created_at: string
           created_by: string | null
           due_date: string
+          expense_total: number
           id: string
           invoice_date: string
           line_count: number
@@ -2168,6 +2659,7 @@ export type Database = {
           total_hours: number
           total_value: number
           updated_at: string
+          vat_rate: number | null
           version: number
           void_reason: string | null
           voided_at: string | null
@@ -2175,11 +2667,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          batch_id?: string | null
           client_id: string
           client_name: string
           created_at?: string
           created_by?: string | null
           due_date: string
+          expense_total?: number
           id?: string
           invoice_date: string
           line_count?: number
@@ -2199,17 +2693,20 @@ export type Database = {
           total_hours?: number
           total_value?: number
           updated_at?: string
+          vat_rate?: number | null
           version?: number
           void_reason?: string | null
           voided_at?: string | null
           voided_by?: string | null
         }
         Update: {
+          batch_id?: string | null
           client_id?: string
           client_name?: string
           created_at?: string
           created_by?: string | null
           due_date?: string
+          expense_total?: number
           id?: string
           invoice_date?: string
           line_count?: number
@@ -2229,6 +2726,7 @@ export type Database = {
           total_hours?: number
           total_value?: number
           updated_at?: string
+          vat_rate?: number | null
           version?: number
           void_reason?: string | null
           voided_at?: string | null
@@ -3314,6 +3812,52 @@ export type Database = {
             foreignKeyName: "project_appointments_tenant_id_project_id_fkey"
             columns: ["tenant_id", "project_id"]
             isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      project_client_approval: {
+        Row: {
+          expenses_required: boolean
+          project_id: string
+          tenant_id: string
+          time_required: boolean
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          expenses_required?: boolean
+          project_id: string
+          tenant_id: string
+          time_required?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          expenses_required?: boolean
+          project_id?: string
+          tenant_id?: string
+          time_required?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_client_approval_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_client_approval_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: true
             referencedRelation: "projects"
             referencedColumns: ["tenant_id", "id"]
           },
@@ -4874,6 +5418,7 @@ export type Database = {
       }
       timesheet_lines: {
         Row: {
+          activity: string
           actual_hours: number
           client_narrative: string
           created_at: string
@@ -4894,6 +5439,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          activity?: string
           actual_hours?: number
           client_narrative?: string
           created_at?: string
@@ -4913,6 +5459,7 @@ export type Database = {
           work_date: string
         }
         Update: {
+          activity?: string
           actual_hours?: number
           client_narrative?: string
           created_at?: string
@@ -5265,6 +5812,8 @@ export type Database = {
           status: string
           tenant_id: string
           updated_at: string
+          write_opt_in_at: string | null
+          write_opt_in_by: string | null
           xero_connection_id: string | null
           xero_tenant_id: string | null
           xero_tenant_name: string | null
@@ -5284,6 +5833,8 @@ export type Database = {
           status?: string
           tenant_id: string
           updated_at?: string
+          write_opt_in_at?: string | null
+          write_opt_in_by?: string | null
           xero_connection_id?: string | null
           xero_tenant_id?: string | null
           xero_tenant_name?: string | null
@@ -5302,6 +5853,8 @@ export type Database = {
           status?: string
           tenant_id?: string
           updated_at?: string
+          write_opt_in_at?: string | null
+          write_opt_in_by?: string | null
           xero_connection_id?: string | null
           xero_tenant_id?: string | null
           xero_tenant_name?: string | null
@@ -5314,6 +5867,109 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      xero_contact_links: {
+        Row: {
+          client_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          xero_contact_id: string
+          xero_contact_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          xero_contact_id: string
+          xero_contact_name: string
+        }
+        Update: {
+          client_id?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          xero_contact_id?: string
+          xero_contact_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_contact_links_tenant_id_client_id_fkey"
+            columns: ["tenant_id", "client_id"]
+            isOneToOne: true
+            referencedRelation: "clients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "xero_contact_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xero_invoice_pushes: {
+        Row: {
+          attempts: number
+          confirmed_by: string | null
+          created_at: string
+          draft_id: string
+          id: string
+          last_error: string | null
+          payload_hash: string
+          release_reason: string | null
+          status: string
+          tenant_id: string
+          total: number
+          updated_at: string
+          xero_invoice_id: string | null
+          xero_invoice_number: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          confirmed_by?: string | null
+          created_at?: string
+          draft_id: string
+          id?: string
+          last_error?: string | null
+          payload_hash: string
+          release_reason?: string | null
+          status?: string
+          tenant_id: string
+          total: number
+          updated_at?: string
+          xero_invoice_id?: string | null
+          xero_invoice_number?: string | null
+        }
+        Update: {
+          attempts?: number
+          confirmed_by?: string | null
+          created_at?: string
+          draft_id?: string
+          id?: string
+          last_error?: string | null
+          payload_hash?: string
+          release_reason?: string | null
+          status?: string
+          tenant_id?: string
+          total?: number
+          updated_at?: string
+          xero_invoice_id?: string | null
+          xero_invoice_number?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_invoice_pushes_tenant_id_draft_id_fkey"
+            columns: ["tenant_id", "draft_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_drafts"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -5381,6 +6037,7 @@ export type Database = {
         Row: {
           created_at: string
           expires_at: string
+          mode: string
           redirect_uri: string
           state_hash: string
           tenant_id: string
@@ -5391,6 +6048,7 @@ export type Database = {
         Insert: {
           created_at?: string
           expires_at: string
+          mode?: string
           redirect_uri: string
           state_hash: string
           tenant_id: string
@@ -5400,6 +6058,7 @@ export type Database = {
         Update: {
           created_at?: string
           expires_at?: string
+          mode?: string
           redirect_uri?: string
           state_hash?: string
           tenant_id?: string
@@ -5548,6 +6207,48 @@ export type Database = {
           },
         ]
       }
+      xero_write_settings: {
+        Row: {
+          expense_account_code: string
+          tax_type: string
+          tenant_id: string
+          time_account_code: string
+          tracking_category: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          expense_account_code: string
+          tax_type: string
+          tenant_id: string
+          time_account_code: string
+          tracking_category?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          expense_account_code?: string
+          tax_type?: string
+          tenant_id?: string
+          time_account_code?: string
+          tracking_category?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_write_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       issued_invoice_balances: {
@@ -5667,6 +6368,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      attach_expense_receipt: {
+        Args: {
+          _expense: string
+          _name: string
+          _path: string
+          _tenant: string
+          _version: number
+        }
+        Returns: number
+      }
       auth_user_id_by_email: { Args: { _email: string }; Returns: string }
       availability_blocks: {
         Args: { _from: string; _tenant: string; _to: string }
@@ -5677,6 +6388,14 @@ export type Database = {
       }
       bd_access: { Args: { _tenant: string }; Returns: boolean }
       bd_guard: { Args: { _tenant: string }; Returns: undefined }
+      billing_blockers: {
+        Args: { _from: string; _tenant: string; _to: string }
+        Returns: Json
+      }
+      billing_candidates: {
+        Args: { _from: string; _tenant: string; _to: string }
+        Returns: Json
+      }
       branding_folder_tenant: { Args: { _name: string }; Returns: string }
       calendar_audit: {
         Args: {
@@ -5763,6 +6482,25 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      client_cleared: {
+        Args: { _id: string; _kind: string; _project: string; _tenant: string }
+        Returns: boolean
+      }
+      client_review_candidates: {
+        Args: { _from: string; _project: string; _tenant: string; _to: string }
+        Returns: Json
+      }
+      client_review_decide: {
+        Args: {
+          _approve: boolean
+          _name: string
+          _note: string
+          _token: string
+        }
+        Returns: string
+      }
+      client_review_open: { Args: { _token: string }; Returns: Json }
+      client_review_sweep: { Args: { _tenant: string }; Returns: undefined }
       client_worklog: {
         Args: { _from: string; _project?: string; _tenant: string; _to: string }
         Returns: {
@@ -5827,6 +6565,30 @@ export type Database = {
         }
         Returns: string
       }
+      create_client_review: {
+        Args: {
+          _days: number
+          _expense_ids: string[]
+          _from: string
+          _line_ids: string[]
+          _note: string
+          _project: string
+          _tenant: string
+          _to: string
+        }
+        Returns: Json
+      }
+      create_invoice_batch: {
+        Args: {
+          _due_date: string
+          _invoice_date: string
+          _items: Json
+          _request_id: string
+          _tenant: string
+          _vat_rate: number
+        }
+        Returns: Json
+      }
       create_invoice_draft: {
         Args: {
           _due_date: string
@@ -5846,6 +6608,18 @@ export type Database = {
         Returns: string
       }
       current_employee_id: { Args: { _tenant: string }; Returns: string }
+      decide_expense: {
+        Args: {
+          _confirm_self?: boolean
+          _decision: string
+          _expense: string
+          _reason?: string
+          _recharge?: number
+          _tenant: string
+          _version: number
+        }
+        Returns: number
+      }
       decide_leave: {
         Args: {
           _approve: boolean
@@ -5886,6 +6660,11 @@ export type Database = {
           kind: string
           tenant_id: string
         }[]
+      }
+      expense_inbox: { Args: { _tenant: string }; Returns: Json }
+      expense_receipt_access: {
+        Args: { _name: string; _write: boolean }
+        Returns: boolean
       }
       finalise_proposal: {
         Args: {
@@ -6039,6 +6818,15 @@ export type Database = {
         }
         Returns: string
       }
+      log_expense_event: {
+        Args: {
+          _action: string
+          _detail: Json
+          _expense: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
       log_timesheet_event: {
         Args: {
           _action: string
@@ -6051,6 +6839,15 @@ export type Database = {
       module_enabled: {
         Args: { _module: string; _tenant: string }
         Returns: boolean
+      }
+      move_expense: {
+        Args: {
+          _action: string
+          _expense: string
+          _tenant: string
+          _version: number
+        }
+        Returns: number
       }
       my_line_manager: { Args: { _tenant: string }; Returns: Json }
       my_project_client_names: {
@@ -6166,6 +6963,7 @@ export type Database = {
         Args: { _module: string; _project: string; _tenant: string }
         Returns: boolean
       }
+      project_profitability: { Args: { _tenant: string }; Returns: Json }
       project_role_of: {
         Args: { _project: string; _tenant: string }
         Returns: string
@@ -6324,6 +7122,10 @@ export type Database = {
         Args: { _amended?: string; _decision: string; _finding: string }
         Returns: string
       }
+      revoke_client_review: {
+        Args: { _reason: string; _review: string; _tenant: string }
+        Returns: undefined
+      }
       save_cash_outflow: {
         Args: {
           _amount: number
@@ -6353,6 +7155,15 @@ export type Database = {
           finding_count: number
           new_count: number
         }[]
+      }
+      save_expense: {
+        Args: {
+          _data: Json
+          _expense: string
+          _tenant: string
+          _version: number
+        }
+        Returns: string
       }
       save_opportunity: {
         Args: {
@@ -6423,6 +7234,15 @@ export type Database = {
         Args: { _expected_version: number; _reserve: number; _tenant: string }
         Returns: number
       }
+      set_client_approval: {
+        Args: {
+          _expenses: boolean
+          _project: string
+          _tenant: string
+          _time: boolean
+        }
+        Returns: undefined
+      }
       set_drawing_authorised: {
         Args: { _authorised: boolean; _revision: string }
         Returns: undefined
@@ -6443,6 +7263,25 @@ export type Database = {
           _tenant: string
         }
         Returns: string
+      }
+      set_expense_reimbursed: {
+        Args: {
+          _expense: string
+          _paid_on: string
+          _reference: string
+          _tenant: string
+          _version: number
+        }
+        Returns: number
+      }
+      set_expense_settings: {
+        Args: {
+          _recharge: number
+          _reimburse: number
+          _tenant: string
+          _version: number
+        }
+        Returns: number
       }
       set_finance_month_costs: {
         Args: {
@@ -6514,6 +7353,30 @@ export type Database = {
         }
         Returns: number
       }
+      set_xero_contact_link: {
+        Args: {
+          _client: string
+          _contact_id: string
+          _name: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      set_xero_write_opt_in: {
+        Args: { _confirmed: boolean; _on: boolean; _tenant: string }
+        Returns: undefined
+      }
+      set_xero_write_settings: {
+        Args: {
+          _expense_code: string
+          _tax_type: string
+          _tenant: string
+          _time_code: string
+          _tracking: string
+          _version: number
+        }
+        Returns: number
+      }
       submit_client_profile_change: {
         Args: {
           _client: string
@@ -6570,6 +7433,32 @@ export type Database = {
           xero_invoice_id: string
         }[]
       }
+      xero_push_begin: {
+        Args: {
+          _draft: string
+          _expected_version: number
+          _payload_hash: string
+          _tenant: string
+          _total: number
+          _user: string
+        }
+        Returns: Json
+      }
+      xero_push_finish: {
+        Args: {
+          _error: string
+          _invoice_id: string
+          _number: string
+          _push: string
+          _status: string
+        }
+        Returns: undefined
+      }
+      xero_push_release: {
+        Args: { _push: string; _reason: string; _tenant: string }
+        Returns: undefined
+      }
+      xero_write_ready: { Args: { _tenant: string }; Returns: boolean }
     }
     Enums: {
       membership_status: "invited" | "active" | "suspended" | "removed"

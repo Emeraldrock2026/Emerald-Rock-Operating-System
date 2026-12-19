@@ -519,6 +519,20 @@
       "when": 1797715436678,
       "tag": "0073_proposal_placeholder_included_only",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797716624988,
+      "tag": "0074_phase4_time_expenses_client_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797716767096,
+      "tag": "0075_phase4_billing_xero_drafts_profitability",
+      "breakpoints": true
     }
   ]
 }
