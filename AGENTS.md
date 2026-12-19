@@ -67,5 +67,5 @@ use the editor.
 - Xero export: manual CSV only via record_invoice_export() on reviewed drafts; template headings kept exactly, tax type typed never derived, risky text refused not altered; no Xero connection.
 - Cash flow: issued invoices, receipts, balances and outflows are typed, changed only via finance_admin functions (record_issued_invoice, record_invoice_receipt, reverse_invoice_receipt, save_cash_outflow…); amounts and receipts are never edited, only cancelled/reversed with a reason; weekly bucketing lives in domain/cash-flow.ts; `source` columns leave room for Xero as a separate source.
 - Xero: per-business read-only OAuth, never the workspace connector (xero/oauth.ts, xero.server.ts behind xero.functions.ts; finance_admin checked as the user first). Tokens/states service-role only, sealed with XERO_TOKEN_KEY; copies switch via xero_activate_run().
-- Xero in cash: only xero_cash_selections count (org + InvoiceID, copy under 24 h) via xero_cash_items(); never counted on both sides; Xero payments never become receipts or balances.
+- Xero in cash: only xero_cash_selections count, via xero_cash_items(); never on both sides; Xero payments never become receipts.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment().
