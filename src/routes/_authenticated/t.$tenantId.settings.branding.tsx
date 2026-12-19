@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { AlertTriangle, ImageOff, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/app/page-header";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -101,7 +100,6 @@ function BrandingPage() {
     return (
       <div className="max-w-3xl">
         <PageHeader title="Settings" description="Only an Owner/Admin can change business branding." />
-        <SettingsTabs />
       </div>
     );
   }
@@ -109,7 +107,6 @@ function BrandingPage() {
   return (
     <div className="max-w-6xl">
       <PageHeader title="Settings" description="Branding applies to everyone in this business. Status colours (over capacity, errors, warnings) never change with branding." />
-      <SettingsTabs />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
           <div className="grid gap-1.5">

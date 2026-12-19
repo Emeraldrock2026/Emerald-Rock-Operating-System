@@ -177,6 +177,25 @@
   --sidebar-accent-foreground: var(--brand-accent-fg);
   --sidebar-primary: var(--brand-on-accent);
 }
+/*
+ * The one navigation panel. Its surface follows the business accent colour; businesses on the
+ * standard palette get the Emerald Rock identity: deep petrol into graphite with emerald accents.
+ */
+.nav-surface {
+  background-color: var(--sidebar);
+  background-image: linear-gradient(175deg, color-mix(in oklab, var(--sidebar) 93%, white) 0%, var(--sidebar) 38%, color-mix(in oklab, var(--sidebar) 82%, black) 100%);
+}
+.nav-emerald-rock {
+  --sidebar: oklch(0.235 0.034 214);
+  --sidebar-foreground: oklch(0.89 0.012 190);
+  --sidebar-accent: oklch(1 0 0 / 9%);
+  --sidebar-accent-foreground: oklch(0.985 0.004 170);
+  --sidebar-primary: oklch(0.74 0.12 163);
+  --sidebar-border: oklch(1 0 0 / 11%);
+  --sidebar-ring: oklch(0.74 0.12 163);
+  background-image: linear-gradient(172deg, oklch(0.27 0.042 208) 0%, oklch(0.225 0.03 216) 42%, oklch(0.185 0.012 232) 100%);
+}
+
 .dark .brand-scope,
 .dark.brand-scope {
   --primary: var(--brand-dark);

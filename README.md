@@ -107,3 +107,7 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Home and navigation (19/12/2026)
+
+Every role lands on a short personal Home (today's date, My day, Outstanding). The business Overview is unchanged and sits in the navigation beside it. One right-hand navigation panel replaces the left sidebar and the tab rows in Settings, Time, project detail and client profile. Checked with rule tests and a mocked browser harness on desktop and phone only; not yet checked signed in against real data, and dark appearance was not visually checked.

@@ -66,3 +66,9 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [ ] Time screens not yet checked in a browser (module is off everywhere); earlier database check scripts not re-run after 0039/0040.
 - [ ] Time module is switched off for every business until the platform administrator switches it on (not changed during development).
 - [ ] Later: time by client/appointment, billable → invoiced → paid, Xero drafts, leave calendar, manager delegation of approval, unlocking an approved week.
+
+## Home and navigation (brief: 19/12/2026)
+- [x] N1 Personal Home is the landing page for every role: UK date, first name from the linked person record, My day (own planned work today, then the rest of this week or next week) and Outstanding (own returned/draft timesheets, timesheets awaiting an approver's decision). Read-only; never creates a timesheet; loading, failure, unlinked and empty states are distinct. Rules in src/lib/domain/home.ts.
+- [x] N2 One sticky right-hand navigation replaces the left sidebar and the tab rows in Settings, Time, project detail and client profile; Home pinned first, Overview kept at /overview with its original content and permissions; phone bar keeps Home visible and opens a right-hand drawer. Rules in src/lib/domain/navigation.ts.
+- [x] N3 Emerald Rock masthead (mark, petrol/graphite, contour lines) for businesses on the standard colours; businesses with their own colours keep their logo and colours.
+- [ ] Checked with a mock harness only (167 checks, desktop and phone); not yet seen signed in against real data. Uploaded logos are not shown in the masthead for businesses on the standard colours.

@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { RequireModule } from "@/components/app/require-module";
 import { PageHeader } from "@/components/app/page-header";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,7 +33,7 @@ function DashboardSettingsPage() {
   const { tenantId, ctx } = useTenant();
   const admin = ctx.access ? can(ctx.access, "tenant.settings.manage") : false;
   const q = useQuery({ ...dashboardSettingsQuery(tenantId), enabled: admin });
-  return <><SettingsTabs /><PageHeader title="Dashboard settings" />{!admin ? <p>Only an Owner/Admin can change business dashboard settings.</p> : q.error ? <p className="text-destructive">{friendlyError(q.error)}</p> : q.data ? <SettingsForm key={`${tenantId}:${q.data.version}`} initial={q.data.config} version={q.data.version} /> : <p>Loading…</p>}</>;
+  return <><PageHeader title="Dashboard settings" />{!admin ? <p>Only an Owner/Admin can change business dashboard settings.</p> : q.error ? <p className="text-destructive">{friendlyError(q.error)}</p> : q.data ? <SettingsForm key={`${tenantId}:${q.data.version}`} initial={q.data.config} version={q.data.version} /> : <p>Loading…</p>}</>;
 }
 
 function SettingsForm({ initial, version }: { initial: DashboardSettings; version: number | null }) {

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
 import { Approvals } from "@/components/time/approvals";
@@ -9,7 +9,8 @@ import { useTenant } from "@/lib/use-tenant";
 import { can } from "@/lib/domain/permissions";
 import { isDateOnly, startOfWeek, todayIn } from "@/lib/domain/dates";
 import { isWeekStart } from "@/lib/domain/timesheets";
-import { cn } from "@/lib/utils";
+import { SectionHeading } from "@/components/app/section-nav";
+import { timeNav } from "@/lib/domain/navigation";
 
 type View = "approvals" | "worklog" | "hours";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,27 +57,12 @@ function TimePage() {
   const hours = ctx.access ? can(ctx.access, "commercial.view") && can(ctx.access, "time.worklog") : false;
   const view = (search.view === "approvals" && approve) || (search.view === "worklog" && worklog) || (search.view === "hours" && hours) ? search.view : undefined;
   const week = search.week ?? startOfWeek(todayIn(ctx.tenant?.timezone ?? "Europe/London"));
-  const tabs: { label: string; view: View | undefined }[] = [
-    { label: "My week", view: undefined },
-    ...(approve ? [{ label: "Approvals", view: "approvals" as const }] : []),
-    ...(worklog ? [{ label: "Client worklog", view: "worklog" as const }] : []),
-    ...(hours ? [{ label: "Project hours", view: "hours" as const }] : []),
-  ];
+  const tabs = timeNav(ctx.access);
 
   return (
     <div className="max-w-5xl">
       <PageHeader title="Time" description="Record the hours you actually worked each week. Planned hours come from the resource plan; only approved time reaches the client worklog." />
-      {tabs.length > 1 ? (
-        <nav aria-label="Time sections" className="mb-5 flex flex-wrap gap-1 border-b">
-          {tabs.map((t) => (
-            <Link key={t.label} to="/t/$tenantId/time" params={{ tenantId }} search={t.view ? { view: t.view } : search.week ? { week: search.week } : {}}
-              aria-current={view === t.view ? "page" : undefined}
-              className={cn("-mb-px border-b-2 px-3 py-2 text-sm", view === t.view ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-              {t.label}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
+      {tabs.length > 1 ? <SectionHeading label={tabs.find((t) => t.view === view)?.label ?? "My week"} /> : null}
       {view === "approvals" ? <Approvals />
         : view === "worklog" ? <Worklog key={`${search.project ?? ""}:${search.from ?? ""}:${search.to ?? ""}`} initial={{ project: search.project, from: search.from, to: search.to }} />
         : view === "hours" ? <ProjectHours /> : (

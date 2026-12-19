@@ -31,7 +31,8 @@ import { MilestonesPanel } from "@/components/dashboard/milestones-panel";
 import { HealthCard } from "@/components/dashboard/health-card";
 import { LiveDashboard } from "@/components/dashboard/live-dashboard";
 import { dashboardSettingsQuery } from "@/lib/dashboard-settings-data";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { AppointmentsPanel } from '@/components/clients/appointments-panel';
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/projects/$projectId")({
@@ -118,6 +119,10 @@ function ProjectPage() {
     ...(changeAccess.visible ? [{ value: "changes", label: "Change register" }] : []),
     { value: "setup", label: "Team and setup" },
   ];
+  useSectionNav({
+    parent: "projects", title: p ? p.reference : "Project", items: p ? tabItems : [], active: tab,
+    onSelect: (value) => { setTab(value); document.getElementById("project-section")?.scrollIntoView({ block: "start" }); },
+  });
   const dashModules = [
     ...reportTabs.filter((t) => !t.access.historicOnly).map((t) => ({ id: t.id as string, label: t.label })),
     ...registerTabs.filter((t) => !t.access.historicOnly).map((t) => ({ id: t.id as string, label: t.label })),
@@ -203,22 +208,7 @@ function ProjectPage() {
       )}
 
       <Tabs value={tab} onValueChange={setTab} className="mt-6">
-        <div className="sm:hidden">
-          <label htmlFor="project-section" className="mb-1 block text-xs text-muted-foreground">Project section</label>
-          <select id="project-section" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tab} onChange={(e) => setTab(e.target.value)}>
-            {tabItems.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-        </div>
-        <TabsList className="hidden h-auto flex-wrap sm:inline-flex">
-          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-          <TabsTrigger value="appointments">Appointments</TabsTrigger>
-          {fileTabs.map((t) => <TabsTrigger key={t.id} value={t.id}>{t.label}</TabsTrigger>)}
-          {drawingsAccess.visible ? <TabsTrigger value="drawings">Drawings</TabsTrigger> : null}
-          {reportTabs.map((t) => <TabsTrigger key={t.id} value={t.id}>{t.label}</TabsTrigger>)}
-          {registerTabs.map((t) => <TabsTrigger key={t.id} value={t.id}>{t.label}</TabsTrigger>)}
-          {changeAccess.visible ? <TabsTrigger value="changes">Change register</TabsTrigger> : null}
-          <TabsTrigger value="setup">Team and setup</TabsTrigger>
-        </TabsList>
+        <SectionHeading id="project-section" label={tabItems.find((t) => t.value === tab)?.label ?? "Dashboard"} />
         <TabsContent value="appointments"><AppointmentsPanel tenantId={tenantId} projectId={projectId} canManage={canManageProject} commercial={!!ctx.access&&can(ctx.access,'commercial.view')}/></TabsContent>
         {(() => {
           const props = { tenantId, projectId, timezone: ctx.tenant!.timezone, businessModules: ctx.access?.enabledModules ?? new Set(), canManage: canManageProject, isManager: manage };

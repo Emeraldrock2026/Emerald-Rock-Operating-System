@@ -231,3 +231,8 @@ Which cards and exports a person gets is decided by `overviewCards` / `available
 - Working hours in Time come from the person's own effective-dated working pattern (`weekCapacity`), so part-time patterns apply. Leave is an internal category: it is taken off working hours once and is not counted as worked or project time.
 - Rules mirrored and tested in `src/lib/domain/timesheets.ts` and `hours-review.ts`. Checks: `tests/db/timesheets_acceptance.sql` (67) and `tests/db/project_hours_review_acceptance.sql` (34), both rolled back.
 - Not built: approval by anyone other than Owner/Admin, unlocking an approved week, a leave calendar, time by appointment, billable/invoiced/paid states, Xero.
+
+## Home and navigation
+- `/t/$tenantId` is the personal Home; the business Overview moved unchanged to `/t/$tenantId/overview`. Home reads only the signed-in person's own person record, their own allocations from today to the Sunday of next week (`myScheduleQuery`, always filtered by their `employee_id`, whatever their role), their own draft/returned timesheets and, for approvers only, a count of submitted timesheets. It never writes and never opens a timesheet. Each read is skipped when its module or permission is off.
+- The navigation is one right-hand panel built from `mainNav`, `settingsNav` and `timeNav` in `src/lib/domain/navigation.ts` (all derived from `can()`). Settings and Time submenus are links; pages with in-page sections (project detail, client profile) register them with `useSectionNav` from `src/components/app/section-nav.tsx` instead of drawing tabs.
+- The Emerald Rock masthead applies only when a business uses the standard accent colour; otherwise the panel uses the business's accent colour and logo.

@@ -18,7 +18,7 @@ export function RequireModule({ module, children }: { module: ModuleId; children
         This part of Emerald Rock OS isn't available for your business. Ask the platform administrator if you need it.
       </p>
       <Button asChild className="mt-4">
-        <Link to="/t/$tenantId" params={{ tenantId }}>Back to overview</Link>
+        <Link to="/t/$tenantId" params={{ tenantId }}>Back to Home</Link>
       </Button>
     </div>
   );

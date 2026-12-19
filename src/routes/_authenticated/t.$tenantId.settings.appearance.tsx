@@ -3,7 +3,6 @@ import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Monitor, Moon, Sun, Building2 } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { useTenant } from "@/lib/use-tenant";
 import { getPersonalAppearance, savePersonalAppearance, subscribeAppearance } from "@/lib/appearance";
 import type { Appearance } from "@/lib/domain/brand";
@@ -46,7 +45,6 @@ function AppearancePage() {
   return (
     <div className="max-w-3xl">
       <PageHeader title="Settings" description="Your appearance applies only to you, on every device you sign in on." />
-      <SettingsTabs />
       <fieldset disabled={busy}>
         <legend className="mb-3 text-sm font-semibold">Appearance</legend>
         <div role="radiogroup" className="grid gap-3 sm:grid-cols-2">

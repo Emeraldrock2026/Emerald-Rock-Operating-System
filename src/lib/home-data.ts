@@ -1,0 +1,41 @@
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { OpenSheet, ScheduleRow } from "@/lib/domain/home";
+
+/** One person's own planned work for a short date range. Always filtered to that person, whatever the viewer's role. */
+export const myScheduleQuery = (tenantId: string, employeeId: string, from: string, to: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "allocations", "mine", employeeId, from, to],
+    queryFn: async (): Promise<ScheduleRow[]> => {
+      const { data, error } = await supabase.from("allocations").select("id, allocation_date, project_id, hours")
+        .eq("tenant_id", tenantId).eq("employee_id", employeeId).gte("allocation_date", from).lte("allocation_date", to)
+        .order("allocation_date").order("id").limit(200);
+      if (error) throw error;
+      return (data ?? []).map((a) => ({ allocation_date: a.allocation_date, project_id: a.project_id, hours: Number(a.hours) }));
+    },
+  });
+
+/** The person's own timesheets still needing them: drafts and returned weeks. Read-only; nothing is created. */
+export const myOpenSheetsQuery = (tenantId: string, employeeId: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "time", "home-open", employeeId],
+    queryFn: async (): Promise<OpenSheet[]> => {
+      const { data, error } = await supabase.from("timesheets").select("id, week_start, status, return_reason")
+        .eq("tenant_id", tenantId).eq("employee_id", employeeId).in("status", ["draft", "returned"])
+        .order("week_start").order("id").limit(20);
+      if (error) throw error;
+      return (data ?? []).map((s) => ({ week_start: s.week_start, status: s.status, return_reason: s.return_reason }));
+    },
+  });
+
+/** How many timesheets await a decision. Only requested for approvers; a count, never the rows. */
+export const pendingApprovalsCountQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "time", "home-pending"],
+    queryFn: async (): Promise<number> => {
+      const { count, error } = await supabase.from("timesheets").select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId).eq("status", "submitted");
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });

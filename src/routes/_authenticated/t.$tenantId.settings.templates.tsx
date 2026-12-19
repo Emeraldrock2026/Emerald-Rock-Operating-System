@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -44,10 +43,9 @@ function TemplatesPage() {
   const admin = ctx.access ? can(ctx.access, "tenant.settings.manage") : false;
   const q = useQuery({ ...projectTemplatesQuery(tenantId), enabled: admin });
   const [editing, setEditing] = useState<Tpl | "new" | null>(null);
-  if (!admin) return (<><SettingsTabs /><PageHeader title="Project templates" description="Only an Owner/Admin can manage project templates." /></>);
+  if (!admin) return (<><PageHeader title="Project templates" description="Only an Owner/Admin can manage project templates." /></>);
   return (
     <>
-      <SettingsTabs />
       <PageHeader title="Project templates" description="Set up new projects with your preferred modules and folders. Changing a template doesn't change projects already set up from it."
         actions={editing ? null : <Button onClick={() => setEditing("new")}>New template</Button>} />
       {editing ? <TemplateForm key={editing === "new" ? "new" : editing.id} tpl={editing === "new" ? null : editing} businessModules={ctx.access!.enabledModules} onDone={() => setEditing(null)} /> : null}
