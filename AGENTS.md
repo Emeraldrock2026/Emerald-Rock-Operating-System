@@ -66,8 +66,8 @@ use the editor.
 - Invoice drafts: created/changed only via create_invoice_draft()/set_invoice_draft_status(); one live draft per timesheet line (partial unique index); lines are a frozen copy without private notes, pay or cost; never sent, posted or paid.
 - Xero export: manual CSV only via record_invoice_export() on reviewed drafts; template headings kept exactly, tax type typed never derived, risky text refused not altered.
 - Cash flow: issued invoices, receipts, balances and outflows are typed, changed only via finance_admin functions; amounts and receipts are never edited, only cancelled/reversed with a reason; weekly bucketing lives in domain/cash-flow.ts.
-- Xero: per-business read-only OAuth, never the workspace connector (xero.functions.ts; finance_admin checked first). Tokens/states service-role only, sealed with XERO_TOKEN_KEY; copies switch via xero_activate_run().
+- Xero: per-business read-only OAuth, never the workspace connector (xero.functions.ts; finance_admin checked first). Tokens/states service-role only, sealed (XERO_TOKEN_KEY); copies switch via xero_activate_run().
 - Xero in cash: only xero_cash_selections count; never both sides; payments never become receipts.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment(). Proposals: save_proposal_draft()/finalise_proposal() only (no numbers issued; PDF from the frozen snapshot); pence in domain/proposals.ts. Templates: content.tender via tenant_proposal_templates; stages are the only fee lines.
-- Workload forecast: workload_forecast() totals only; spread rules in domain/workload-forecast.ts.
-- Numbering: a project_numbering_settings row means the project_numbers register (function-only; numbering_issue() once confirmed); others keep the counter. Old refs: project_reference_aliases.
+- Workload forecast: workload_forecast() totals only; spread in domain/workload-forecast.ts.
+- Numbering: project_numbering_settings row = project_numbers register (function-only; numbering_issue() once confirmed); else the counter. Old refs: project_reference_aliases.
