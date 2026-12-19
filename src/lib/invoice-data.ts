@@ -1,0 +1,112 @@
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+import { readAllPages } from "@/lib/read-all-pages";
+import { financeKey } from "@/lib/finance-data";
+import type { DraftStatus, EligibleProject, OverridePayload } from "@/lib/domain/invoicing";
+
+/**
+ * Invoice drafts. Every read and action is refused by the database unless the signed-in person is an active
+ * Owner/Admin with Commercial on. Keys sit under the Finance key, so switching business drops them, and nothing
+ * is kept once the screen closes. Only the client narrative of a time entry is ever read, never the private note.
+ */
+const PRIVATE = { staleTime: 0, gcTime: 0 } as const;
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+const nn = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+
+export interface Eligible { time_enabled: boolean; projects: EligibleProject[] }
+
+export const invoiceEligibleQuery = (tenantId: string, from: string, to: string) =>
+  queryOptions({
+    queryKey: [...financeKey(tenantId), "invoice-eligible", from, to],
+    ...PRIVATE,
+    queryFn: async (): Promise<Eligible> => {
+      const { data, error } = await supabase.rpc("invoice_eligible", { _tenant: tenantId, _from: from, _to: to });
+      if (error) throw error;
+      const d = obj(data);
+      return {
+        time_enabled: d["time_enabled"] === true,
+        projects: list(d["projects"]).map((p) => ({
+          project_id: str(p["project_id"]), reference: str(p["reference"]), name: str(p["name"]),
+          client_id: typeof p["client_id"] === "string" ? p["client_id"] : null, client_name: typeof p["client_name"] === "string" ? p["client_name"] : null,
+          agreed_fee: nn(p["agreed_fee"]), drafted_value: Number(p["drafted_value"] ?? 0),
+          lines: list(p["lines"]).map((l) => ({
+            line_id: str(l["line_id"]), employee_id: str(l["employee_id"]), employee_name: str(l["employee_name"]), work_date: str(l["work_date"]),
+            hours: Number(l["hours"] ?? 0), rate: nn(l["rate"]), narrative: str(l["narrative"]),
+          })),
+        })),
+      };
+    },
+  });
+
+const DRAFT_COLS = "id, reference, project_id, client_id, project_reference, project_name, client_name, period_from, period_to, invoice_date, due_date, po_reference, note, status, line_count, total_hours, total_value, void_reason, voided_at, reviewed_at, created_at, version";
+export interface InvoiceDraft {
+  id: string; reference: string; project_id: string; client_id: string; project_reference: string; project_name: string; client_name: string;
+  period_from: string; period_to: string; invoice_date: string; due_date: string; po_reference: string; note: string; status: DraftStatus;
+  line_count: number; total_hours: number; total_value: number; void_reason: string | null; voided_at: string | null; reviewed_at: string | null; created_at: string; version: number;
+}
+type DraftRow = Omit<InvoiceDraft, "status" | "total_hours" | "total_value"> & { status: string; total_hours: number | string; total_value: number | string };
+const toDraft = (r: DraftRow): InvoiceDraft => ({ ...r, status: r.status as DraftStatus, total_hours: Number(r.total_hours), total_value: Number(r.total_value) });
+
+export const invoiceDraftsQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: [...financeKey(tenantId), "invoice-drafts"],
+    ...PRIVATE,
+    queryFn: async (): Promise<InvoiceDraft[]> => {
+      const rows = await readAllPages((a, b) => supabase.from("invoice_drafts").select(DRAFT_COLS).eq("tenant_id", tenantId)
+        .order("created_at", { ascending: false }).order("id").range(a, b));
+      return rows.map(toDraft);
+    },
+  });
+
+export interface DraftLine { id: string; employee_id: string; employee_name: string; work_date: string; hours: number; standard_rate: number | null; rate: number; rate_overridden: boolean; value: number; narrative: string }
+export interface DraftEvent { id: string; action: "created" | "reviewed" | "review_withdrawn" | "voided"; reason: string; occurred_at: string }
+export interface DraftDetail { draft: InvoiceDraft; lines: DraftLine[]; events: DraftEvent[] }
+
+/** One draft with its frozen lines and its history. null = no such draft in this business. */
+export const invoiceDraftQuery = (tenantId: string, draftId: string) =>
+  queryOptions({
+    queryKey: [...financeKey(tenantId), "invoice-draft", draftId],
+    ...PRIVATE,
+    queryFn: async (): Promise<DraftDetail | null> => {
+      const { data, error } = await supabase.from("invoice_drafts").select(DRAFT_COLS).eq("tenant_id", tenantId).eq("id", draftId).maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const lines = await readAllPages((a, b) => supabase.from("invoice_draft_lines")
+        .select("id, employee_id, employee_name, work_date, hours, standard_rate, rate, rate_overridden, value, narrative")
+        .eq("tenant_id", tenantId).eq("draft_id", draftId).order("work_date").order("employee_name").order("id").range(a, b));
+      const events = await supabase.from("invoice_draft_events").select("id, action, reason, occurred_at")
+        .eq("tenant_id", tenantId).eq("draft_id", draftId).order("occurred_at").order("id").limit(200);
+      if (events.error) throw events.error;
+      return {
+        draft: toDraft(data),
+        lines: lines.map((l) => ({ ...l, hours: Number(l.hours), standard_rate: nn(l.standard_rate), rate: Number(l.rate), value: Number(l.value) })),
+        events: (events.data ?? []).map((e) => ({ ...e, action: e.action as DraftEvent["action"] })),
+      };
+    },
+  });
+
+export interface CreateDraftInput {
+  projectId: string; from: string; to: string; invoiceDate: string; dueDate: string; poReference: string; note: string;
+  overrides: OverridePayload[]; lines: number; hours: number; value: number;
+  /** The same id is sent if the confirm is repeated, so the database creates one draft, not two. */
+  requestId: string;
+}
+
+export async function createInvoiceDraft(tenantId: string, input: CreateDraftInput): Promise<string> {
+  const { data, error } = await supabase.rpc("create_invoice_draft", {
+    _tenant: tenantId, _project: input.projectId, _from: input.from, _to: input.to, _invoice_date: input.invoiceDate, _due_date: input.dueDate,
+    _po_reference: input.poReference, _note: input.note, _overrides: input.overrides as unknown as Json, _expected_lines: input.lines,
+    _expected_hours: input.hours, _expected_value: input.value, _request_id: input.requestId,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function setInvoiceDraftStatus(tenantId: string, draft: Pick<InvoiceDraft, "id" | "version">, action: "review" | "unreview" | "void", reason: string): Promise<void> {
+  const { error } = await supabase.rpc("set_invoice_draft_status", { _tenant: tenantId, _draft: draft.id, _action: action, _reason: reason, _expected_version: draft.version });
+  if (error) throw error;
+}

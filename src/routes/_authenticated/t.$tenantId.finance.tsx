@@ -6,18 +6,21 @@ import { SectionHeading } from "@/components/app/section-nav";
 import { Performance } from "@/components/finance/performance";
 import { Rates } from "@/components/finance/rates";
 import { Forecast } from "@/components/finance/forecast";
+import { Invoices } from "@/components/finance/invoices";
 import { Utilisation } from "@/components/finance/utilisation";
 import { isMonthKey } from "@/lib/domain/finance-forecast";
 import { canSeeFinance, financeNav, type FinanceView } from "@/lib/domain/navigation";
 import { useTenant } from "@/lib/use-tenant";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/finance")({
-  validateSearch: (search: Record<string, unknown>): { view?: FinanceView; month?: string } => {
+  validateSearch: (search: Record<string, unknown>): { view?: FinanceView; month?: string; draft?: string } => {
     const view = search["view"];
     const month = search["month"];
+    const draft = search["draft"];
     return {
-      ...(view === "rates" || view === "utilisation" || view === "forecast" ? { view } : {}),
+      ...(view === "rates" || view === "utilisation" || view === "forecast" || view === "invoices" ? { view } : {}),
       ...(view === "utilisation" && isMonthKey(month) ? { month } : {}),
+      ...(view === "invoices" && typeof draft === "string" && /^[0-9a-f-]{36}$/i.test(draft) ? { draft } : {}),
     };
   },
   head: () => ({
@@ -43,6 +46,7 @@ const ABOUT: Record<FinanceView | "performance", string> = {
   rates: "What each person costs and what their time is charged at, by date.",
   utilisation: "Planned and approved chargeable hours against each person's available hours, month by month.",
   forecast: "The next six months: estimated work value, the cost of staff and the business, and what is left.",
+  invoices: "Turn approved chargeable hours into internal invoice drafts, project by project. Nothing is sent or posted.",
 };
 
 function FinancePage() {
@@ -57,7 +61,7 @@ function FinancePage() {
     <div className="max-w-5xl">
       <PageHeader title={label} description={ABOUT[search.view ?? "performance"]} />
       <SectionHeading label={`Finance: ${label.toLowerCase()}`} />
-      {search.view === "rates" ? <Rates /> : search.view === "utilisation" ? <Utilisation month={search.month} /> : search.view === "forecast" ? <Forecast /> : <Performance />}
+      {search.view === "rates" ? <Rates /> : search.view === "utilisation" ? <Utilisation month={search.month} /> : search.view === "forecast" ? <Forecast /> : search.view === "invoices" ? <Invoices draftId={search.draft} /> : <Performance />}
     </div>
   );
 }

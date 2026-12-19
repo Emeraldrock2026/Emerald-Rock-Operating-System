@@ -106,5 +106,7 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] F3 Utilisation (brief 19/12/2026 12:03): month selector, person and team available/planned/free/overloaded hours, approved chargeable against elapsed capacity, missing approvals; hours only.
 - [x] F4 Six-month forecast: approved to yesterday + planned from today at dated rates, staff cost by calendar day, owner-entered monthly overheads and other expenses with history, withheld incomplete totals, drill-down by project.
 - [x] F5 Hiring scenario and downside view (brief 19/12/2026 12:23): one extra hire against the forecast, baseline beside scenario, additional hours only, nothing saved; downside excludes planned value above fees left, uncapped months flagged.
-- [ ] Later: draft invoices; saved hiring scenarios; start and leaving dates for people (staff cost currently runs from the first rate; inactive people are left out).
+- [x] F6 Invoice preparation (brief 19/12/2026 12:33): hourly drafts per project from approved chargeable hours at dated rates, explicit per-draft rates, fee overrun warning, frozen snapshot, no double billing, review and void with reason and history. Internal only.
+- [ ] Next: Xero export of reviewed drafts. Not yet: editing a draft's dates or reference after creation (void and re-draft), VAT, expenses, fixed-fee or stage invoices.
+- [ ] Later: saved hiring scenarios; start and leaving dates for people (staff cost currently runs from the first rate; inactive people are left out).
 - [ ] F3 Not built: Xero, invoices, expenses and subcontract costs, overheads, forecasts to completion, rate import, per-project or per-client rates.

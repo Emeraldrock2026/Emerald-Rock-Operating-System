@@ -1645,6 +1645,262 @@ export type Database = {
           },
         ]
       }
+      invoice_draft_counters: {
+        Row: {
+          last_number: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_number?: number
+          tenant_id: string
+        }
+        Update: {
+          last_number?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_draft_counters_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_draft_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          draft_id: string
+          id: string
+          occurred_at: string
+          reason: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          draft_id: string
+          id?: string
+          occurred_at?: string
+          reason?: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          draft_id?: string
+          id?: string
+          occurred_at?: string
+          reason?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_draft_events_draft_fk"
+            columns: ["tenant_id", "draft_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_drafts"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "invoice_draft_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_draft_lines: {
+        Row: {
+          active: boolean
+          created_at: string
+          draft_id: string
+          employee_id: string
+          employee_name: string
+          hours: number
+          id: string
+          narrative: string
+          rate: number
+          rate_overridden: boolean
+          standard_rate: number | null
+          tenant_id: string
+          timesheet_line_id: string
+          value: number
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          draft_id: string
+          employee_id: string
+          employee_name: string
+          hours: number
+          id?: string
+          narrative?: string
+          rate: number
+          rate_overridden?: boolean
+          standard_rate?: number | null
+          tenant_id: string
+          timesheet_line_id: string
+          value: number
+          work_date: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          draft_id?: string
+          employee_id?: string
+          employee_name?: string
+          hours?: number
+          id?: string
+          narrative?: string
+          rate?: number
+          rate_overridden?: boolean
+          standard_rate?: number | null
+          tenant_id?: string
+          timesheet_line_id?: string
+          value?: number
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_draft_lines_draft_fk"
+            columns: ["tenant_id", "draft_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_drafts"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "invoice_draft_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_drafts: {
+        Row: {
+          client_id: string
+          client_name: string
+          created_at: string
+          created_by: string | null
+          due_date: string
+          id: string
+          invoice_date: string
+          line_count: number
+          note: string
+          period_from: string
+          period_to: string
+          po_reference: string
+          project_id: string
+          project_name: string
+          project_reference: string
+          reference: string
+          request_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          tenant_id: string
+          total_hours: number
+          total_value: number
+          updated_at: string
+          version: number
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          client_name: string
+          created_at?: string
+          created_by?: string | null
+          due_date: string
+          id?: string
+          invoice_date: string
+          line_count?: number
+          note?: string
+          period_from: string
+          period_to: string
+          po_reference?: string
+          project_id: string
+          project_name: string
+          project_reference: string
+          reference: string
+          request_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id: string
+          total_hours?: number
+          total_value?: number
+          updated_at?: string
+          version?: number
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          client_id?: string
+          client_name?: string
+          created_at?: string
+          created_by?: string | null
+          due_date?: string
+          id?: string
+          invoice_date?: string
+          line_count?: number
+          note?: string
+          period_from?: string
+          period_to?: string
+          po_reference?: string
+          project_id?: string
+          project_name?: string
+          project_reference?: string
+          reference?: string
+          request_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id?: string
+          total_hours?: number
+          total_value?: number
+          updated_at?: string
+          version?: number
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_drafts_client_fk"
+            columns: ["tenant_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "invoice_drafts_project_fk"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "invoice_drafts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leave_periods: {
         Row: {
           created_at: string
@@ -3975,6 +4231,24 @@ export type Database = {
           work_date: string
         }[]
       }
+      create_invoice_draft: {
+        Args: {
+          _due_date: string
+          _expected_hours: number
+          _expected_lines: number
+          _expected_value: number
+          _from: string
+          _invoice_date: string
+          _note: string
+          _overrides: Json
+          _po_reference: string
+          _project: string
+          _request_id: string
+          _tenant: string
+          _to: string
+        }
+        Returns: string
+      }
       current_employee_id: { Args: { _tenant: string }; Returns: string }
       decide_leave: {
         Args: {
@@ -4059,6 +4333,27 @@ export type Database = {
       import_bank_holidays: {
         Args: { _events: Json; _region: string; _tenant: string }
         Returns: Json
+      }
+      invoice_check_range: {
+        Args: { _from: string; _to: string }
+        Returns: undefined
+      }
+      invoice_eligible: {
+        Args: { _from: string; _tenant: string; _to: string }
+        Returns: Json
+      }
+      invoice_eligible_lines: {
+        Args: { _from: string; _project: string; _tenant: string; _to: string }
+        Returns: {
+          employee_id: string
+          employee_name: string
+          hours: number
+          line_id: string
+          narrative: string
+          project_id: string
+          rate: number
+          work_date: string
+        }[]
       }
       is_active_member: { Args: { _tenant: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -4338,6 +4633,16 @@ export type Database = {
           _note?: string
           _other_expenses: number
           _overheads: number
+          _tenant: string
+        }
+        Returns: number
+      }
+      set_invoice_draft_status: {
+        Args: {
+          _action: string
+          _draft: string
+          _expected_version: number
+          _reason: string
           _tenant: string
         }
         Returns: number
