@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Building2, Check, ChevronsUpDown, Home, LayoutDashboard, LogOut, Users, Briefcase, FolderKanban, Menu, CircleUser, Settings, CalendarDays, Clock, Sun, Moon, Monitor, Download, type LucideIcon } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, Home, LayoutDashboard, LogOut, Users, UsersRound, Briefcase, FolderKanban, Menu, CircleUser, Settings, CalendarDays, Clock, Sun, Moon, Monitor, Download, type LucideIcon } from "lucide-react";
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
 import { mainNav, settingsNav, timeNav, type NavKey } from "@/lib/domain/navigation";
@@ -30,7 +30,7 @@ import { forgetOtherTenants, isUsable, myMembershipsQuery, type TenantContext } 
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavKey, LucideIcon> = {
-  home: Home, overview: LayoutDashboard, people: Users, projects: FolderKanban, planner: CalendarDays,
+  home: Home, team: UsersRound, overview: LayoutDashboard, people: Users, projects: FolderKanban, planner: CalendarDays,
   time: Clock, clients: Briefcase, exports: Download, settings: Settings,
 };
 

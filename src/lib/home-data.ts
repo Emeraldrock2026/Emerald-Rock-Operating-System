@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { readAllPages } from "@/lib/read-all-pages";
 import type { OpenSheet, ScheduleRow } from "@/lib/domain/home";
 
 /** One person's own planned work for a short date range. Always filtered to that person, whatever the viewer's role. */
@@ -37,5 +38,18 @@ export const pendingApprovalsCountQuery = (tenantId: string) =>
         .eq("tenant_id", tenantId).eq("status", "submitted");
       if (error) throw error;
       return count ?? 0;
+    },
+  });
+
+/** Everyone's planned hours for one week. Row-level rules return the whole team only to people allowed to see it. */
+export const teamWeekAllocationsQuery = (tenantId: string, from: string, to: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "allocations", "team-week", from, to],
+    queryFn: async () => {
+      const rows = await readAllPages<{ employee_id: string; allocation_date: string; hours: number | string }>((a, b) =>
+        supabase.from("allocations").select("id, employee_id, allocation_date, hours")
+          .eq("tenant_id", tenantId).gte("allocation_date", from).lte("allocation_date", to)
+          .order("allocation_date").order("id").range(a, b));
+      return rows.map((r) => ({ employee_id: r.employee_id, allocation_date: r.allocation_date, hours: Number(r.hours) }));
     },
   });

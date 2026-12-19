@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, FileClock, Rota
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/domain/permissions";
+import { canSeeBusiness, canSeeTeam } from "@/lib/domain/navigation";
 import { formatDateGB, todayIn } from "@/lib/domain/dates";
 import { roundHours } from "@/lib/domain/capacity";
 import { dayLabelGB, firstName, longDateGB, myDay, outstandingItems, scheduleRange, type DayPlan } from "@/lib/domain/home";
@@ -15,9 +16,9 @@ import { useTenant } from "@/lib/use-tenant";
 export const Route = createFileRoute("/_authenticated/t/$tenantId/")({
   head: () => ({
     meta: [
-      { title: "Home — Emerald Rock OS" },
+      { title: "My Day — Emerald Rock OS" },
       { name: "description", content: "Your day and anything waiting for you in Emerald Rock OS." },
-      { property: "og:title", content: "Home — Emerald Rock OS" },
+      { property: "og:title", content: "My Day — Emerald Rock OS" },
       { property: "og:description", content: "Your day and anything waiting for you in Emerald Rock OS." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -37,17 +38,19 @@ function HomePage() {
     <div className="max-w-3xl">
       <header className="mb-6">
         <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{longDateGB(today)}</p>
-        <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-foreground">{name ? `Hello, ${name}` : "Home"}</h1>
+        <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-foreground">My Day</h1>
+        {name ? <p className="mt-1 text-sm text-muted-foreground">Hello, {name}. Here's your own work and anything waiting for you.</p> : null}
       </header>
       <div className="space-y-4">
         <MyDayCard today={today} me={me} />
         <OutstandingCard me={me} />
       </div>
-      <p className="mt-6 text-sm text-muted-foreground">
-        Looking for business figures?{" "}
-        <Link to="/t/$tenantId/overview" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Open the business overview</Link>
-        {access && can(access, "projects.view_allocated") ? <> or <Link to="/t/$tenantId/projects" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">your projects</Link></> : null}.
-      </p>
+      {canSeeTeam(access) || canSeeBusiness(access) ? (
+        <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {canSeeTeam(access) ? <Link to="/t/$tenantId/team" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Open My Team</Link> : null}
+          {canSeeBusiness(access) ? <Link to="/t/$tenantId/overview" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Open My Business</Link> : null}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -120,7 +123,7 @@ function MyDayCard({ today, me }: { today: string; me: Me }) {
   const summary = (d: DayPlan) => d.items.map((i) => label(i.project_id)?.reference).filter(Boolean).join(", ");
 
   return (
-    <Card id="my-day" title="My day" aside={canPlan && employeeId ? (
+    <Card id="my-day" title="Planned work" aside={canPlan && employeeId ? (
       <Link to="/t/$tenantId/planner" params={{ tenantId }} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Open my plan</Link>
     ) : undefined}>
       {!canPlan ? <Quiet>Resource planning isn't switched on for this business, so there's no schedule to show.</Quiet>

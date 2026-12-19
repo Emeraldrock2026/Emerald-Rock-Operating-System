@@ -111,3 +111,7 @@ npm run dev
 ## Home and navigation (19/12/2026)
 
 Every role lands on a short personal Home (today's date, My day, Outstanding). The business Overview is unchanged and sits in the navigation beside it. One right-hand navigation panel replaces the left sidebar and the tab rows in Settings, Time, project detail and client profile. Checked with rule tests and a mocked browser harness on desktop and phone only; not yet checked signed in against real data, and dark appearance was not visually checked.
+
+## My Day, My Team, My Business (19/12/2026)
+
+The pinned Home button opens My Day (own planned work and outstanding items). My Team (`/team`) shows this week's planned hours per active person against their own working pattern and who needs attention; it needs Resource Planning and a role that sees everyone's plan. My Business is the former Overview, still at `/overview`, now for Owner/Admins and Resource Managers only, with business figures first and account details last. The module list is shown only in Settings → Modules (read-only, Owner/Admin). Checked with rule tests and a mocked browser harness on desktop and phone only; not checked signed in against real data.

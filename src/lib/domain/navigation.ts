@@ -4,18 +4,27 @@ import { can, type MembershipContext } from "./permissions";
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
  * the database remains the source of truth for the data behind each one.
  */
-export type NavKey = "home" | "overview" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
+export type NavKey = "home" | "team" | "overview" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
 export type NavPath =
-  | "/t/$tenantId" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
+  | "/t/$tenantId" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
   | "/t/$tenantId/time" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings/users" | "/t/$tenantId/settings/appearance";
 export interface NavEntry { key: NavKey; label: string; to: NavPath }
 
-/** Home is always first; Overview stays open to every active member, as before. */
+/** My Business is for Owner/Admins and managers: the people who can see everyone in the business. */
+export function canSeeBusiness(access: MembershipContext | null): boolean {
+  return !!access && can(access, "employees.view_all");
+}
+
+/** My Team needs the team-wide plan: Resource Planning switched on and a role that sees everyone's allocations. */
+export function canSeeTeam(access: MembershipContext | null): boolean {
+  return !!access && can(access, "allocations.view_all") && can(access, "employees.view_all");
+}
+
+/** Home (My Day) is always first; My Team and My Business follow only for people allowed to open them. */
 export function mainNav(access: MembershipContext | null, hasExports: boolean): NavEntry[] {
-  const items: NavEntry[] = [
-    { key: "home", label: "Home", to: "/t/$tenantId" },
-    { key: "overview", label: "Overview", to: "/t/$tenantId/overview" },
-  ];
+  const items: NavEntry[] = [{ key: "home", label: "Home", to: "/t/$tenantId" }];
+  if (canSeeTeam(access)) items.push({ key: "team", label: "My Team", to: "/t/$tenantId/team" });
+  if (canSeeBusiness(access)) items.push({ key: "overview", label: "My Business", to: "/t/$tenantId/overview" });
   if (!access) return items;
   const active = access.status === "active" && access.tenantActive;
   if (active) items.push({ key: "people", label: can(access, "employees.view_all") ? "People" : "My hours", to: "/t/$tenantId/people" });
@@ -29,7 +38,7 @@ export function mainNav(access: MembershipContext | null, hasExports: boolean): 
   return items;
 }
 
-export type SettingsPath = "/t/$tenantId/settings/users" | "/t/$tenantId/settings/branding" | "/t/$tenantId/settings/templates" | "/t/$tenantId/settings/dashboard" | "/t/$tenantId/settings/appearance";
+export type SettingsPath = "/t/$tenantId/settings/users" | "/t/$tenantId/settings/modules" | "/t/$tenantId/settings/branding" | "/t/$tenantId/settings/templates" | "/t/$tenantId/settings/dashboard" | "/t/$tenantId/settings/appearance";
 
 /** Settings pages; each appears only to people allowed to use it. */
 export function settingsNav(access: MembershipContext | null): { to: SettingsPath; label: string }[] {
@@ -38,6 +47,7 @@ export function settingsNav(access: MembershipContext | null): { to: SettingsPat
   return [
     ...(admin ? [{ to: "/t/$tenantId/settings/users" as const, label: "Users" }, { to: "/t/$tenantId/settings/branding" as const, label: "Business branding" }] : []),
     ...(projects ? [{ to: "/t/$tenantId/settings/templates" as const, label: "Project templates" }, { to: "/t/$tenantId/settings/dashboard" as const, label: "Dashboard" }] : []),
+    ...(admin ? [{ to: "/t/$tenantId/settings/modules" as const, label: "Modules" }] : []),
     { to: "/t/$tenantId/settings/appearance", label: "My appearance" },
   ];
 }

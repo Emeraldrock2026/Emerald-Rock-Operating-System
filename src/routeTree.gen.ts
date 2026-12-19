@@ -21,6 +21,7 @@ import { Route as AuthenticatedTTenantIdIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedTTenantIdExportsRouteImport } from './routes/_authenticated/t.$tenantId.exports'
 import { Route as AuthenticatedTTenantIdOverviewRouteImport } from './routes/_authenticated/t.$tenantId.overview'
 import { Route as AuthenticatedTTenantIdPlannerRouteImport } from './routes/_authenticated/t.$tenantId.planner'
+import { Route as AuthenticatedTTenantIdTeamRouteImport } from './routes/_authenticated/t.$tenantId.team'
 import { Route as AuthenticatedTTenantIdTimeRouteImport } from './routes/_authenticated/t.$tenantId.time'
 import { Route as AuthenticatedTTenantIdClientsIndexRouteImport } from './routes/_authenticated/t.$tenantId.clients.index'
 import { Route as AuthenticatedTTenantIdClientsClientIdRouteImport } from './routes/_authenticated/t.$tenantId.clients.$clientId'
@@ -31,6 +32,7 @@ import { Route as AuthenticatedTTenantIdProjectsProjectIdRouteImport } from './r
 import { Route as AuthenticatedTTenantIdSettingsAppearanceRouteImport } from './routes/_authenticated/t.$tenantId.settings.appearance'
 import { Route as AuthenticatedTTenantIdSettingsBrandingRouteImport } from './routes/_authenticated/t.$tenantId.settings.branding'
 import { Route as AuthenticatedTTenantIdSettingsDashboardRouteImport } from './routes/_authenticated/t.$tenantId.settings.dashboard'
+import { Route as AuthenticatedTTenantIdSettingsModulesRouteImport } from './routes/_authenticated/t.$tenantId.settings.modules'
 import { Route as AuthenticatedTTenantIdSettingsTemplatesRouteImport } from './routes/_authenticated/t.$tenantId.settings.templates'
 import { Route as AuthenticatedTTenantIdSettingsUsersRouteImport } from './routes/_authenticated/t.$tenantId.settings.users'
 
@@ -99,6 +101,12 @@ const AuthenticatedTTenantIdPlannerRoute =
     path: '/planner',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
+const AuthenticatedTTenantIdTeamRoute =
+  AuthenticatedTTenantIdTeamRouteImport.update({
+    id: '/team',
+    path: '/team',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
 const AuthenticatedTTenantIdTimeRoute =
   AuthenticatedTTenantIdTimeRouteImport.update({
     id: '/time',
@@ -159,6 +167,12 @@ const AuthenticatedTTenantIdSettingsDashboardRoute =
     path: '/settings/dashboard',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
+const AuthenticatedTTenantIdSettingsModulesRoute =
+  AuthenticatedTTenantIdSettingsModulesRouteImport.update({
+    id: '/settings/modules',
+    path: '/settings/modules',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
 const AuthenticatedTTenantIdSettingsTemplatesRoute =
   AuthenticatedTTenantIdSettingsTemplatesRouteImport.update({
     id: '/settings/templates',
@@ -183,6 +197,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
+  '/t/$tenantId/team': typeof AuthenticatedTTenantIdTeamRoute
   '/t/$tenantId/time': typeof AuthenticatedTTenantIdTimeRoute
   '/t/$tenantId/': typeof AuthenticatedTTenantIdIndexRoute
   '/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
@@ -191,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/settings/appearance': typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   '/t/$tenantId/settings/branding': typeof AuthenticatedTTenantIdSettingsBrandingRoute
   '/t/$tenantId/settings/dashboard': typeof AuthenticatedTTenantIdSettingsDashboardRoute
+  '/t/$tenantId/settings/modules': typeof AuthenticatedTTenantIdSettingsModulesRoute
   '/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/t/$tenantId/clients/': typeof AuthenticatedTTenantIdClientsIndexRoute
@@ -207,6 +223,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
+  '/t/$tenantId/team': typeof AuthenticatedTTenantIdTeamRoute
   '/t/$tenantId/time': typeof AuthenticatedTTenantIdTimeRoute
   '/t/$tenantId': typeof AuthenticatedTTenantIdIndexRoute
   '/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
@@ -215,6 +232,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/settings/appearance': typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   '/t/$tenantId/settings/branding': typeof AuthenticatedTTenantIdSettingsBrandingRoute
   '/t/$tenantId/settings/dashboard': typeof AuthenticatedTTenantIdSettingsDashboardRoute
+  '/t/$tenantId/settings/modules': typeof AuthenticatedTTenantIdSettingsModulesRoute
   '/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/t/$tenantId/clients': typeof AuthenticatedTTenantIdClientsIndexRoute
@@ -234,6 +252,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/_authenticated/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/_authenticated/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
+  '/_authenticated/t/$tenantId/team': typeof AuthenticatedTTenantIdTeamRoute
   '/_authenticated/t/$tenantId/time': typeof AuthenticatedTTenantIdTimeRoute
   '/_authenticated/t/$tenantId/': typeof AuthenticatedTTenantIdIndexRoute
   '/_authenticated/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
@@ -242,6 +261,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/settings/appearance': typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   '/_authenticated/t/$tenantId/settings/branding': typeof AuthenticatedTTenantIdSettingsBrandingRoute
   '/_authenticated/t/$tenantId/settings/dashboard': typeof AuthenticatedTTenantIdSettingsDashboardRoute
+  '/_authenticated/t/$tenantId/settings/modules': typeof AuthenticatedTTenantIdSettingsModulesRoute
   '/_authenticated/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/_authenticated/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/_authenticated/t/$tenantId/clients/': typeof AuthenticatedTTenantIdClientsIndexRoute
@@ -261,6 +281,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/exports'
     | '/t/$tenantId/overview'
     | '/t/$tenantId/planner'
+    | '/t/$tenantId/team'
     | '/t/$tenantId/time'
     | '/t/$tenantId/'
     | '/t/$tenantId/clients/$clientId'
@@ -269,6 +290,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/settings/appearance'
     | '/t/$tenantId/settings/branding'
     | '/t/$tenantId/settings/dashboard'
+    | '/t/$tenantId/settings/modules'
     | '/t/$tenantId/settings/templates'
     | '/t/$tenantId/settings/users'
     | '/t/$tenantId/clients/'
@@ -285,6 +307,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/exports'
     | '/t/$tenantId/overview'
     | '/t/$tenantId/planner'
+    | '/t/$tenantId/team'
     | '/t/$tenantId/time'
     | '/t/$tenantId'
     | '/t/$tenantId/clients/$clientId'
@@ -293,6 +316,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/settings/appearance'
     | '/t/$tenantId/settings/branding'
     | '/t/$tenantId/settings/dashboard'
+    | '/t/$tenantId/settings/modules'
     | '/t/$tenantId/settings/templates'
     | '/t/$tenantId/settings/users'
     | '/t/$tenantId/clients'
@@ -311,6 +335,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/exports'
     | '/_authenticated/t/$tenantId/overview'
     | '/_authenticated/t/$tenantId/planner'
+    | '/_authenticated/t/$tenantId/team'
     | '/_authenticated/t/$tenantId/time'
     | '/_authenticated/t/$tenantId/'
     | '/_authenticated/t/$tenantId/clients/$clientId'
@@ -319,6 +344,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/settings/appearance'
     | '/_authenticated/t/$tenantId/settings/branding'
     | '/_authenticated/t/$tenantId/settings/dashboard'
+    | '/_authenticated/t/$tenantId/settings/modules'
     | '/_authenticated/t/$tenantId/settings/templates'
     | '/_authenticated/t/$tenantId/settings/users'
     | '/_authenticated/t/$tenantId/clients/'
@@ -419,6 +445,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTTenantIdPlannerRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
+    '/_authenticated/t/$tenantId/team': {
+      id: '/_authenticated/t/$tenantId/team'
+      path: '/team'
+      fullPath: '/t/$tenantId/team'
+      preLoaderRoute: typeof AuthenticatedTTenantIdTeamRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
     '/_authenticated/t/$tenantId/time': {
       id: '/_authenticated/t/$tenantId/time'
       path: '/time'
@@ -489,6 +522,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTTenantIdSettingsDashboardRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
+    '/_authenticated/t/$tenantId/settings/modules': {
+      id: '/_authenticated/t/$tenantId/settings/modules'
+      path: '/settings/modules'
+      fullPath: '/t/$tenantId/settings/modules'
+      preLoaderRoute: typeof AuthenticatedTTenantIdSettingsModulesRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
     '/_authenticated/t/$tenantId/settings/templates': {
       id: '/_authenticated/t/$tenantId/settings/templates'
       path: '/settings/templates'
@@ -510,6 +550,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdExportsRoute: typeof AuthenticatedTTenantIdExportsRoute
   AuthenticatedTTenantIdOverviewRoute: typeof AuthenticatedTTenantIdOverviewRoute
   AuthenticatedTTenantIdPlannerRoute: typeof AuthenticatedTTenantIdPlannerRoute
+  AuthenticatedTTenantIdTeamRoute: typeof AuthenticatedTTenantIdTeamRoute
   AuthenticatedTTenantIdTimeRoute: typeof AuthenticatedTTenantIdTimeRoute
   AuthenticatedTTenantIdIndexRoute: typeof AuthenticatedTTenantIdIndexRoute
   AuthenticatedTTenantIdClientsClientIdRoute: typeof AuthenticatedTTenantIdClientsClientIdRoute
@@ -518,6 +559,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdSettingsAppearanceRoute: typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   AuthenticatedTTenantIdSettingsBrandingRoute: typeof AuthenticatedTTenantIdSettingsBrandingRoute
   AuthenticatedTTenantIdSettingsDashboardRoute: typeof AuthenticatedTTenantIdSettingsDashboardRoute
+  AuthenticatedTTenantIdSettingsModulesRoute: typeof AuthenticatedTTenantIdSettingsModulesRoute
   AuthenticatedTTenantIdSettingsTemplatesRoute: typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   AuthenticatedTTenantIdSettingsUsersRoute: typeof AuthenticatedTTenantIdSettingsUsersRoute
   AuthenticatedTTenantIdClientsIndexRoute: typeof AuthenticatedTTenantIdClientsIndexRoute
@@ -530,6 +572,7 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
     AuthenticatedTTenantIdExportsRoute: AuthenticatedTTenantIdExportsRoute,
     AuthenticatedTTenantIdOverviewRoute: AuthenticatedTTenantIdOverviewRoute,
     AuthenticatedTTenantIdPlannerRoute: AuthenticatedTTenantIdPlannerRoute,
+    AuthenticatedTTenantIdTeamRoute: AuthenticatedTTenantIdTeamRoute,
     AuthenticatedTTenantIdTimeRoute: AuthenticatedTTenantIdTimeRoute,
     AuthenticatedTTenantIdIndexRoute: AuthenticatedTTenantIdIndexRoute,
     AuthenticatedTTenantIdClientsClientIdRoute:
@@ -544,6 +587,8 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
       AuthenticatedTTenantIdSettingsBrandingRoute,
     AuthenticatedTTenantIdSettingsDashboardRoute:
       AuthenticatedTTenantIdSettingsDashboardRoute,
+    AuthenticatedTTenantIdSettingsModulesRoute:
+      AuthenticatedTTenantIdSettingsModulesRoute,
     AuthenticatedTTenantIdSettingsTemplatesRoute:
       AuthenticatedTTenantIdSettingsTemplatesRoute,
     AuthenticatedTTenantIdSettingsUsersRoute:
