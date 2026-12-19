@@ -16,8 +16,15 @@ import { formatDateGB, isDateOnly, todayIn } from "@/lib/domain/dates";
 import { checkNewPattern, FROM_START, patternPeriods, weeklyTotal } from "@/lib/domain/working-patterns";
 import { friendlyError, StaleRecordError } from "@/lib/db-errors";
 import { DAY_LABELS, employeesQuery, linkableMembersQuery, patternsQuery } from "@/lib/people";
+import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
+import { EmployeeSpace } from "@/components/my-space/space";
+import { isSpaceSection, spaceSections } from "@/lib/domain/my-space";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/people/$employeeId")({
+  validateSearch: (search: Record<string, unknown>): { section?: string } => {
+    const s = search["section"];
+    return typeof s === "string" && s ? { section: s } : {};
+  },
   head: () => ({
     meta: [
       { title: "Person — Emerald Rock OS" },
@@ -35,8 +42,12 @@ const NO_LOGIN = "__none__";
 
 function PersonPage() {
   const { employeeId } = Route.useParams();
-  const { ctx, tenantId } = useTenant();
+  const { ctx, tenantId, user } = useTenant();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const qc = useQueryClient();
+  // Owner/Admins only: the person's shared My space records. Resource Managers never get these sections.
+  const hrAdmin = ctx.access ? can(ctx.access, "hr.admin") : false;
   const manage = ctx.access ? can(ctx.access, "employees.manage") : false;
   const isAdmin = ctx.access ? can(ctx.access, "tenant.users.manage") : false;
   const employees = useQuery(employeesQuery(tenantId));
@@ -45,6 +56,11 @@ function PersonPage() {
   const today = todayIn(ctx.tenant!.timezone);
   const e = employees.data?.find((x) => x.id === employeeId);
   const list = patterns.data?.get(employeeId) ?? [];
+  const isSelf = !!e && e.user_id === user.id;
+  const spaceItems = hrAdmin && e ? spaceSections(isSelf).filter((x) => x.value !== "summary") : [];
+  const section = spaceItems.find((x) => x.value === search.section && isSpaceSection(x.value, isSelf))?.value ?? "details";
+  const select = (v: string) => void navigate({ to: ".", search: v === "details" ? {} : { section: v } });
+  useSectionNav({ parent: "people", title: e?.full_name ?? "Person", items: spaceItems.length ? [{ value: "details", label: "Details & working hours" }, ...spaceItems] : [], active: section, onSelect: select });
 
   const save = useMutation({
     mutationFn: async (patch: { full_name?: string; job_title?: string; email?: string | null; active?: boolean; user_id?: string | null }) => {
@@ -98,7 +114,14 @@ function PersonPage() {
         }
       />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,22rem)_1fr]">
+      {section !== "details" ? (
+        <div className="max-w-4xl">
+          <SectionHeading label={spaceItems.find((x) => x.value === section)?.label ?? ""} />
+          <EmployeeSpace v={{ tenantId, today, employee: e, isSelf, isAdmin: hrAdmin }} section={section} onSelect={select} />
+        </div>
+      ) : null}
+      {section === "details" && spaceItems.length ? <SectionHeading label="Details & working hours" /> : null}
+      <div className={section === "details" ? "grid gap-8 lg:grid-cols-[minmax(0,22rem)_1fr]" : "hidden"}>
         <section aria-labelledby="details-h" className="space-y-4">
           <h2 id="details-h" className="text-sm font-semibold">Details</h2>
           <form key={e.version} onSubmit={submitDetails} className="space-y-4">

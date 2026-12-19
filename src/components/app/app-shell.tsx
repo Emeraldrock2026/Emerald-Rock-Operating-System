@@ -6,6 +6,7 @@ import { Building2, Check, ChevronsUpDown, Home, LayoutDashboard, LogOut, Users,
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
 import { mainNav, settingsNav, timeNav, type NavKey } from "@/lib/domain/navigation";
+import { can } from "@/lib/domain/permissions";
 import { BrandMark } from "./brand-mark";
 import { SectionNavContext, type SectionGroup } from "./section-nav";
 import { signOut } from "./sign-out";
@@ -151,6 +152,7 @@ function MainNav({ ctx, tenantId, group, onNavigate }: { ctx: TenantContext; ten
   const search = location.search as Record<string, unknown>;
   const base = `/t/${tenantId}`;
   const inSettings = location.pathname.startsWith(`${base}/settings`);
+  const inPeople = location.pathname.startsWith(`${base}/people`);
   const onTime = location.pathname === `${base}/time`;
   const view = onTime ? search["view"] : undefined;
   const week = typeof search["week"] === "string" ? (search["week"] as string) : undefined;
@@ -173,6 +175,12 @@ function MainNav({ ctx, tenantId, group, onNavigate }: { ctx: TenantContext; ten
                 <Icon className="size-[18px] shrink-0 opacity-90" aria-hidden />
                 <span className="min-w-0 truncate">{item.label}</span>
               </Link>
+              {item.key === "people" && inPeople && ctx.access && can(ctx.access, "hr.own") ? (
+                <SubMenu label="People">
+                  <li><Link to="/t/$tenantId/people" params={{ tenantId }} activeOptions={{ exact: true, includeSearch: false }} onClick={onNavigate} className={SUB} activeProps={{ className: SUB_ACTIVE, "aria-current": "page" }}>{can(ctx.access, "employees.view_all") ? "Directory" : "My hours"}</Link></li>
+                  <li><Link to="/t/$tenantId/people/me" params={{ tenantId }} activeOptions={{ includeSearch: false }} onClick={onNavigate} className={SUB} activeProps={{ className: SUB_ACTIVE, "aria-current": "page" }}>My space</Link></li>
+                </SubMenu>
+              ) : null}
               {item.key === "settings" && inSettings ? (
                 <SubMenu label="Settings sections">
                   {settingsNav(ctx.access).map((s) => (

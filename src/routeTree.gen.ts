@@ -27,6 +27,7 @@ import { Route as AuthenticatedTTenantIdClientsIndexRouteImport } from './routes
 import { Route as AuthenticatedTTenantIdClientsClientIdRouteImport } from './routes/_authenticated/t.$tenantId.clients.$clientId'
 import { Route as AuthenticatedTTenantIdPeopleIndexRouteImport } from './routes/_authenticated/t.$tenantId.people.index'
 import { Route as AuthenticatedTTenantIdPeopleEmployeeIdRouteImport } from './routes/_authenticated/t.$tenantId.people.$employeeId'
+import { Route as AuthenticatedTTenantIdPeopleMeRouteImport } from './routes/_authenticated/t.$tenantId.people.me'
 import { Route as AuthenticatedTTenantIdProjectsIndexRouteImport } from './routes/_authenticated/t.$tenantId.projects.index'
 import { Route as AuthenticatedTTenantIdProjectsProjectIdRouteImport } from './routes/_authenticated/t.$tenantId.projects.$projectId'
 import { Route as AuthenticatedTTenantIdSettingsAppearanceRouteImport } from './routes/_authenticated/t.$tenantId.settings.appearance'
@@ -137,6 +138,12 @@ const AuthenticatedTTenantIdPeopleEmployeeIdRoute =
     path: '/people/$employeeId',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
+const AuthenticatedTTenantIdPeopleMeRoute =
+  AuthenticatedTTenantIdPeopleMeRouteImport.update({
+    id: '/people/me',
+    path: '/people/me',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
 const AuthenticatedTTenantIdProjectsIndexRoute =
   AuthenticatedTTenantIdProjectsIndexRouteImport.update({
     id: '/projects/',
@@ -202,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/': typeof AuthenticatedTTenantIdIndexRoute
   '/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
   '/t/$tenantId/people/$employeeId': typeof AuthenticatedTTenantIdPeopleEmployeeIdRoute
+  '/t/$tenantId/people/me': typeof AuthenticatedTTenantIdPeopleMeRoute
   '/t/$tenantId/projects/$projectId': typeof AuthenticatedTTenantIdProjectsProjectIdRoute
   '/t/$tenantId/settings/appearance': typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   '/t/$tenantId/settings/branding': typeof AuthenticatedTTenantIdSettingsBrandingRoute
@@ -228,6 +236,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId': typeof AuthenticatedTTenantIdIndexRoute
   '/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
   '/t/$tenantId/people/$employeeId': typeof AuthenticatedTTenantIdPeopleEmployeeIdRoute
+  '/t/$tenantId/people/me': typeof AuthenticatedTTenantIdPeopleMeRoute
   '/t/$tenantId/projects/$projectId': typeof AuthenticatedTTenantIdProjectsProjectIdRoute
   '/t/$tenantId/settings/appearance': typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   '/t/$tenantId/settings/branding': typeof AuthenticatedTTenantIdSettingsBrandingRoute
@@ -257,6 +266,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/': typeof AuthenticatedTTenantIdIndexRoute
   '/_authenticated/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
   '/_authenticated/t/$tenantId/people/$employeeId': typeof AuthenticatedTTenantIdPeopleEmployeeIdRoute
+  '/_authenticated/t/$tenantId/people/me': typeof AuthenticatedTTenantIdPeopleMeRoute
   '/_authenticated/t/$tenantId/projects/$projectId': typeof AuthenticatedTTenantIdProjectsProjectIdRoute
   '/_authenticated/t/$tenantId/settings/appearance': typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   '/_authenticated/t/$tenantId/settings/branding': typeof AuthenticatedTTenantIdSettingsBrandingRoute
@@ -286,6 +296,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/'
     | '/t/$tenantId/clients/$clientId'
     | '/t/$tenantId/people/$employeeId'
+    | '/t/$tenantId/people/me'
     | '/t/$tenantId/projects/$projectId'
     | '/t/$tenantId/settings/appearance'
     | '/t/$tenantId/settings/branding'
@@ -312,6 +323,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId'
     | '/t/$tenantId/clients/$clientId'
     | '/t/$tenantId/people/$employeeId'
+    | '/t/$tenantId/people/me'
     | '/t/$tenantId/projects/$projectId'
     | '/t/$tenantId/settings/appearance'
     | '/t/$tenantId/settings/branding'
@@ -340,6 +352,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/'
     | '/_authenticated/t/$tenantId/clients/$clientId'
     | '/_authenticated/t/$tenantId/people/$employeeId'
+    | '/_authenticated/t/$tenantId/people/me'
     | '/_authenticated/t/$tenantId/projects/$projectId'
     | '/_authenticated/t/$tenantId/settings/appearance'
     | '/_authenticated/t/$tenantId/settings/branding'
@@ -487,6 +500,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTTenantIdPeopleEmployeeIdRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
+    '/_authenticated/t/$tenantId/people/me': {
+      id: '/_authenticated/t/$tenantId/people/me'
+      path: '/people/me'
+      fullPath: '/t/$tenantId/people/me'
+      preLoaderRoute: typeof AuthenticatedTTenantIdPeopleMeRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
     '/_authenticated/t/$tenantId/projects/': {
       id: '/_authenticated/t/$tenantId/projects/'
       path: '/projects'
@@ -555,6 +575,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdIndexRoute: typeof AuthenticatedTTenantIdIndexRoute
   AuthenticatedTTenantIdClientsClientIdRoute: typeof AuthenticatedTTenantIdClientsClientIdRoute
   AuthenticatedTTenantIdPeopleEmployeeIdRoute: typeof AuthenticatedTTenantIdPeopleEmployeeIdRoute
+  AuthenticatedTTenantIdPeopleMeRoute: typeof AuthenticatedTTenantIdPeopleMeRoute
   AuthenticatedTTenantIdProjectsProjectIdRoute: typeof AuthenticatedTTenantIdProjectsProjectIdRoute
   AuthenticatedTTenantIdSettingsAppearanceRoute: typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   AuthenticatedTTenantIdSettingsBrandingRoute: typeof AuthenticatedTTenantIdSettingsBrandingRoute
@@ -579,6 +600,7 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
       AuthenticatedTTenantIdClientsClientIdRoute,
     AuthenticatedTTenantIdPeopleEmployeeIdRoute:
       AuthenticatedTTenantIdPeopleEmployeeIdRoute,
+    AuthenticatedTTenantIdPeopleMeRoute: AuthenticatedTTenantIdPeopleMeRoute,
     AuthenticatedTTenantIdProjectsProjectIdRoute:
       AuthenticatedTTenantIdProjectsProjectIdRoute,
     AuthenticatedTTenantIdSettingsAppearanceRoute:

@@ -56,6 +56,8 @@ const FRIENDLY: Record<string, string> = {
   FILE_LOCKED: "This document has been accepted or approved, so its file can't be replaced. Add a new record instead.",
   ADMIN_ONLY_STATUS: "Only a project admin can close, reopen, accept, approve, award, cancel or supersede this.",
   STALE_RECORD: "Someone else changed this record. Refresh the page and try again.",
+  HR_NOT_LINKED: "Your login isn't linked to an active person record, so this isn't available to you yet.",
+  HR_IMMUTABLE: "That record belongs to one person and can't be moved.",
   NOT_LINKED: "Your login isn't linked to a person record yet, so time can't be recorded.",
   BAD_WEEK: "Timesheet weeks start on a Monday.",
   TIMESHEET_LOCKED: "This timesheet has been submitted or approved, so it can't be changed.",
@@ -91,6 +93,10 @@ export function friendlyError(error: unknown): string {
   const code = /^([A-Z_]+):\s*(.*)$/s.exec(message);
   if (code) return FRIENDLY[code[1]!] ?? code[2]!;
   if (/^[A-Z_]+$/.test(message.trim()) && FRIENDLY[message.trim()]) return FRIENDLY[message.trim()]!;
+  if (/row-level security/.test(message)) return "You don't have permission to do that.";
+  if (/performance_reviews_tenant_id_employee_id_review_year_review_quart/.test(message)) return "There is already a review for that quarter.";
+  if (/training_records_check/.test(message)) return "A completed item needs its completion date, and an expiry date can't be before it.";
+  if (/check_ins_check/.test(message)) return "Record the date the check-in was held.";
   if (/project_records_drawing_number_idx/.test(message)) return "That drawing number is already in the register.";
   if (/project_templates_name_idx/.test(message)) return "A template with that name already exists.";
   if (/project_team_project_id_employee_id_key/.test(message)) return "That person is already on the project team.";

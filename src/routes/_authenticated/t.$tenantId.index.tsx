@@ -45,8 +45,9 @@ function HomePage() {
         <MyDayCard today={today} me={me} />
         <OutstandingCard me={me} />
       </div>
-      {canSeeTeam(access) || canSeeBusiness(access) ? (
+      {me.data || canSeeTeam(access) || canSeeBusiness(access) ? (
         <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {me.data ? <Link to="/t/$tenantId/people/me" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Open My space</Link> : null}
           {canSeeTeam(access) ? <Link to="/t/$tenantId/team" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Open My Team</Link> : null}
           {canSeeBusiness(access) ? <Link to="/t/$tenantId/overview" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Open My Business</Link> : null}
         </p>

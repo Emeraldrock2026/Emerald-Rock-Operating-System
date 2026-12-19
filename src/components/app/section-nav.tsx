@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 /** Sections of the page being viewed, shown as a submenu under their area in the navigation. */
 export interface SectionGroup {
-  parent: "projects" | "clients";
+  parent: "projects" | "clients" | "people";
   title: string;
   items: { value: string; label: string }[];
   active: string;

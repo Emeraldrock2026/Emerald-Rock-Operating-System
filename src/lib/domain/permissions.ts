@@ -30,7 +30,11 @@ export type Permission =
   | "commercial.edit"
   | "time.own"
   | "time.approve"
-  | "time.worklog";
+  | "time.worklog"
+  /** My space: a person's own private sections (core, no module). */
+  | "hr.own"
+  /** Owner/Admin administration of other people's shared My space records. Never Resource Managers. */
+  | "hr.admin";
 
 /** Module each permission belongs to; core permissions have none. */
 const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
@@ -69,6 +73,8 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "time.own",
     "time.approve",
     "time.worklog",
+    "hr.own",
+    "hr.admin",
   ],
   resource_manager: [
     "employees.view_all",
@@ -83,8 +89,9 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "allocations.manage",
     "time.own",
     "time.worklog",
+    "hr.own",
   ],
-  employee: ["projects.view_allocated", "allocations.view_own", "time.own"],
+  employee: ["projects.view_allocated", "allocations.view_own", "time.own", "hr.own"],
 };
 
 const COMMERCIAL: readonly Permission[] = ["commercial.view", "commercial.edit"];
