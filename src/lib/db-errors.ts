@@ -94,7 +94,7 @@ export function friendlyError(error: unknown): string {
   if (code) return FRIENDLY[code[1]!] ?? code[2]!;
   if (/^[A-Z_]+$/.test(message.trim()) && FRIENDLY[message.trim()]) return FRIENDLY[message.trim()]!;
   if (/row-level security/.test(message)) return "You don't have permission to do that.";
-  if (/performance_reviews_tenant_id_employee_id_review_year_review_quart/.test(message)) return "There is already a review for that quarter.";
+  if (/performance_reviews_tenant_id_employee_id_review_year_revie/.test(message)) return "There is already a review for that quarter.";
   if (/training_records_check/.test(message)) return "A completed item needs its completion date, and an expiry date can't be before it.";
   if (/check_ins_check/.test(message)) return "Record the date the check-in was held.";
   if (/project_records_drawing_number_idx/.test(message)) return "That drawing number is already in the register.";
