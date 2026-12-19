@@ -201,3 +201,19 @@ export function worklogTotals(rows: readonly WorklogRow[]): { project_reference:
   }
   return [...by.values()].sort((a, b) => a.project_reference.localeCompare(b.project_reference));
 }
+
+/**
+ * What to tell someone after "create draft from planned work", from the counts the database recorded.
+ * Never claims planned work was brought in when there was none.
+ */
+export function draftMessage(detail: { planned_lines?: unknown; skipped_unavailable?: unknown } | null | undefined): string {
+  const n = (v: unknown) => (typeof v === "number" && v > 0 ? v : 0);
+  const planned = n(detail?.planned_lines);
+  const skipped = n(detail?.skipped_unavailable);
+  const lines = (x: number) => `${x} planned ${x === 1 ? "line" : "lines"}`;
+  if (!detail) return "Timesheet started.";
+  if (planned && skipped) return `Draft created with ${lines(planned)}. ${skipped} left out because you're on leave or the business is closed on those days.`;
+  if (planned) return `Draft created with ${lines(planned)} from your planned work.`;
+  if (skipped) return "Timesheet started. Your planned work this week falls on leave or closure days, so nothing was brought in.";
+  return "Timesheet started. No work was planned for you this week, so there was nothing to bring in.";
+}

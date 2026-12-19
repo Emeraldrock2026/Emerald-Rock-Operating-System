@@ -38,7 +38,7 @@ export function mainNav(access: MembershipContext | null, hasExports: boolean): 
   return items;
 }
 
-export type SettingsPath = "/t/$tenantId/settings/users" | "/t/$tenantId/settings/modules" | "/t/$tenantId/settings/branding" | "/t/$tenantId/settings/templates" | "/t/$tenantId/settings/dashboard" | "/t/$tenantId/settings/appearance";
+export type SettingsPath = "/t/$tenantId/settings/users" | "/t/$tenantId/settings/modules" | "/t/$tenantId/settings/calendar" | "/t/$tenantId/settings/branding" | "/t/$tenantId/settings/templates" | "/t/$tenantId/settings/dashboard" | "/t/$tenantId/settings/appearance";
 
 /** Settings pages; each appears only to people allowed to use it. */
 export function settingsNav(access: MembershipContext | null): { to: SettingsPath; label: string }[] {
@@ -47,7 +47,7 @@ export function settingsNav(access: MembershipContext | null): { to: SettingsPat
   return [
     ...(admin ? [{ to: "/t/$tenantId/settings/users" as const, label: "Users" }, { to: "/t/$tenantId/settings/branding" as const, label: "Business branding" }] : []),
     ...(projects ? [{ to: "/t/$tenantId/settings/templates" as const, label: "Project templates" }, { to: "/t/$tenantId/settings/dashboard" as const, label: "Dashboard" }] : []),
-    ...(admin ? [{ to: "/t/$tenantId/settings/modules" as const, label: "Modules" }] : []),
+    ...(admin ? [{ to: "/t/$tenantId/settings/calendar" as const, label: "Working calendar" }, { to: "/t/$tenantId/settings/modules" as const, label: "Modules" }] : []),
     { to: "/t/$tenantId/settings/appearance", label: "My appearance" },
   ];
 }

@@ -1,3 +1,4 @@
+import { dayBlock, type Availability } from "./calendar";
 import { addDays, startOfWeek, type DateOnly } from "./dates";
 
 /** First name from a person record; null when there is none, so the greeting never guesses from an email. */
@@ -75,4 +76,20 @@ export function outstandingItems(sheets: readonly OpenSheet[], pendingApprovals:
     .sort((a, b) => a.week_start.localeCompare(b.week_start))
     .map((s) => ({ kind: status, week: s.week_start, reason: status === "returned" ? (s.return_reason?.trim() || null) : null }));
   return [...own("returned"), ...own("draft"), ...(pendingApprovals && pendingApprovals > 0 ? [{ kind: "approvals" as const, count: pendingApprovals }] : [])];
+}
+
+export interface OffDay { date: DateOnly; reason: string; /** Planned hours still sitting on this day. */ planned: number }
+
+/**
+ * The person's own non-working days in a range: closure days by name, then their own booked leave.
+ * Planned work found on such a day is reported with it, so the clash is visible rather than hidden.
+ */
+export function offDays(av: Availability, employeeId: string, rows: readonly ScheduleRow[], from: DateOnly, to: DateOnly): OffDay[] {
+  const plan = new Map(planByDay(rows).map((d) => [d.date, d.total]));
+  const out: OffDay[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const b = dayBlock(av, employeeId, d);
+    if (b) out.push({ date: d, reason: b.kind === "closed" ? b.name : "Booked leave", planned: plan.get(d) ?? 0 });
+  }
+  return out;
 }

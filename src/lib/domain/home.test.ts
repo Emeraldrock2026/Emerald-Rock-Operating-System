@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dayLabelGB, firstName, longDateGB, myDay, outstandingItems, planByDay, scheduleRange } from "./home";
+import { availability } from "./calendar";
+import { dayLabelGB, firstName, longDateGB, myDay, offDays, outstandingItems, planByDay, scheduleRange } from "./home";
 
 // Saturday 19/12/2026; its week runs Monday 14/12 to Sunday 20/12.
 const TODAY = "2026-12-19";
@@ -61,5 +62,16 @@ describe("Outstanding", () => {
   });
   it("never shows approvals to someone who cannot approve", () => {
     expect(outstandingItems([sheet("2026-12-14", "draft")], null)).toEqual([{ kind: "draft", week: "2026-12-14", reason: null }]);
+  });
+});
+
+describe("days off in My Day", () => {
+  const av = availability([{ name: "Christmas Day", starts_on: "2026-12-25", ends_on: "2026-12-25" }], [{ employee_id: "me", day: "2026-12-21" }, { employee_id: "someone-else", day: "2026-12-22" }], "2026-12-19", "2026-12-27");
+  it("lists the person's own closure days and booked leave, with any work still planned on them", () => {
+    const rows = [{ allocation_date: "2026-12-21", project_id: "p", hours: 4 }, { allocation_date: "2026-12-21", project_id: "q", hours: 2 }, { allocation_date: "2026-12-22", project_id: "p", hours: 8 }];
+    expect(offDays(av, "me", rows, "2026-12-19", "2026-12-27")).toEqual([
+      { date: "2026-12-21", reason: "Booked leave", planned: 6 },
+      { date: "2026-12-25", reason: "Christmas Day", planned: 0 },
+    ]);
   });
 });

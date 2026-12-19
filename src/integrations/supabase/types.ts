@@ -290,6 +290,51 @@ export type Database = {
           },
         ]
       }
+      calendar_closures: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_on: string
+          id: string
+          kind: string
+          name: string
+          region: string | null
+          starts_on: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_on: string
+          id?: string
+          kind: string
+          name: string
+          region?: string | null
+          starts_on: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string
+          id?: string
+          kind?: string
+          name?: string
+          region?: string | null
+          starts_on?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_closures_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       change_estimates: {
         Row: {
           amount: number
@@ -2847,6 +2892,45 @@ export type Database = {
           },
         ]
       }
+      tenant_calendar_settings: {
+        Row: {
+          holiday_region: string | null
+          holidays_from: string | null
+          holidays_refreshed_at: string | null
+          holidays_refreshed_by: string | null
+          holidays_to: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          holiday_region?: string | null
+          holidays_from?: string | null
+          holidays_refreshed_at?: string | null
+          holidays_refreshed_by?: string | null
+          holidays_to?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          holiday_region?: string | null
+          holidays_from?: string | null
+          holidays_refreshed_at?: string | null
+          holidays_refreshed_by?: string | null
+          holidays_to?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_calendar_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_dashboard_settings: {
         Row: {
           config: NonNullable<Json>
@@ -3485,6 +3569,10 @@ export type Database = {
         }
         Returns: string
       }
+      add_shutdown: {
+        Args: { _from: string; _name: string; _tenant: string; _to: string }
+        Returns: string
+      }
       apply_project_template: {
         Args: { _project: string; _template: string }
         Returns: string[]
@@ -3514,7 +3602,37 @@ export type Database = {
         }[]
       }
       auth_user_id_by_email: { Args: { _email: string }; Returns: string }
+      availability_blocks: {
+        Args: { _from: string; _tenant: string; _to: string }
+        Returns: {
+          day: string
+          employee_id: string
+        }[]
+      }
       branding_folder_tenant: { Args: { _name: string }; Returns: string }
+      calendar_audit: {
+        Args: {
+          _action: string
+          _id: string
+          _new: Json
+          _old: Json
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      calendar_booking_clashes: {
+        Args: { _tenant: string }
+        Returns: {
+          bookings: number
+          closure: string
+          day: string
+          hours: number
+        }[]
+      }
+      calendar_closure_name: {
+        Args: { _day: string; _tenant: string }
+        Returns: string
+      }
       can_compare_drawing: {
         Args: { _from: string; _record: string; _to: string }
         Returns: boolean
@@ -3636,6 +3754,10 @@ export type Database = {
         Args: { _employee: string; _tenant: string }
         Returns: boolean
       }
+      import_bank_holidays: {
+        Args: { _events: Json; _region: string; _tenant: string }
+        Returns: Json
+      }
       is_active_member: { Args: { _tenant: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_tenant_admin: { Args: { _tenant: string }; Returns: boolean }
@@ -3651,6 +3773,21 @@ export type Database = {
           _snapshot: Json
         }
         Returns: number
+      }
+      leave_calendar_conflicts: {
+        Args: { _tenant: string }
+        Returns: {
+          closure: string
+          day: string
+          employee_id: string
+          employee_name: string
+          ends_on: string
+          hours: number
+          request_id: string
+          starts_on: string
+          status: string
+          version: number
+        }[]
       }
       leave_day_hours: {
         Args: { _employee: string; _from: string; _tenant: string; _to: string }
@@ -3765,6 +3902,10 @@ export type Database = {
         Args: { _timesheet: string; _version: number }
         Returns: number
       }
+      reconcile_leave_closures: {
+        Args: { _request: string; _tenant: string; _version: number }
+        Returns: number
+      }
       record_project_file_version: {
         Args: {
           _caption?: string
@@ -3796,6 +3937,10 @@ export type Database = {
           _title?: string
         }
         Returns: string
+      }
+      remove_shutdown: {
+        Args: { _closure: string; _tenant: string }
+        Returns: undefined
       }
       request_leave: {
         Args: { _from: string; _note?: string; _tenant: string; _to: string }

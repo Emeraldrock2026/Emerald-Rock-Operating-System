@@ -12,6 +12,8 @@ import { dayLabelGB, planByDay, scheduleRange } from "@/lib/domain/home";
 import { quarterOf, reviewRights } from "@/lib/domain/my-space";
 import { can } from "@/lib/domain/permissions";
 import { myScheduleQuery } from "@/lib/home-data";
+import { closuresQuery } from "@/lib/calendar-data";
+import { closedDays } from "@/lib/domain/calendar";
 import { checkInsQuery, diaryQuery, leaveQuery, privateProfileQuery, reviewsQuery, trainingQuery } from "@/lib/my-space-data";
 import { useTenant } from "@/lib/use-tenant";
 import { CARD, checked, dateOrNull, Empty, Field, H3, HINT, Load, sent, text, useSpaceWrite, type Viewer } from "./shared";
@@ -78,6 +80,8 @@ function ComingUp({ v, canPlan }: { v: Viewer; canPlan: boolean }) {
   const range = scheduleRange(v.today);
   const plan = useQuery({ ...myScheduleQuery(v.tenantId, v.employee.id, range.from, range.to), enabled: canPlan });
   const leave = useQuery(leaveQuery(v.tenantId, v.employee.id));
+  const closures = useQuery(closuresQuery(v.tenantId));
+  const closed = closures.data ? [...closedDays(closures.data, range.from, range.to).entries()] : [];
   const days = plan.data ? planByDay(plan.data) : [];
   const booked = (leave.data?.requests ?? []).filter((r) => r.status === "approved" && r.starts_on <= range.to && r.ends_on >= range.from);
   return (
@@ -96,6 +100,11 @@ function ComingUp({ v, canPlan }: { v: Viewer; canPlan: boolean }) {
           {booked.map((r) => <li key={r.id}>Annual leave <span className="font-mono">{formatDateGB(r.starts_on)}</span> – <span className="font-mono">{formatDateGB(r.ends_on)}</span> · <span className="font-mono">{r.hours} h</span></li>)}
         </ul>
       ) : leave.data ? <p className={`mt-2 ${HINT}`}>No booked leave in these dates.</p> : null}
+      {closures.error ? <p className="mt-2 text-sm text-destructive">The working calendar didn't load.</p> : closed.length ? (
+        <ul className="mt-2 space-y-1 border-t border-border pt-2 text-sm">
+          {closed.map(([d, name]) => <li key={d}>Business closed <span className="font-mono">{dayLabelGB(d)}</span> · {name}</li>)}
+        </ul>
+      ) : null}
     </section>
   );
 }

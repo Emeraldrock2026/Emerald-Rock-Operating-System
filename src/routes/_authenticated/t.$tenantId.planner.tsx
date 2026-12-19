@@ -13,6 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { useTenant } from "@/lib/use-tenant";
 import { can } from "@/lib/domain/permissions";
 import { addDays, formatDateGB, todayIn, weekDates, startOfWeek, type DateOnly } from "@/lib/domain/dates";
+import { blockLabel, dayBlock, NO_AVAILABILITY, type DayBlock } from "@/lib/domain/calendar";
+import { useAvailability } from "@/lib/calendar-data";
 import { capacityOn, dayFigures, needsOverAllocationConfirmation, sumDays, plannedAllocationPercent, roundHours } from "@/lib/domain/capacity";
 import { allocationWarnings, canReceiveAllocations, parseAllocationHours } from "@/lib/domain/planner";
 import { friendlyError, StaleRecordError } from "@/lib/db-errors";
@@ -76,17 +78,23 @@ function Planner() {
     e.full_name.toLowerCase().includes(search.toLowerCase()) &&
     (!projectFilter || shown.some((a) => a.employee_id === e.id)));
 
-  const figures = (employeeId: string, date: DateOnly) =>
-    dayFigures(all.filter((a) => a.employee_id === employeeId && a.allocation_date === date).map((a) => a.hours),
-      capacityOn(patterns.data?.get(employeeId) ?? [], date));
+  const avq = useAvailability(tenantId, days[0]!, days[6]!);
+  const av = avq.av ?? NO_AVAILABILITY;
+  // A closure day or a day someone is unavailable has no hours. Work already there is kept and shown as a clash, not as over-allocation.
+  const figures = (employeeId: string, date: DateOnly) => {
+    const block = dayBlock(av, employeeId, date);
+    const f = dayFigures(all.filter((a) => a.employee_id === employeeId && a.allocation_date === date).map((a) => a.hours),
+      block ? 0 : capacityOn(patterns.data?.get(employeeId) ?? [], date));
+    return block ? { ...f, overAllocation: 0, block, clash: f.allocated > 0 } : { ...f, block: null, clash: false };
+  };
 
-  const loading = people.isLoading || patterns.isLoading || projects.isLoading || allocs.isLoading;
-  const err = people.error || patterns.error || projects.error || allocs.error;
+  const loading = people.isLoading || patterns.isLoading || projects.isLoading || allocs.isLoading || (!avq.av && !avq.error);
+  const err = people.error || patterns.error || projects.error || allocs.error || avq.error;
   const invalidate = () => qc.invalidateQueries({ queryKey: ["tenant", tenantId, "allocations"] });
 
   return (
     <div>
-      <PageHeader title={manage ? "Resource planner" : "My work"} description="Planned hours per day against each person's working hours. Leave and holidays aren't included yet." />
+      <PageHeader title={manage ? "Resource planner" : "My work"} description="Planned hours per day against each person's available hours. Closure days and days someone is unavailable have no hours and can't be given new work." />
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="flex items-center gap-1">
           <Button variant="outline" size="icon" aria-label="Previous week" onClick={() => setMonday(addDays(monday, -7))}><ChevronLeft className="h-4 w-4" /></Button>
@@ -132,16 +140,19 @@ function Planner() {
                       <th scope="row" className="p-2 text-left font-normal"><div className="font-medium">{e.full_name}</div><div className="text-xs text-muted-foreground">{e.active ? e.job_title : "Inactive"}</div></th>
                       {days.map((d, i) => {
                         const x = f[i]!;
+                        const tag = x.block ? (x.block.kind === "closed" ? "Closed" : manage ? "Unavailable" : "Away") : null;
                         const review = all.some((a) => a.employee_id === e.id && a.allocation_date === d && a.needs_review);
                         const projHours = projectFilter ? roundHours(shown.filter((a) => a.employee_id === e.id && a.allocation_date === d).reduce((s, a) => s + a.hours, 0)) : null;
                         return (
                           <td key={d} className="p-1 text-center">
                             <button type="button" onClick={() => setCell({ employeeId: e.id, date: d })}
-                              aria-label={`${e.full_name}, ${formatDateGB(d)}: ${x.allocated} of ${x.capacity} hours${x.overAllocation ? `, over by ${x.overAllocation}` : ""}`}
+                              aria-label={`${e.full_name}, ${formatDateGB(d)}: ${x.allocated} of ${x.capacity} hours${x.overAllocation ? `, over by ${x.overAllocation}` : ""}${x.block ? `, ${blockLabel(x.block)}` : ""}${x.clash ? ", work booked here needs moving" : ""}`}
+                              title={x.block ? blockLabel(x.block) : undefined}
                               className={cn("w-full rounded-md border px-1 py-2 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                x.overAllocation > 0 ? "border-destructive bg-destructive/10 text-destructive" : x.capacity === 0 ? "text-muted-foreground" : "")}>
+                                x.overAllocation > 0 || x.clash ? "border-destructive bg-destructive/10 text-destructive" : x.block ? "border-dashed bg-muted/50 text-muted-foreground" : x.capacity === 0 ? "text-muted-foreground" : "")}>
                               <span className="font-medium">{projHours ?? x.allocated}</span><span className="text-xs text-muted-foreground"> / {x.capacity}</span>
-                              {x.overAllocation > 0 || review ? <AlertTriangle className="mx-auto mt-0.5 h-3 w-3" aria-hidden /> : null}
+                              {tag ? <span className="block text-[10px] font-medium uppercase tracking-wide">{tag}</span> : null}
+                              {x.overAllocation > 0 || x.clash || review ? <AlertTriangle className="mx-auto mt-0.5 h-3 w-3" aria-hidden /> : null}
                             </button>
                           </td>
                         );
@@ -169,7 +180,7 @@ function Planner() {
                 <ul className="mt-2 divide-y text-sm">
                   {rows.map((e) => { const x = figures(e.id, d); return (
                     <li key={e.id}><button type="button" className="flex w-full justify-between py-2 text-left" onClick={() => setCell({ employeeId: e.id, date: d })}>
-                      <span>{e.full_name}</span><span className={cn(x.overAllocation > 0 && "font-medium text-destructive")}>{x.allocated} / {x.capacity} h{x.overAllocation > 0 ? " · over" : ""}</span>
+                      <span>{e.full_name}</span><span className={cn((x.overAllocation > 0 || x.clash) && "font-medium text-destructive")}>{x.allocated} / {x.capacity} h{x.overAllocation > 0 ? " · over" : ""}{x.block ? ` · ${x.block.kind === "closed" ? "closed" : manage ? "unavailable" : "away"}` : ""}{x.clash ? " · clash" : ""}</span>
                     </button></li>); })}
                 </ul>
               </section>
@@ -181,7 +192,7 @@ function Planner() {
       {cell ? (
         <CellDialog key={`${cell.employeeId}${cell.date}`} tenantId={tenantId} manage={manage} today={today}
           employee={people.data!.find((e) => e.id === cell.employeeId)!} date={cell.date}
-          capacity={capacityOn(patterns.data?.get(cell.employeeId) ?? [], cell.date)}
+          capacity={figures(cell.employeeId, cell.date).capacity} block={figures(cell.employeeId, cell.date).block}
           items={all.filter((a) => a.employee_id === cell.employeeId && a.allocation_date === cell.date)}
           projects={projects.data ?? []} projectById={projectById}
           onClose={() => setCell(null)} onChanged={invalidate} />
@@ -194,10 +205,10 @@ type P = { id: string; reference: string; name: string; status: "draft" | "activ
 
 function CellDialog(props: {
   tenantId: string; manage: boolean; today: DateOnly; employee: { id: string; full_name: string; active: boolean };
-  date: DateOnly; capacity: number; items: Alloc[]; projects: P[]; projectById: Map<string, P>;
+  date: DateOnly; capacity: number; block: DayBlock | null; items: Alloc[]; projects: P[]; projectById: Map<string, P>;
   onClose: () => void; onChanged: () => void;
 }) {
-  const { tenantId, manage, employee, date, capacity, items, projectById } = props;
+  const { tenantId, manage, employee, date, capacity, block, items, projectById } = props;
   const [editing, setEditing] = useState<Alloc | "new" | null>(null);
   const [projectId, setProjectId] = useState("");
   const [hours, setHours] = useState("");
@@ -255,9 +266,15 @@ function CellDialog(props: {
         <DialogHeader>
           <DialogTitle>{employee.full_name} · {formatDateGB(date)}</DialogTitle>
           <DialogDescription>
-            {fig.allocated} of {capacity} hours planned{fig.overAllocation > 0 ? ` — over by ${fig.overAllocation} h` : ""}.
+            {fig.allocated} of {capacity} hours planned{!block && fig.overAllocation > 0 ? ` — over by ${fig.overAllocation} h` : ""}.
           </DialogDescription>
         </DialogHeader>
+        {block ? (
+          <p role="status" className={cn("rounded-md border p-3 text-sm", items.length ? "border-destructive bg-destructive/10 text-destructive" : "border-border bg-muted/50 text-muted-foreground")}>
+            {block.kind === "closed" ? `The business is closed on this day (${block.name}).` : manage ? `${employee.full_name} is unavailable on this day.` : "You are away on this day."} New work can't be booked here.
+            {items.length ? " The work below was booked earlier and has been kept: move or remove it." : ""}
+          </p>
+        ) : null}
         {items.length === 0 ? <p className="text-sm text-muted-foreground">No work booked.</p> : (
           <ul className="divide-y rounded-md border text-sm">
             {items.map((a) => { const p = projectById.get(a.project_id); return (
@@ -275,7 +292,7 @@ function CellDialog(props: {
           </ul>
         )}
         {manage && !editing ? (
-          employee.active ? <Button onClick={() => start("new")}>Add work</Button> : <p className="text-sm text-muted-foreground">This person is inactive and can't be given new work.</p>
+          block ? null : employee.active ? <Button onClick={() => start("new")}>Add work</Button> : <p className="text-sm text-muted-foreground">This person is inactive and can't be given new work.</p>
         ) : null}
         {manage && editing ? (
           <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>

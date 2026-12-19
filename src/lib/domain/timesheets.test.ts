@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toCsv } from "./exports";
+import { draftMessage } from "./timesheets";
 import { can, type MembershipContext } from "./permissions";
 import {
   approvalRoute, canRemoveLine, isEditable, isWeekStart, lineProblems, nextStatus, parseTimesheetHours,
@@ -124,5 +125,17 @@ describe("client worklog", () => {
   });
   it("totals hours by project", () => {
     expect(worklogTotals(rows)).toEqual([{ project_reference: "ERC-0001", project_name: "Tower", hours: 7.5, chargeable: 6 }]);
+  });
+});
+
+describe("draft from planned work message", () => {
+  it("reports what was brought in and what was left out", () => {
+    expect(draftMessage({ planned_lines: 3, skipped_unavailable: 0 })).toBe("Draft created with 3 planned lines from your planned work.");
+    expect(draftMessage({ planned_lines: 1, skipped_unavailable: 2 })).toContain("2 left out because you're on leave or the business is closed");
+  });
+  it("never claims planned work was brought in when there was none", () => {
+    expect(draftMessage({ planned_lines: 0, skipped_unavailable: 0 })).toBe("Timesheet started. No work was planned for you this week, so there was nothing to bring in.");
+    expect(draftMessage({ planned_lines: 0, skipped_unavailable: 2 })).toContain("falls on leave or closure days");
+    expect(draftMessage(null)).toBe("Timesheet started.");
   });
 });

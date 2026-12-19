@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { availability } from "./calendar";
 import { teamWeek } from "./team";
 import type { WorkingPattern } from "./capacity";
 
@@ -36,5 +37,18 @@ describe("My Team week", () => {
     expect(w.rows).toHaveLength(3);
     expect(w.attention.map((r) => r.name)).toEqual(["Lou", "Kim", "Zed"]);
     expect(w.planned).toBe(9);
+  });
+  it("takes closure days and unavailable days off and flags work left on them as a clash", () => {
+    const av = availability([{ name: "Bank holiday", starts_on: "2026-12-18", ends_on: "2026-12-20" }], [{ employee_id: "Gus", day: "2026-12-14" }, { employee_id: "Gus", day: "2026-12-15" }], "2026-12-14", "2026-12-20");
+    const w = teamWeek([p("Gus"), p("Hal")], new Map([["Gus", [full]], ["Hal", [full]]]), [a("Gus", "2026-12-14", 6), a("Gus", "2026-12-16", 8), a("Hal", "2026-12-17", 8)], DAYS, av);
+    expect(w.rows[0]).toMatchObject({ planned: 14, capacity: 16, clashDays: 1, clashHours: 6, awayDays: 3, overDays: 0, state: "clash" });
+    expect(w.rows[1]).toMatchObject({ planned: 8, capacity: 32, clashDays: 0, awayDays: 1, state: "ok" });
+    expect(w.attention.map((r) => r.name)).toEqual(["Gus"]);
+  });
+  it("shows someone away all week as away, not as having no planned work", () => {
+    const av = availability([], DAYS.map((day) => ({ employee_id: "Ivy", day })), "2026-12-14", "2026-12-20");
+    const w = teamWeek([p("Ivy")], new Map([["Ivy", [full]]]), [], DAYS, av);
+    expect(w.rows[0]).toMatchObject({ capacity: 0, awayDays: 5, state: "away" });
+    expect(w.attention).toEqual([]);
   });
 });

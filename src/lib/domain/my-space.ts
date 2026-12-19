@@ -39,16 +39,23 @@ export interface LeaveRequest { id: string; period_id: string; starts_on: DateOn
 
 const COUNTED = ["pending", "approved"];
 
-/** Hours for each date from the working pattern in force that day. A date with no pattern is "missing", never 0 or a default. */
-export function leaveDays(patterns: readonly WorkingPattern[], from: DateOnly, to: DateOnly): { days: { date: DateOnly; hours: number }[]; total: number; missing: DateOnly[] } {
+/**
+ * Hours for each date from the working pattern in force that day. A date with no pattern is "missing", never 0 or a default.
+ * Closure days (bank holidays and company shutdowns) cost nothing and are listed in `closed` when they would otherwise have counted.
+ */
+export function leaveDays(patterns: readonly WorkingPattern[], from: DateOnly, to: DateOnly, closed: ReadonlyMap<DateOnly, string> = new Map()):
+  { days: { date: DateOnly; hours: number }[]; total: number; missing: DateOnly[]; closed: { date: DateOnly; name: string }[] } {
   const days: { date: DateOnly; hours: number }[] = [];
   const missing: DateOnly[] = [];
+  const skipped: { date: DateOnly; name: string }[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) {
     if (!patterns.some((p) => p.effectiveFrom <= d)) { missing.push(d); continue; }
     const hours = capacityOn(patterns, d);
-    if (hours > 0) days.push({ date: d, hours });
+    const name = closed.get(d);
+    if (hours > 0 && name !== undefined) skipped.push({ date: d, name });
+    else if (hours > 0) days.push({ date: d, hours });
   }
-  return { days, total: roundHours(days.reduce((s, x) => s + x.hours, 0)), missing };
+  return { days, total: roundHours(days.reduce((s, x) => s + x.hours, 0)), missing, closed: skipped };
 }
 
 export interface LeaveBalance { entitlement: number; booked: number; pending: number; remaining: number }
@@ -67,23 +74,23 @@ export const LEAVE_PROBLEM_TEXT: Record<LeaveProblem, string> = {
   bad_dates: "Choose a first and last day, with the last day on or after the first (up to a year).",
   outside_period: "Those dates aren't inside one of your leave periods. An Owner/Admin sets leave periods.",
   no_pattern: "Working hours aren't set for some of those dates, so the leave can't be counted.",
-  no_hours: "You have no working hours on those dates.",
+  no_hours: "You have no working hours on those dates once closure days are left out.",
   overlap: "You already have leave requested or booked on some of those dates.",
   overbooked: "That is more than the hours remaining in this leave period.",
 };
 
 /** The same checks the database makes, so the form can explain a refusal before sending. */
-export function leaveRequestCheck(input: { from: string; to: string; periods: readonly LeavePeriod[]; requests: readonly LeaveRequest[]; patterns: readonly WorkingPattern[] }):
-  { problem: LeaveProblem | null; hours: number; days: { date: DateOnly; hours: number }[]; period: LeavePeriod | null; remainingAfter: number | null } {
+export function leaveRequestCheck(input: { from: string; to: string; periods: readonly LeavePeriod[]; requests: readonly LeaveRequest[]; patterns: readonly WorkingPattern[]; closed?: ReadonlyMap<DateOnly, string> }):
+  { problem: LeaveProblem | null; hours: number; days: { date: DateOnly; hours: number }[]; closed: { date: DateOnly; name: string }[]; period: LeavePeriod | null; remainingAfter: number | null } {
   const { from, to, periods, requests, patterns } = input;
-  const none = { hours: 0, days: [], period: null, remainingAfter: null };
+  const none = { hours: 0, days: [], closed: [], period: null, remainingAfter: null };
   if (!isDateOnly(from) || !isDateOnly(to) || to < from || addDays(from, 365) < to) return { problem: "bad_dates", ...none };
   const period = periods.find((p) => p.starts_on <= from && p.ends_on >= to) ?? null;
   if (!period) return { problem: "outside_period", ...none };
-  const d = leaveDays(patterns, from, to);
+  const d = leaveDays(patterns, from, to, input.closed);
   if (d.missing.length) return { problem: "no_pattern", ...none, period };
   const remainingAfter = roundHours(leaveBalance(period, requests).remaining - d.total);
-  const base = { hours: d.total, days: d.days, period, remainingAfter };
+  const base = { hours: d.total, days: d.days, closed: d.closed, period, remainingAfter };
   if (d.total <= 0) return { problem: "no_hours", ...base };
   if (requests.some((r) => COUNTED.includes(r.status) && r.starts_on <= to && r.ends_on >= from)) return { problem: "overlap", ...base };
   if (remainingAfter < 0) return { problem: "overbooked", ...base };

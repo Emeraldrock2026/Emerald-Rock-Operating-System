@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { availability } from "./calendar";
 import { overCapacityDays, validateProposals, type RbInput } from "./rebalance";
 
 const std = [{ effectiveFrom: "2000-01-01", hours: [7.5, 7.5, 7.5, 7.5, 7.5, 0, 0] as const }];
@@ -35,5 +36,14 @@ describe("rebalancing suggestions", () => {
   it("rejects moves for projects that can't take work", () => {
     const b = base(); b.projects = [{ id: "p1", status: "completed" }];
     expect(validateProposals(b, [mv({})]).accepted).toHaveLength(0);
+  });
+});
+
+describe("rebalancing and availability", () => {
+  it("never moves work onto a closure day or onto someone who is unavailable", () => {
+    const closed = { ...base(), availability: availability([{ name: "Closed", starts_on: "2026-11-11", ends_on: "2026-11-11" }], [{ employee_id: "e2", day: "2026-11-10" }], "2026-11-09", "2026-11-15") };
+    expect(validateProposals(closed, [mv({})]).accepted).toHaveLength(0);
+    expect(validateProposals(closed, [mv({ to_employee_id: "e1", to_date: "2026-11-11" })]).accepted).toHaveLength(0);
+    expect(validateProposals(closed, [mv({ to_employee_id: "e1", to_date: "2026-11-12" })]).accepted).toHaveLength(1);
   });
 });

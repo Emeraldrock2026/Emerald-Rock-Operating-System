@@ -80,6 +80,18 @@ const FRIENDLY: Record<string, string> = {
   SELF_APPROVAL_CONFIRM: "Confirm that you're approving your own time and give a reason.",
   BAD_TIMESHEET_DECISION: "Choose approve or return.",
   BAD_RANGE: "Choose a start date on or before the end date, up to a year apart.",
+  DATE_CLOSED: "The business is closed on that date, so new work can't be booked on it. Work already booked there has been kept.",
+  PERSON_UNAVAILABLE: "That person isn't available on that date, so new work can't be booked on it.",
+  CALENDAR_BAD_REGION: "Choose England and Wales, Scotland or Northern Ireland.",
+  CALENDAR_BAD_LIST: "The bank holiday list wasn't in the expected form, so nothing was changed.",
+  CALENDAR_STALE_LIST: "The bank holiday list has no dates from today onwards, so nothing was changed.",
+  CALENDAR_NAME: "Give the shutdown a name of up to 120 characters.",
+  CALENDAR_BAD_DATES: "Choose a first and last day, up to 61 days apart.",
+  CALENDAR_DUPLICATE: "There is already a shutdown for exactly those dates.",
+  CALENDAR_NOT_FOUND: "That shutdown no longer exists. Refresh the page.",
+  LEAVE_NOTHING_TO_RECONCILE: "That request has no hours on a closure day any more.",
+  LEAVE_ALL_CLOSED: "Every day of that request is now a closure day. Cancel or withdraw it instead.",
+  LEAVE_NOT_OPEN: "Only pending or booked leave can be reconciled.",
   ADJUSTMENT_LOCKED: "Budget adjustments can't be changed or removed. Add a reversing adjustment instead.",
 };
 

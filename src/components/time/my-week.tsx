@@ -14,6 +14,7 @@ import { addDays, formatDateGB, formatTimestamp, startOfWeek, todayIn, type Date
 import {
   canRemoveLine, INTERNAL_CATEGORIES, isEditable, KIND_LABEL, lineProblems, parseTimesheetHours, splitLine, submitProblems, weekTotals,
   type LineKind, type TimesheetLine,
+  draftMessage,
 } from "@/lib/domain/timesheets";
 import { friendlyError } from "@/lib/db-errors";
 import { weekCapacity } from "@/lib/domain/hours-review";
@@ -77,11 +78,14 @@ function WeekSheet({ employeeId, week }: { employeeId: string; week: DateOnly })
   const refresh = () => qc.invalidateQueries({ queryKey: ["tenant", tenantId, "time"] });
   const open = useMutation({
     mutationFn: async (generate: boolean) => {
-      const { error } = await supabase.rpc("open_timesheet", { _tenant: tenantId, _week_start: week, _generate: generate });
+      const { data: id, error } = await supabase.rpc("open_timesheet", { _tenant: tenantId, _week_start: week, _generate: generate });
       if (error) throw error;
-      return generate;
+      if (!generate) return "Blank timesheet started.";
+      // The database records how many planned lines came in and how many were left out; the message reports exactly that.
+      const ev = await supabase.from("timesheet_events").select("detail").eq("timesheet_id", id).eq("action", "generated").limit(1).maybeSingle();
+      return draftMessage(ev.error ? null : (ev.data?.detail as { planned_lines?: unknown; skipped_unavailable?: unknown } | null | undefined));
     },
-    onSuccess: (generate) => toast.success(generate ? "Draft created from your planned work." : "Blank timesheet started."),
+    onSuccess: (message) => toast.success(message),
     onError: (e) => toast.error(friendlyError(e)),
     onSettled: refresh,
   });
@@ -108,7 +112,7 @@ function WeekSheet({ employeeId, week }: { employeeId: string; week: DateOnly })
         <h2 className="text-sm font-semibold text-foreground">No timesheet for this week yet</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {planOn
-            ? "Create a draft from the work planned for you this week, then correct the hours to what you actually worked. Planned work is brought in once; changing the plan later won't overwrite your timesheet."
+            ? "Create a draft from the work planned for you this week, then correct the hours to what you actually worked. Planned work is brought in once; changing the plan later won't overwrite your timesheet. Planned work on your booked leave or a business closure day is left out."
             : "Start a timesheet and add the hours you worked."}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">

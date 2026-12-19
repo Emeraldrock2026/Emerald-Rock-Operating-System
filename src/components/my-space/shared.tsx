@@ -58,7 +58,11 @@ export function useSpaceWrite<A = void>(v: Viewer, fn: (arg: A) => Promise<unkno
     mutationFn: fn,
     onSuccess: () => { toast.success(done); after?.(); },
     onError: (e) => toast.error(friendlyError(e)),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["tenant", v.tenantId, "space", v.employee.id] }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["tenant", v.tenantId, "space", v.employee.id] });
+      // Approving or cancelling leave changes who is available in the plan.
+      void qc.invalidateQueries({ queryKey: ["tenant", v.tenantId, "calendar"] });
+    },
   });
 }
 

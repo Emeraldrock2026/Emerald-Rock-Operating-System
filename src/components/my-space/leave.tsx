@@ -6,17 +6,21 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatDateGB, isDateOnly } from "@/lib/domain/dates";
 import { dayLabelGB } from "@/lib/domain/home";
 import { LEAVE_PROBLEM_TEXT, leaveActions, leaveBalance, leaveRequestCheck } from "@/lib/domain/my-space";
+import { closuresQuery, leaveConflictsQuery } from "@/lib/calendar-data";
+import { closedDays } from "@/lib/domain/calendar";
 import { leaveQuery } from "@/lib/my-space-data";
 import { patternsQuery } from "@/lib/people";
 import { CARD, checked, Empty, Field, H3, HINT, Load, sent, text, useSpaceWrite, type Viewer } from "./shared";
 
 const STATUS: Record<string, string> = { pending: "Pending", approved: "Booked", declined: "Declined", withdrawn: "Withdrawn", cancelled: "Cancelled" };
 
-export const HOLIDAY_NOTE = "Public and bank holidays are not held in Emerald Rock OS and are not taken off automatically. Every working day inside a request, including a bank holiday, is counted as leave from the entitlement. To leave a bank holiday out, make separate requests either side of it.";
+export const HOLIDAY_NOTE = "Bank holidays and company shutdowns held in the working calendar are closure days: they cost no leave and are left out of a new request automatically. A bank holiday that hasn't been added to the working calendar is counted like any other working day. Booked leave blocks new planned work on those days.";
 
 export function LeaveSection({ v }: { v: Viewer }) {
   const q = useQuery(leaveQuery(v.tenantId, v.employee.id));
   const patterns = useQuery(patternsQuery(v.tenantId));
+  const closures = useQuery(closuresQuery(v.tenantId));
+  const conflicts = useQuery(leaveConflictsQuery(v.tenantId));
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [note, setNote] = useState("");
@@ -74,7 +78,7 @@ export function LeaveSection({ v }: { v: Viewer }) {
           </section>
 
           {v.isSelf && periods.length ? (() => {
-            const check = from && to ? leaveRequestCheck({ from, to, periods, requests, patterns: own }) : null;
+            const check = from && to && closures.data ? leaveRequestCheck({ from, to, periods, requests, patterns: own, closed: closedDays(closures.data, from, to) }) : null;
             return (
               <form className={`${CARD} space-y-3`} aria-label="Request leave" onSubmit={(e) => { e.preventDefault(); if (check && !check.problem) request.mutate(); }}>
                 <h3 className={H3}>Request leave</h3>
@@ -83,12 +87,12 @@ export function LeaveSection({ v }: { v: Viewer }) {
                   <Field id="lr-t" label="Last day"><Input id="lr-t" type="date" required value={to} onChange={(e) => setTo(e.target.value)} /></Field>
                   <Field id="lr-n" label="Note (optional)"><Input id="lr-n" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
                 </div>
-                {patterns.error ? <p role="alert" className="text-sm text-destructive">Your working hours didn't load, so the request can't be counted here.</p>
-                  : !patterns.data ? <p className="text-sm text-muted-foreground">Loading your working hours…</p>
+                {patterns.error || closures.error ? <p role="alert" className="text-sm text-destructive">Your working hours or the working calendar didn't load, so the request can't be counted here.</p>
+                  : !patterns.data || !closures.data ? <p className="text-sm text-muted-foreground">Loading your working hours…</p>
                   : check?.problem ? <p role="alert" className="text-sm text-destructive">{LEAVE_PROBLEM_TEXT[check.problem]}{check.problem === "overbooked" ? ` It needs ${check.hours} h.` : ""}</p>
-                  : check ? <p role="status" className="text-sm text-foreground">This request is <span className="font-mono font-semibold">{check.hours} h</span>: {check.days.map((d) => `${dayLabelGB(d.date)} ${d.hours} h`).join(", ")}. <span className="font-mono">{check.remainingAfter} h</span> would remain in the period.</p>
+                  : check ? <p role="status" className="text-sm text-foreground">This request is <span className="font-mono font-semibold">{check.hours} h</span>: {check.days.map((d) => `${dayLabelGB(d.date)} ${d.hours} h`).join(", ")}. <span className="font-mono">{check.remainingAfter} h</span> would remain in the period.{check.closed.length ? ` Left out as closure days: ${check.closed.map((d) => `${dayLabelGB(d.date)} (${d.name})`).join(", ")}.` : ""}</p>
                   : <p className={HINT}>Choose dates to see how many hours the request uses.</p>}
-                <Button type="submit" disabled={request.isPending || !check || !!check.problem || !patterns.data}>{request.isPending ? "Sending…" : "Request leave"}</Button>
+                <Button type="submit" disabled={request.isPending || !check || !!check.problem || !patterns.data || !closures.data}>{request.isPending ? "Sending…" : "Request leave"}</Button>
               </form>
             );
           })() : null}
@@ -99,12 +103,14 @@ export function LeaveSection({ v }: { v: Viewer }) {
               <ul className="mt-2 divide-y divide-border">
                 {requests.map((r) => {
                   const can = leaveActions(r.status, v);
+                  const flagged = (conflicts.data ?? []).filter((c) => c.request_id === r.id);
                   return (
                     <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-2.5 text-sm">
                       <div className="min-w-0">
                         <p className="text-foreground"><span className="font-mono">{formatDateGB(r.starts_on)}</span> – <span className="font-mono">{formatDateGB(r.ends_on)}</span> · <span className="font-mono">{r.hours} h</span> · <span className="font-medium">{STATUS[r.status]}</span></p>
                         {r.note ? <p className="break-words text-xs text-muted-foreground">Note: {r.note}</p> : null}
                         {r.decision_note ? <p className="break-words text-xs text-muted-foreground">Reason: {r.decision_note}</p> : null}
+                        {flagged.length ? <p role="status" className="text-xs font-medium text-warning-foreground">Counts {Math.round(flagged.reduce((n, c) => n + c.hours, 0) * 100) / 100} h on {flagged.map((c) => `${dayLabelGB(c.day)} (${c.closure})`).join(", ")}, now a closure day. Nothing has been changed; an Owner/Admin can take it out in Settings → Working calendar.</p> : null}
                         {v.isAdmin && v.isSelf && r.status === "pending" ? <p className={HINT}>Another Owner/Admin must decide your own leave.</p> : null}
                       </div>
                       <div className="flex shrink-0 flex-wrap justify-end gap-1">

@@ -1,3 +1,5 @@
+import { useAvailability } from "@/lib/calendar-data";
+import { availableHours, NO_AVAILABILITY } from "@/lib/domain/calendar";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { clientsQuery, projectsQuery } from "@/lib/projects-data";
@@ -13,7 +15,7 @@ import { ROLE_LABEL } from "@/lib/labels";
 import { AlertTriangle } from "lucide-react";
 import { overviewCards } from "@/lib/domain/exports";
 import { formatDateGB, todayIn, weekDates } from "@/lib/domain/dates";
-import { capacityOn, dayFigures, roundHours, sumDays } from "@/lib/domain/capacity";
+import { dayFigures, roundHours, sumDays } from "@/lib/domain/capacity";
 import { formatGBP } from "@/lib/domain/commercial";
 import { employeesQuery, patternsQuery } from "@/lib/people";
 
@@ -109,29 +111,31 @@ function WeekCard({ team }: { team: boolean }) {
   const people = useQuery(employeesQuery(tenantId));
   const patterns = useQuery(patternsQuery(tenantId));
   const allocs = useQuery(teamWeekAllocationsQuery(tenantId, days[0]!, days[6]!));
-  const ready = people.data && patterns.data && allocs.data;
+  const avq = useAvailability(tenantId, days[0]!, days[6]!);
+  const av = avq.av ?? NO_AVAILABILITY;
+  const ready = people.data && patterns.data && allocs.data && avq.av;
   const list = (people.data ?? []).filter((e) => (team ? e.active : e.user_id === user.id));
   const figs = list.flatMap((e) => days.map((d) => dayFigures(
     (allocs.data ?? []).filter((a) => a.employee_id === e.id && a.allocation_date === d).map((a) => a.hours),
-    capacityOn(patterns.data?.get(e.id) ?? [], d))));
+    availableHours(patterns.data?.get(e.id) ?? [], av, e.id, d))));
   // The team card uses the My Team rules, so a person with no working hours set is never counted as over capacity.
-  const tw = team && ready ? teamWeek(people.data ?? [], patterns.data ?? new Map(), allocs.data ?? [], days) : null;
+  const tw = team && ready ? teamWeek(people.data ?? [], patterns.data ?? new Map(), allocs.data ?? [], days, av) : null;
   const total = tw ? { allocated: tw.planned, capacity: tw.capacity } : sumDays(figs);
-  const overDays = tw ? tw.rows.reduce((n, r) => n + r.overDays, 0) : figs.filter((f) => f.overAllocation > 0).length;
+  const overDays = tw ? tw.rows.reduce((n, r) => n + r.overDays + r.clashDays, 0) : figs.filter((f) => f.overAllocation > 0).length;
   return (
     <Link to={team ? "/t/$tenantId/team" : "/t/$tenantId/planner"} params={{ tenantId }} className="rounded-lg border border-border bg-card p-5 shadow-card hover:border-primary">
       <h2 className="text-sm font-semibold text-foreground">{team ? "Team this week" : "My week"}</h2>
       <p className="text-xs text-muted-foreground">{formatDateGB(days[0]!)} – {formatDateGB(days[6]!)}</p>
-      {!ready ? <p className="mt-3 text-sm text-muted-foreground">Loading…</p> : !team && list.length === 0 ? (
+      {avq.error ? <p className="mt-3 text-sm text-destructive">This week's availability didn't load.</p> : !ready ? <p className="mt-3 text-sm text-muted-foreground">Loading…</p> : !team && list.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">You aren't linked to an employee record yet.</p>
       ) : (
         <>
           <p className="mt-2 font-mono text-2xl font-semibold text-foreground">{total.allocated} / {total.capacity} h</p>
-          <p className="text-xs text-muted-foreground">allocated / working hours{team ? ` across ${list.length} people` : ""}</p>
+          <p className="text-xs text-muted-foreground">allocated / available hours{team ? ` across ${list.length} people` : ""}</p>
           {tw?.unknown ? <p className="text-xs text-muted-foreground">{tw.unknown} with no working hours set, not included in working hours</p> : null}
           <p className={overDays ? "mt-2 flex items-center gap-1.5 text-sm font-medium text-destructive" : "mt-2 flex items-center gap-1.5 text-sm text-muted-foreground"}>
             {overDays ? <AlertTriangle className="size-4" aria-hidden /> : null}
-            {overDays ? `${overDays} over-capacity ${overDays === 1 ? "day" : "days"}` : "No over-capacity days"}
+            {overDays ? `${overDays} over-capacity or clashing ${overDays === 1 ? "day" : "days"}` : "No over-capacity or clashing days"}
           </p>
         </>
       )}

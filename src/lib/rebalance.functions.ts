@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { weekDates, todayIn, isDateOnly } from "@/lib/domain/dates";
-import { capacityOn, type WeeklyHours, type WorkingPattern } from "@/lib/domain/capacity";
+import { availability, availableHours } from "@/lib/domain/calendar";
+import type { WeeklyHours, WorkingPattern } from "@/lib/domain/capacity";
 import { overCapacityDays, validateProposals, type Proposal } from "@/lib/domain/rebalance";
 
 export type Suggestion = Proposal & { from_employee_id: string; from_date: string; project_id: string };
@@ -21,14 +22,16 @@ export const suggestRebalance = createServerFn({ method: "POST" })
     if (!mgr || !on) throw new Error("NOT_AUTHORISED: only Resource Managers and Owner/Admins can do that");
 
     const days = weekDates(data.monday);
-    const [t, e, w, p, a] = await Promise.all([
+    const [t, e, w, p, a, cl, bl] = await Promise.all([
       sb.from("tenants").select("timezone").eq("id", data.tenantId).single(),
       sb.from("employees").select("id, full_name, job_title, active").eq("tenant_id", data.tenantId),
       sb.from("working_patterns").select("employee_id, effective_from, mon_hours, tue_hours, wed_hours, thu_hours, fri_hours, sat_hours, sun_hours").eq("tenant_id", data.tenantId),
       sb.from("projects").select("id, reference, name, status").eq("tenant_id", data.tenantId),
       sb.from("allocations").select("id, employee_id, project_id, allocation_date, hours").eq("tenant_id", data.tenantId).gte("allocation_date", days[0]!).lte("allocation_date", days[6]!),
+      sb.from("calendar_closures").select("name, starts_on, ends_on").eq("tenant_id", data.tenantId).lte("starts_on", days[6]!).gte("ends_on", days[0]!),
+      sb.rpc("availability_blocks", { _tenant: data.tenantId, _from: days[0]!, _to: days[6]! }),
     ]);
-    const err = t.error || e.error || w.error || p.error || a.error;
+    const err = t.error || e.error || w.error || p.error || a.error || cl.error || bl.error;
     if (err) throw new Error(err.message);
 
     const patterns = new Map<string, WorkingPattern[]>();
@@ -39,6 +42,8 @@ export const suggestRebalance = createServerFn({ method: "POST" })
     const inp = {
       allocations: a.data!.map((x) => ({ ...x, hours: Number(x.hours) })),
       employees: e.data!, projects: p.data!, patterns, days,
+      // Closure days and unavailable days have no hours; the reason is never sent to the model.
+      availability: availability(cl.data ?? [], bl.data ?? [], days[0]!, days[6]!),
       today: todayIn(t.data!.timezone),
     };
     const over = overCapacityDays(inp);
@@ -49,7 +54,7 @@ export const suggestRebalance = createServerFn({ method: "POST" })
       today: inp.today,
       week: days,
       people: e.data!.map((x) => ({ id: x.id, name: x.full_name, role: x.job_title, active: x.active,
-        hours_by_day: Object.fromEntries(days.map((d) => [d, capacityOn(patterns.get(x.id) ?? [], d)])) })),
+        hours_by_day: Object.fromEntries(days.map((d) => [d, availableHours(patterns.get(x.id) ?? [], inp.availability, x.id, d)])) })),
       projects: p.data!.map((x) => ({ id: x.id, ref: x.reference, name: x.name, status: x.status })),
       allocations: inp.allocations,
       over_capacity_days: over,

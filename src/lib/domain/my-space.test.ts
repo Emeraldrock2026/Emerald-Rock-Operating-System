@@ -75,3 +75,16 @@ describe("Reviews and documents", () => {
     expect(documentPath("t", "e", "payslip", "d")).toBe("t/e/payslip/d.pdf");
   });
 });
+
+describe("Leave and closure days", () => {
+  const closed = new Map([["2026-12-25", "Christmas Day"], ["2026-12-26", "Christmas shutdown"], ["2026-12-28", "Boxing Day (substitute)"]]);
+  it("leaves closure days out of the hours and names them, without double counting weekends", () => {
+    const d = leaveDays([fullTime], "2026-12-24", "2026-12-29", closed);
+    expect(d.days).toEqual([{ date: "2026-12-24", hours: 8 }, { date: "2026-12-29", hours: 8 }]);
+    expect(d.total).toBe(16);
+    expect(d.closed).toEqual([{ date: "2026-12-25", name: "Christmas Day" }, { date: "2026-12-28", name: "Boxing Day (substitute)" }]);
+  });
+  it("refuses a request made only of closure days", () => {
+    expect(leaveRequestCheck({ from: "2026-12-25", to: "2026-12-28", periods: [period], requests: [], patterns: [fullTime], closed }).problem).toBe("no_hours");
+  });
+});

@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { formatDateGB, todayIn, weekDates } from "@/lib/domain/dates";
 import { canSeeTeam } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
+import { dayLabelGB } from "@/lib/domain/home";
 import { teamWeek, type TeamRow } from "@/lib/domain/team";
+import { useAvailability } from "@/lib/calendar-data";
 import { pendingApprovalsCountQuery, teamWeekAllocationsQuery } from "@/lib/home-data";
 import { employeesQuery, patternsQuery } from "@/lib/people";
 import { useTenant } from "@/lib/use-tenant";
@@ -45,8 +47,10 @@ function TeamPage() {
   const patterns = useQuery(patternsQuery(tenantId));
   const allocs = useQuery(teamWeekAllocationsQuery(tenantId, from, to));
   const pending = useQuery({ ...pendingApprovalsCountQuery(tenantId), enabled: canApprove });
-  const failed = people.error || patterns.error || allocs.error;
-  const week = people.data && patterns.data && allocs.data ? teamWeek(people.data, patterns.data, allocs.data, days) : null;
+  const avq = useAvailability(tenantId, from, to);
+  const failed = people.error || patterns.error || allocs.error || avq.error;
+  const week = people.data && patterns.data && allocs.data && avq.av ? teamWeek(people.data, patterns.data, allocs.data, days, avq.av) : null;
+  const closed = avq.av ? [...avq.av.closed.entries()] : [];
   const link = "inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline";
 
   return (
@@ -57,7 +61,7 @@ function TeamPage() {
       {failed ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-5 text-sm text-destructive">
           <span>Your team's plan didn't load. Nothing has been changed.</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => { void people.refetch(); void patterns.refetch(); void allocs.refetch(); }}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => { void people.refetch(); void patterns.refetch(); void allocs.refetch(); avq.refetch(); }}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
         </div>
       ) : !week ? <p className="text-sm text-muted-foreground">Loading your team's week…</p>
         : week.rows.length === 0 ? (
@@ -72,15 +76,16 @@ function TeamPage() {
               <p className="mt-2 font-mono text-2xl font-semibold text-foreground">{week.planned} h</p>
               <p className="text-xs text-muted-foreground">
                 planned across {week.rows.length} {week.rows.length === 1 ? "person" : "people"}
-                {week.rows.length > week.unknown ? <> · {week.capacity} h working hours for the {week.rows.length - week.unknown} with hours set</> : null}
+                {week.rows.length > week.unknown ? <> · {week.capacity} h available for the {week.rows.length - week.unknown} with hours set</> : null}
               </p>
+              {closed.length ? <p className="mt-1 text-xs text-muted-foreground">Business closed: {closed.map(([d, n]) => `${dayLabelGB(d)} (${n})`).join(", ")}.</p> : null}
               {week.unknown ? <p className="mt-1 text-xs text-muted-foreground">{week.unknown} {week.unknown === 1 ? "person has" : "people have"} no working hours set; no figure is assumed for them.</p> : null}
             </section>
 
             <section aria-labelledby="team-attention" className="rounded-lg border border-border bg-card p-5 shadow-card">
               <h2 id="team-attention" className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-foreground">Needs attention</h2>
               {week.attention.length === 0 ? (
-                <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 shrink-0" aria-hidden /> Nobody is planned above their working hours or left without planned work this week.</p>
+                <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 shrink-0" aria-hidden /> Nobody is planned above their available hours, on a day they are unavailable, or left without planned work this week.</p>
               ) : <ul className="mt-2 divide-y divide-border">{week.attention.map((r) => <PersonRow key={r.id} row={r} />)}</ul>}
             </section>
 
@@ -91,7 +96,7 @@ function TeamPage() {
               </section>
             ) : null}
 
-            <p className="text-xs text-muted-foreground">Working hours come from each person's own working pattern. Leave and public holidays aren't held in the plan, so they aren't taken off.</p>
+            <p className="text-xs text-muted-foreground">Available hours come from each person's own working pattern, with closure days from the working calendar and days they are unavailable taken off. Only availability is shown here, never the reason.</p>
           </div>
         )}
 
@@ -108,7 +113,10 @@ function TeamPage() {
 
 function PersonRow({ row }: { row: TeamRow }) {
   const { tenantId } = useTenant();
-  const note = row.state === "over" ? { icon: AlertTriangle, tone: "text-destructive font-medium", text: `${row.overHours} h above working hours on ${row.overDays} ${row.overDays === 1 ? "day" : "days"}` }
+  const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+  const note = row.state === "clash" ? { icon: AlertTriangle, tone: "text-destructive font-medium", text: `${row.clashHours} h planned on ${days(row.clashDays)} when unavailable or the business is closed` }
+    : row.state === "away" ? { icon: CircleDashed, tone: "text-muted-foreground", text: "Unavailable or closed all week" }
+    : row.state === "over" ? { icon: AlertTriangle, tone: "text-destructive font-medium", text: `${row.overHours} h above working hours on ${row.overDays} ${row.overDays === 1 ? "day" : "days"}` }
     : row.state === "none" ? { icon: CircleDashed, tone: "text-warning-foreground", text: "No planned work this week" }
     : row.state === "unknown" ? { icon: CircleHelp, tone: "text-muted-foreground", text: "Working hours not set, so this can't be checked" }
     : row.state === "not_working" ? { icon: CircleDashed, tone: "text-muted-foreground", text: "Not working this week" }
@@ -117,7 +125,7 @@ function PersonRow({ row }: { row: TeamRow }) {
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-2.5 text-sm">
       <Link to="/t/$tenantId/people/$employeeId" params={{ tenantId, employeeId: row.id }} className="min-w-0 truncate font-medium text-foreground underline-offset-4 hover:underline">{row.name}</Link>
       <span className="shrink-0 text-right font-mono text-foreground">{row.planned} h <span className="text-muted-foreground">/ {row.capacity === null ? "not set" : `${row.capacity} h`}</span></span>
-      <span className={`col-span-2 flex items-center gap-1.5 text-xs ${note.tone}`}><note.icon className="size-3.5 shrink-0" aria-hidden /> {note.text}</span>
+      <span className={`col-span-2 flex items-center gap-1.5 text-xs ${note.tone}`}><note.icon className="size-3.5 shrink-0" aria-hidden /> {note.text}{row.awayDays > 0 && row.state !== "away" && row.state !== "clash" ? ` · ${days(row.awayDays)} unavailable or closed` : ""}</span>
     </li>
   );
 }

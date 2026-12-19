@@ -7,7 +7,8 @@ import { can } from "@/lib/domain/permissions";
 import { canSeeBusiness, canSeeTeam } from "@/lib/domain/navigation";
 import { formatDateGB, todayIn } from "@/lib/domain/dates";
 import { roundHours } from "@/lib/domain/capacity";
-import { dayLabelGB, firstName, longDateGB, myDay, outstandingItems, scheduleRange, type DayPlan } from "@/lib/domain/home";
+import { dayLabelGB, firstName, longDateGB, myDay, offDays, outstandingItems, scheduleRange, type DayPlan } from "@/lib/domain/home";
+import { useAvailability } from "@/lib/calendar-data";
 import { myOpenSheetsQuery, myScheduleQuery, pendingApprovalsCountQuery } from "@/lib/home-data";
 import { projectsQuery } from "@/lib/projects-data";
 import { myEmployeeQuery } from "@/lib/time-data";
@@ -111,6 +112,11 @@ function MyDayCard({ today, me }: { today: string; me: Me }) {
     return p ? { reference: p.reference, name: p.name } : null;
   };
   const day = schedule.data ? myDay(schedule.data, today) : null;
+  // The person's own closure days and booked leave; read-only, and only their own days come back.
+  const avq = useAvailability(tenantId, range.from, range.to, canPlan && !!employeeId);
+  const off = avq.av && employeeId && schedule.data ? offDays(avq.av, employeeId, schedule.data, range.from, range.to) : [];
+  const offToday = off.find((o) => o.date === today);
+  const offLater = off.filter((o) => o.date > today);
 
   const project = (projectId: string) => {
     const p = label(projectId);
@@ -135,6 +141,13 @@ function MyDayCard({ today, me }: { today: string; me: Me }) {
         : schedule.error || !day ? <Failed what="Your schedule" retry={() => void schedule.refetch()} />
         : (
           <>
+            {offToday ? (
+              <p role="status" className={offToday.planned > 0 ? "mb-3 rounded-md border border-destructive bg-destructive/10 p-3 text-sm text-destructive" : "mb-3 rounded-md border border-border bg-muted/50 p-3 text-sm text-foreground"}>
+                {offToday.reason === "Booked leave" ? "You're on booked leave today." : `The business is closed today (${offToday.reason}).`}
+                {offToday.planned > 0 ? " The work below was planned before that and is still in the plan; ask whoever plans your work to move it." : ""}
+              </p>
+            ) : null}
+            {avq.error ? <p role="alert" className="mb-3 text-sm text-destructive">Closure days and booked leave didn't load, so they aren't shown here.</p> : null}
             {day.today ? (
               <>
                 <ul className="divide-y divide-border">
@@ -166,6 +179,21 @@ function MyDayCard({ today, me }: { today: string; me: Me }) {
                 </ul>
               </div>
             ) : <p className="mt-3 text-xs text-muted-foreground">No further work is planned for you this week or next.</p>}
+            {offLater.length ? (
+              <div className="mt-4">
+                <h3 className="mb-1 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Not working</h3>
+                <ul className="divide-y divide-border">
+                  {offLater.slice(0, 8).map((o) => (
+                    <li key={o.date} className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 py-1.5 text-sm">
+                      <span className="font-mono text-xs text-muted-foreground" title={formatDateGB(o.date)}>{dayLabelGB(o.date)}</span>
+                      <span className="min-w-0 truncate text-foreground">{o.reason}</span>
+                      {o.planned > 0 ? <span className="shrink-0 text-xs font-medium text-destructive">{roundHours(o.planned)} h still planned</span> : <span />}
+                    </li>
+                  ))}
+                </ul>
+                {offLater.length > 8 ? <p className="mt-1 text-xs text-muted-foreground">and {offLater.length - 8} more {offLater.length - 8 === 1 ? "day" : "days"}</p> : null}
+              </div>
+            ) : null}
           </>
         )}
     </Card>
