@@ -1,0 +1,226 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { FormDialog, TextField } from "@/components/finance/cash-parts";
+import { friendlyError } from "@/lib/db-errors";
+import { formatDateGB, formatTimestamp, todayIn } from "@/lib/domain/dates";
+import { checkAppointment, checkOpportunity, isOpenStage, keyDates, missingInputs, OPEN_STAGES, STAGE_LABEL, weightedFee, type AppointmentForm, type Opportunity, type OpportunityForm, type Stage } from "@/lib/domain/opportunities";
+import { clientContactsQuery } from "@/lib/client-profile-data";
+import { clientActivitiesQuery, confirmAppointment, opportunityEventsQuery, saveOpportunity, setOpportunityStage } from "@/lib/opportunities-data";
+import { useTenant } from "@/lib/use-tenant";
+import { ActivityList, type Names } from "./activity";
+import { AreaField, CHECK_FORM, DueBadge, money, SelectField, StageBadge, useBdAction } from "./parts";
+
+export interface Lookups {
+  clients: { id: string; name: string; active: boolean }[];
+  people: { id: string; full_name: string; active: boolean; user_id: string | null }[];
+  clientName: (id: string) => string; person: Names;
+}
+
+const blank = (clientId: string): OpportunityForm => ({ client_id: clientId, contact_id: "", owner_employee_id: "", title: "", scope: "", stage: "enquiry", submission_deadline: "", decision_date: "",
+  delivery_start: "", delivery_end: "", fee: "", estimated_hours: "", win_probability: "", next_action: "", next_action_date: "" });
+const fromOpp = (o: Opportunity): OpportunityForm => ({
+  client_id: o.client_id, contact_id: o.contact_id ?? "", owner_employee_id: o.owner_employee_id ?? "", title: o.title, scope: o.scope, stage: o.stage,
+  submission_deadline: o.submission_deadline ?? "", decision_date: o.decision_date ?? "", delivery_start: o.delivery_start ?? "", delivery_end: o.delivery_end ?? "",
+  fee: o.fee === null ? "" : String(o.fee), estimated_hours: o.estimated_hours === null ? "" : String(o.estimated_hours), win_probability: o.win_probability === null ? "" : String(o.win_probability),
+  next_action: o.next_action, next_action_date: o.next_action_date ?? "",
+});
+
+/** Adds or changes an opportunity. Empty fee, hours and probability stay "not entered"; the stage of an existing one changes only through its own step. */
+export function OpportunityFormDialog({ tenantId, existing, defaultClient, lookups, onClose }: { tenantId: string; existing: Opportunity | null; defaultClient?: string; lookups: Lookups; onClose: () => void }) {
+  const [requestId] = useState(() => crypto.randomUUID());
+  const [f, setF] = useState<OpportunityForm>(() => (existing ? fromOpp(existing) : blank(defaultClient ?? "")));
+  const [errors, setErrors] = useState<Partial<Record<keyof OpportunityForm, string>>>({});
+  const set = (k: keyof OpportunityForm) => (v: string) => setF((p) => ({ ...p, [k]: v, ...(k === "client_id" ? { contact_id: "" } : {}) }));
+  const contacts = useQuery({ ...clientContactsQuery(tenantId, f.client_id), enabled: !!f.client_id });
+  const save = useBdAction(tenantId, async () => {
+    const r = checkOpportunity(f);
+    if (!r.ok) { setErrors(r.errors); throw new Error(CHECK_FORM); }
+    setErrors({});
+    await saveOpportunity(tenantId, r.value, requestId, existing ? { id: existing.id, version: existing.version } : null);
+  }, existing ? "Opportunity saved." : "Opportunity added.", onClose);
+  return (
+    <FormDialog title={existing ? "Change opportunity" : "Add opportunity"} description="Prospective work only. It never reaches the planner, finance or cash until an appointment is confirmed and a project exists."
+      submit={existing ? "Save changes" : "Add opportunity"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      <TextField id="opp-title" label="Title" value={f.title} onChange={set("title")} maxLength={200} error={errors.title} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField id="opp-client" label="Client" value={f.client_id} onChange={set("client_id")} error={errors.client_id}>
+          <option value="">Choose a client</option>
+          {lookups.clients.filter((c) => c.active || c.id === existing?.client_id).map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? "" : " (inactive)"}</option>)}
+        </SelectField>
+        <SelectField id="opp-contact" label="Contact (optional)" value={f.contact_id} onChange={set("contact_id")} {...(f.client_id && contacts.data?.length === 0 ? { hint: "This client has no contacts yet." } : {})}>
+          <option value="">Not chosen</option>
+          {(contacts.data ?? []).filter((c) => c.active || c.id === existing?.contact_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </SelectField>
+        <SelectField id="opp-owner" label="Responsible person" value={f.owner_employee_id} onChange={set("owner_employee_id")}>
+          <option value="">Not assigned</option>
+          {lookups.people.filter((e) => e.active || e.id === existing?.owner_employee_id).map((e) => <option key={e.id} value={e.id}>{e.full_name}{e.active ? "" : " (inactive)"}</option>)}
+        </SelectField>
+        {existing ? null : (
+          <SelectField id="opp-stage" label="Stage" value={f.stage} onChange={set("stage")}>{OPEN_STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</SelectField>
+        )}
+      </div>
+      <AreaField id="opp-scope" label="Scope" value={f.scope} onChange={set("scope")} maxLength={2000} error={errors.scope} />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <TextField id="opp-fee" label="Fee excl. VAT (£)" value={f.fee} onChange={set("fee")} inputMode="decimal" error={errors.fee} />
+        <TextField id="opp-hours" label="Estimated hours" value={f.estimated_hours} onChange={set("estimated_hours")} inputMode="decimal" error={errors.estimated_hours} />
+        <TextField id="opp-prob" label="Win probability (%)" value={f.win_probability} onChange={set("win_probability")} inputMode="decimal" error={errors.win_probability} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField id="opp-sub" label="Submission deadline" type="date" value={f.submission_deadline} onChange={set("submission_deadline")} error={errors.submission_deadline} />
+        <TextField id="opp-dec" label="Decision date" type="date" value={f.decision_date} onChange={set("decision_date")} error={errors.decision_date} />
+        <TextField id="opp-ds" label="Expected delivery from" type="date" value={f.delivery_start} onChange={set("delivery_start")} error={errors.delivery_start} />
+        <TextField id="opp-de" label="Expected delivery to" type="date" value={f.delivery_end} onChange={set("delivery_end")} error={errors.delivery_end} />
+        <TextField id="opp-next" label="Next action" value={f.next_action} onChange={set("next_action")} maxLength={300} error={errors.next_action} />
+        <TextField id="opp-next-date" label="Next action date" type="date" value={f.next_action_date} onChange={set("next_action_date")} error={errors.next_action_date} />
+      </div>
+    </FormDialog>
+  );
+}
+
+/** Moves an opportunity between open stages, closes it as lost or no bid with a reason, or reopens it. Won is only set by a confirmed appointment. */
+export function StageDialog({ tenantId, opportunity, onClose }: { tenantId: string; opportunity: Opportunity; onClose: () => void }) {
+  const choices = ([...OPEN_STAGES, "lost", "no_bid"] as Stage[]).filter((s) => s !== opportunity.stage);
+  const [stage, setStage] = useState<Stage>(choices[0] ?? "lost");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string>();
+  const closing = stage === "lost" || stage === "no_bid";
+  const save = useBdAction(tenantId, async () => {
+    if (closing && reason.trim().length < 3) { setError("Say why, in a few words."); throw new Error(CHECK_FORM); }
+    setError(undefined);
+    await setOpportunityStage(tenantId, opportunity.id, stage, reason.trim(), opportunity.version);
+  }, "Stage changed.", onClose);
+  return (
+    <FormDialog title="Change stage" description={`${opportunity.title} is at ${STAGE_LABEL[opportunity.stage]}. Every change is kept in its history.`} submit="Change stage" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      <SelectField id="stage-to" label="New stage" value={stage} onChange={(v) => setStage(v as Stage)} hint="To mark it won, use Confirm appointment instead.">
+        {choices.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
+      </SelectField>
+      <AreaField id="stage-reason" label={closing ? "Reason" : "Note (optional)"} value={reason} onChange={setReason} maxLength={500} error={error} rows={2} />
+    </FormDialog>
+  );
+}
+
+/** The one step that marks an opportunity Won: the final fee and budget hours are typed, and one linked draft project is created with them. */
+export function AppointmentDialog({ tenantId, opportunity, clientName, onClose, onDone }: { tenantId: string; opportunity: Opportunity; clientName: string; onClose: () => void; onDone: (projectId: string) => void }) {
+  const [requestId] = useState(() => crypto.randomUUID());
+  const [f, setF] = useState<AppointmentForm>({ project_name: opportunity.title, start_date: opportunity.delivery_start ?? "", finish_date: opportunity.delivery_end ?? "", final_fee: "", budget_hours: "", confirmed: false });
+  const [errors, setErrors] = useState<Partial<Record<keyof AppointmentForm, string>>>({});
+  const set = (k: Exclude<keyof AppointmentForm, "confirmed">) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+  const save = useBdAction(tenantId, async () => {
+    const r = checkAppointment(f);
+    if (!r.ok) { setErrors(r.errors); throw new Error(CHECK_FORM); }
+    setErrors({});
+    return confirmAppointment(tenantId, opportunity.id, opportunity.version, requestId, r.value);
+  }, "Appointment confirmed. The project has been created as a draft.", onDone);
+  return (
+    <FormDialog title="Confirm appointment" description={`Marks this opportunity won and creates one draft project for ${clientName} with the fee and hours below. This can't be undone here.`}
+      submit="Confirm and create project" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      <TextField id="app-name" label="Project name" value={f.project_name} onChange={set("project_name")} maxLength={200} error={errors.project_name} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField id="app-start" label="Project start" type="date" value={f.start_date} onChange={set("start_date")} error={errors.start_date} />
+        <TextField id="app-finish" label="Planned finish" type="date" value={f.finish_date} onChange={set("finish_date")} error={errors.finish_date} />
+        <TextField id="app-fee" label="Final agreed fee excl. VAT (£)" value={f.final_fee} onChange={set("final_fee")} inputMode="decimal" error={errors.final_fee}
+          hint={opportunity.fee === null ? "No fee was estimated on the opportunity." : `Estimated on the opportunity: ${money(opportunity.fee)}.`} />
+        <TextField id="app-hours" label="Budget hours" value={f.budget_hours} onChange={set("budget_hours")} inputMode="decimal" error={errors.budget_hours}
+          hint={opportunity.estimated_hours === null ? "No hours were estimated on the opportunity." : `Estimated on the opportunity: ${opportunity.estimated_hours} h.`} />
+      </div>
+      <div className="space-y-1.5">
+        <div className="flex items-start gap-2">
+          <Checkbox id="app-confirm" checked={f.confirmed} onCheckedChange={(v) => setF((p) => ({ ...p, confirmed: v === true }))} aria-invalid={!!errors.confirmed} className="mt-0.5" />
+          <Label htmlFor="app-confirm" className="font-normal leading-snug">The client has appointed the business for this work, at this fee.</Label>
+        </div>
+        {errors.confirmed ? <p className="text-xs text-destructive">{errors.confirmed}</p> : null}
+      </div>
+      <p className="text-xs text-muted-foreground">The project starts as a Draft with its own reference, so nothing can be planned or billed against it until you make it Active. The opportunity keeps its history and its original estimates.</p>
+    </FormDialog>
+  );
+}
+
+const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="break-words text-sm text-foreground">{children}</dd></div>
+);
+const dateOr = (d: string | null) => (d ? formatDateGB(d) : "Not set");
+
+export type Doing = "edit" | "stage" | "appoint" | "activity";
+
+/** Everything about one opportunity: its figures, what is missing, its kept history, and its client activity. */
+export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, onDo }: { tenantId: string; opportunity: Opportunity; lookups: Lookups; onClose: () => void; onDo: (d: Doing) => void }) {
+  const { ctx } = useTenant();
+  const timeZone = ctx.tenant?.timezone ?? "Europe/London";
+  const today = todayIn(timeZone);
+  const events = useQuery(opportunityEventsQuery(tenantId, o.id));
+  const activities = useQuery(clientActivitiesQuery(tenantId, o.client_id));
+  const contacts = useQuery(clientContactsQuery(tenantId, o.client_id));
+  const contact: Names = (id) => contacts.data?.find((c) => c.id === id)?.name ?? null;
+  const who = (userId: string | null) => lookups.people.find((p) => p.user_id && p.user_id === userId)?.full_name ?? "Recorded user";
+  const open = isOpenStage(o.stage);
+  const missing = missingInputs(o);
+  const weighted = weightedFee(o);
+  const linked = (activities.data ?? []).filter((a) => a.opportunity_id === o.id);
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="break-words pr-6">{o.title}</DialogTitle>
+          <DialogDescription>
+            <Link to="/t/$tenantId/clients/$clientId" params={{ tenantId, clientId: o.client_id }} className="underline underline-offset-4">{lookups.clientName(o.client_id)}</Link>
+            {contact(o.contact_id) ? ` · ${contact(o.contact_id)}` : ""}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <StageBadge stage={o.stage} />
+          {keyDates(o).map((k) => <DueBadge key={k.kind} due={k} today={today} />)}
+        </div>
+        {o.stage === "won" && o.project_id ? (
+          <p className="rounded-md border border-border bg-muted/50 p-3 text-sm text-foreground">
+            Won on {dateOr(o.closed_on)} at {o.final_fee === null ? "a fee not recorded" : money(o.final_fee)} and {o.final_budget_hours ?? "—"} budget hours.{" "}
+            <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: o.project_id }} className="font-medium underline underline-offset-4">Open the project</Link>
+          </p>
+        ) : null}
+        {(o.stage === "lost" || o.stage === "no_bid") ? <p className="rounded-md border border-border bg-muted/50 p-3 text-sm text-foreground">{STAGE_LABEL[o.stage]} on {dateOr(o.closed_on)}. Reason: {o.close_reason || "not recorded"}</p> : null}
+        {missing.length ? <p className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }}>Not entered yet: {missing.join(", ")}.</p> : null}
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+          <Row label="Fee excl. VAT">{o.fee === null ? "Not entered" : money(o.fee)}</Row>
+          <Row label="Win probability">{o.win_probability === null ? "Not entered" : `${o.win_probability}%`}</Row>
+          <Row label="Weighted fee">{weighted === null ? "Can't be worked out" : money(weighted)}</Row>
+          <Row label="Estimated hours">{o.estimated_hours === null ? "Not entered" : `${o.estimated_hours} h`}</Row>
+          <Row label="Responsible person">{lookups.person(o.owner_employee_id) ?? "Not assigned"}</Row>
+          <Row label="Submission deadline">{dateOr(o.submission_deadline)}</Row>
+          <Row label="Decision date">{dateOr(o.decision_date)}</Row>
+          <Row label="Expected delivery">{o.delivery_start || o.delivery_end ? `${dateOr(o.delivery_start)} to ${dateOr(o.delivery_end)}` : "Not set"}</Row>
+          <Row label="Next action">{o.next_action || "Not recorded"}{o.next_action_date ? ` · ${formatDateGB(o.next_action_date)}` : ""}</Row>
+        </dl>
+        {o.scope ? <div><h3 className="text-xs text-muted-foreground">Scope</h3><p className="whitespace-pre-wrap break-words text-sm text-foreground">{o.scope}</p></div> : null}
+        <div className="flex flex-wrap gap-2">
+          {open ? <Button size="sm" onClick={() => onDo("appoint")}>Confirm appointment</Button> : null}
+          {open ? <Button size="sm" variant="outline" onClick={() => onDo("edit")}>Change details</Button> : null}
+          {o.stage !== "won" ? <Button size="sm" variant="outline" onClick={() => onDo("stage")}>{open ? "Change stage" : "Reopen"}</Button> : null}
+          <Button size="sm" variant="outline" onClick={() => onDo("activity")}>Record activity</Button>
+        </div>
+        <section aria-label="Stage history">
+          <h3 className="mb-2 font-display text-base font-bold text-foreground">History</h3>
+          {events.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(events.error)}</p> : events.isPending ? <p className="text-sm text-muted-foreground">Loading history…</p> : (
+            <ol className="space-y-1.5 text-sm">
+              {(events.data ?? []).map((e) => (
+                <li key={e.id} className="break-words">
+                  <span className="font-mono text-xs text-muted-foreground">{formatTimestamp(e.changed_at, timeZone)}</span>{" "}
+                  <span className="text-foreground">{e.action === "created" ? `Added at ${STAGE_LABEL[e.to_stage]}` : e.action === "won" ? "Appointment confirmed: Won, project created" : `${e.from_stage ? STAGE_LABEL[e.from_stage] : "—"} to ${STAGE_LABEL[e.to_stage]}`}</span>
+                  <span className="text-muted-foreground"> · {who(e.changed_by)}{e.reason ? ` · ${e.reason}` : ""}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+        <section aria-label="Activity on this opportunity">
+          <h3 className="mb-2 font-display text-base font-bold text-foreground">Activity</h3>
+          {activities.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(activities.error)}</p>
+            : <ActivityList tenantId={tenantId} activities={linked} today={today} person={lookups.person} contact={contact} empty="No calls, meetings or notes linked to this opportunity yet." />}
+        </section>
+      </DialogContent>
+    </Dialog>
+  );
+}

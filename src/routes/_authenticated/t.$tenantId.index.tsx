@@ -4,7 +4,8 @@ import { ArrowRight, BellRing, CalendarDays, CheckCircle2, ClipboardCheck, FileC
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/domain/permissions";
-import { canSeeBusiness, canSeeTeam } from "@/lib/domain/navigation";
+import { canSeeBusiness, canSeeOpportunities, canSeeTeam } from "@/lib/domain/navigation";
+import { MyBdCard } from "@/components/opportunities/my-day-card";
 import { formatDateGB, todayIn } from "@/lib/domain/dates";
 import { roundHours } from "@/lib/domain/capacity";
 import { dayLabelGB, firstName, myDay, offDays, outstandingItems, scheduleRange, type DayPlan } from "@/lib/domain/home";
@@ -46,6 +47,7 @@ function HomePage() {
       <div className="space-y-4">
         <MyDayCard today={today} me={me} />
         <OutstandingCard me={me} />
+        {canSeeOpportunities(access) && me.data ? <MyBdCard today={today} employeeId={me.data.id} /> : null}
       </div>
       {me.data || canSeeTeam(access) || canSeeBusiness(access) ? (
         <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">

@@ -718,6 +718,103 @@ export type Database = {
           },
         ]
       }
+      client_activities: {
+        Row: {
+          client_id: string
+          contact_id: string | null
+          created_at: string
+          created_by: string | null
+          follow_up_action: string
+          follow_up_done_at: string | null
+          follow_up_done_by: string | null
+          follow_up_on: string | null
+          follow_up_owner_id: string | null
+          id: string
+          kind: string
+          occurred_on: string
+          opportunity_id: string | null
+          request_id: string
+          summary: string
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          follow_up_action?: string
+          follow_up_done_at?: string | null
+          follow_up_done_by?: string | null
+          follow_up_on?: string | null
+          follow_up_owner_id?: string | null
+          id?: string
+          kind: string
+          occurred_on: string
+          opportunity_id?: string | null
+          request_id: string
+          summary: string
+          tenant_id: string
+          version?: number
+        }
+        Update: {
+          client_id?: string
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          follow_up_action?: string
+          follow_up_done_at?: string | null
+          follow_up_done_by?: string | null
+          follow_up_on?: string | null
+          follow_up_owner_id?: string | null
+          id?: string
+          kind?: string
+          occurred_on?: string
+          opportunity_id?: string | null
+          request_id?: string
+          summary?: string
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_activities_tenant_id_client_id_fkey"
+            columns: ["tenant_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "client_activities_tenant_id_contact_id_fkey"
+            columns: ["tenant_id", "contact_id"]
+            isOneToOne: false
+            referencedRelation: "client_contacts"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "client_activities_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_activities_tenant_id_follow_up_owner_id_fkey"
+            columns: ["tenant_id", "follow_up_owner_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "client_activities_tenant_id_opportunity_id_fkey"
+            columns: ["tenant_id", "opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       client_commercial_defaults: {
         Row: {
           client_id: string
@@ -2683,6 +2780,194 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      opportunities: {
+        Row: {
+          client_id: string
+          close_reason: string
+          closed_on: string | null
+          contact_id: string | null
+          convert_request_id: string | null
+          created_at: string
+          created_by: string | null
+          decision_date: string | null
+          delivery_end: string | null
+          delivery_start: string | null
+          estimated_hours: number | null
+          fee: number | null
+          final_budget_hours: number | null
+          final_fee: number | null
+          id: string
+          next_action: string
+          next_action_date: string | null
+          owner_employee_id: string | null
+          project_id: string | null
+          request_id: string
+          scope: string
+          stage: string
+          submission_deadline: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          win_probability: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          close_reason?: string
+          closed_on?: string | null
+          contact_id?: string | null
+          convert_request_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decision_date?: string | null
+          delivery_end?: string | null
+          delivery_start?: string | null
+          estimated_hours?: number | null
+          fee?: number | null
+          final_budget_hours?: number | null
+          final_fee?: number | null
+          id?: string
+          next_action?: string
+          next_action_date?: string | null
+          owner_employee_id?: string | null
+          project_id?: string | null
+          request_id: string
+          scope?: string
+          stage?: string
+          submission_deadline?: string | null
+          tenant_id: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          win_probability?: number | null
+        }
+        Update: {
+          client_id?: string
+          close_reason?: string
+          closed_on?: string | null
+          contact_id?: string | null
+          convert_request_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decision_date?: string | null
+          delivery_end?: string | null
+          delivery_start?: string | null
+          estimated_hours?: number | null
+          fee?: number | null
+          final_budget_hours?: number | null
+          final_fee?: number | null
+          id?: string
+          next_action?: string
+          next_action_date?: string | null
+          owner_employee_id?: string | null
+          project_id?: string | null
+          request_id?: string
+          scope?: string
+          stage?: string
+          submission_deadline?: string | null
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          win_probability?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunities_tenant_id_client_id_fkey"
+            columns: ["tenant_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "opportunities_tenant_id_contact_id_fkey"
+            columns: ["tenant_id", "contact_id"]
+            isOneToOne: false
+            referencedRelation: "client_contacts"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "opportunities_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opportunities_tenant_id_owner_employee_id_fkey"
+            columns: ["tenant_id", "owner_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "opportunities_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      opportunity_events: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          details: NonNullable<Json>
+          from_stage: string | null
+          id: string
+          opportunity_id: string
+          reason: string
+          tenant_id: string
+          to_stage: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          details?: NonNullable<Json>
+          from_stage?: string | null
+          id?: string
+          opportunity_id: string
+          reason?: string
+          tenant_id: string
+          to_stage: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          details?: NonNullable<Json>
+          from_stage?: string | null
+          id?: string
+          opportunity_id?: string
+          reason?: string
+          tenant_id?: string
+          to_stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunity_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opportunity_events_tenant_id_opportunity_id_fkey"
+            columns: ["tenant_id", "opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
       }
       performance_reviews: {
         Row: {
@@ -5045,6 +5330,8 @@ export type Database = {
           employee_id: string
         }[]
       }
+      bd_access: { Args: { _tenant: string }; Returns: boolean }
+      bd_guard: { Args: { _tenant: string }; Returns: undefined }
       branding_folder_tenant: { Args: { _name: string }; Returns: string }
       calendar_audit: {
         Args: {
@@ -5146,6 +5433,10 @@ export type Database = {
           work_date: string
         }[]
       }
+      complete_client_follow_up: {
+        Args: { _activity: string; _expected_version: number; _tenant: string }
+        Returns: number
+      }
       confirm_invoice_draft: {
         Args: {
           _due_date: string
@@ -5162,6 +5453,21 @@ export type Database = {
           _request_id: string
           _tenant: string
           _to: string
+        }
+        Returns: string
+      }
+      confirm_opportunity_appointment: {
+        Args: {
+          _budget_hours: number
+          _confirmed: boolean
+          _expected_version: number
+          _final_fee: number
+          _finish_date: string
+          _opportunity: string
+          _project_name: string
+          _request_id: string
+          _start_date: string
+          _tenant: string
         }
         Returns: string
       }
@@ -5346,6 +5652,22 @@ export type Database = {
           restriction: string
           title: string
         }[]
+      }
+      log_client_activity: {
+        Args: {
+          _client: string
+          _contact?: string
+          _follow_up_action?: string
+          _follow_up_on?: string
+          _follow_up_owner?: string
+          _kind: string
+          _occurred_on: string
+          _opportunity?: string
+          _request_id: string
+          _summary: string
+          _tenant: string
+        }
+        Returns: string
       }
       log_timesheet_event: {
         Args: {
@@ -5609,6 +5931,16 @@ export type Database = {
           new_count: number
         }[]
       }
+      save_opportunity: {
+        Args: {
+          _data: Json
+          _expected_version?: number
+          _opportunity?: string
+          _request_id: string
+          _tenant: string
+        }
+        Returns: string
+      }
       save_timesheet: {
         Args: { _lines: Json; _timesheet: string; _version: number }
         Returns: number
@@ -5727,6 +6059,16 @@ export type Database = {
           _expected_version: number
           _milestone: string
           _reason: string
+        }
+        Returns: number
+      }
+      set_opportunity_stage: {
+        Args: {
+          _expected_version: number
+          _opportunity: string
+          _reason: string
+          _stage: string
+          _tenant: string
         }
         Returns: number
       }

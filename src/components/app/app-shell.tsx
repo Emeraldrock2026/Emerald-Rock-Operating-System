@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Bell, Briefcase, Calendar, CalendarRange, Check, Clock, Download, Folder, Home, Layers, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, UserRound, Users, UsersRound, ClipboardCheck, type LucideIcon } from "lucide-react";
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
-import { financeNav, mainNav, settingsNav, timeNav, type NavEntry, type NavKey } from "@/lib/domain/navigation";
+import { canSeeOpportunities, financeNav, mainNav, settingsNav, timeNav, type NavEntry, type NavKey } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
 import { useMyNotifications } from "@/lib/notifications-data";
 import { myPersonQuery } from "@/lib/my-space-data";
@@ -62,7 +62,7 @@ function useActiveKey(tenantId: string): { key: NavKey; path: string; search: Re
   const path = location.pathname.startsWith(base) ? location.pathname.slice(base.length).replace(/\/$/, "") : "";
   const diary = path === "/people/me" && search["section"] === "diary";
   // Finance has no menu item of its own: it is a section of My Business.
-  const key = diary ? "diary" : path === "" ? "home" : path === "/finance" || path.startsWith("/finance/") ? "overview"
+  const key = diary ? "diary" : path === "" ? "home" : path === "/finance" || path.startsWith("/finance/") || path === "/opportunities" ? "overview"
     : ((Object.keys(SUFFIX) as NavKey[]).find((k) => k !== "home" && k !== "diary" && (path === SUFFIX[k] || path.startsWith(`${SUFFIX[k]}/`))) ?? "home");
   return { key, path, search };
 }
@@ -111,6 +111,7 @@ export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { 
     ...items.map((i): Destination => ({ id: i.key, label: i.label, group: "Go to", run: () => void navigate({ to: i.to, params: { tenantId }, ...(i.section ? { search: { section: i.section } } : {}) }) })),
     ...(ctx.access && can(ctx.access, "hr.own") ? [{ id: "space", label: "My space", group: "People", run: () => void navigate({ to: "/t/$tenantId/people/me", params: { tenantId } }) }] : []),
     ...timeNav(ctx.access).map((t): Destination => ({ id: `time-${t.label}`, label: t.label, group: "Timesheets", run: () => void navigate({ to: "/t/$tenantId/time", params: { tenantId }, search: t.view ? { view: t.view } : {} }) })),
+    ...(canSeeOpportunities(ctx.access) ? [{ id: "opportunities", label: "Opportunities", group: "My Business", run: () => void navigate({ to: "/t/$tenantId/opportunities", params: { tenantId } }) }] : []),
     ...financeNav(ctx.access).map((f): Destination => ({ id: `finance-${f.label}`, label: f.label, group: "Finance", run: () => void navigate({ to: "/t/$tenantId/finance", params: { tenantId }, search: f.view ? { view: f.view } : {} }) })),
     ...settingsNav(ctx.access).map((s): Destination => ({ id: s.to, label: s.label, group: "Settings", run: () => void navigate({ to: s.to, params: { tenantId } }) })),
     ...(group ? group.items.map((g): Destination => ({ id: `section-${g.value}`, label: g.label, group: `On this page: ${group.title}`, run: () => group.onSelect(g.value) })) : []),
@@ -198,6 +199,8 @@ function Rail({ ctx, tenant, user, standard, items, active, group, waiting, onNa
   const inPeople = active.key === "people" || active.key === "diary";
   const financeItems = financeNav(ctx.access);
   const inFinance = active.path === "/finance";
+  const showOpportunities = canSeeOpportunities(ctx.access);
+  const inOpportunities = active.path === "/opportunities";
   const financeView = inFinance && financeItems.some((f) => f.view === active.search["view"]) ? active.search["view"] : undefined;
 
   const entry = (item: NavEntry) => {
@@ -219,9 +222,12 @@ function Rail({ ctx, tenant, user, standard, items, active, group, waiting, onNa
             <li><Link to="/t/$tenantId/people/me" params={{ tenantId }} activeOptions={{ includeSearch: false }} onClick={onNavigate} className={SUB} activeProps={{ className: SUB_ACTIVE, "aria-current": "page" }}>My space</Link></li>
           </SubMenu>
         ) : null}
-        {item.key === "overview" && on && financeItems.length ? (
+        {item.key === "overview" && on && (financeItems.length || showOpportunities) ? (
           <SubMenu label="My Business">
-            <li><Link to="/t/$tenantId/overview" params={{ tenantId }} onClick={onNavigate} aria-current={inFinance ? undefined : "page"} className={cn(SUB, !inFinance && SUB_ACTIVE)}>Overview</Link></li>
+            <li><Link to="/t/$tenantId/overview" params={{ tenantId }} onClick={onNavigate} aria-current={inFinance || inOpportunities ? undefined : "page"} className={cn(SUB, !inFinance && !inOpportunities && SUB_ACTIVE)}>Overview</Link></li>
+            {showOpportunities ? (
+              <li><Link to="/t/$tenantId/opportunities" params={{ tenantId }} onClick={onNavigate} aria-current={inOpportunities ? "page" : undefined} className={cn(SUB, inOpportunities && SUB_ACTIVE)}>Opportunities</Link></li>
+            ) : null}
             {financeItems.map((f) => {
               const here = inFinance && financeView === f.view;
               return (

@@ -442,6 +442,20 @@
       "when": 1797704922485,
       "tag": "0062_xero_cash_items_reconnecting_state",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797708611116,
+      "tag": "0063_opportunities_and_client_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797708833179,
+      "tag": "0064_opportunities_read_only_grants",
+      "breakpoints": true
     }
   ]
 }

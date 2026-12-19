@@ -7,7 +7,7 @@ import { can, type MembershipContext } from "./permissions";
 export type NavKey = "home" | "approvals" | "team" | "overview" | "diary" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
 export type NavPath =
   | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
-  | "/t/$tenantId/time" | "/t/$tenantId/finance" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
+  | "/t/$tenantId/time" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
 /** `section` opens one section of a page that keeps its sections in the address. */
 export interface NavEntry { key: NavKey; label: string; to: NavPath; section?: string }
 
@@ -102,4 +102,12 @@ export function financeNav(access: MembershipContext | null): { view: FinanceVie
     { view: "xero", label: "Xero reconciliation" },
     { view: "rates", label: "Rates and costs" },
   ];
+}
+
+/**
+ * Opportunities sit under My Business. Mirrors the database gate `bd_access()`: an active Owner/Admin, or a Resource
+ * Manager granted commercial access, with both Clients & Projects and Commercial switched on.
+ */
+export function canSeeOpportunities(access: MembershipContext | null): boolean {
+  return !!access && can(access, "commercial.edit") && can(access, "clients.view");
 }
