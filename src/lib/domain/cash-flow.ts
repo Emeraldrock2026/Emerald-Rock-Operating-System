@@ -29,7 +29,7 @@ export const XERO_CASH_STATE_LABEL: Record<XeroCashState, string> = {
   counted: "In the forecast", paid: "Paid in Xero: not counted", nothing_due: "Nothing outstanding in Xero: not counted",
   missing: "No longer in Xero's copy (voided, deleted or changed): not counted", recorded_by_hand: "Also recorded by hand under this number: not counted twice",
   disconnected: "Xero disconnected: not counted", other_organisation: "Chosen from another Xero organisation: not counted",
-  no_copy: "No Xero copy yet: not counted", too_old: "Xero copy older than 7 days: not counted",
+  no_copy: "Xero has no copy yet, or its organisation isn't chosen: not counted", too_old: "Xero copy older than 7 days: not counted",
 };
 export interface PlannedOutflow { id: string; planned_date: DateOnly; description: string; amount: number; version: number }
 export interface CashPosition {
