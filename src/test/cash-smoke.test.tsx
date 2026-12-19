@@ -10,7 +10,7 @@ vi.mock("@/lib/cash-data", () => {
   const act = (name: string) => async (...a: unknown[]) => { state.calls.push([name, ...a]); };
   return {
     cashPositionQuery: q("p", () => state.position), issuedInvoicesQuery: q("i", () => state.invoices), outflowsQuery: q("o", () => state.outflows),
-    balanceHistoryQuery: q("b", () => []), cashClientsQuery: q("c", () => [{ id: "c1", name: "Acme" }]),
+    balanceHistoryQuery: q("b", () => []), outflowHistoryQuery: () => ({ queryKey: ["h"], queryFn: async () => [] }), cashClientsQuery: q("c", () => [{ id: "c1", name: "Acme" }]),
     invoiceLedgerQuery: () => ({ queryKey: ["l"], queryFn: async () => ({ receipts: [{ id: "r1", received_on: "2026-12-14", amount: 500, reverses_id: null, note: "BACS", recorded_at: "2026-12-14T10:00:00Z" }], events: [{ id: "e1", action: "recorded", detail: "", amount: 1200, occurred_at: "2026-11-09T10:00:00Z" }] }) }),
     recordIssuedInvoice: act("invoice"), recordReceipt: act("receipt"), reverseReceipt: act("reverse"), setFollowUp: act("follow"), cancelIssuedInvoice: act("cancel"),
     setOpeningBalance: act("balance"), setReserve: act("reserve"), saveOutflow: act("outflow"), setOutflowStatus: act("status"),
@@ -78,6 +78,6 @@ describe("cash page smoke", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Correct opening balance" }));
     fireEvent.change(await screen.findByLabelText("Bank balance (£)"), { target: { value: "-250.50" } });
     fireEvent.click(screen.getByRole("button", { name: "Save balance" }));
-    await waitFor(() => expect(state.calls[0]).toEqual(["balance", "t1", "2026-12-19", -250.5, ""]));
+    await waitFor(() => expect(state.calls[0]).toEqual(["balance", "t1", "2026-12-19", -250.5, "", expect.any(String)]));
   });
 });

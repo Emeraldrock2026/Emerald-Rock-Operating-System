@@ -48,9 +48,10 @@ export function invoiceState(i: { outstanding: number; received: number; due_dat
  * A date that has already passed is not a forecast, so it returns null: the amount is shown separately, never as collected.
  */
 export function collectionDate(i: Pick<OpenInvoice, "expected_date" | "due_date">, today: DateOnly): { date: DateOnly | null; basis: "expected" | "due" | "passed" } {
-  const date = i.expected_date ?? i.due_date;
-  if (date < today) return { date: null, basis: "passed" };
-  return { date, basis: i.expected_date ? "expected" : "due" };
+  if (i.expected_date && i.expected_date >= today) return { date: i.expected_date, basis: "expected" };
+  // An expected date that has passed falls back to the due date while that is still ahead.
+  if (i.due_date >= today) return { date: i.due_date, basis: "due" };
+  return { date: null, basis: "passed" };
 }
 
 export interface CashWeek {
@@ -113,8 +114,9 @@ export function buildCashForecast(p: CashPosition, weeks: number = WEEKS): CashF
   }
 
   let running = balanceToday;
-  let lowest: CashForecast["lowest"] = null;
-  let firstBelowReserve: DateOnly | null = null;
+  // Today's balance counts too: a week that closes higher must not hide that the bank is low now.
+  let lowest: CashForecast["lowest"] = balanceToday === null ? null : { closing: balanceToday, week: today };
+  let firstBelowReserve: DateOnly | null = balanceToday !== null && p.reserve !== null && balanceToday < p.reserve ? today : null;
   for (const w of rows) {
     w.inflow = r2(w.inflow);
     w.outflow = r2(w.outflow);

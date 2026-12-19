@@ -148,14 +148,14 @@ begin
  j:=cash_position(t);
  if j->'opening'='null'::jsonb and jsonb_array_length(j->'actual_in')=0 and (j->>'today')::date=td then passes:=passes+1;else fails:=fails||'no balance means no movements;';end if;
  if jsonb_array_length(j->'open_invoices')=1 and (j->'open_invoices'->0->>'outstanding')::numeric=700 and (j->'open_invoices'->0->>'expected_date')::date=td+7 and (j->'open_invoices'->0->>'due_date')::date=td-10 then passes:=passes+1;else fails:=fails||'open invoices list;';end if;
- begin perform set_cash_opening_balance(t,td+1,100,'');fails:=fails||'future balance accepted;';exception when others then if sqlerrm like 'CASH_DATE%' then passes:=passes+1;else fails:=fails||('future balance: '||sqlerrm||';');end if;end;
- begin perform set_cash_opening_balance(t,td,null,'');fails:=fails||'empty balance accepted;';exception when others then if sqlerrm like 'CASH_AMOUNT%' then passes:=passes+1;else fails:=fails||('empty balance: '||sqlerrm||';');end if;end;
- begin perform set_cash_opening_balance(t,td,1.005,'');fails:=fails||'balance pence accepted;';exception when others then if sqlerrm like 'CASH_AMOUNT%' then passes:=passes+1;else fails:=fails||('balance pence: '||sqlerrm||';');end if;end;
- perform set_cash_opening_balance(t,td-6,10000,'Statement');
+ begin perform set_cash_opening_balance(t,td+1,100,'',gen_random_uuid());fails:=fails||'future balance accepted;';exception when others then if sqlerrm like 'CASH_DATE%' then passes:=passes+1;else fails:=fails||('future balance: '||sqlerrm||';');end if;end;
+ begin perform set_cash_opening_balance(t,td,null,'',gen_random_uuid());fails:=fails||'empty balance accepted;';exception when others then if sqlerrm like 'CASH_AMOUNT%' then passes:=passes+1;else fails:=fails||('empty balance: '||sqlerrm||';');end if;end;
+ begin perform set_cash_opening_balance(t,td,1.005,'',gen_random_uuid());fails:=fails||'balance pence accepted;';exception when others then if sqlerrm like 'CASH_AMOUNT%' then passes:=passes+1;else fails:=fails||('balance pence: '||sqlerrm||';');end if;end;
+ perform set_cash_opening_balance(t,td-6,10000,'Statement',gen_random_uuid());
  j:=cash_position(t);
  if (j->'opening'->>'amount')::numeric=10000 and (select sum((e->>'amount')::numeric) from jsonb_array_elements(j->'actual_in') e)=500 and jsonb_array_length(j->'actual_in')=3 then passes:=passes+1;else fails:=fails||'receipts after the balance date, once each;';end if;
  if not exists(select 1 from jsonb_array_elements(j->'actual_in') e where (e->>'day')::date<=td-6) then passes:=passes+1;else fails:=fails||'receipt before balance date counted;';end if;
- perform set_cash_opening_balance(t,td-4,-250.50,'Corrected');
+ perform set_cash_opening_balance(t,td-4,-250.50,'Corrected',gen_random_uuid());
  j:=cash_position(t);
  if (j->'opening'->>'amount')::numeric=-250.50 and (j->'opening'->>'balance_date')::date=td-4 and (select sum((e->>'amount')::numeric) from jsonb_array_elements(j->'actual_in') e)=0 and jsonb_array_length(j->'actual_in')=2 then passes:=passes+1;else fails:=fails||'corrected balance moves the cutoff;';end if;
  if (select count(*) from cash_balances where tenant_id=t)=2 then passes:=passes+1;else fails:=fails||'earlier balance kept;';end if;
@@ -223,7 +223,7 @@ begin
  begin perform reverse_invoice_receipt(t,p1,td,'No',1,gen_random_uuid());fails:=fails||'reversal accepted;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||('reversal: '||sqlerrm||';');end if;end;
  begin perform set_invoice_follow_up(t,i1,null,'x',1);fails:=fails||'follow-up accepted;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||('follow-up: '||sqlerrm||';');end if;end;
  begin perform cancel_issued_invoice(t,i1,'No',1);fails:=fails||'cancel accepted;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||('cancel: '||sqlerrm||';');end if;end;
- begin perform set_cash_opening_balance(t,td,1,'');fails:=fails||'balance accepted;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||('balance: '||sqlerrm||';');end if;end;
+ begin perform set_cash_opening_balance(t,td,1,'',gen_random_uuid());fails:=fails||'balance accepted;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||('balance: '||sqlerrm||';');end if;end;
  begin perform set_cash_reserve(t,1,null);fails:=fails||'reserve accepted;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||('reserve: '||sqlerrm||';');end if;end;
  begin perform save_cash_outflow(t,td,'x',1,gen_random_uuid());fails:=fails||'outflow accepted;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||('outflow: '||sqlerrm||';');end if;end;
  begin perform set_cash_outflow_status(t,of1,'pay',td,1,'',1);fails:=fails||'outflow status accepted;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||('outflow status: '||sqlerrm||';');end if;end;

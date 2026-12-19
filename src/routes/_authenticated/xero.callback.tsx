@@ -1,0 +1,60 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useRef, useState } from "react";
+import { CenteredPanel } from "@/components/app/centered-panel";
+import { completeXero } from "@/lib/xero.functions";
+import { xeroProblem } from "@/lib/xero-data";
+
+/**
+ * Where Xero sends the owner back. The code and state are handed to the server once and removed from the address;
+ * the server decides which business they belong to from the stored state, never from this page.
+ */
+export const Route = createFileRoute("/_authenticated/xero/callback")({
+  validateSearch: (search: Record<string, unknown>): { code?: string; state?: string; error?: string } => {
+    const pick = (k: string) => (typeof search[k] === "string" && search[k] ? { [k]: String(search[k]).slice(0, 2000) } : {});
+    return { ...pick("code"), ...pick("state"), ...pick("error") };
+  },
+  head: () => ({
+    meta: [
+      { title: "Connecting Xero — Emerald Rock OS" },
+      { name: "description", content: "Finishing the read-only Xero connection." },
+      { property: "og:title", content: "Connecting Xero — Emerald Rock OS" },
+      { property: "og:description", content: "Finishing the read-only Xero connection." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: XeroCallback,
+});
+
+function XeroCallback() {
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const complete = useServerFn(completeXero);
+  const started = useRef(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const { code, state, error } = search;
+    if (error || !code || !state) {
+      setProblem(error === "access_denied" ? "You cancelled the Xero sign-in, so nothing was connected." : "Xero didn't send back what was needed, so nothing was connected. Start again from Settings > Xero.");
+      return;
+    }
+    void complete({ data: { code, state } }).then(
+      (r) => { if (r.ok) void navigate({ to: "/t/$tenantId/settings/xero", params: { tenantId: r.tenantId }, replace: true }); else setProblem(xeroProblem(r.code)); },
+      () => setProblem(xeroProblem(null)),
+    );
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <CenteredPanel title={problem ? "Xero wasn't connected" : "Connecting Xero"}>
+      {problem ? (
+        <div className="space-y-4 text-sm">
+          <p role="alert">{problem}</p>
+          <Link to="/select-business" className="font-semibold text-primary underline underline-offset-2">Back to your business</Link>
+        </div>
+      ) : <p className="text-sm" role="status">Finishing the read-only connection. This takes a few seconds.</p>}
+    </CenteredPanel>
+  );
+}

@@ -89,6 +89,9 @@ Still not built: a live Xero connection, sent or posted invoices, VAT calculatio
 | Xero export database checks (`tests/db/invoice_export_acceptance.sql`) | 64 passed, rolled back, 19/12/2026 |
 | Cash flow database checks (`tests/db/cash_flow_acceptance.sql`) | 167 passed, rolled back, 19/12/2026 |
 | Cash flow screens in a browser, desktop and phone | Not done — unverified (component smoke test only) |
+| Xero connection database checks (`tests/db/xero_acceptance.sql`) | 70 passed, rolled back, 19/12/2026 |
+| Xero sign-in and refresh rules (`src/lib/xero/oauth.test.ts`, `src/lib/domain/xero-sync.test.ts`) | 24 passed with fixtures; no call to Xero |
+| Xero sign-in, organisation choice, refresh and disconnect against real Xero | Not done — unverified (no credentials configured) |
 | Earlier database check scripts re-run after this release | Not re-run — unverified |
 | Time screens checked in a browser, desktop and phone | With stand-in data only, 144 passed; not checked signed in against real data. Timesheets is switched on for Emerald Rock and off for the other businesses (read 19/12/2026) |
 | Xero export screens and downloaded CSV, desktop 1280, phone 390 and 320 | 216 passed with stand-in data, 19/12/2026; file not imported into a real Xero organisation |
@@ -162,3 +165,16 @@ Supersedes the original "no HR data" exclusion for this scope only. Every linked
 
 ## Visual system (19/12/2026)
 The owner's ten designs are applied as the look of the whole app, not as data: every page sits under a black masthead with the real date, the area name and an engineering line drawing; desktop has a fixed black menu rail on the right, phones have a slim bar with Home and Menu and a drawer that slides in from the right. Search finds only pages the signed-in person may open; the bell opens Notifications. Settings opens a hub of cards. The drawings were cut from the designs with the sample figures, text and controls removed. No figures, finance screens or course catalogue from the designs were built. Businesses with their own colours keep their logo and colours. Checked with rule tests, typecheck, build and a mocked browser harness on desktop (1440×900) and phone (390×844); not checked signed in against real data.
+
+## Xero read-only connection: setup
+
+Each business connects its own Xero organisation in Settings > Xero. The app only reads sales invoices and payments (`offline_access accounting.invoices.read accounting.payments.read`); it never writes to Xero. This is separate from the manual Xero CSV export and does not use a shared workspace connector.
+
+1. At developer.xero.com create an app of type **Web app**.
+2. Add the redirect URI `https://<the address the app is used at>/xero/callback`, exactly: https, no trailing slash, nothing after the path. The preview and the published site have different addresses; use the one owners will connect from, and add each address you use as its own redirect URI in Xero.
+3. Copy the Client id and generate a Client secret in the Xero app's Configuration.
+4. In Project Settings > Secrets save `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET` and `XERO_REDIRECT_URI` (the same address as step 2). `XERO_TOKEN_KEY` (protects stored tokens) already exists; replacing it makes every business connect again.
+5. Open Settings > Xero as an Owner/Admin. It shows which settings are missing and whether the saved callback matches the address in use. Choose Connect to Xero, sign in, tick one organisation, then choose it in the app.
+6. In Finance > Xero reconciliation choose Refresh from Xero.
+
+Limits: GBP sales invoices that are authorised or paid only; other currencies are left out, not converted; all unpaid invoices, plus paid invoices and payments changed in the last 400 days; up to 5,000 records per list per refresh, otherwise the refresh fails and the earlier copy stays; refresh is manual; figures are as at the last refresh; nothing is counted in Cash flow and payments.

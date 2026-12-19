@@ -4,15 +4,17 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { saveOutflow, setOutflowStatus, type Outflow } from "@/lib/cash-data";
+import { useQuery } from "@tanstack/react-query";
+import { outflowHistoryQuery, saveOutflow, setOutflowStatus, type Outflow, type OutflowChange } from "@/lib/cash-data";
+import { friendlyError } from "@/lib/db-errors";
 import { parseAmount } from "@/lib/domain/cash-flow";
-import { formatDateGB, isDateOnly } from "@/lib/domain/dates";
+import { formatDateGB, formatTimestamp, isDateOnly } from "@/lib/domain/dates";
 import { CHECK_FORM, FormDialog, gbp, TextField, useCashAction } from "./cash-parts";
 
 type Doing = { kind: "add" } | { kind: "change" | "pay" | "unpay" | "cancel"; outflow: Outflow };
 
 /** Planned and paid outgoings, typed by the owner. Staff pay is not added for you; enter it here if it should count. */
-export function Outflows({ tenantId, today, outflows }: { tenantId: string; today: string; outflows: Outflow[] }) {
+export function Outflows({ tenantId, today, timeZone, outflows }: { tenantId: string; today: string; timeZone: string; outflows: Outflow[] }) {
   const [doing, setDoing] = useState<Doing | null>(null);
   const planned = outflows.filter((o) => o.status === "planned").sort((a, b) => (a.planned_date < b.planned_date ? -1 : 1));
   const done = outflows.filter((o) => o.status !== "planned");
@@ -40,6 +42,7 @@ export function Outflows({ tenantId, today, outflows }: { tenantId: string; toda
         </div>
       </div>
       <p className="text-right font-semibold tabular-nums text-foreground">{gbp(o.status === "paid" && o.paid_amount !== null ? o.paid_amount : o.amount)}</p>
+      <History tenantId={tenantId} timeZone={timeZone} outflow={o} />
     </li>
   );
   return (
@@ -60,6 +63,31 @@ export function Outflows({ tenantId, today, outflows }: { tenantId: string; toda
       {doing?.kind === "pay" ? <PayDialog tenantId={tenantId} today={today} outflow={doing.outflow} onClose={() => setDoing(null)} /> : null}
       {doing?.kind === "unpay" || doing?.kind === "cancel" ? <ReasonDialog tenantId={tenantId} action={doing.kind} outflow={doing.outflow} onClose={() => setDoing(null)} /> : null}
     </div>
+  );
+}
+
+const WHAT: Record<OutflowChange["action"], string> = { added: "Added", changed: "Changed", paid: "Marked paid", payment_withdrawn: "Payment withdrawn", cancelled: "Cancelled" };
+const day = (v: unknown) => (typeof v === "string" && isDateOnly(v) ? formatDateGB(v) : "");
+const figures = (v: Record<string, unknown> | null) => (v ? [v["description"], day(v["planned_date"]) && `for ${day(v["planned_date"])}`, v["amount"] != null && gbp(Number(v["amount"])),
+  day(v["paid_on"]) && `paid ${day(v["paid_on"])}`, v["paid_amount"] != null && gbp(Number(v["paid_amount"]))].filter(Boolean).join(", ") : "");
+
+/** The kept history of one outflow, read only when opened. */
+function History({ tenantId, timeZone, outflow }: { tenantId: string; timeZone: string; outflow: Outflow }) {
+  const [open, setOpen] = useState(false);
+  const q = useQuery({ ...outflowHistoryQuery(tenantId, outflow.id), enabled: open });
+  return (
+    <details className="col-span-2 text-sm" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer text-muted-foreground">History</summary>
+      {q.isLoading ? <p className="mt-1 text-muted-foreground">Loading…</p> : q.error ? <p role="alert" className="mt-1 text-destructive">{friendlyError(q.error)}</p> : (
+        <ul className="mt-1 space-y-1 text-muted-foreground" aria-label={`History of ${outflow.description}`}>
+          {(q.data ?? []).map((c) => (
+            <li key={c.id} className="break-words">
+              <span className="text-foreground">{WHAT[c.action]}</span>{c.old_values ? ` · was ${figures(c.old_values)}` : ""}{c.new_values ? ` · ${c.old_values ? "now " : ""}${figures(c.new_values)}` : ""}{c.reason ? ` · ${c.reason}` : ""} · {formatTimestamp(c.changed_at, timeZone)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
   );
 }
 

@@ -414,6 +414,20 @@
       "when": 1797702314803,
       "tag": "0058_cash_guard_functions_not_callable",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797702555447,
+      "tag": "0059_xero_read_only_connection",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797702697752,
+      "tag": "0060_cash_balance_request_id",
+      "breakpoints": true
     }
   ]
 }

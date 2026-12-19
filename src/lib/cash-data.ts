@@ -98,6 +98,21 @@ export const outflowsQuery = (tenantId: string) =>
     },
   });
 
+export interface OutflowChange { id: string; action: "added" | "changed" | "paid" | "payment_withdrawn" | "cancelled"; old_values: Record<string, unknown> | null; new_values: Record<string, unknown> | null; reason: string; changed_at: string }
+
+/** The kept history of one outflow: what it was before each change, payments, withdrawals and reasons. */
+export const outflowHistoryQuery = (tenantId: string, outflowId: string) =>
+  queryOptions({
+    queryKey: [...financeKey(tenantId), "cash", "outflow-history", outflowId],
+    ...PRIVATE,
+    queryFn: async (): Promise<OutflowChange[]> => {
+      const { data, error } = await supabase.from("cash_outflow_changes").select("id, action, old_values, new_values, reason, changed_at")
+        .eq("tenant_id", tenantId).eq("outflow_id", outflowId).order("changed_at").order("id").limit(200);
+      if (error) throw error;
+      return (data ?? []).map((r) => ({ id: r.id, action: r.action as OutflowChange["action"], old_values: r.old_values ? obj(r.old_values) : null, new_values: r.new_values ? obj(r.new_values) : null, reason: r.reason, changed_at: r.changed_at }));
+    },
+  });
+
 export interface BalanceEntry { id: string; balance_date: string; amount: number; note: string; recorded_at: string }
 
 /** The latest 50 opening balance entries, newest first; the first one is the one in use. */
@@ -150,8 +165,8 @@ export async function cancelIssuedInvoice(tenantId: string, invoice: Versioned, 
   fail((await supabase.rpc("cancel_issued_invoice", { _tenant: tenantId, _invoice: invoice.id, _reason: reason, _expected_version: invoice.version })).error);
 }
 
-export async function setOpeningBalance(tenantId: string, balanceDate: string, amount: number, note: string): Promise<void> {
-  fail((await supabase.rpc("set_cash_opening_balance", { _tenant: tenantId, _date: balanceDate, _amount: amount, _note: note })).error);
+export async function setOpeningBalance(tenantId: string, balanceDate: string, amount: number, note: string, requestId: string): Promise<void> {
+  fail((await supabase.rpc("set_cash_opening_balance", { _tenant: tenantId, _date: balanceDate, _amount: amount, _note: note, _request_id: requestId })).error);
 }
 
 /** `version` is null while no reserve has ever been saved. `reserve` null clears it. */

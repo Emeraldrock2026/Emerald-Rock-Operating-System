@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { StatusBadge } from "@/components/app/status-badge";
@@ -171,7 +171,7 @@ export function Cash() {
       </Section>
 
       <Section title="Cash outflows">
-        <Outflows tenantId={tenantId} today={today} outflows={outflows.data} />
+        <Outflows tenantId={tenantId} today={today} timeZone={timeZone} outflows={outflows.data} />
       </Section>
 
       {open?.kind === "record" ? <RecordInvoiceDialog tenantId={tenantId} today={today} invoices={invoices.data} onClose={close} /> : null}
@@ -190,6 +190,7 @@ function BalanceDialog({ tenantId, timeZone, position, onClose }: { tenantId: st
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<{ date?: string; amount?: string }>({});
+  const requestId = useMemo(() => crypto.randomUUID(), [date, amount, note]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = useCashAction(tenantId, async () => {
     const e: typeof errors = {};
     const value = parseAmount(amount, { negative: true, zero: true });
@@ -197,7 +198,7 @@ function BalanceDialog({ tenantId, timeZone, position, onClose }: { tenantId: st
     if (value === null) e.amount = "Enter the balance in pounds and pence. Use a minus sign if overdrawn.";
     setErrors(e);
     if (Object.keys(e).length || value === null) throw new Error(CHECK_FORM);
-    await setOpeningBalance(tenantId, date, value, note.trim());
+    await setOpeningBalance(tenantId, date, value, note.trim(), requestId);
   }, "Opening balance saved. Earlier entries are kept.", onClose);
   return (
     <FormDialog title={position.opening ? "Correct the opening balance" : "Enter the opening balance"} submit="Save balance" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}

@@ -1,0 +1,81 @@
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { readAllPages } from "@/lib/read-all-pages";
+import { financeKey } from "@/lib/finance-data";
+import type { XeroInvoice, XeroPayment } from "@/lib/domain/xero-sync";
+
+/**
+ * What the browser may read about Xero: the connection's state and the read-only copies, all refused by the
+ * database unless the person is an Owner/Admin with Commercial on. Tokens live in tables no signed-in user can read.
+ */
+const PRIVATE = { staleTime: 0, gcTime: 0 } as const;
+export const xeroKey = (tenantId: string) => [...financeKey(tenantId), "xero"] as const;
+
+export interface XeroConnection {
+  status: "pending" | "connected" | "reauthorise"; organisation: string | null; candidates: { xeroTenantId: string; name: string }[]; scopes: string;
+  authorisedAt: string; currentRunId: string | null; lastSuccessAt: string | null; lastError: string | null; lastErrorAt: string | null;
+}
+
+/** null = this business has no Xero connection. */
+export const xeroConnectionQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: [...xeroKey(tenantId), "connection"],
+    ...PRIVATE,
+    queryFn: async (): Promise<XeroConnection | null> => {
+      const { data, error } = await supabase.from("xero_connections")
+        .select("status, xero_tenant_name, candidates, scopes, authorised_at, current_run_id, last_success_at, last_error, last_error_at").eq("tenant_id", tenantId).maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const raw = Array.isArray(data.candidates) ? data.candidates : [];
+      return {
+        status: data.status as XeroConnection["status"], organisation: data.xero_tenant_name,
+        candidates: raw.flatMap((c) => { const r = c as Record<string, unknown> | null; return r && typeof r["xero_tenant_id"] === "string" ? [{ xeroTenantId: r["xero_tenant_id"], name: typeof r["name"] === "string" ? r["name"] : "" }] : []; }),
+        scopes: data.scopes, authorisedAt: data.authorised_at, currentRunId: data.current_run_id, lastSuccessAt: data.last_success_at, lastError: data.last_error, lastErrorAt: data.last_error_at,
+      };
+    },
+  });
+
+export interface XeroCopy { invoices: XeroInvoice[]; payments: XeroPayment[]; skippedOtherCurrency: number; paidSince: string | null }
+
+/** The complete copy from the last successful refresh. Rows from an unfinished refresh are never read. */
+export const xeroCopyQuery = (tenantId: string, runId: string) =>
+  queryOptions({
+    queryKey: [...xeroKey(tenantId), "copy", runId],
+    ...PRIVATE,
+    queryFn: async (): Promise<XeroCopy> => {
+      const run = await supabase.from("xero_sync_runs").select("skipped_other_currency, paid_since").eq("tenant_id", tenantId).eq("id", runId).eq("status", "complete").maybeSingle();
+      if (run.error) throw run.error;
+      const invoices = await readAllPages((a, b) => supabase.from("xero_invoice_snapshots")
+        .select("xero_invoice_id, invoice_number, contact_name, status, issue_date, due_date, total, amount_paid, amount_credited, amount_due")
+        .eq("tenant_id", tenantId).eq("run_id", runId).order("due_date").order("id").range(a, b));
+      const payments = await readAllPages((a, b) => supabase.from("xero_payment_snapshots").select("xero_payment_id, xero_invoice_id, payment_date, amount, reference")
+        .eq("tenant_id", tenantId).eq("run_id", runId).order("payment_date").order("id").range(a, b));
+      return {
+        invoices: invoices.map((i) => ({ ...i, status: i.status as XeroInvoice["status"], total: Number(i.total), amount_paid: Number(i.amount_paid), amount_credited: Number(i.amount_credited), amount_due: Number(i.amount_due) })),
+        payments: payments.map((p) => ({ ...p, amount: Number(p.amount) })),
+        skippedOtherCurrency: run.data?.skipped_other_currency ?? 0, paidSince: run.data?.paid_since ?? null,
+      };
+    },
+  });
+
+/** Plain words for each failure code. Codes carry no token, secret or reply from Xero. */
+const XERO_PROBLEM: Record<string, string> = {
+  NOT_AUTHORISED: "Only an Owner/Admin with Commercial switched on can use the Xero connection.",
+  XERO_NOT_CONFIGURED: "Xero isn't set up for this app yet. Follow the setup steps in Settings > Xero.",
+  XERO_ALREADY_CONNECTED: "This business is already connected to a Xero organisation. Disconnect it first to connect another.",
+  XERO_STATE_INVALID: "That Xero sign-in link wasn't started by you for this business, or was already used. Start again from Settings > Xero.",
+  XERO_STATE_EXPIRED: "That Xero sign-in took longer than 10 minutes. Start again from Settings > Xero.",
+  XERO_NO_ORGANISATION: "No Xero organisation was ticked during sign-in, so nothing was connected.",
+  XERO_NOT_PENDING: "There is no Xero sign-in waiting for an organisation to be chosen. Refresh the page.",
+  XERO_ORGANISATION_NOT_AUTHORISED: "That organisation wasn't authorised in this sign-in.",
+  XERO_NOT_CONNECTED: "This business isn't connected to Xero.",
+  XERO_REAUTHORISE: "Xero no longer accepts this connection. Disconnect and connect again in Settings > Xero.",
+  XERO_CLIENT_REJECTED: "Xero rejected this app's client ID or secret. Check them in the project's secrets.",
+  XERO_FORBIDDEN: "Xero refused the request. The connection may lack permission to read invoices or payments.",
+  XERO_RATE_LIMIT: "Xero is limiting requests at the moment. Wait a few minutes and refresh again.",
+  XERO_UNREACHABLE: "Xero couldn't be reached. Nothing was changed; try again shortly.",
+  XERO_TOO_MANY: "There are more records in Xero than one refresh can read, so nothing was replaced.",
+  XERO_SYNC_SUPERSEDED: "The connection changed while refreshing, so nothing was replaced.",
+  XERO_BUSY: "Another refresh is using the connection. Try again in a moment.",
+};
+export const xeroProblem = (code: string | null | undefined): string => (code && XERO_PROBLEM[code]) || "Xero couldn't complete that. Nothing was changed; try again shortly.";

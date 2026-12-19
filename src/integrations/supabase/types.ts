@@ -343,6 +343,7 @@ export type Database = {
           note: string
           recorded_at: string
           recorded_by: string | null
+          request_id: string | null
           source: string
           tenant_id: string
         }
@@ -354,6 +355,7 @@ export type Database = {
           note?: string
           recorded_at?: string
           recorded_by?: string | null
+          request_id?: string | null
           source?: string
           tenant_id: string
         }
@@ -364,6 +366,7 @@ export type Database = {
           note?: string
           recorded_at?: string
           recorded_by?: string | null
+          request_id?: string | null
           source?: string
           tenant_id?: string
         }
@@ -4561,6 +4564,303 @@ export type Database = {
           },
         ]
       }
+      xero_connections: {
+        Row: {
+          authorised_at: string
+          authorised_by: string | null
+          candidates: NonNullable<Json>
+          current_run_id: string | null
+          last_error: string | null
+          last_error_at: string | null
+          last_success_at: string | null
+          scopes: string
+          selected_at: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+          xero_connection_id: string | null
+          xero_tenant_id: string | null
+          xero_tenant_name: string | null
+          xero_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          authorised_at?: string
+          authorised_by?: string | null
+          candidates?: NonNullable<Json>
+          current_run_id?: string | null
+          last_error?: string | null
+          last_error_at?: string | null
+          last_success_at?: string | null
+          scopes?: string
+          selected_at?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          xero_connection_id?: string | null
+          xero_tenant_id?: string | null
+          xero_tenant_name?: string | null
+          xero_user_id?: string | null
+        }
+        Update: {
+          authorised_at?: string
+          authorised_by?: string | null
+          candidates?: NonNullable<Json>
+          current_run_id?: string | null
+          last_error?: string | null
+          last_error_at?: string | null
+          last_success_at?: string | null
+          scopes?: string
+          selected_at?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          xero_connection_id?: string | null
+          xero_tenant_id?: string | null
+          xero_tenant_name?: string | null
+          xero_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xero_invoice_snapshots: {
+        Row: {
+          amount_credited: number
+          amount_due: number
+          amount_paid: number
+          contact_name: string
+          currency: string
+          due_date: string | null
+          id: string
+          invoice_number: string
+          issue_date: string | null
+          run_id: string
+          status: string
+          tenant_id: string
+          total: number
+          xero_invoice_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_credited: number
+          amount_due: number
+          amount_paid: number
+          contact_name?: string
+          currency?: string
+          due_date?: string | null
+          id?: string
+          invoice_number?: string
+          issue_date?: string | null
+          run_id: string
+          status: string
+          tenant_id: string
+          total: number
+          xero_invoice_id: string
+        }
+        Update: {
+          amount_credited?: number
+          amount_due?: number
+          amount_paid?: number
+          contact_name?: string
+          currency?: string
+          due_date?: string | null
+          id?: string
+          invoice_number?: string
+          issue_date?: string | null
+          run_id?: string
+          status?: string
+          tenant_id?: string
+          total?: number
+          xero_invoice_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_invoice_snapshots_run_fk"
+            columns: ["tenant_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "xero_sync_runs"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      xero_oauth_states: {
+        Row: {
+          created_at: string
+          expires_at: string
+          redirect_uri: string
+          state_hash: string
+          tenant_id: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          redirect_uri: string
+          state_hash: string
+          tenant_id: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          redirect_uri?: string
+          state_hash?: string
+          tenant_id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_oauth_states_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xero_payment_snapshots: {
+        Row: {
+          amount: number
+          id: string
+          payment_date: string | null
+          reference: string
+          run_id: string
+          tenant_id: string
+          xero_invoice_id: string
+          xero_payment_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          id?: string
+          payment_date?: string | null
+          reference?: string
+          run_id: string
+          tenant_id: string
+          xero_invoice_id: string
+          xero_payment_id: string
+        }
+        Update: {
+          amount?: number
+          id?: string
+          payment_date?: string | null
+          reference?: string
+          run_id?: string
+          tenant_id?: string
+          xero_invoice_id?: string
+          xero_payment_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_payment_snapshots_run_fk"
+            columns: ["tenant_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "xero_sync_runs"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      xero_sync_runs: {
+        Row: {
+          finished_at: string | null
+          id: string
+          invoice_count: number
+          paid_since: string | null
+          payment_count: number
+          skipped_other_currency: number
+          started_at: string
+          started_by: string | null
+          status: string
+          tenant_id: string
+          xero_tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          finished_at?: string | null
+          id?: string
+          invoice_count?: number
+          paid_since?: string | null
+          payment_count?: number
+          skipped_other_currency?: number
+          started_at?: string
+          started_by?: string | null
+          status?: string
+          tenant_id: string
+          xero_tenant_id: string
+        }
+        Update: {
+          finished_at?: string | null
+          id?: string
+          invoice_count?: number
+          paid_since?: string | null
+          payment_count?: number
+          skipped_other_currency?: number
+          started_at?: string
+          started_by?: string | null
+          status?: string
+          tenant_id?: string
+          xero_tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_sync_runs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xero_tokens: {
+        Row: {
+          access_expires_at: string
+          access_token_enc: string
+          refresh_lock_until: string | null
+          refresh_token_enc: string
+          rotated_at: string
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          access_expires_at: string
+          access_token_enc: string
+          refresh_lock_until?: string | null
+          refresh_token_enc: string
+          rotated_at?: string
+          tenant_id: string
+          version?: number
+        }
+        Update: {
+          access_expires_at?: string
+          access_token_enc?: string
+          refresh_lock_until?: string | null
+          refresh_token_enc?: string
+          rotated_at?: string
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_tokens_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "xero_connections"
+            referencedColumns: ["tenant_id"]
+          },
+        ]
+      }
     }
     Views: {
       issued_invoice_balances: {
@@ -5243,10 +5543,26 @@ export type Database = {
         Args: { _lines: Json; _timesheet: string; _version: number }
         Returns: number
       }
-      set_cash_opening_balance: {
-        Args: { _amount: number; _date: string; _note: string; _tenant: string }
-        Returns: string
-      }
+      set_cash_opening_balance:
+        | {
+            Args: {
+              _amount: number
+              _date: string
+              _note: string
+              _tenant: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              _amount: number
+              _date: string
+              _note: string
+              _request_id: string
+              _tenant: string
+            }
+            Returns: string
+          }
       set_cash_outflow_status: {
         Args: {
           _action: string
@@ -5361,6 +5677,16 @@ export type Database = {
       }
       withdraw_leave: {
         Args: { _request: string; _tenant: string; _version: number }
+        Returns: undefined
+      }
+      xero_activate_run: {
+        Args: {
+          _invoices: number
+          _payments: number
+          _run: string
+          _skipped: number
+          _tenant: string
+        }
         Returns: undefined
       }
     }

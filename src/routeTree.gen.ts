@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedSelectBusinessRouteImport } from './routes/_authenticated/select-business'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedTTenantIdRouteImport } from './routes/_authenticated/t.$tenantId'
+import { Route as AuthenticatedXeroCallbackRouteImport } from './routes/_authenticated/xero.callback'
 import { Route as AuthenticatedAdminBusinessesTenantIdRouteImport } from './routes/_authenticated/admin.businesses.$tenantId'
 import { Route as AuthenticatedTTenantIdIndexRouteImport } from './routes/_authenticated/t.$tenantId.index'
 import { Route as AuthenticatedTTenantIdApprovalsRouteImport } from './routes/_authenticated/t.$tenantId.approvals'
@@ -40,6 +41,7 @@ import { Route as AuthenticatedTTenantIdSettingsDashboardRouteImport } from './r
 import { Route as AuthenticatedTTenantIdSettingsModulesRouteImport } from './routes/_authenticated/t.$tenantId.settings.modules'
 import { Route as AuthenticatedTTenantIdSettingsTemplatesRouteImport } from './routes/_authenticated/t.$tenantId.settings.templates'
 import { Route as AuthenticatedTTenantIdSettingsUsersRouteImport } from './routes/_authenticated/t.$tenantId.settings.users'
+import { Route as AuthenticatedTTenantIdSettingsXeroRouteImport } from './routes/_authenticated/t.$tenantId.settings.xero'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +78,12 @@ const AuthenticatedTTenantIdRoute = AuthenticatedTTenantIdRouteImport.update({
   path: '/t/$tenantId',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedXeroCallbackRoute =
+  AuthenticatedXeroCallbackRouteImport.update({
+    id: '/xero/callback',
+    path: '/xero/callback',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminBusinessesTenantIdRoute =
   AuthenticatedAdminBusinessesTenantIdRouteImport.update({
     id: '/admin/businesses/$tenantId',
@@ -220,6 +228,12 @@ const AuthenticatedTTenantIdSettingsUsersRoute =
     path: '/settings/users',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
+const AuthenticatedTTenantIdSettingsXeroRoute =
+  AuthenticatedTTenantIdSettingsXeroRouteImport.update({
+    id: '/settings/xero',
+    path: '/settings/xero',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -227,6 +241,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/select-business': typeof AuthenticatedSelectBusinessRoute
   '/t/$tenantId': typeof AuthenticatedTTenantIdRouteWithChildren
+  '/xero/callback': typeof AuthenticatedXeroCallbackRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/businesses/$tenantId': typeof AuthenticatedAdminBusinessesTenantIdRoute
   '/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
@@ -248,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/settings/modules': typeof AuthenticatedTTenantIdSettingsModulesRoute
   '/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
+  '/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
   '/t/$tenantId/clients/': typeof AuthenticatedTTenantIdClientsIndexRoute
   '/t/$tenantId/people/': typeof AuthenticatedTTenantIdPeopleIndexRoute
   '/t/$tenantId/projects/': typeof AuthenticatedTTenantIdProjectsIndexRoute
@@ -258,6 +274,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-business': typeof AuthenticatedSelectBusinessRoute
+  '/xero/callback': typeof AuthenticatedXeroCallbackRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/businesses/$tenantId': typeof AuthenticatedAdminBusinessesTenantIdRoute
   '/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
@@ -279,6 +296,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/settings/modules': typeof AuthenticatedTTenantIdSettingsModulesRoute
   '/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
+  '/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
   '/t/$tenantId/clients': typeof AuthenticatedTTenantIdClientsIndexRoute
   '/t/$tenantId/people': typeof AuthenticatedTTenantIdPeopleIndexRoute
   '/t/$tenantId/projects': typeof AuthenticatedTTenantIdProjectsIndexRoute
@@ -292,6 +310,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/select-business': typeof AuthenticatedSelectBusinessRoute
   '/_authenticated/t/$tenantId': typeof AuthenticatedTTenantIdRouteWithChildren
+  '/_authenticated/xero/callback': typeof AuthenticatedXeroCallbackRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/businesses/$tenantId': typeof AuthenticatedAdminBusinessesTenantIdRoute
   '/_authenticated/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
@@ -313,6 +332,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/settings/modules': typeof AuthenticatedTTenantIdSettingsModulesRoute
   '/_authenticated/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/_authenticated/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
+  '/_authenticated/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
   '/_authenticated/t/$tenantId/clients/': typeof AuthenticatedTTenantIdClientsIndexRoute
   '/_authenticated/t/$tenantId/people/': typeof AuthenticatedTTenantIdPeopleIndexRoute
   '/_authenticated/t/$tenantId/projects/': typeof AuthenticatedTTenantIdProjectsIndexRoute
@@ -326,6 +346,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/select-business'
     | '/t/$tenantId'
+    | '/xero/callback'
     | '/admin/'
     | '/admin/businesses/$tenantId'
     | '/t/$tenantId/approvals'
@@ -347,6 +368,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/settings/modules'
     | '/t/$tenantId/settings/templates'
     | '/t/$tenantId/settings/users'
+    | '/t/$tenantId/settings/xero'
     | '/t/$tenantId/clients/'
     | '/t/$tenantId/people/'
     | '/t/$tenantId/projects/'
@@ -357,6 +379,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/select-business'
+    | '/xero/callback'
     | '/admin'
     | '/admin/businesses/$tenantId'
     | '/t/$tenantId/approvals'
@@ -378,6 +401,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/settings/modules'
     | '/t/$tenantId/settings/templates'
     | '/t/$tenantId/settings/users'
+    | '/t/$tenantId/settings/xero'
     | '/t/$tenantId/clients'
     | '/t/$tenantId/people'
     | '/t/$tenantId/projects'
@@ -390,6 +414,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/select-business'
     | '/_authenticated/t/$tenantId'
+    | '/_authenticated/xero/callback'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/businesses/$tenantId'
     | '/_authenticated/t/$tenantId/approvals'
@@ -411,6 +436,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/settings/modules'
     | '/_authenticated/t/$tenantId/settings/templates'
     | '/_authenticated/t/$tenantId/settings/users'
+    | '/_authenticated/t/$tenantId/settings/xero'
     | '/_authenticated/t/$tenantId/clients/'
     | '/_authenticated/t/$tenantId/people/'
     | '/_authenticated/t/$tenantId/projects/'
@@ -473,6 +499,13 @@ declare module '@tanstack/react-router' {
       path: '/t/$tenantId'
       fullPath: '/t/$tenantId'
       preLoaderRoute: typeof AuthenticatedTTenantIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/xero/callback': {
+      id: '/_authenticated/xero/callback'
+      path: '/xero/callback'
+      fullPath: '/xero/callback'
+      preLoaderRoute: typeof AuthenticatedXeroCallbackRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/businesses/$tenantId': {
@@ -643,6 +676,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTTenantIdSettingsUsersRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
+    '/_authenticated/t/$tenantId/settings/xero': {
+      id: '/_authenticated/t/$tenantId/settings/xero'
+      path: '/settings/xero'
+      fullPath: '/t/$tenantId/settings/xero'
+      preLoaderRoute: typeof AuthenticatedTTenantIdSettingsXeroRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
   }
 }
 
@@ -666,6 +706,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdSettingsModulesRoute: typeof AuthenticatedTTenantIdSettingsModulesRoute
   AuthenticatedTTenantIdSettingsTemplatesRoute: typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   AuthenticatedTTenantIdSettingsUsersRoute: typeof AuthenticatedTTenantIdSettingsUsersRoute
+  AuthenticatedTTenantIdSettingsXeroRoute: typeof AuthenticatedTTenantIdSettingsXeroRoute
   AuthenticatedTTenantIdClientsIndexRoute: typeof AuthenticatedTTenantIdClientsIndexRoute
   AuthenticatedTTenantIdPeopleIndexRoute: typeof AuthenticatedTTenantIdPeopleIndexRoute
   AuthenticatedTTenantIdProjectsIndexRoute: typeof AuthenticatedTTenantIdProjectsIndexRoute
@@ -703,6 +744,8 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
       AuthenticatedTTenantIdSettingsTemplatesRoute,
     AuthenticatedTTenantIdSettingsUsersRoute:
       AuthenticatedTTenantIdSettingsUsersRoute,
+    AuthenticatedTTenantIdSettingsXeroRoute:
+      AuthenticatedTTenantIdSettingsXeroRoute,
     AuthenticatedTTenantIdClientsIndexRoute:
       AuthenticatedTTenantIdClientsIndexRoute,
     AuthenticatedTTenantIdPeopleIndexRoute:
@@ -721,6 +764,7 @@ const AuthenticatedTTenantIdRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedSelectBusinessRoute: typeof AuthenticatedSelectBusinessRoute
   AuthenticatedTTenantIdRoute: typeof AuthenticatedTTenantIdRouteWithChildren
+  AuthenticatedXeroCallbackRoute: typeof AuthenticatedXeroCallbackRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminBusinessesTenantIdRoute: typeof AuthenticatedAdminBusinessesTenantIdRoute
 }
@@ -728,6 +772,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSelectBusinessRoute: AuthenticatedSelectBusinessRoute,
   AuthenticatedTTenantIdRoute: AuthenticatedTTenantIdRouteWithChildren,
+  AuthenticatedXeroCallbackRoute: AuthenticatedXeroCallbackRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminBusinessesTenantIdRoute:
     AuthenticatedAdminBusinessesTenantIdRoute,

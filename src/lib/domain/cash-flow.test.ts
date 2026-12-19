@@ -23,6 +23,7 @@ describe("invoice state", () => {
     expect(collectionDate({ expected_date: null, due_date: "2026-12-18" }, TODAY).date).toBeNull();
     expect(collectionDate({ expected_date: "2026-12-18", due_date: "2026-12-01" }, TODAY).date).toBeNull();
     expect(collectionDate({ expected_date: null, due_date: TODAY }, TODAY).date).toBe(TODAY);
+    expect(collectionDate({ expected_date: "2026-12-05", due_date: "2026-12-30" }, TODAY)).toEqual({ date: "2026-12-30", basis: "due" });
   });
 });
 
@@ -74,6 +75,12 @@ describe("13-week cash forecast", () => {
     expect(f.weeks[0]).toMatchObject({ outflow: 200, closing: 800 });
     expect(f.weeks[12]).toMatchObject({ end: "2027-03-14", closing: 800 });
     expect(f.firstBelowReserve).toBeNull();
+  });
+  it("counts today's balance in the lowest balance and the reserve check", () => {
+    const f = buildCashForecast({ ...base, reserve: 2000, opening: { balance_date: TODAY, amount: 1000, note: "", recorded_at: "" }, open_invoices: [inv({ id: "1", due_date: TODAY, outstanding: 5000 })] });
+    expect(f.weeks[0]).toMatchObject({ closing: 6000, belowReserve: false });
+    expect(f.lowest).toEqual({ closing: 1000, week: TODAY });
+    expect(f.firstBelowReserve).toBe(TODAY);
   });
   it("handles an overdrawn opening balance and a zero reserve", () => {
     const f = buildCashForecast({ ...base, reserve: 0, opening: { balance_date: TODAY, amount: -250.5, note: "", recorded_at: "" } });
