@@ -1,6 +1,6 @@
 -- Proposal and quotation generator: drafts, version checks, permissions, totals, official reference, immutable revisions, stored PDFs.
 -- Includes the optional ERC tender planning template (business allow-list, stage-driven fee lines, readiness checks).
--- Last full run 19/12/2026: @@ passed, 0 failed. Isolated fixtures only; the final RESULT exception rolls everything back. Run through the privileged database query tool.
+-- Last full run 19/12/2026: 104 passed, 0 failed. Isolated fixtures only; the final RESULT exception rolls everything back. Run through the privileged database query tool.
 do $$
 declare
  t uuid:='00000000-0000-0000-0000-00000000d401'; t2 uuid:='00000000-0000-0000-0000-00000000d402';
@@ -136,7 +136,7 @@ begin
  tdoc:=(good - 'scope') || jsonb_build_object('vat','excluded','tender',td,'lines','[{"description":"Old manual line","kind":"fixed","amount":99999}]'::jsonb);
  if (proposal_totals(proposal_clean(tdoc))='{"lines":[30000,90000,360000,120000,60000],"subtotal":660000,"vat":null,"total":660000}'::jsonb) then passes:=passes+1;else fails:=fails||'4+12+48+16+8 hours at 75 pounds is 6,600.00 excluding VAT;';end if;
  if (jsonb_array_length(proposal_clean(tdoc)->'lines')=5 and proposal_clean(tdoc)->'lines'->0->>'description'='Stage 0 – Title 0 (Senior Planner)' and proposal_clean(tdoc)::text not like '%Old manual line%' and proposal_clean(jsonb_set(tdoc,'{tender,stages,3,included}','false'))->'lines'=proposal_tender_lines(jsonb_set(td,'{stages,3,included}','false')) and (proposal_totals(proposal_clean(jsonb_set(tdoc,'{tender,stages,3,included}','false')))->>'subtotal')::int=540000) then passes:=passes+1;else fails:=fails||'fee lines come only from the included stages;';end if;
- if ((select not c ? 'margin' and not (c->'stages'->0) ? 'cost' and not (c->'exclusions'->0) ? 'note' and c->'stages'->0->>'actions'='What' and c->'client_info'->0->>'text'='Tender pack' from (select proposal_clean(tdoc)->'tender' c) x)) then passes:=passes+1;else fails:=fails||'template content is tidied and unknown fields dropped;';end if;
+ if ((select not tc ? 'margin' and not (tc->'stages'->0) ? 'cost' and not (tc->'exclusions'->0) ? 'note' and tc->'stages'->0->>'actions'='What' and tc->'client_info'->0->>'text'='Tender pack' from (select proposal_clean(tdoc)->'tender' tc) x)) then passes:=passes+1;else fails:=fails||'template content is tidied and unknown fields dropped;';end if;
  if (not proposal_clean(good) ? 'tender' and not proposal_clean(good||'{"tender":null}') ? 'tender') then passes:=passes+1;else fails:=fails||'a general draft has no template key;';end if;
  if (proposal_problems(proposal_clean(tdoc))='{}') then passes:=passes+1;else fails:=fails||'a complete template has no problems;';end if;
  ex:=jsonb_set(tdoc,'{tender}',td||'{"commencement":"","project_summary":"","payment_terms":"","return_time":"","key_reviews":"Final review – [Date]"}'||jsonb_build_object('stages',jsonb_set(jsonb_set(jsonb_set(td->'stages','{1,included}','false'),'{2,qty}','0'),'{4,title}','""')));

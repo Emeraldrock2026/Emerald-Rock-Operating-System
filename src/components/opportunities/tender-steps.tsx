@@ -52,7 +52,7 @@ export function TenderSteps(p: Props) {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Step {step + 1} of {STEPS.length}</p>
         <h2 className="font-display text-lg font-bold text-foreground">{STEPS[step]}</h2>
         <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Progress through the steps" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}>
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-primary" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
         </div>
         <ol className="mt-3 flex flex-wrap gap-1.5" aria-label="Steps">
           {STEPS.map((name, i) => {
