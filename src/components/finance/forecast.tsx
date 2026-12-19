@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Pencil } from "lucide-react";
 import { StatusBadge } from "@/components/app/status-badge";
+import { HiringScenario } from "@/components/finance/hiring-scenario";
 import { hrs } from "@/components/time/sheet-view";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -58,6 +59,7 @@ function MonthCard({ m, today, tenantId, onEdit }: { m: ForecastMonth; today: st
             {current ? <StatusBadge tone="ok">{today === m.month ? "Planned from today" : `Approved to ${formatDateGB(addDay(today, -1))}, planned from today`}</StatusBadge> : <StatusBadge tone="pending">Planned work only</StatusBadge>}
             {m.missing.length ? <StatusBadge tone="paused">{`Surplus withheld: ${m.missing.map((k) => WHY[k]).join("; ")}`}</StatusBadge> : null}
             {(m.aboveFee ?? 0) > 0 ? <StatusBadge tone="paused">{`${gbp(m.aboveFee ?? 0)} above fees left`}</StatusBadge> : null}
+            {m.uncapped ? <StatusBadge tone="paused">Fees left can't be told: downside not capped</StatusBadge> : null}
             {m.uncertainHours > 0 ? <StatusBadge tone="pending">{`${hrs(m.uncertainHours)} with no agreed fee`}</StatusBadge> : null}
             {m.conflictHours > 0 ? <StatusBadge tone="paused">{`${hrs(m.conflictHours)} planned on unavailable days`}</StatusBadge> : null}
             {r.part_costed_people > 0 ? <StatusBadge tone="pending">{`${r.part_costed_people} costed for part of the month`}</StatusBadge> : null}
@@ -93,7 +95,10 @@ function MonthCard({ m, today, tenantId, onEdit }: { m: ForecastMonth; today: st
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <Figure label="Work value less cost" value={money(m.surplus)} strong={m.surplus !== null} muted={m.surplus === null} />
             <Figure label="Margin" value={m.surplus === null ? "Withheld" : m.marginPct === null ? "No work value" : pct(m.marginPct)} muted={m.marginPct === null} />
+            <Figure label="Downside work value" value={m.uncapped ? "Can't be capped" : money(m.downsideValue)} muted={m.downsideValue === null} />
+            <Figure label="Downside surplus" value={m.uncapped ? "Can't be capped" : money(m.downsideSurplus)} strong={m.downsideSurplus !== null} muted={m.downsideSurplus === null} />
           </dl>
+          <p className="mt-2 text-xs text-muted-foreground">Downside leaves out planned work above the fees left.</p>
         </section>
       </div>
 
@@ -245,12 +250,14 @@ export function Forecast() {
         </div>
       ) : null}
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Totals for the six months">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Totals for the six months">
         {[
           { label: "Estimated work value", value: money(totals.workValue), note: totals.aboveFee === null ? "Fee left can't be told for some work" : totals.aboveFee > 0 ? `${gbp(totals.aboveFee)} of this is above the fees left` : undefined },
           { label: "Cost of staff", value: money(totals.staffCost), note: "Everyone's annual cost by calendar day, busy or not" },
           { label: "Overheads and other", value: money(totals.businessCosts, "Not all entered") },
           { label: "Indicative operating surplus", value: money(totals.surplus), note: totals.marginPct === null ? undefined : `${pct(totals.marginPct)} of work value` },
+          { label: "Downside work value", value: totals.uncappedMonths > 0 ? "Can't be capped" : money(totals.downsideValue), note: "Planned work above the fees left is excluded" },
+          { label: "Downside surplus", value: totals.uncappedMonths > 0 ? "Can't be capped" : money(totals.downsideSurplus), note: totals.uncappedMonths > 0 ? `Fees left can't be told in ${totals.uncappedMonths} of ${months.length} months` : "If work above the fees left is not recovered" },
         ].map((c) => (
           <div key={c.label} className="min-w-0 rounded-lg border border-border bg-card p-4">
             <dt className="text-sm text-muted-foreground">{c.label}</dt>
@@ -268,13 +275,14 @@ export function Forecast() {
         <section aria-label="Six months at a glance" className="rounded-lg border border-border bg-card p-4 sm:p-5">
           <h3 className="font-display text-base font-bold text-foreground">Six months at a glance</h3>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[36rem] text-left text-sm">
+            <table className="w-full min-w-[44rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
                   <th scope="col" className="py-2 pr-3 font-medium">Month</th>
                   <th scope="col" className="py-2 pr-3 text-right font-medium">Work value</th>
                   <th scope="col" className="py-2 pr-3 text-right font-medium">Total cost</th>
                   <th scope="col" className="py-2 pr-3 text-right font-medium">Surplus</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Downside surplus</th>
                   <th scope="col" className="hidden w-40 py-2 font-medium md:table-cell">Value against cost</th>
                 </tr>
               </thead>
@@ -285,6 +293,7 @@ export function Forecast() {
                     <td className={`py-2 pr-3 text-right tabular-nums ${m.workValue === null ? "text-muted-foreground" : ""}`}>{money(m.workValue)}</td>
                     <td className={`py-2 pr-3 text-right tabular-nums ${m.totalCost === null ? "text-muted-foreground" : ""}`}>{money(m.totalCost)}</td>
                     <td className={`py-2 pr-3 text-right font-semibold tabular-nums ${m.surplus === null ? "font-normal text-muted-foreground" : ""}`}>{money(m.surplus)}</td>
+                    <td className={`py-2 pr-3 text-right tabular-nums ${m.downsideSurplus === null ? "text-muted-foreground" : ""}`}>{m.uncapped ? "Not capped" : money(m.downsideSurplus)}</td>
                     <td className="hidden py-2 md:table-cell" aria-hidden>
                       {m.workValue !== null ? <div className="h-1.5 rounded-full bg-primary" style={{ width: `${Math.max((m.workValue / scale) * 100, 1)}%` }} /> : null}
                       {m.totalCost !== null ? <div className="mt-1 h-1.5 rounded-full bg-foreground/40" style={{ width: `${Math.max((m.totalCost / scale) * 100, 1)}%` }} /> : null}
@@ -298,6 +307,8 @@ export function Forecast() {
         </section>
       )}
 
+      <HiringScenario key={`${tenantId}:${data.today}`} months={months} today={data.today} />
+
       <ul className="space-y-4" aria-label="Forecast by month">
         {months.map((m) => <MonthCard key={m.month} m={m} today={data.today} tenantId={tenantId} onEdit={() => setEditing(m.month)} />)}
       </ul>
@@ -310,6 +321,7 @@ export function Forecast() {
           <li>Each hour is valued at that person's charge-out rate in force on the day, so a rate that starts later applies from its start date.</li>
           <li>Planned work counts only on projects with an agreed fee above £0. Work on a project with no fee entered is shown as uncertain and left out; a £0 fee is treated as non-billable.</li>
           <li>Above fees left = planned value beyond each project's agreed fee less its approved chargeable value to date. It is a warning, and is not taken off the work value.</li>
+          <li>Downside view = the same forecast with that planned value above the fees left taken out, as if it were never recovered. Where the fee left can't be told for some planned work, the month is marked "not capped" and no downside figure is shown.</li>
           <li>Hours planned on closure days or approved leave are listed but not valued.</li>
           <li>Cost of staff = each active person's annual cost from Rates and costs, spread evenly over the calendar days of the year, whether or not they are booked. A person is costed from the day their first rate starts. People marked inactive are left out.</li>
           <li>Overheads and other expenses are the amounts you enter for each month. They must not include pay, employer NI, pensions or benefits, which are already in the cost of staff.</li>

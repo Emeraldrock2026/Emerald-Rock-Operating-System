@@ -252,6 +252,14 @@ export interface ForecastMonth {
   surplus: number | null;
   marginPct: number | null;
   missing: Missing[];
+  /**
+   * Downside view: the work value with planned value above each project's remaining agreed fee left out.
+   * null when the work value is withheld or the fee left can't be told for some planned work ("uncapped").
+   */
+  downsideValue: number | null;
+  downsideSurplus: number | null;
+  /** Planned fee work whose remaining fee can't be told, so the downside view can't be worked out for this month. */
+  uncapped: boolean;
 }
 
 /**
@@ -298,6 +306,9 @@ export function buildForecast(data: ForecastData): ForecastMonth[] {
     if (row.other_expenses === null) missing.push("other_expenses");
     const totalCost = staffCost === null || row.overheads === null || row.other_expenses === null ? null : round2(staffCost + row.overheads + row.other_expenses);
     const surplus = workValue === null || totalCost === null ? null : round2(workValue - totalCost);
+    const uncapped = fee.some((l) => l.aboveFee === null && l.plannedValue > 0);
+    const aboveFee = uncapped ? null : sum(fee, (l) => l.aboveFee ?? 0);
+    const downsideValue = workValue === null || aboveFee === null ? null : round2(workValue - aboveFee);
     return {
       month: row.month, row, lines,
       approvedHours: sum(lines, (l) => l.approvedHours), approvedValue,
@@ -306,8 +317,8 @@ export function buildForecast(data: ForecastData): ForecastMonth[] {
       uncertainValue: sum(lines.filter((l) => l.billing === "no_fee"), (l) => l.plannedValue),
       nonBillableHours: sum(lines.filter((l) => l.billing === "zero_fee"), (l) => l.plannedHours),
       conflictHours: sum(lines, (l) => l.conflictHours), unratedHours, workValue,
-      aboveFee: fee.some((l) => l.aboveFee === null && l.plannedValue > 0) ? null : sum(fee, (l) => l.aboveFee ?? 0),
-      staffCost, totalCost, surplus, marginPct: surplus === null ? null : pctOf(surplus, workValue), missing,
+      aboveFee, staffCost, totalCost, surplus, marginPct: surplus === null ? null : pctOf(surplus, workValue), missing,
+      downsideValue, downsideSurplus: downsideValue === null || totalCost === null ? null : round2(downsideValue - totalCost), uncapped,
     };
   });
 }
@@ -324,6 +335,10 @@ export interface ForecastTotals {
   conflictHours: number;
   /** Months whose surplus is withheld. */
   incompleteMonths: number;
+  downsideValue: number | null;
+  downsideSurplus: number | null;
+  /** Months where the fee left can't be told, so planned work could not be capped. */
+  uncappedMonths: number;
   missing: Missing[];
 }
 
@@ -337,6 +352,8 @@ export function forecastTotals(months: readonly ForecastMonth[]): ForecastTotals
     surplus, marginPct: surplus === null ? null : pctOf(surplus, workValue), aboveFee: sumOrNull(months, (m) => m.aboveFee),
     uncertainHours: sum(months, (m) => m.uncertainHours), conflictHours: sum(months, (m) => m.conflictHours),
     incompleteMonths: months.filter((m) => m.surplus === null).length,
+    downsideValue: sumOrNull(months, (m) => m.downsideValue), downsideSurplus: sumOrNull(months, (m) => m.downsideSurplus),
+    uncappedMonths: months.filter((m) => m.uncapped).length,
     missing: (["rates", "staff_cost", "overheads", "other_expenses"] as const).filter((k) => months.some((m) => m.missing.includes(k))),
   };
 }

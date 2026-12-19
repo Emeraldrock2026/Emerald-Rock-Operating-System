@@ -129,10 +129,31 @@ describe("forecast", () => {
     expect(dec?.surplus).toBe(-7000);
     expect(dec?.marginPct).toBeNull();
   });
-  it("cannot tell fee risk when Timesheets is off", () => {
+  it("cannot tell fee risk when Timesheets is off, and flags the month as uncapped", () => {
     const d = data();
     d.projects[0]!.lifetime_value = null;
-    expect(buildForecast(d)[0]?.aboveFee).toBeNull();
+    const [dec] = buildForecast(d);
+    expect(dec?.aboveFee).toBeNull();
+    expect(dec?.uncapped).toBe(true);
+    expect(dec?.downsideSurplus).toBeNull();
+    expect(dec?.surplus).toBe(0); // the main forecast is unchanged
+    expect(forecastTotals(buildForecast(d)).uncappedMonths).toBe(2);
+  });
+  it("gives a downside view that leaves out planned value above the remaining fee", () => {
+    const months = buildForecast(data());
+    expect(months[0]?.downsideValue).toBe(7000);
+    expect(months[1]?.downsideValue).toBe(3000); // 5,000 planned less 2,000 above the fee left
+    expect(months[1]?.surplus).toBe(-2000);
+    expect(months[1]?.downsideSurplus).toBe(-4000);
+    const t = forecastTotals(months);
+    expect(t.downsideValue).toBe(10000);
+    expect(t.downsideSurplus).toBe(-4000);
+    expect(t.uncappedMonths).toBe(0);
+  });
+  it("withholds the downside view when the main surplus is withheld", () => {
+    const [dec] = buildForecast(data({ months: [month("2026-12-01", { overheads: null })] }));
+    expect(dec?.downsideValue).toBe(7000);
+    expect(dec?.downsideSurplus).toBeNull();
   });
   it("withholds a total if any month behind it is withheld", () => {
     const full = forecastTotals(buildForecast(data()));

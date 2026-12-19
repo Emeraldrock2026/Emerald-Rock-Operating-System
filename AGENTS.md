@@ -62,3 +62,4 @@ use the editor.
 - CV: only employee_cv_source() plus unsaved typed text.
 - Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies.
 - Finance (rates, labour cost, contribution): finance_admin() only (Owner/Admin + Commercial), never has_commercial_access(); rates change only via set_employee_rate()/remove_employee_rate() and never reach audit_log or exports; money rules in domain/finance.ts.
+- Finance forecast: database separates approved (before today) from planned (today on); totals with a missing input are withheld in domain/finance-forecast.ts, never zero-filled; the hiring scenario is browser-only and never saved.
