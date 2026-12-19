@@ -53,9 +53,9 @@ use the editor.
 - Change estimates live in change_estimates (commercial-access policies), never in project_records fields, so project viewers never receive money values; forecast/variance/exposure rules live in src/lib/domain/commercial.ts and missing values display as 'Forecast not entered'/'Not estimated', never zero.
 - Budget basis (revenue/expenditure/cost) and original budget sit on project_commercials; budget_adjustments is append-only (guard trigger refuses update/delete) and audited, and current budget = original + adjustments via basisForecast in src/lib/domain/commercial.ts, so every comparison uses the same basis rules.
 - Health scoring lives in domain/health.ts; the health function reads as the user, skips inactive modules and restricted commercial inputs, and checks AI citations against that snapshot.
-- Business dashboard configuration is validated in domain/dashboard-settings.ts and by a database guard; project overrides take precedence, while display mappings never alter operational rules or permissions.
+- Dashboard settings: validated in domain/dashboard-settings.ts and a database guard; project overrides win; display mappings never change rules or permissions.
 
-- Dashboard inputs and linked record lists use readAllPages with unique ordering, so API page limits never silently truncate counts or exact-record navigation.
+- Dashboard inputs and linked record lists use readAllPages with unique ordering, so page limits never truncate them.
 - Client identity, groups, contacts and appointments use tenant-composite links. Verified identity changes require reviewed proposals; appointment identity snapshots never auto-sync. Defaults and appointment terms stay separately commercial-protected, never in profile JSON.
 - HR (My space) data: only via hr_self/hr_admin, never logged; see docs/architecture.md.
 - Availability: availableHours/dayBlock (domain/calendar.ts); planners read availability_blocks(), never leave rows.
