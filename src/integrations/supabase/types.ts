@@ -6542,6 +6542,7 @@ export type Database = {
         Args: { _request: string; _tenant: string; _version: number }
         Returns: undefined
       }
+      workload_forecast: { Args: { _tenant: string }; Returns: Json }
       xero_activate_run: {
         Args: {
           _invoices: number

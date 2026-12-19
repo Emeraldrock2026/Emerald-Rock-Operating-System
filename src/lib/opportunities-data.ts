@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { readAllPages } from "@/lib/read-all-pages";
+import { readWorkload, type WorkloadData } from "@/lib/domain/workload-forecast";
 import { isStage, type ActivityKind, type ActivityPayload, type AppointmentPayload, type ClientActivity, type Opportunity, type OpportunityPayload, type Stage } from "@/lib/domain/opportunities";
 
 /**
@@ -92,3 +93,17 @@ export async function completeFollowUp(tenantId: string, activityId: string, ver
   const { error } = await supabase.rpc("complete_client_follow_up", { _tenant: tenantId, _activity: activityId, _expected_version: version });
   if (error) throw error;
 }
+
+/** Six months of working capacity and booked hours as totals, plus secured work not yet booked. Read-only; refused without commercial access. */
+export const workloadForecastQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: [...bdKey(tenantId), "workload-forecast"],
+    ...PRIVATE,
+    queryFn: async (): Promise<WorkloadData> => {
+      const { data, error } = await supabase.rpc("workload_forecast", { _tenant: tenantId });
+      if (error) throw error;
+      const read = readWorkload(data);
+      if (!read) throw new Error("The workload forecast couldn't be read.");
+      return read;
+    },
+  });

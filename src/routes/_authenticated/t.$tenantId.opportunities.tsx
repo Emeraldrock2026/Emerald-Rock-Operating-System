@@ -1,4 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CalendarRange } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { NotPermitted } from "@/components/app/not-permitted";
 import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
@@ -40,7 +42,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/opportunities"
 });
 
 function OpportunitiesPage() {
-  const { ctx } = useTenant();
+  const { ctx, tenantId } = useTenant();
   const search = Route.useSearch();
   // Mirrors the database gate: commercial access with Clients & Projects and Commercial on. Nothing is requested for anyone else.
   if (!canSeeOpportunities(ctx.access)) {
@@ -48,7 +50,8 @@ function OpportunitiesPage() {
   }
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Opportunities" description="Enquiries and tenders from first contact to appointment. Prospective work only: nothing here is planned, billed or counted as cash." />
+      <PageHeader title="Opportunities" description="Enquiries and tenders from first contact to appointment. Prospective work only: nothing here is planned, billed or counted as cash."
+        actions={<Button asChild variant="outline"><Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }}><CalendarRange className="size-4" aria-hidden />Workload forecast</Link></Button>} />
       <Pipeline search={search} />
     </div>
   );

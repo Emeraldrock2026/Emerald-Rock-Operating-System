@@ -119,3 +119,16 @@ describe("ERC tender planning template", () => {
     expect(s[4]!.objective).toBe("Finalisation and issue of the agreed tender planning deliverables.");
   });
 });
+
+describe("placeholders in text that is not printed", () => {
+  it("does not block a template document over [Date] left in the hidden general text, but still blocks on a printed field", async () => {
+    const { printedText } = await import("./proposals");
+    const t = newTender({ delivery_start: "2027-01-04", delivery_end: "2027-02-12", submission_deadline: "2027-02-05" });
+    t.stages.forEach((s) => { s.qty = 400; s.rate = 7500; });
+    const tender = { ...t, project_summary: "A block.", return_time: "12:00", key_reviews: "" };
+    const c: ProposalContent = { kind: "proposal", title: "Tender planning", attention: "", client_address: "", author_name: "D", author_role: "", scope: "Start on [Date]", deliverables: "", assumptions: "", exclusions: "", programme: "",
+      issue_date: "2026-12-19", valid_days: 14, lines: tenderLines(tender), vat: "excluded", vat_note: "", terms: "Sign by [Time]", tender };
+    expect(finaliseProblems(c, { standard: false, reference: null, open: true })).toEqual([]);
+    expect(tenderProblems(tender, printedText({ ...c, title: "Tender [Date]" })).map((p) => p.step)).toEqual([5]);
+  });
+});

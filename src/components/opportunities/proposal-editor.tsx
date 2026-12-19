@@ -14,9 +14,9 @@ import { BRANDING_BUCKET } from "@/lib/branding";
 import { friendlyError } from "@/lib/db-errors";
 import { formatDateGB, formatTimestamp, isDateOnly, todayIn } from "@/lib/domain/dates";
 import { isOpenStage, type Opportunity } from "@/lib/domain/opportunities";
-import { buildSnapshot, checkForm, DEFAULT_VALID_DAYS, finaliseProblems, formatPence, KIND_LABEL, linePence, MAX_LINES, prefill, proposalFileName, proposalTotals, revisionCode, sameDocument, TEXT_LIMITS, toForm,
+import { buildSnapshot, checkForm, DEFAULT_VALID_DAYS, finaliseProblems, formatPence, lineForms, printedText, KIND_LABEL, linePence, MAX_LINES, prefill, proposalFileName, proposalTotals, revisionCode, sameDocument, TEXT_LIMITS, toForm,
   totalLabel, validUntil, VAT_LABEL, vatStatement, type FormErrors, type LineForm, type ProposalContent, type ProposalForm, type ProposalKind, type VatMode } from "@/lib/domain/proposals";
-import { newTender, stepOfError, STEPS, TENDER_TEMPLATE, tenderProblems, tenderToForm, type TenderProblem } from "@/lib/domain/tender-template";
+import { checkTender, newTender, stepOfError, STEPS, TENDER_TEMPLATE, tenderLines, tenderProblems, tenderToForm, type TenderProblem } from "@/lib/domain/tender-template";
 import { buildProposalPdf, sha256OfBytes, type ProposalBrand } from "@/lib/proposal-pdf";
 import { finaliseProposal, revisionDownloadUrl, saveProposalDraft, type ProposalDraft, type ProposalRevision } from "@/lib/proposals-data";
 import { AreaField, CHECK_FORM, SelectField, SELECT, StageBadge } from "./parts";
@@ -59,13 +59,12 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
   const [templateAsk, setTemplateAsk] = useState<"use" | "leave" | null>(null);
   const dirty = base.version === null || JSON.stringify(form) !== JSON.stringify(base.form);
   const serverVersion = draft?.version ?? null;
-  const behind = serverVersion !== base.version;
-  const ownSave = useRef(false), dirtyNow = useRef(dirty);
-  dirtyNow.current = dirty;
-  const loadLatest = () => { const f = formOf(draft); setForm(f); setBase({ version: serverVersion, form: f }); setStep(draft?.step ?? 0); setErrors({}); ownSave.current = false; };
-  // Take the saved draft only after this person's own save, or when they have typed nothing. Otherwise keep their text and say so.
-  useEffect(() => { if (behind && (ownSave.current || !dirtyNow.current)) loadLatest(); }, [serverVersion]); // eslint-disable-line react-hooks/exhaustive-deps
-  const saved = draft !== null && !dirty && !behind ? draft : null;
+  // Someone else saved a newer draft than the one this form started from. This person's own save moves `base` on instead.
+  const behind = (serverVersion ?? 0) > (base.version ?? 0);
+  const loadLatest = () => { const f = formOf(draft); setForm(f); setBase({ version: serverVersion, form: f }); setStep(draft?.step ?? 0); setErrors({}); };
+  // Take a newer saved draft only when nothing is typed. Otherwise keep the text and say so.
+  useEffect(() => { if (behind && !dirty) loadLatest(); }, [serverVersion, dirty]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saved = draft !== null && !dirty && draft.version === base.version ? draft : null;
   const set = <K extends keyof ProposalForm>(k: K) => (v: ProposalForm[K]) => setForm((p) => ({ ...p, [k]: v }));
   const setLine = (i: number, patch: Partial<LineForm>) => setForm((p) => ({ ...p, lines: p.lines.map((l, k) => (k === i ? { ...l, ...patch } : l)) }));
 
@@ -80,7 +79,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
   const issues: TenderProblem[] = live?.tender ? [
     ...(standard && !o.reference ? [{ step: 5, text: "No project number is reserved for this opportunity. Reserve it on the opportunity first; nothing is issued from here." }] : []),
     ...(!live.author_name ? [{ step: 0, text: "Say who the document is from." }] : []),
-    ...tenderProblems(live.tender, live)] : [];
+    ...tenderProblems(live.tender, printedText(live))] : [];
   const until = isDateOnly(form.issue_date) && /^\d{1,3}$/.test(form.valid_days) && Number(form.valid_days) >= 1 && Number(form.valid_days) <= 365 ? validUntil({ issue_date: form.issue_date, valid_days: Number(form.valid_days) }) : null;
   const who = (userId: string | null) => people.find((p) => p.user_id && p.user_id === userId)?.full_name ?? "Recorded user";
 
@@ -98,8 +97,9 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
   const fail = (e: unknown) => { if (!(e instanceof Error && e.message === CHECK_FORM)) toast.error(friendlyError(e)); };
 
   const save = useMutation({
-    mutationFn: async () => saveProposalDraft(tenantId, o.id, validate(), base.version, step),
-    onSuccess: () => { ownSave.current = true; toast.success("Draft saved. Nothing has been sent."); void refresh(); },
+    mutationFn: async () => { const submitted = form; return { submitted, version: await saveProposalDraft(tenantId, o.id, validate(), base.version, step) }; },
+    // Only what was sent counts as saved, so anything typed while the save was running stays as an unsaved change.
+    onSuccess: ({ submitted, version }) => { setBase({ version, form: submitted }); toast.success("Draft saved. Nothing has been sent."); void refresh(); },
     onError: (e) => { fail(e); if (!(e instanceof Error && e.message === CHECK_FORM)) void refresh(); },
   });
   const makePreview = useMutation({
@@ -336,7 +336,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
           submit={templateAsk === "use" ? "Use the steps" : "Use the general form"} pending={false} onClose={() => setTemplateAsk(null)}
           onSubmit={() => {
             if (templateAsk === "use") { setForm((f) => ({ ...f, tender: tenderToForm(newTender(o), newKey) })); setStep(0); }
-            else setForm((f) => ({ ...f, tender: null, lines: live ? toForm(live, newKey).lines : f.lines }));
+            else setForm((f) => ({ ...f, tender: null, lines: f.tender ? lineForms(tenderLines(checkTender(f.tender, {})), newKey) : f.lines }));
             setErrors({}); setTemplateAsk(null);
           }}>
           <p className="text-sm text-muted-foreground">{draft ? "Final copies already stored are never changed." : "Nothing is saved until you save the draft."}</p>

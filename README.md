@@ -190,6 +190,9 @@ Limits: GBP sales invoices that are authorised or paid only; other currencies ar
 ## Phase 3: business development (first slice)
 My Business > Opportunities is an opportunity and tender register for people with commercial access. Each opportunity links to an existing client (optionally a contact and a responsible person) and carries a stage, deadlines, fee excluding VAT, estimated hours, win probability and a next action. Calls, meetings and notes are logged against the client with optional follow-ups. Assigned actions appear on My Day, and each client profile has an "Opportunities & contact log" section.
 
+### Workload forecast
+Opportunities > Workload forecast is a read-only view of the next six months (from today): working capacity from dated working patterns less closures and approved leave, hours already booked, hours remaining, and what open opportunities would add, weighted by win probability and with every open opportunity won. Opportunity hours and fees excluding VAT are spread over Mondays to Fridays between the delivery dates and only the part inside each month is counted. Won, lost and no-bid opportunities are left out. Missing inputs are flagged with a link to fix them and never treated as zero. It also explains booked work against secured work not yet booked. It is a workload view, not an invoice, revenue or cash forecast. Checks run 19/12/2026: `tests/db/workload_forecast_acceptance.sql` 23 passed, 0 failed (rolled back); 66 browser checks with stand-in data at 1280 and 390 px.
+
 ### Proposal and quotation generator
 From an opportunity, people with commercial access can draft a client proposal or quotation: scope, deliverables, assumptions, exclusions, author, date of issue, validity (14 calendar days by default), fee lines (hours x rate or fixed), an explicit VAT treatment and terms. Drafts are saved with version checking and can be previewed as a branded A4 PDF marked "Draft - not for issue". A final copy is stored as Rev A, Rev B and so on and never changes. A business on the numbering standard needs the opportunity's reserved project number before a final copy can be made; the generator never issues one. Internal notes, costs, estimated hours and win probability are never included. Nothing is sent or signed.
 
@@ -198,7 +201,7 @@ Emerald Rock Consultancy also has an optional guided "ERC tender planning" route
 
 Totals cover open opportunities only and state how many are left out for a missing fee or probability. Confirming an appointment (final fee and budget hours typed, tick to confirm) marks the opportunity Won and creates one linked Draft project in the same step. Prospective work never reaches the planner, finance or cash.
 
-Checks run 19/12/2026: `tests/db/opportunities_acceptance.sql` 124 passed, 0 failed (rolled back); rule tests in `src/lib/domain/opportunities.test.ts`; 22 browser checks with stand-in data at 1280 and 390 px. Not yet built: proposal PDFs, capacity forecast from the pipeline, editing a recorded activity, reopening a won opportunity. Not verified: anything signed in against real data.
+Checks run 19/12/2026: `tests/db/opportunities_acceptance.sql` 124 passed, 0 failed (rolled back); rule tests in `src/lib/domain/opportunities.test.ts`; 22 browser checks with stand-in data at 1280 and 390 px. Not yet built: editing a recorded activity, reopening a won opportunity. Not verified: anything signed in against real data.
 
 ## Project numbering standard (19/12/2026)
 

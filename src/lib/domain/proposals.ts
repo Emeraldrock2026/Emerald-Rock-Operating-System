@@ -125,8 +125,10 @@ const money = (pence: number) => `${Math.floor(pence / 100)}.${pad2(pence % 100)
 export function toForm(c: ProposalContent, key: () => string): ProposalForm {
   return { tender: c.tender ? tenderToForm(c.tender, key) : null, kind: c.kind, title: c.title, attention: c.attention, client_address: c.client_address, author_name: c.author_name, author_role: c.author_role, scope: c.scope, deliverables: c.deliverables,
     assumptions: c.assumptions, exclusions: c.exclusions, programme: c.programme, vat_note: c.vat_note, terms: c.terms, issue_date: c.issue_date, valid_days: String(c.valid_days), vat: c.vat,
-    lines: c.lines.map((l) => ({ key: key(), description: l.description, kind: l.kind, qty: l.kind === "time" ? formatHundredths(l.qty) : "", rate: l.kind === "time" ? money(l.rate) : "", amount: l.kind === "fixed" ? money(l.amount) : "" })) };
+    lines: lineForms(c.lines, key) };
 }
+export const lineForms = (lines: readonly FeeLine[], key: () => string): LineForm[] =>
+  lines.map((l) => ({ key: key(), description: l.description, kind: l.kind, qty: l.kind === "time" ? formatHundredths(l.qty) : "", rate: l.kind === "time" ? money(l.rate) : "", amount: l.kind === "fixed" ? money(l.amount) : "" }));
 
 /**
  * A new draft from the opportunity: only what is safe to put in front of a client. The title, contact, dates and the fee excluding VAT
@@ -140,6 +142,9 @@ export function prefill(o: Pick<Opportunity, "title" | "fee" | "delivery_start" 
     scope: "", deliverables: "", assumptions: "", exclusions: "", programme, issue_date: v.today, valid_days: DEFAULT_VALID_DAYS,
     lines: fee !== null && fee > 0 ? [{ description: "Professional fee", kind: "fixed", amount: fee }] : [], vat: "excluded", vat_note: "", terms: "" };
 }
+
+/** The text a template document prints besides the template itself. General text that is kept but not printed is left out, so it can't block a final copy. */
+export const printedText = (c: ProposalContent): unknown => [c.tender, c.title, c.attention, c.client_address, c.author_name, c.author_role, c.vat_note];
 
 export type FormErrors = Partial<Record<string, string>>;
 export type CheckedForm = { ok: true; value: ProposalContent } | { ok: false; errors: FormErrors };
@@ -188,7 +193,7 @@ export function finaliseProblems(c: ProposalContent, v: { standard: boolean; ref
   if (!v.open) out.push("This opportunity is closed, so its proposal can't be changed or finalised.");
   if (v.standard && !v.reference) out.push("No project number is reserved for this opportunity. Reserve it on the opportunity first; nothing is issued from here.");
   if (!c.author_name) out.push("Say who the document is from.");
-  if (c.tender) return [...out, ...tenderProblems(c.tender, c).map((p) => p.text)];
+  if (c.tender) return [...out, ...tenderProblems(c.tender, printedText(c)).map((p) => p.text)];
   if (!c.scope) out.push("Write the scope of services.");
   if (!c.lines.length) out.push("Add at least one fee line.");
   if (c.lines.some((l) => !l.description)) out.push("Describe every fee line.");

@@ -203,4 +203,3 @@ export function stepOfError(key: string): number {
   const listed = /^(tender\.(?:extras|client_info|exclusions))\.\d+$/.exec(key);
   return STEP_OF[listed ? listed[1]! : key] ?? 0;
 }
-export const LIST_KEYS_ALL = LIST_KEYS;
