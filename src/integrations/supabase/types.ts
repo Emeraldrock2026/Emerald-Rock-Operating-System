@@ -335,6 +335,196 @@ export type Database = {
           },
         ]
       }
+      cash_balances: {
+        Row: {
+          amount: number
+          balance_date: string
+          id: string
+          note: string
+          recorded_at: string
+          recorded_by: string | null
+          source: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance_date: string
+          id?: string
+          note?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          source?: string
+          tenant_id: string
+        }
+        Update: {
+          amount?: number
+          balance_date?: string
+          id?: string
+          note?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          source?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_balances_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cash_outflow_changes: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          id: string
+          new_values: Json | null
+          old_values: Json | null
+          outflow_id: string
+          reason: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          outflow_id: string
+          reason?: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          outflow_id?: string
+          reason?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_outflow_changes_outflow_fk"
+            columns: ["tenant_id", "outflow_id"]
+            isOneToOne: false
+            referencedRelation: "cash_outflows"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "cash_outflow_changes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cash_outflows: {
+        Row: {
+          amount: number
+          cancel_reason: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          paid_amount: number | null
+          paid_on: string | null
+          planned_date: string
+          request_id: string
+          source: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          cancel_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          description: string
+          id?: string
+          paid_amount?: number | null
+          paid_on?: string | null
+          planned_date: string
+          request_id: string
+          source?: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          amount?: number
+          cancel_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          paid_amount?: number | null
+          paid_on?: string | null
+          planned_date?: string
+          request_id?: string
+          source?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_outflows_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cash_settings: {
+        Row: {
+          reserve: number | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          reserve?: number | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          reserve?: number | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       change_estimates: {
         Row: {
           amount: number
@@ -1961,6 +2151,238 @@ export type Database = {
           },
           {
             foreignKeyName: "invoice_drafts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_receipts: {
+        Row: {
+          amount: number
+          external_id: string | null
+          id: string
+          invoice_id: string
+          note: string
+          received_on: string
+          recorded_at: string
+          recorded_by: string | null
+          request_id: string
+          reverses_id: string | null
+          source: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          external_id?: string | null
+          id?: string
+          invoice_id: string
+          note?: string
+          received_on: string
+          recorded_at?: string
+          recorded_by?: string | null
+          request_id: string
+          reverses_id?: string | null
+          source?: string
+          tenant_id: string
+        }
+        Update: {
+          amount?: number
+          external_id?: string | null
+          id?: string
+          invoice_id?: string
+          note?: string
+          received_on?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          request_id?: string
+          reverses_id?: string | null
+          source?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_receipts_invoice_fk"
+            columns: ["tenant_id", "invoice_id"]
+            isOneToOne: false
+            referencedRelation: "issued_invoice_balances"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "invoice_receipts_invoice_fk"
+            columns: ["tenant_id", "invoice_id"]
+            isOneToOne: false
+            referencedRelation: "issued_invoices"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "invoice_receipts_reverses_id_fkey"
+            columns: ["reverses_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_receipts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      issued_invoice_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          amount: number | null
+          detail: string
+          id: string
+          invoice_id: string
+          occurred_at: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          amount?: number | null
+          detail?: string
+          id?: string
+          invoice_id: string
+          occurred_at?: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          amount?: number | null
+          detail?: string
+          id?: string
+          invoice_id?: string
+          occurred_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issued_invoice_events_invoice_fk"
+            columns: ["tenant_id", "invoice_id"]
+            isOneToOne: false
+            referencedRelation: "issued_invoice_balances"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "issued_invoice_events_invoice_fk"
+            columns: ["tenant_id", "invoice_id"]
+            isOneToOne: false
+            referencedRelation: "issued_invoices"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "issued_invoice_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      issued_invoices: {
+        Row: {
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          client_id: string
+          client_name: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          draft_id: string | null
+          due_date: string
+          expected_date: string | null
+          external_id: string | null
+          follow_up_note: string
+          gross_total: number
+          id: string
+          invoice_number: string
+          issue_date: string
+          note: string
+          request_id: string
+          source: string
+          tenant_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          client_id: string
+          client_name: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          draft_id?: string | null
+          due_date: string
+          expected_date?: string | null
+          external_id?: string | null
+          follow_up_note?: string
+          gross_total: number
+          id?: string
+          invoice_number: string
+          issue_date: string
+          note?: string
+          request_id: string
+          source?: string
+          tenant_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          client_id?: string
+          client_name?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          draft_id?: string | null
+          due_date?: string
+          expected_date?: string | null
+          external_id?: string | null
+          follow_up_note?: string
+          gross_total?: number
+          id?: string
+          invoice_number?: string
+          issue_date?: string
+          note?: string
+          request_id?: string
+          source?: string
+          tenant_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issued_invoices_client_fk"
+            columns: ["tenant_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "issued_invoices_draft_fk"
+            columns: ["tenant_id", "draft_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_drafts"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "issued_invoices_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -4141,7 +4563,54 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      issued_invoice_balances: {
+        Row: {
+          cancel_reason: string | null
+          cancelled_at: string | null
+          client_id: string | null
+          client_name: string | null
+          created_at: string | null
+          draft_id: string | null
+          due_date: string | null
+          expected_date: string | null
+          follow_up_note: string | null
+          gross_total: number | null
+          id: string | null
+          invoice_number: string | null
+          issue_date: string | null
+          last_received_on: string | null
+          note: string | null
+          outstanding: number | null
+          received: number | null
+          source: string | null
+          tenant_id: string | null
+          version: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "issued_invoices_client_fk"
+            columns: ["tenant_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "issued_invoices_draft_fk"
+            columns: ["tenant_id", "draft_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_drafts"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "issued_invoices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       activate_my_memberships: {
@@ -4270,6 +4739,15 @@ export type Database = {
         Args: { _name: string }
         Returns: boolean
       }
+      cancel_issued_invoice: {
+        Args: {
+          _expected_version: number
+          _invoice: string
+          _reason: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
       cancel_leave: {
         Args: {
           _note: string
@@ -4279,6 +4757,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      cash_guard: { Args: { _tenant: string }; Returns: undefined }
+      cash_money_ok: { Args: { _amount: number }; Returns: boolean }
+      cash_position: { Args: { _tenant: string }; Returns: Json }
+      cash_today: { Args: { _tenant: string }; Returns: string }
       claim_platform_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -4638,6 +5120,32 @@ export type Database = {
         }
         Returns: Json
       }
+      record_invoice_receipt: {
+        Args: {
+          _amount: number
+          _expected_version: number
+          _invoice: string
+          _note: string
+          _received_on: string
+          _request_id: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      record_issued_invoice: {
+        Args: {
+          _client: string
+          _draft: string
+          _due_date: string
+          _gross_total: number
+          _invoice_number: string
+          _issue_date: string
+          _note: string
+          _request_id: string
+          _tenant: string
+        }
+        Returns: string
+      }
       record_project_file_version: {
         Args: {
           _caption?: string
@@ -4682,12 +5190,36 @@ export type Database = {
         Args: { _from: string; _note?: string; _tenant: string; _to: string }
         Returns: string
       }
+      reverse_invoice_receipt: {
+        Args: {
+          _expected_version: number
+          _reason: string
+          _receipt: string
+          _request_id: string
+          _reversed_on: string
+          _tenant: string
+        }
+        Returns: string
+      }
       review_client_profile_change: {
         Args: { _accept: boolean; _change: string }
         Returns: undefined
       }
       review_comparison_finding: {
         Args: { _amended?: string; _decision: string; _finding: string }
+        Returns: string
+      }
+      save_cash_outflow: {
+        Args: {
+          _amount: number
+          _description: string
+          _expected_version?: number
+          _outflow?: string
+          _paid_on?: string
+          _planned_date: string
+          _request_id: string
+          _tenant: string
+        }
         Returns: string
       }
       save_drawing_comparison: {
@@ -4709,6 +5241,26 @@ export type Database = {
       }
       save_timesheet: {
         Args: { _lines: Json; _timesheet: string; _version: number }
+        Returns: number
+      }
+      set_cash_opening_balance: {
+        Args: { _amount: number; _date: string; _note: string; _tenant: string }
+        Returns: string
+      }
+      set_cash_outflow_status: {
+        Args: {
+          _action: string
+          _expected_version: number
+          _outflow: string
+          _paid_amount: number
+          _paid_on: string
+          _reason: string
+          _tenant: string
+        }
+        Returns: number
+      }
+      set_cash_reserve: {
+        Args: { _expected_version: number; _reserve: number; _tenant: string }
         Returns: number
       }
       set_drawing_authorised: {
@@ -4749,6 +5301,16 @@ export type Database = {
           _draft: string
           _expected_version: number
           _reason: string
+          _tenant: string
+        }
+        Returns: number
+      }
+      set_invoice_follow_up: {
+        Args: {
+          _expected_date: string
+          _expected_version: number
+          _invoice: string
+          _note: string
           _tenant: string
         }
         Returns: number

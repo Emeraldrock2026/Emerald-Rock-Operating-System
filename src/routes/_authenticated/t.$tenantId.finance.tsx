@@ -5,6 +5,7 @@ import { RequireModule } from "@/components/app/require-module";
 import { SectionHeading } from "@/components/app/section-nav";
 import { Performance } from "@/components/finance/performance";
 import { Rates } from "@/components/finance/rates";
+import { Cash } from "@/components/finance/cash";
 import { Forecast } from "@/components/finance/forecast";
 import { Invoices } from "@/components/finance/invoices";
 import { Utilisation } from "@/components/finance/utilisation";
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/finance")({
     const month = search["month"];
     const draft = search["draft"];
     return {
-      ...(view === "rates" || view === "utilisation" || view === "forecast" || view === "invoices" ? { view } : {}),
+      ...(view === "rates" || view === "utilisation" || view === "forecast" || view === "invoices" || view === "cash" ? { view } : {}),
       ...(view === "utilisation" && isMonthKey(month) ? { month } : {}),
       ...(view === "invoices" && typeof draft === "string" && /^[0-9a-f-]{36}$/i.test(draft) ? { draft } : {}),
     };
@@ -26,9 +27,9 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/finance")({
   head: () => ({
     meta: [
       { title: "Finance — Emerald Rock OS" },
-      { name: "description", content: "Rates, project fee performance, utilisation and a six-month forecast from real plans and approved time." },
+      { name: "description", content: "Rates, project fee performance, utilisation, forecast, invoice drafts and cash flow from real plans, approved time and recorded payments." },
       { property: "og:title", content: "Finance — Emerald Rock OS" },
-      { property: "og:description", content: "Rates, project fee performance, utilisation and a six-month forecast from real plans and approved time." },
+      { property: "og:description", content: "Rates, project fee performance, utilisation, forecast, invoice drafts and cash flow from real plans, approved time and recorded payments." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -46,6 +47,7 @@ const ABOUT: Record<FinanceView | "performance", string> = {
   rates: "What each person costs and what their time is charged at, by date.",
   utilisation: "Planned and approved chargeable hours against each person's available hours, month by month.",
   forecast: "The next six months: estimated work value, the cost of staff and the business, and what is left.",
+  cash: "Invoices you have issued, money received, and a 13-week view of the bank balance. Nothing is sent or connected.",
   invoices: "Turn approved chargeable hours into internal invoice drafts, project by project. Nothing is sent or posted.",
 };
 
@@ -61,7 +63,7 @@ function FinancePage() {
     <div className="max-w-5xl">
       <PageHeader title={label} description={ABOUT[search.view ?? "performance"]} />
       <SectionHeading label={`Finance: ${label.toLowerCase()}`} />
-      {search.view === "rates" ? <Rates /> : search.view === "utilisation" ? <Utilisation month={search.month} /> : search.view === "forecast" ? <Forecast /> : search.view === "invoices" ? <Invoices draftId={search.draft} /> : <Performance />}
+      {search.view === "rates" ? <Rates /> : search.view === "utilisation" ? <Utilisation month={search.month} /> : search.view === "forecast" ? <Forecast /> : search.view === "invoices" ? <Invoices draftId={search.draft} /> : search.view === "cash" ? <Cash /> : <Performance />}
     </div>
   );
 }

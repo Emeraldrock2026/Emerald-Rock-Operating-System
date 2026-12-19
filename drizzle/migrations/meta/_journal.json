@@ -393,6 +393,27 @@
       "when": 1797684522850,
       "tag": "0055_invoice_draft_confirm_exact_lines",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797701558482,
+      "tag": "0056_cash_flow_and_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797701721784,
+      "tag": "0057_cash_balance_latest_entry_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797702314803,
+      "tag": "0058_cash_guard_functions_not_callable",
+      "breakpoints": true
     }
   ]
 }

@@ -61,7 +61,8 @@ use the editor.
 - Availability: dayBlock (domain/calendar.ts); planners read availability_blocks(), never leave.
 - CV: only employee_cv_source() plus unsaved typed text.
 - Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies.
-- Finance (rates, labour cost, contribution): finance_admin() only (Owner/Admin + Commercial), never has_commercial_access(); rates change only via set_employee_rate()/remove_employee_rate() and never reach audit_log or exports; money rules in domain/finance.ts.
+- Finance (rates, labour cost, contribution, cash): finance_admin() only (Owner/Admin + Commercial), never has_commercial_access(); rates change only via set_employee_rate()/remove_employee_rate() and never reach audit_log or exports; money rules in domain/finance.ts.
 - Finance forecast: database separates approved (before today) from planned (today on); totals with a missing input are withheld in domain/finance-forecast.ts, never zero-filled; the hiring scenario is browser-only and never saved.
 - Invoice drafts: created/changed only via create_invoice_draft()/set_invoice_draft_status(); one live draft per timesheet line (partial unique index); lines are a frozen copy without private notes, pay or cost; never sent, posted or paid.
 - Xero export: manual CSV only via record_invoice_export() on reviewed drafts; template headings kept exactly, tax type typed never derived, risky text refused not altered; no Xero connection.
+- Cash flow: issued invoices, receipts, balances and outflows are typed, changed only via finance_admin functions (record_issued_invoice, record_invoice_receipt, reverse_invoice_receipt, save_cash_outflow…); amounts and receipts are never edited, only cancelled/reversed with a reason; weekly bucketing lives in domain/cash-flow.ts; `source` columns leave room for Xero as a separate source.

@@ -80,7 +80,7 @@ export function timeNav(access: MembershipContext | null): { view: TimeView | un
   ];
 }
 
-export type FinanceView = "rates" | "utilisation" | "forecast" | "invoices";
+export type FinanceView = "rates" | "utilisation" | "forecast" | "invoices" | "cash";
 
 /**
  * Finance sits under My Business. It mirrors the database gate `finance_admin()`: an active Owner/Admin with the
@@ -97,6 +97,7 @@ export function financeNav(access: MembershipContext | null): { view: FinanceVie
     { view: "utilisation", label: "Utilisation" },
     { view: "forecast", label: "Forecast" },
     { view: "invoices", label: "Invoice preparation" },
+    { view: "cash", label: "Cash flow and payments" },
     { view: "rates", label: "Rates and costs" },
   ];
 }

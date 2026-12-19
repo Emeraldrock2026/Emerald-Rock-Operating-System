@@ -87,6 +87,8 @@ Still not built: a live Xero connection, sent or posted invoices, VAT calculatio
 | Finance utilisation and forecast database checks (`tests/db/finance_forecast_acceptance.sql`) | 80 passed, rolled back, 19/12/2026 |
 | Invoice draft database checks (`tests/db/invoice_drafts_acceptance.sql`) | 61 passed, rolled back, 19/12/2026 |
 | Xero export database checks (`tests/db/invoice_export_acceptance.sql`) | 64 passed, rolled back, 19/12/2026 |
+| Cash flow database checks (`tests/db/cash_flow_acceptance.sql`) | 167 passed, rolled back, 19/12/2026 |
+| Cash flow screens in a browser, desktop and phone | Not done — unverified (component smoke test only) |
 | Earlier database check scripts re-run after this release | Not re-run — unverified |
 | Time screens checked in a browser, desktop and phone | With stand-in data only, 144 passed; not checked signed in against real data. Timesheets is switched on for Emerald Rock and off for the other businesses (read 19/12/2026) |
 | Xero export screens and downloaded CSV, desktop 1280, phone 390 and 320 | 216 passed with stand-in data, 19/12/2026; file not imported into a real Xero organisation |
