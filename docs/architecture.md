@@ -259,3 +259,19 @@ Which cards and exports a person gets is decided by `overviewCards` / `available
 - `src/lib/domain/cv.ts` re-applies the allowlist (`parseCvSource`), holds the choices and builds the document; `src/lib/cv-pdf.ts` draws the A4 PDF in the browser with pdf-lib. Choices live in component state keyed by business and person and are never stored or uploaded.
 - Checks: `tests/db/cv_acceptance.sql` (40, rolled back), `src/lib/domain/cv.test.ts`.
 
+## Line managers and approvals (migration 0047)
+
+`line_managers` holds at most one row per person: the manager (an active person in the same business, never the person themselves, never two people managing each other) and two independent grants, `approve_leave` and `approve_timesheets`. The table is read-only to signed-in users (Owner/Admins, the person and the manager can read a row); it changes only through `set_line_manager()`, which is Owner/Admin only, version-checked and written to `audit_log` (category `employee`, table `line_managers`). A guard trigger applies the same rules to every writer.
+
+`line_manager_of(tenant, employee, kind)` is the single live check: signed in, active member of an active business, linked to the active manager record, grant switched on. It is evaluated on every decision, so reassignment, revocation, an inactive manager or a suspended login take effect immediately. `decide_timesheet()` and `decide_leave()` accept an Owner/Admin as before, or a caller for whom that check passes; all original controls (Time module, status, version, reasons, entitlement, no self-decision, solo-founder self-approval) are unchanged, and line-manager decisions are marked `via: line_manager` in the timesheet history. `cancel_leave()` stays Owner/Admin only.
+
+A line manager gains no row access. `approval_summary()` (counts, used by the menu and My Day) and `approval_inbox()` (items) are the only way they see anything, and the inbox returns allowlisted fields only: person, dates, hours, the work breakdown and client narrative, and the leave request's own note. It never returns private timesheet notes, entitlements, HR notes, pay or fees, and names a project only when `can_view_project()` passes for the caller. Timesheets are returned only while the Time module is on. `src/lib/domain/approvals.ts` re-applies the allowlist when reading the answer.
+
+| | Owner/Admin | Line manager (grant on) | Resource Manager | Employee |
+|---|---|---|---|---|
+| Assign or remove a line manager | Yes | No | No | No |
+| Decide a direct report's leave / timesheet | Yes (anyone's but their own) | Yes, direct reports only | No | No |
+| Cancel booked leave | Yes | No | No | No |
+| Read leave records, entitlements, private notes | Yes | No | No | Own only |
+
+Time's weekly available hours come from `weekAvailable()` (domain/hours-review.ts): the working pattern less closure days and the person's booked leave, by the same `dayBlock` rule as the planner. Leave recorded on a day that is already blocked is not taken off twice (`leaveStillToDeduct()`); recorded hours are never changed.

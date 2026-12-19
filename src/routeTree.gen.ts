@@ -18,6 +18,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedTTenantIdRouteImport } from './routes/_authenticated/t.$tenantId'
 import { Route as AuthenticatedAdminBusinessesTenantIdRouteImport } from './routes/_authenticated/admin.businesses.$tenantId'
 import { Route as AuthenticatedTTenantIdIndexRouteImport } from './routes/_authenticated/t.$tenantId.index'
+import { Route as AuthenticatedTTenantIdApprovalsRouteImport } from './routes/_authenticated/t.$tenantId.approvals'
 import { Route as AuthenticatedTTenantIdExportsRouteImport } from './routes/_authenticated/t.$tenantId.exports'
 import { Route as AuthenticatedTTenantIdOverviewRouteImport } from './routes/_authenticated/t.$tenantId.overview'
 import { Route as AuthenticatedTTenantIdPlannerRouteImport } from './routes/_authenticated/t.$tenantId.planner'
@@ -83,6 +84,12 @@ const AuthenticatedTTenantIdIndexRoute =
   AuthenticatedTTenantIdIndexRouteImport.update({
     id: '/',
     path: '/',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
+const AuthenticatedTTenantIdApprovalsRoute =
+  AuthenticatedTTenantIdApprovalsRouteImport.update({
+    id: '/approvals',
+    path: '/approvals',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
 const AuthenticatedTTenantIdExportsRoute =
@@ -208,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId': typeof AuthenticatedTTenantIdRouteWithChildren
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/businesses/$tenantId': typeof AuthenticatedAdminBusinessesTenantIdRoute
+  '/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
   '/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
@@ -236,6 +244,7 @@ export interface FileRoutesByTo {
   '/select-business': typeof AuthenticatedSelectBusinessRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/businesses/$tenantId': typeof AuthenticatedAdminBusinessesTenantIdRoute
+  '/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
   '/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
@@ -267,6 +276,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId': typeof AuthenticatedTTenantIdRouteWithChildren
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/businesses/$tenantId': typeof AuthenticatedAdminBusinessesTenantIdRoute
+  '/_authenticated/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
   '/_authenticated/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/_authenticated/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/_authenticated/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
@@ -298,6 +308,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId'
     | '/admin/'
     | '/admin/businesses/$tenantId'
+    | '/t/$tenantId/approvals'
     | '/t/$tenantId/exports'
     | '/t/$tenantId/overview'
     | '/t/$tenantId/planner'
@@ -326,6 +337,7 @@ export interface FileRouteTypes {
     | '/select-business'
     | '/admin'
     | '/admin/businesses/$tenantId'
+    | '/t/$tenantId/approvals'
     | '/t/$tenantId/exports'
     | '/t/$tenantId/overview'
     | '/t/$tenantId/planner'
@@ -356,6 +368,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/businesses/$tenantId'
+    | '/_authenticated/t/$tenantId/approvals'
     | '/_authenticated/t/$tenantId/exports'
     | '/_authenticated/t/$tenantId/overview'
     | '/_authenticated/t/$tenantId/planner'
@@ -448,6 +461,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/t/$tenantId/'
       preLoaderRoute: typeof AuthenticatedTTenantIdIndexRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
+    '/_authenticated/t/$tenantId/approvals': {
+      id: '/_authenticated/t/$tenantId/approvals'
+      path: '/approvals'
+      fullPath: '/t/$tenantId/approvals'
+      preLoaderRoute: typeof AuthenticatedTTenantIdApprovalsRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
     '/_authenticated/t/$tenantId/exports': {
@@ -587,6 +607,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedTTenantIdRouteChildren {
+  AuthenticatedTTenantIdApprovalsRoute: typeof AuthenticatedTTenantIdApprovalsRoute
   AuthenticatedTTenantIdExportsRoute: typeof AuthenticatedTTenantIdExportsRoute
   AuthenticatedTTenantIdOverviewRoute: typeof AuthenticatedTTenantIdOverviewRoute
   AuthenticatedTTenantIdPlannerRoute: typeof AuthenticatedTTenantIdPlannerRoute
@@ -611,6 +632,7 @@ interface AuthenticatedTTenantIdRouteChildren {
 
 const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
   {
+    AuthenticatedTTenantIdApprovalsRoute: AuthenticatedTTenantIdApprovalsRoute,
     AuthenticatedTTenantIdExportsRoute: AuthenticatedTTenantIdExportsRoute,
     AuthenticatedTTenantIdOverviewRoute: AuthenticatedTTenantIdOverviewRoute,
     AuthenticatedTTenantIdPlannerRoute: AuthenticatedTTenantIdPlannerRoute,

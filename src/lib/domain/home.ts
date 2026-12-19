@@ -65,17 +65,19 @@ export function myDay(rows: readonly ScheduleRow[], today: DateOnly): MyDay {
 export interface OpenSheet { week_start: DateOnly; status: string; return_reason: string | null }
 export type OutstandingItem =
   | { kind: "returned" | "draft"; week: DateOnly; reason: string | null }
-  | { kind: "approvals"; count: number };
+  | { kind: "approvals"; count: number }
+  | { kind: "leave"; count: number };
 
 /**
  * Things the signed-in person can act on now: their own returned then draft timesheets (oldest first),
- * then timesheets waiting for their decision. `pendingApprovals` is null for people who cannot approve.
+ * then timesheets and leave requests waiting for their decision. Both counts are null for people who cannot approve.
  */
-export function outstandingItems(sheets: readonly OpenSheet[], pendingApprovals: number | null): OutstandingItem[] {
+export function outstandingItems(sheets: readonly OpenSheet[], pendingApprovals: number | null, pendingLeave: number | null = null): OutstandingItem[] {
   const own = (status: "returned" | "draft") => sheets.filter((s) => s.status === status)
     .sort((a, b) => a.week_start.localeCompare(b.week_start))
     .map((s) => ({ kind: status, week: s.week_start, reason: status === "returned" ? (s.return_reason?.trim() || null) : null }));
-  return [...own("returned"), ...own("draft"), ...(pendingApprovals && pendingApprovals > 0 ? [{ kind: "approvals" as const, count: pendingApprovals }] : [])];
+  return [...own("returned"), ...own("draft"), ...(pendingApprovals && pendingApprovals > 0 ? [{ kind: "approvals" as const, count: pendingApprovals }] : []),
+    ...(pendingLeave && pendingLeave > 0 ? [{ kind: "leave" as const, count: pendingLeave }] : [])];
 }
 
 export interface OffDay { date: DateOnly; reason: string; /** Planned hours still sitting on this day. */ planned: number }

@@ -126,6 +126,13 @@ Not yet done: bank holidays are not refreshed automatically; an individual bank 
 
 People → My space → CV, and the same section on a person's page for Owner/Admins, builds a branded A4 PDF with a live preview. Project experience comes only from work the person was actually planned on up to today (work still planned is shown as ongoing, never as finished) and training only from completed courses and certificates. The summary, role and contribution bullets are typed by whoever prepares the CV; nothing is written for them. Choices are held only in the open preview and are never saved or uploaded.
 
+## Line managers and the Approvals centre (19/12/2026)
+
+On a person's page in People, an Owner/Admin can name one active line manager for them and switch on, separately, whether that manager may decide the person's annual leave and whether they may decide the person's timesheets. Only Owner/Admins can change this; Resource Managers cannot. Approvals in the right-hand menu lists pending leave requests and submitted timesheets with the dates, hours and work breakdown needed to decide, and a reason is required to decline or return. Owner/Admins see everything in the business as before; a line manager sees only their direct reports and only for the approvals switched on. Line managers get no other access: no leave records or entitlements, private timesheet notes, diaries, pay, fees or projects they could not already open. Changing or removing the line manager, making them inactive or suspending their login stops their approvals at once. Nobody decides their own leave or time through this route; the existing Owner/Admin and solo-founder self-approval rules are unchanged. Timesheets are offered only while Time is switched on. Time's weekly "available hours" now leave out closure days and booked leave, without altering any hours recorded.
+
+Not yet built: notifications to approvers and a signed-in browser regression of these screens.
+
+
 ## People → My space (19/12/2026)
 
 Supersedes the original "no HR data" exclusion for this scope only. Every linked, active person gets My space under People: My diary, Check-ins, Quarterly reviews, Training & development, Annual leave, Personal profile, Payslips and Employment contracts. Owner/Admins administer the shared sections from People → the individual person (never the diary). It is part of core People, so there is no module switch.

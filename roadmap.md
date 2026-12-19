@@ -86,4 +86,8 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 
 ## Phase 1 — Employee CV generator (brief: 19/12/2026)
 - [x] CV1 People → My space and Owner/Admin → individual: branded A4 PDF with preview; editable summary, role and bullet contributions; selectable project experience from real allocation history and completed training; customisations kept only in the current preview; allowlisted fields only; self or Owner/Admin enforced in the database. Migrations 0045, 0046; tests/db/cv_acceptance.sql (40 rolled-back checks); 84 mock browser checks incl. downloaded PDFs, desktop and phone.
+
+## Phase 1 — Line managers and Approvals centre (brief: 19/12/2026)
+- [x] LM1 Owner/Admin assigns or removes a named active line manager per person, with independent leave and timesheet approval grants; Approvals centre in the right-hand menu for direct reports (plus existing Owner/Admin scope), linked from My Day; Time's weekly available hours use closure days and booked leave. Migrations 0047, 0048 (review fix: kept work on a blocked day cannot move project); tests/db/line_managers_acceptance.sql (143 rolled-back checks).
+- [ ] LM2 Notifications to approvers and a browser regression of the Approvals, person and working calendar screens (separate task).
 - [ ] CV later: project role on the CV, photo, saved CV versions, Word export, tenant logo in the on-screen preview.

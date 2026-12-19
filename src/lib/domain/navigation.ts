@@ -4,9 +4,9 @@ import { can, type MembershipContext } from "./permissions";
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
  * the database remains the source of truth for the data behind each one.
  */
-export type NavKey = "home" | "team" | "overview" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
+export type NavKey = "home" | "approvals" | "team" | "overview" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
 export type NavPath =
-  | "/t/$tenantId" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
+  | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
   | "/t/$tenantId/time" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings/users" | "/t/$tenantId/settings/appearance";
 export interface NavEntry { key: NavKey; label: string; to: NavPath }
 
@@ -20,9 +20,18 @@ export function canSeeTeam(access: MembershipContext | null): boolean {
   return !!access && can(access, "allocations.view_all") && can(access, "employees.view_all");
 }
 
-/** Home (My Day) is always first; My Team and My Business follow only for people allowed to open them. */
-export function mainNav(access: MembershipContext | null, hasExports: boolean): NavEntry[] {
+/**
+ * Approvals is for Owner/Admins and for line managers. Being a line manager is not a role: the database says
+ * whether the signed-in person currently has anyone to approve for (`approver`), and decides every item itself.
+ */
+export function canSeeApprovals(access: MembershipContext | null, approver: boolean): boolean {
+  return !!access && access.status === "active" && access.tenantActive && (can(access, "hr.admin") || approver);
+}
+
+/** Home (My Day) is always first; Approvals, My Team and My Business follow only for people allowed to open them. */
+export function mainNav(access: MembershipContext | null, hasExports: boolean, approver = false): NavEntry[] {
   const items: NavEntry[] = [{ key: "home", label: "Home", to: "/t/$tenantId" }];
+  if (canSeeApprovals(access, approver)) items.push({ key: "approvals", label: "Approvals", to: "/t/$tenantId/approvals" });
   if (canSeeTeam(access)) items.push({ key: "team", label: "My Team", to: "/t/$tenantId/team" });
   if (canSeeBusiness(access)) items.push({ key: "overview", label: "My Business", to: "/t/$tenantId/overview" });
   if (!access) return items;

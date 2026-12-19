@@ -55,8 +55,9 @@ use the editor.
 - Health scoring lives in domain/health.ts; the health function reads as the user, skips inactive modules and restricted commercial inputs, and checks AI citations against that snapshot.
 - Dashboard settings: validated in domain/dashboard-settings.ts and a database guard; project overrides win; display mappings never change rules.
 
-- Dashboard inputs and linked record lists use readAllPages with unique ordering, so page limits never truncate.
+- Dashboard and linked lists use readAllPages with unique ordering.
 - Client identity, groups, contacts and appointments use tenant-composite links. Verified identity changes require reviewed proposals; appointment identity snapshots never auto-sync. Defaults and appointment terms stay separately commercial-protected, never in profile JSON.
-- HR (My space) data: only via hr_self/hr_admin, never logged; see docs/architecture.md.
-- Availability: availableHours/dayBlock (domain/calendar.ts); planners read availability_blocks(), never leave rows.
+- HR data: only hr_self/hr_admin; never logged.
+- Availability: dayBlock (domain/calendar.ts); planners read availability_blocks(), never leave.
 - CV: only employee_cv_source() plus unsaved typed text.
+- Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies.

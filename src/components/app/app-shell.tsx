@@ -2,11 +2,12 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Building2, Check, ChevronsUpDown, Home, LayoutDashboard, LogOut, Users, UsersRound, Briefcase, FolderKanban, Menu, CircleUser, Settings, CalendarDays, Clock, Sun, Moon, Monitor, Download, type LucideIcon } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, ClipboardCheck, Home, LayoutDashboard, LogOut, Users, UsersRound, Briefcase, FolderKanban, Menu, CircleUser, Settings, CalendarDays, Clock, Sun, Moon, Monitor, Download, type LucideIcon } from "lucide-react";
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
 import { mainNav, settingsNav, timeNav, type NavKey } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
+import { approvalSummaryQuery } from "@/lib/approvals-data";
 import { BrandMark } from "./brand-mark";
 import { SectionNavContext, type SectionGroup } from "./section-nav";
 import { signOut } from "./sign-out";
@@ -31,7 +32,7 @@ import { forgetOtherTenants, isUsable, myMembershipsQuery, type TenantContext } 
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavKey, LucideIcon> = {
-  home: Home, team: UsersRound, overview: LayoutDashboard, people: Users, projects: FolderKanban, planner: CalendarDays,
+  home: Home, approvals: ClipboardCheck, team: UsersRound, overview: LayoutDashboard, people: Users, projects: FolderKanban, planner: CalendarDays,
   time: Clock, clients: Briefcase, exports: Download, settings: Settings,
 };
 
@@ -156,7 +157,11 @@ function MainNav({ ctx, tenantId, group, onNavigate }: { ctx: TenantContext; ten
   const onTime = location.pathname === `${base}/time`;
   const view = onTime ? search["view"] : undefined;
   const week = typeof search["week"] === "string" ? (search["week"] as string) : undefined;
-  const items = mainNav(ctx.access, availableExports(ctx.access).length > 0);
+  // Being a line manager is not a role, so the database is asked once whether this person has anything to approve for.
+  const usable = !!ctx.access && ctx.access.status === "active" && ctx.access.tenantActive;
+  const approvals = useQuery({ ...approvalSummaryQuery(tenantId), enabled: usable, retry: false });
+  const waiting = (approvals.data?.timesheets ?? 0) + (approvals.data?.leave ?? 0);
+  const items = mainNav(ctx.access, availableExports(ctx.access).length > 0, approvals.data?.approver ?? false);
   const timeItems = timeNav(ctx.access);
   const activeView = timeItems.some((t) => t.view === view) ? view : undefined;
 
@@ -174,6 +179,9 @@ function MainNav({ ctx, tenantId, group, onNavigate }: { ctx: TenantContext; ten
                 activeProps={{ className: ITEM_ACTIVE, "aria-current": "page" }}>
                 <Icon className="size-[18px] shrink-0 opacity-90" aria-hidden />
                 <span className="min-w-0 truncate">{item.label}</span>
+                {item.key === "approvals" && waiting > 0 ? (
+                  <span className="ml-auto shrink-0 rounded-full bg-sidebar-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums text-sidebar-primary-foreground" aria-label={`${waiting} waiting`}>{waiting}</span>
+                ) : null}
               </Link>
               {item.key === "people" && inPeople && ctx.access && can(ctx.access, "hr.own") ? (
                 <SubMenu label="People">

@@ -18,6 +18,7 @@ import { friendlyError, StaleRecordError } from "@/lib/db-errors";
 import { DAY_LABELS, employeesQuery, linkableMembersQuery, patternsQuery } from "@/lib/people";
 import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { EmployeeSpace } from "@/components/my-space/space";
+import { LineManagerCard } from "@/components/people/line-manager";
 import { isSpaceSection, spaceSections } from "@/lib/domain/my-space";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/people/$employeeId")({
@@ -154,6 +155,7 @@ function PersonPage() {
               <p className="text-xs text-muted-foreground">Linking lets this person see their own hours and, later, their own work.</p>
             </div>
           ) : null}
+          {hrAdmin ? <LineManagerCard tenantId={tenantId} employee={e} people={employees.data ?? []} /> : null}
         </section>
 
         <section aria-labelledby="hours-h" className="space-y-4">

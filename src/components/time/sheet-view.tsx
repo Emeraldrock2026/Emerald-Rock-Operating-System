@@ -18,7 +18,13 @@ export function categoryLabel(value: string | null): string {
 }
 
 /** Planned against actual for the week, with the split by type. */
-export function TotalsBar({ totals, capacity }: { totals: WeekTotals; capacity?: number | undefined }) {
+export function TotalsBar({ totals, capacity, leaveOff }: {
+  totals: WeekTotals;
+  /** Hours the person can work this week, after closure days and booked leave. */
+  capacity?: number | undefined;
+  /** Recorded leave still to come off those hours; leave on an already blocked day is not taken off twice. */
+  leaveOff?: number | undefined;
+}) {
   const items: [string, string][] = [
     ["Planned", hrs(totals.planned)],
     ["Worked", hrs(totals.worked)],
@@ -27,8 +33,8 @@ export function TotalsBar({ totals, capacity }: { totals: WeekTotals; capacity?:
     ["Internal", hrs(totals.internal)],
     ["Leave", hrs(totals.leave)],
     ...(capacity === undefined ? [] : [
-      ["Your working hours", hrs(capacity)] as [string, string],
-      ["Not yet accounted for", hrs(unaccountedHours(capacity, totals.worked, totals.leave))] as [string, string],
+      ["Your available hours", hrs(capacity)] as [string, string],
+      ["Not yet accounted for", hrs(unaccountedHours(capacity, totals.worked, leaveOff ?? totals.leave))] as [string, string],
     ]),
   ];
   return (
@@ -48,8 +54,8 @@ export function dayHeading(date: DateOnly, index: number): string {
 }
 
 /** Lines as recorded, for submitted and approved weeks and for the approver. */
-export function ReadOnlyLines({ lines, weekStart, projectLabel, showPrivate, capacity }: {
-  lines: readonly TimesheetLine[]; weekStart: DateOnly; projectLabel: (id: string | null) => string; showPrivate: boolean; capacity?: number | undefined;
+export function ReadOnlyLines({ lines, weekStart, projectLabel, showPrivate, capacity, leaveOff }: {
+  lines: readonly TimesheetLine[]; weekStart: DateOnly; projectLabel: (id: string | null) => string; showPrivate: boolean; capacity?: number | undefined; leaveOff?: number | undefined;
 }) {
   const totals = weekTotals(lines, weekStart);
   return (
@@ -82,22 +88,23 @@ export function ReadOnlyLines({ lines, weekStart, projectLabel, showPrivate, cap
         );
       })}
       {lines.length === 0 ? <p className="text-sm text-muted-foreground">No time recorded.</p> : null}
-      <TotalsBar totals={totals} capacity={capacity} />
+      <TotalsBar totals={totals} capacity={capacity} leaveOff={leaveOff} />
     </div>
   );
 }
 
 function describe(e: SheetEvent): string {
   const reason = typeof e.detail["reason"] === "string" ? e.detail["reason"] : "";
+  const by = e.detail["via"] === "line_manager" ? " by line manager" : "";
   switch (e.action) {
     case "created": return "Timesheet started";
     case "generated": return `Planned work brought in (${String(e.detail["planned_lines"] ?? 0)} lines)`;
     case "saved": return `Saved (${String(e.detail["actual_hours"] ?? 0)} h on ${String(e.detail["lines"] ?? 0)} lines)`;
     case "submitted": return e.detail["resubmission"] === true ? "Resubmitted for approval" : "Submitted for approval";
     case "recalled": return "Recalled to draft";
-    case "approved": return reason ? `Approved: ${reason}` : "Approved";
+    case "approved": return reason ? `Approved${by}: ${reason}` : `Approved${by}`;
     case "self_approved": return `Self-approved by the owner: ${reason}`;
-    case "returned": return `Returned for changes: ${reason}`;
+    case "returned": return `Returned for changes${by}: ${reason}`;
     default: return e.action;
   }
 }

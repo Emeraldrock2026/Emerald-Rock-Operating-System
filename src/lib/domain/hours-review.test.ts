@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorkingPattern } from "./capacity";
-import { hoursPosition, unaccountedHours, unapprovedHours, weekCapacity, worklogRange } from "./hours-review";
+import { hoursPosition, leaveStillToDeduct, unaccountedHours, unapprovedHours, weekAvailable, weekCapacity, worklogRange } from "./hours-review";
+import { availability } from "./calendar";
 import { weekTotals, type TimesheetLine } from "./timesheets";
 
 describe("project hours against budget", () => {
@@ -53,5 +54,33 @@ describe("individual capacity in Time", () => {
     ], WEEK);
     expect(t).toMatchObject({ actual: 18, leave: 8, worked: 10, chargeable: 8, nonChargeable: 0, internal: 2 });
     expect(unaccountedHours(40, t.worked, t.leave)).toBe(22);
+  });
+});
+
+describe("week working hours after closures and booked leave", () => {
+  const eight = [{ effectiveFrom: "2026-01-05", hours: [8, 8, 8, 8, 8, 0, 0] as [number, number, number, number, number, number, number] }];
+  const week = "2026-12-21";
+  // Christmas Day and Boxing Day (a Saturday) closed; the person has booked leave on the Monday.
+  const av = availability([{ name: "Christmas Day", starts_on: "2026-12-25", ends_on: "2026-12-25" }, { name: "Shutdown", starts_on: "2026-12-25", ends_on: "2026-12-26" }], [{ employee_id: "e1", day: "2026-12-21" }, { employee_id: "e2", day: "2026-12-22" }], week, "2026-12-27");
+  const w = weekAvailable(eight, av, "e1", week);
+
+  it("takes closure days and the person's own booked leave off once each", () => {
+    expect(w.days).toEqual([0, 8, 8, 8, 0, 0, 0]);
+    expect(w.total).toBe(24);
+    expect(w.blockedHours).toBe(16);
+    expect(w.blocked).toEqual(["Booked leave", null, null, null, "Christmas Day, Shutdown", "Christmas Day, Shutdown".replace("Christmas Day, ", ""), null]);
+  });
+  it("does not take off leave recorded on a day that is already blocked", () => {
+    const lines = [
+      { work_date: "2026-12-21", kind: "internal", internal_category: "leave", actual_hours: 8 },
+      { work_date: "2026-12-22", kind: "internal", internal_category: "leave", actual_hours: 4 },
+      { work_date: "2026-12-23", kind: "internal", internal_category: "admin", actual_hours: 2 },
+    ];
+    expect(leaveStillToDeduct(lines, week, w.blocked)).toBe(4);
+    // 24 available, 2 worked, 4 leave on an open day: 18 left; hours recorded stay as they are.
+    expect(unaccountedHours(w.total, 2, leaveStillToDeduct(lines, week, w.blocked))).toBe(18);
+  });
+  it("matches the plain pattern when nothing is blocked", () => {
+    expect(weekAvailable(eight, availability([], [], week, "2026-12-27"), "e1", week).total).toBe(weekCapacity(eight, week).total);
   });
 });

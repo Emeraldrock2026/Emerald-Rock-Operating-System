@@ -1,5 +1,6 @@
 import { addDays, type DateOnly } from "./dates";
 import { capacityOn, type WorkingPattern } from "./capacity";
+import { dayBlock, type Availability } from "./calendar";
 
 /**
  * Project hours review: lifetime APPROVED project hours against the project's budget hours.
@@ -70,4 +71,46 @@ export function weekCapacity(patterns: readonly WorkingPattern[], weekStart: Dat
  */
 export function unaccountedHours(capacity: number, worked: number, leave: number): number {
   return round2(capacity - worked - leave);
+}
+
+export interface WeekAvailable {
+  /** Hours the person can actually work each day: their pattern, or 0 on a closure day or booked leave. */
+  days: number[];
+  total: number;
+  /** Why a day is blocked (closure name or "Booked leave"), or null. */
+  blocked: (string | null)[];
+  /** Pattern hours lost to closure days and booked leave this week. */
+  blockedHours: number;
+}
+
+/** A week's working hours after closure days and approved leave, using the same calendar rules as the planner. */
+export function weekAvailable(patterns: readonly WorkingPattern[], av: Availability, employeeId: string, weekStart: DateOnly): WeekAvailable {
+  const blocked: (string | null)[] = [];
+  const days: number[] = [];
+  let blockedHours = 0;
+  for (let i = 0; i < 7; i += 1) {
+    const d = addDays(weekStart, i);
+    const b = dayBlock(av, employeeId, d);
+    const pattern = capacityOn(patterns, d);
+    blocked.push(b ? (b.kind === "closed" ? b.name : "Booked leave") : null);
+    days.push(b ? 0 : pattern);
+    if (b) blockedHours += pattern;
+  }
+  return { days, total: round2(days.reduce((s, h) => s + h, 0)), blocked, blockedHours: round2(blockedHours) };
+}
+
+/**
+ * Leave recorded on the timesheet that still has to come off the week's working hours. Leave written on a day
+ * that is already blocked (a closure day or booked leave) has been taken off once, so it is not taken off again.
+ * Hours actually recorded are never changed by this.
+ */
+export function leaveStillToDeduct(lines: readonly { work_date: DateOnly; kind: string; internal_category: string | null; actual_hours: number }[], weekStart: DateOnly, blocked: readonly (string | null)[]): number {
+  let total = 0;
+  for (const l of lines) {
+    if (l.kind !== "internal" || l.internal_category !== "leave") continue;
+    const i = Math.round((Date.parse(`${l.work_date}T00:00:00Z`) - Date.parse(`${weekStart}T00:00:00Z`)) / 86_400_000);
+    if (i < 0 || i > 6 || blocked[i]) continue;
+    total += l.actual_hours;
+  }
+  return round2(total);
 }

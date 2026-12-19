@@ -1584,6 +1584,68 @@ export type Database = {
           },
         ]
       }
+      line_managers: {
+        Row: {
+          approve_leave: boolean
+          approve_timesheets: boolean
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          manager_employee_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          approve_leave?: boolean
+          approve_timesheets?: boolean
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          manager_employee_id: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          approve_leave?: boolean
+          approve_timesheets?: boolean
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          manager_employee_id?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "line_managers_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "line_managers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "line_managers_tenant_id_manager_employee_id_fkey"
+            columns: ["tenant_id", "manager_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       milestone_baselines: {
         Row: {
           baseline_date: string
@@ -3601,6 +3663,8 @@ export type Database = {
           name: string
         }[]
       }
+      approval_inbox: { Args: { _tenant: string }; Returns: Json }
+      approval_summary: { Args: { _tenant: string }; Returns: Json }
       auth_user_id_by_email: { Args: { _email: string }; Returns: string }
       availability_blocks: {
         Args: { _from: string; _tenant: string; _to: string }
@@ -3801,6 +3865,10 @@ export type Database = {
           hours: number
         }[]
       }
+      line_manager_of: {
+        Args: { _employee: string; _kind: string; _tenant: string }
+        Returns: boolean
+      }
       linked_record_summary: {
         Args: { _record: string }
         Returns: {
@@ -3982,6 +4050,17 @@ export type Database = {
       set_drawing_authorised: {
         Args: { _authorised: boolean; _revision: string }
         Returns: undefined
+      }
+      set_line_manager: {
+        Args: {
+          _employee: string
+          _leave: boolean
+          _manager: string
+          _tenant: string
+          _timesheets: boolean
+          _version: number
+        }
+        Returns: number
       }
       set_milestone_baseline: {
         Args: {

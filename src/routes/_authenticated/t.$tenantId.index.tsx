@@ -9,7 +9,8 @@ import { formatDateGB, todayIn } from "@/lib/domain/dates";
 import { roundHours } from "@/lib/domain/capacity";
 import { dayLabelGB, firstName, longDateGB, myDay, offDays, outstandingItems, scheduleRange, type DayPlan } from "@/lib/domain/home";
 import { useAvailability } from "@/lib/calendar-data";
-import { myOpenSheetsQuery, myScheduleQuery, pendingApprovalsCountQuery } from "@/lib/home-data";
+import { myOpenSheetsQuery, myScheduleQuery } from "@/lib/home-data";
+import { approvalSummaryQuery } from "@/lib/approvals-data";
 import { projectsQuery } from "@/lib/projects-data";
 import { myEmployeeQuery } from "@/lib/time-data";
 import { useTenant } from "@/lib/use-tenant";
@@ -203,14 +204,16 @@ function MyDayCard({ today, me }: { today: string; me: Me }) {
 function OutstandingCard({ me }: { me: Me }) {
   const { ctx, tenantId } = useTenant();
   const canTime = ctx.access ? can(ctx.access, "time.own") : false;
-  const canApprove = ctx.access ? can(ctx.access, "time.approve") : false;
+  // Owner/Admins and line managers: the database counts only what this person may decide. Shared with the menu.
+  const canApprove = !!ctx.access && ctx.access.status === "active" && ctx.access.tenantActive;
   const employeeId = me.data?.id;
   const sheets = useQuery({ ...myOpenSheetsQuery(tenantId, employeeId ?? ""), enabled: canTime && !!employeeId });
-  const pending = useQuery({ ...pendingApprovalsCountQuery(tenantId), enabled: canApprove });
+  const pending = useQuery({ ...approvalSummaryQuery(tenantId), enabled: canApprove, retry: false });
   const waitingOnMe = canTime && me.isPending;
   const loading = waitingOnMe || (canTime && !!employeeId && sheets.isPending) || (canApprove && pending.isPending);
   const failed = (canTime && !!me.error) || !!sheets.error || !!pending.error;
-  const items = outstandingItems(sheets.data ?? [], canApprove ? (pending.data ?? null) : null);
+  const approver = pending.data?.approver === true;
+  const items = outstandingItems(sheets.data ?? [], approver ? (pending.data?.timesheets ?? null) : null, approver ? (pending.data?.leave ?? null) : null);
   const row = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2.5 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
 
   return (
@@ -222,11 +225,11 @@ function OutstandingCard({ me }: { me: Me }) {
       ) : null}
       {items.length ? (
         <ul className="-mx-2 divide-y divide-border">
-          {items.map((item) => item.kind === "approvals" ? (
-            <li key="approvals">
-              <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ view: "approvals" }} className={row}>
+          {items.map((item) => item.kind === "approvals" || item.kind === "leave" ? (
+            <li key={item.kind}>
+              <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={row}>
                 <ClipboardCheck className="size-4 text-muted-foreground" aria-hidden />
-                <span className="min-w-0 text-foreground">{item.count} {item.count === 1 ? "timesheet is" : "timesheets are"} waiting for your decision</span>
+                <span className="min-w-0 text-foreground">{item.count} {item.kind === "leave" ? (item.count === 1 ? "leave request is" : "leave requests are") : (item.count === 1 ? "timesheet is" : "timesheets are")} waiting for your decision</span>
                 <span className="flex shrink-0 items-center gap-1 font-medium text-primary">Review <ArrowRight className="size-4" aria-hidden /></span>
               </Link>
             </li>

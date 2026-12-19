@@ -11,7 +11,7 @@ declare
   "eo":"20000000-0000-0000-0000-00000000b001","ew":"20000000-0000-0000-0000-00000000b003","ew2":"20000000-0000-0000-0000-00000000b004",
   "er":"20000000-0000-0000-0000-00000000b005","ex":"20000000-0000-0000-0000-00000000b007",
   "c":"30000000-0000-0000-0000-00000000b001","c2":"30000000-0000-0000-0000-00000000b002",
-  "p":"40000000-0000-0000-0000-00000000b001","p2":"40000000-0000-0000-0000-00000000b002",
+  "p":"40000000-0000-0000-0000-00000000b001","p3":"40000000-0000-0000-0000-00000000b003","p2":"40000000-0000-0000-0000-00000000b002",
   "a1":"50000000-0000-0000-0000-00000000b001","a2":"50000000-0000-0000-0000-00000000b002","a3":"50000000-0000-0000-0000-00000000b003",
   "a4":"50000000-0000-0000-0000-00000000b004","a5":"50000000-0000-0000-0000-00000000b005"}';
  m date := date_trunc('week', current_date)::date + 28;
@@ -25,7 +25,7 @@ declare
  ['setup people','',$q$insert into employees(id,tenant_id,full_name,user_id) values('{eo}','{t}','Cal Owner','{u}'),('{ew}','{t}','Cal Employee','{w}'),('{ew2}','{t}','Cal Employee Two','{w2}'),('{er}','{t}','Cal Manager','{r}'),('{ex}','{t2}','Other Owner','{o}')$q$,'ok'],
  ['setup 8h patterns','',$q$update working_patterns set mon_hours=8,tue_hours=8,wed_hours=8,thu_hours=8,fri_hours=8,sat_hours=0,sun_hours=0 where tenant_id in('{t}','{t2}')$q$,'rows=5'],
  ['setup clients','',$q$insert into clients(id,tenant_id,name) values('{c}','{t}','Cal Client'),('{c2}','{t2}','Other Client')$q$,'ok'],
- ['setup projects','',$q$insert into projects(id,tenant_id,name,client_id,status,start_date,planned_finish_date) values('{p}','{t}','Cal project','{c}','active','2026-01-01','2030-01-01'),('{p2}','{t2}','Other project','{c2}','active','2026-01-01','2030-01-01')$q$,'ok'],
+ ['setup projects','',$q$insert into projects(id,tenant_id,name,client_id,status,start_date,planned_finish_date) values('{p}','{t}','Cal project','{c}','active','2026-01-01','2030-01-01'),('{p3}','{t}','Cal second project','{c}','active','2026-01-01','2030-01-01'),('{p2}','{t2}','Other project','{c2}','active','2026-01-01','2030-01-01')$q$,'ok'],
  ['setup existing work','',$q$insert into allocations(id,tenant_id,employee_id,project_id,allocation_date,hours) values('{a1}','{t}','{ew}','{p}','{m1}',8),('{a2}','{t}','{ew}','{p}','{m2}',4),('{a3}','{t}','{ew2}','{p}','{n1}',8),('{a4}','{t}','{ew}','{p}','{n3}',5),('{a5}','{t}','{ew}','{p}','{n0}',6)$q$,'ok'],
  ['setup leave periods','u',$q$insert into leave_periods(tenant_id,employee_id,starts_on,ends_on,entitlement_hours) values('{t}','{ew}','{ps}','{pe}',80),('{t}','{ew2}','{ps}','{pe}',80)$q$,'ok'],
  ['setup booked leave before any closure','w2',$q$select request_leave('{t}','{n0}','{n2}','')$q$,'ok'],
@@ -108,6 +108,7 @@ declare
  ['work on an open day is booked','r',$q$insert into allocations(tenant_id,employee_id,project_id,allocation_date,hours) values('{t}','{er}','{p}','{m1}',2)$q$,'ok'],
  ['existing clashing work can be reduced','r',$q$update allocations set hours=6 where id='{a1}'$q$,'rows=1'],
  ['existing clashing work can have its note changed','r',$q$update allocations set note='kept' where id='{a1}'$q$,'rows=1'],
+ ['kept work cannot move to another project','r',$q$update allocations set project_id='{p3}' where id='{a1}'$q$,'err:PERSON_UNAVAILABLE'],
  ['existing clashing work cannot grow','r',$q$update allocations set hours=7 where id='{a1}'$q$,'err:PERSON_UNAVAILABLE'],
  ['work cannot be moved onto booked leave','r',$q$update allocations set employee_id='{ew}' where employee_id='{er}'$q$,'err:PERSON_UNAVAILABLE'],
  ['work cannot be moved onto a closure day','r',$q$update allocations set allocation_date='{m4}' where employee_id='{er}'$q$,'err:DATE_CLOSED'],

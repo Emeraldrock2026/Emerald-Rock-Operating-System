@@ -75,3 +75,11 @@ describe("days off in My Day", () => {
     ]);
   });
 });
+
+describe("approvals on My Day", () => {
+  it("lists leave requests waiting after timesheets, and nothing for people who cannot approve", () => {
+    expect(outstandingItems([], 1, 2)).toEqual([{ kind: "approvals", count: 1 }, { kind: "leave", count: 2 }]);
+    expect(outstandingItems([], null, 0)).toEqual([]);
+    expect(outstandingItems([], null, null)).toEqual([]);
+  });
+});

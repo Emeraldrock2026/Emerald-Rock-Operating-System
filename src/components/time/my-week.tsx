@@ -17,7 +17,8 @@ import {
   draftMessage,
 } from "@/lib/domain/timesheets";
 import { friendlyError } from "@/lib/db-errors";
-import { weekCapacity } from "@/lib/domain/hours-review";
+import { leaveStillToDeduct, weekAvailable, type WeekAvailable } from "@/lib/domain/hours-review";
+import { useAvailability } from "@/lib/calendar-data";
 import { patternsQuery } from "@/lib/people";
 import { projectsQuery } from "@/lib/projects-data";
 import { myEmployeeQuery, weekSheetQuery, type SheetDetail } from "@/lib/time-data";
@@ -73,8 +74,10 @@ function WeekSheet({ employeeId, week }: { employeeId: string; week: DateOnly })
   const q = useQuery(weekSheetQuery(tenantId, employeeId, week));
   const projects = useQuery(projectsQuery(tenantId));
   const patterns = useQuery(patternsQuery(tenantId));
-  // The person's own effective-dated working hours (part-time included). Leave and holidays aren't in the pattern.
-  const capacity = patterns.data ? weekCapacity(patterns.data.get(employeeId) ?? [], week) : undefined;
+  // The person's own effective-dated working hours (part-time included) less closure days and their booked leave,
+  // by the same calendar rules as the planner. Shown only once both are known; recorded hours are never altered.
+  const { av } = useAvailability(tenantId, week, addDays(week, 6));
+  const capacity = patterns.data && av ? weekAvailable(patterns.data.get(employeeId) ?? [], av, employeeId, week) : undefined;
   const refresh = () => qc.invalidateQueries({ queryKey: ["tenant", tenantId, "time"] });
   const open = useMutation({
     mutationFn: async (generate: boolean) => {
@@ -149,7 +152,7 @@ function WeekSheet({ employeeId, week }: { employeeId: string; week: DateOnly })
             </p>
             {s.status === "submitted" ? <Button variant="outline" size="sm" disabled={recall.isPending} onClick={() => recall.mutate(d)}>Recall to draft</Button> : null}
           </div>
-          <ReadOnlyLines lines={d.lines} weekStart={week} projectLabel={projectLabel} showPrivate capacity={capacity?.total} />
+          <ReadOnlyLines lines={d.lines} weekStart={week} projectLabel={projectLabel} showPrivate capacity={capacity?.total} leaveOff={capacity ? leaveStillToDeduct(d.lines, week, capacity.blocked) : undefined} />
         </>
       )}
       <SheetHistory events={d.events} timeZone={tz} />
@@ -163,7 +166,7 @@ const comparable = (lines: readonly EditLine[]) =>
 
 function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
   detail: SheetDetail; week: DateOnly; projectLabel: (id: string | null) => string; onBringInPlan: (() => void) | null; busy: boolean;
-  capacity: { days: number[]; total: number } | undefined;
+  capacity: WeekAvailable | undefined;
 }) {
   const { tenantId } = useTenant();
   const qc = useQueryClient();
@@ -177,7 +180,8 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
     const r = parseTimesheetHours(l.hoursText);
     return { ...l, actual_hours: r.ok ? r.hours : Number.NaN };
   });
-  const totals = weekTotals(parsed.map((l) => ({ ...l, actual_hours: Number.isFinite(l.actual_hours) ? l.actual_hours : 0 })), week);
+  const counted = parsed.map((l) => ({ ...l, actual_hours: Number.isFinite(l.actual_hours) ? l.actual_hours : 0 }));
+  const totals = weekTotals(counted, week);
 
   /** Checks the lines and returns what the database stores; throws a plain-English message otherwise. */
   function payload(forSubmit: boolean) {
@@ -243,7 +247,7 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
                 <h3 className="font-medium text-foreground">{dayHeading(day.date, i)}</h3>
                 <div className="flex items-center gap-3">
-                  <span className="tabular-nums text-muted-foreground">{capacity ? `Working hours ${hrs(capacity.days[i] ?? 0)} · ` : ""}Planned {hrs(day.planned)} · Actual {hrs(day.actual)}</span>
+                  <span className="tabular-nums text-muted-foreground">{capacity ? (capacity.blocked[i] ? `${capacity.blocked[i]} · ` : `Working hours ${hrs(capacity.days[i] ?? 0)} · `) : ""}Planned {hrs(day.planned)} · Actual {hrs(day.actual)}</span>
                   <Button type="button" variant="ghost" size="sm" onClick={() => addLine(day.date)}><Plus className="size-4" aria-hidden />Add line</Button>
                 </div>
               </div>
@@ -317,7 +321,10 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
           );
         })}
       </fieldset>
-      <TotalsBar totals={totals} capacity={capacity?.total} />
+      <TotalsBar totals={totals} capacity={capacity?.total} leaveOff={capacity ? leaveStillToDeduct(counted, week, capacity.blocked) : undefined} />
+      {capacity && capacity.blockedHours > 0 ? (
+        <p className="text-xs text-muted-foreground">Your available hours leave out {hrs(capacity.blockedHours)} for closure days and booked leave this week. Anything you record on those days is kept as you entered it.</p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" disabled={save.isPending || !dirty} onClick={() => save.mutate(false)}>Save draft</Button>
         <Button disabled={save.isPending} onClick={() => save.mutate(true)}>{detail.sheet.status === "returned" ? "Resubmit for approval" : "Submit for approval"}</Button>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSeeBusiness, canSeeTeam, mainNav, settingsNav, timeNav } from "./navigation";
+import { canSeeApprovals, canSeeBusiness, canSeeTeam, mainNav, settingsNav, timeNav } from "./navigation";
 import type { MembershipContext, TenantRole } from "./permissions";
 import type { ModuleId } from "./modules";
 
@@ -17,7 +17,7 @@ describe("Main navigation", () => {
     expect(labels(null, false)).toEqual(["Home"]);
   });
   it("keeps every destination for an Owner/Admin", () => {
-    expect(labels(ctx("owner_admin"))).toEqual(["Home", "My Team", "My Business", "People", "Projects", "Planner", "Time", "Clients", "Exports", "Settings"]);
+    expect(labels(ctx("owner_admin"))).toEqual(["Home", "Approvals", "My Team", "My Business", "People", "Projects", "Planner", "Time", "Clients", "Exports", "Settings"]);
     expect(mainNav(ctx("owner_admin"), true).at(-1)?.to).toBe("/t/$tenantId/settings/users");
     expect(mainNav(ctx("owner_admin"), true).find((i) => i.key === "overview")?.to).toBe("/t/$tenantId/overview");
   });
@@ -31,7 +31,7 @@ describe("Main navigation", () => {
     expect(canSeeTeam(ctx("employee"))).toBe(false);
   });
   it("drops areas whose module is switched off, My Team included", () => {
-    expect(labels(ctx("owner_admin", ["clients_projects"]), false)).toEqual(["Home", "My Business", "People", "Projects", "Clients", "Settings"]);
+    expect(labels(ctx("owner_admin", ["clients_projects"]), false)).toEqual(["Home", "Approvals", "My Business", "People", "Projects", "Clients", "Settings"]);
     expect(canSeeTeam(ctx("resource_manager", ["clients_projects", "timesheets"]))).toBe(false);
   });
   it("gives nobody My Team or My Business in a suspended business or membership", () => {
@@ -54,5 +54,15 @@ describe("Settings and Time submenus", () => {
     expect(timeNav(ctx("resource_manager", ALL, true)).map((t) => t.label)).toEqual(["My week", "Client worklog", "Project hours"]);
     expect(timeNav(ctx("employee")).map((t) => t.label)).toEqual(["My week"]);
     expect(timeNav(ctx("owner_admin", ["clients_projects", "commercial"]))).toEqual([]);
+  });
+});
+
+describe("approvals in the menu", () => {
+  it("shows for Owner/Admins and for line managers only, straight after Home", () => {
+    expect(mainNav(ctx("owner_admin"), true)[1]?.key).toBe("approvals");
+    expect(mainNav(ctx("employee"), true).some((i) => i.key === "approvals")).toBe(false);
+    expect(mainNav(ctx("resource_manager"), true).some((i) => i.key === "approvals")).toBe(false);
+    expect(mainNav(ctx("employee"), true, true)[1]).toEqual({ key: "approvals", label: "Approvals", to: "/t/$tenantId/approvals" });
+    expect(canSeeApprovals(null, true)).toBe(false);
   });
 });

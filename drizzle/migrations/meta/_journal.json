@@ -330,6 +330,20 @@
       "when": 1797671507437,
       "tag": "0046_employee_cv_source_no_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797672058592,
+      "tag": "0047_line_managers",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797672080754,
+      "tag": "0048_guard_allocation_project_change",
+      "breakpoints": true
     }
   ]
 }
