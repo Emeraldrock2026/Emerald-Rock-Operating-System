@@ -512,6 +512,13 @@
       "when": 1797714650314,
       "tag": "0072_proposal_placeholder_printed_only",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797715436678,
+      "tag": "0073_proposal_placeholder_included_only",
+      "breakpoints": true
     }
   ]
 }

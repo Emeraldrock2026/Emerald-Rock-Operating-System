@@ -143,8 +143,12 @@ export function prefill(o: Pick<Opportunity, "title" | "fee" | "delivery_start" 
     lines: fee !== null && fee > 0 ? [{ description: "Professional fee", kind: "fixed", amount: fee }] : [], vat: "excluded", vat_note: "", terms: "" };
 }
 
-/** The text a template document prints besides the template itself. General text that is kept but not printed is left out, so it can't block a final copy. */
-export const printedText = (c: ProposalContent): unknown => [c.tender, c.title, c.attention, c.client_address, c.author_name, c.author_role, c.vat_note];
+/** The text a template document prints besides the template itself. General text that is kept but not printed, and stages or list items that are left out, are not searched, so it can't block a final copy. */
+export function printedText(c: ProposalContent): unknown {
+  const t = c.tender, on = <T extends { included: boolean }>(list: readonly T[]) => list.filter((x) => x.included);
+  return [t ? { ...t, stages: on(t.stages), extras: on(t.extras), client_info: on(t.client_info), exclusions: on(t.exclusions) } : null,
+    c.title, c.attention, c.client_address, c.author_name, c.author_role, c.vat === "none" ? c.vat_note : ""];
+}
 
 export type FormErrors = Partial<Record<string, string>>;
 export type CheckedForm = { ok: true; value: ProposalContent } | { ok: false; errors: FormErrors };

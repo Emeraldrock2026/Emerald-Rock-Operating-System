@@ -130,5 +130,12 @@ describe("placeholders in text that is not printed", () => {
       issue_date: "2026-12-19", valid_days: 14, lines: tenderLines(tender), vat: "excluded", vat_note: "", terms: "Sign by [Time]", tender };
     expect(finaliseProblems(c, { standard: false, reference: null, open: true })).toEqual([]);
     expect(tenderProblems(tender, printedText({ ...c, title: "Tender [Date]" })).map((p) => p.step)).toEqual([5]);
+    // Left-out stages and list items, and a VAT reason that isn't printed, don't block either; included ones do.
+    const off = { ...tender, stages: tender.stages.map((x, i) => (i === 4 ? { ...x, included: false, qty: 0, rate: 0, actions: "Issue on [Date]" } : x)), extras: [{ included: false, text: "Report by [Date]" }] };
+    expect(finaliseProblems({ ...c, tender: off, lines: tenderLines(off), vat_note: "[Time]" }, { standard: false, reference: null, open: true })).toEqual([]);
+    const on = { ...off, extras: [{ included: true, text: "Report by [Date]" }] };
+    expect(tenderProblems(on, printedText({ ...c, tender: on })).map((p) => p.step)).toEqual([5]);
+    const res = { ...tender, stages: tender.stages.map((x, i) => (i === 0 ? { ...x, resource: "[Date]" } : x)) }; // the resource is printed on the fee line
+    expect(tenderProblems(res, printedText({ ...c, tender: res })).map((p) => p.step)).toEqual([5]);
   });
 });

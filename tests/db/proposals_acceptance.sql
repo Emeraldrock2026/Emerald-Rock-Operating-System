@@ -1,6 +1,6 @@
 -- Proposal and quotation generator: drafts, version checks, permissions, totals, official reference, immutable revisions, stored PDFs.
 -- Includes the optional ERC tender planning template (business allow-list, stage-driven fee lines, readiness checks).
--- Last full run 19/12/2026: 104 passed, 0 failed, before migration 0072 narrowed the placeholder check to printed text; that change is checked in workload_forecast_acceptance.sql. Isolated fixtures only; the final RESULT exception rolls everything back. Run through the privileged database query tool.
+-- Last full run 19/12/2026: 104 passed, 0 failed, before migration 0072 narrowed the placeholder check to printed text; that change (and 0073) is checked in proposal_placeholder_acceptance.sql. Isolated fixtures only; the final RESULT exception rolls everything back. Run through the privileged database query tool.
 do $$
 declare
  t uuid:='00000000-0000-0000-0000-00000000d401'; t2 uuid:='00000000-0000-0000-0000-00000000d402';
