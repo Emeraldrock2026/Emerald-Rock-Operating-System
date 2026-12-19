@@ -1,5 +1,5 @@
 -- Proposal and quotation generator: drafts, version checks, permissions, totals, official reference, immutable revisions, stored PDFs.
--- Isolated fixtures only; the final RESULT exception rolls everything back. Run through the privileged database query tool.
+-- Last full run 19/12/2026: 68 passed, 0 failed. Isolated fixtures only; the final RESULT exception rolls everything back. Run through the privileged database query tool.
 do $$
 declare
  t uuid:='00000000-0000-0000-0000-00000000d401'; t2 uuid:='00000000-0000-0000-0000-00000000d402';

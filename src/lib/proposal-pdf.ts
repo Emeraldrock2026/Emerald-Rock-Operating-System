@@ -84,7 +84,7 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
     for (const l of lines(text, f, size, width)) { ensure(lead); put(l, x, y - size, size, f, color); y -= lead; }
   };
   const heading = (label: string, keep = 54) => {
-    ensure(keep); y -= 8;
+    ensure(keep); y -= 14;
     put(safe(label.toUpperCase()), M, y - 9, 9, bold, accent); y -= 15;
     rule(y); y -= 10;
   };
