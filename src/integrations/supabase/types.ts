@@ -1555,6 +1555,96 @@ export type Database = {
           },
         ]
       }
+      finance_month_cost_changes: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          id: string
+          month: string
+          new_values: Json | null
+          old_values: Json | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          month: string
+          new_values?: Json | null
+          old_values?: Json | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          month?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_month_cost_changes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_month_costs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          month: string
+          note: string
+          other_expenses: number | null
+          overheads: number | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          month: string
+          note?: string
+          other_expenses?: number | null
+          overheads?: number | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          month?: string
+          note?: string
+          other_expenses?: number | null
+          overheads?: number | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_month_costs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leave_periods: {
         Row: {
           created_at: string
@@ -3928,6 +4018,25 @@ export type Database = {
         }[]
       }
       finance_admin: { Args: { _tenant: string }; Returns: boolean }
+      finance_day_capacity: {
+        Args: { _from: string; _tenant: string; _to: string }
+        Returns: {
+          available: number
+          closed: boolean
+          day: string
+          employee_id: string
+          on_leave: boolean
+          pattern_hours: number
+        }[]
+      }
+      finance_forecast: {
+        Args: { _from?: string; _months?: number; _tenant: string }
+        Returns: Json
+      }
+      finance_utilisation: {
+        Args: { _month: string; _tenant: string }
+        Returns: Json
+      }
       has_commercial_access: { Args: { _tenant: string }; Returns: boolean }
       has_membership: { Args: { _tenant: string }; Returns: boolean }
       has_tenant_role: {
@@ -4221,6 +4330,17 @@ export type Database = {
           _tenant: string
         }
         Returns: string
+      }
+      set_finance_month_costs: {
+        Args: {
+          _expected_version?: number
+          _month: string
+          _note?: string
+          _other_expenses: number
+          _overheads: number
+          _tenant: string
+        }
+        Returns: number
       }
       set_line_manager: {
         Args: {

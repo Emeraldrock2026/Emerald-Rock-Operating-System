@@ -5,17 +5,27 @@ import { RequireModule } from "@/components/app/require-module";
 import { SectionHeading } from "@/components/app/section-nav";
 import { Performance } from "@/components/finance/performance";
 import { Rates } from "@/components/finance/rates";
+import { Forecast } from "@/components/finance/forecast";
+import { Utilisation } from "@/components/finance/utilisation";
+import { isMonthKey } from "@/lib/domain/finance-forecast";
 import { canSeeFinance, financeNav, type FinanceView } from "@/lib/domain/navigation";
 import { useTenant } from "@/lib/use-tenant";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/finance")({
-  validateSearch: (search: Record<string, unknown>): { view?: FinanceView } => (search["view"] === "rates" ? { view: "rates" } : {}),
+  validateSearch: (search: Record<string, unknown>): { view?: FinanceView; month?: string } => {
+    const view = search["view"];
+    const month = search["month"];
+    return {
+      ...(view === "rates" || view === "utilisation" || view === "forecast" ? { view } : {}),
+      ...(view === "utilisation" && isMonthKey(month) ? { month } : {}),
+    };
+  },
   head: () => ({
     meta: [
       { title: "Finance — Emerald Rock OS" },
-      { name: "description", content: "Employee cost and charge-out rates, and project fee performance from approved time." },
+      { name: "description", content: "Rates, project fee performance, utilisation and a six-month forecast from real plans and approved time." },
       { property: "og:title", content: "Finance — Emerald Rock OS" },
-      { property: "og:description", content: "Employee cost and charge-out rates, and project fee performance from approved time." },
+      { property: "og:description", content: "Rates, project fee performance, utilisation and a six-month forecast from real plans and approved time." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -28,6 +38,13 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/finance")({
   ),
 });
 
+const ABOUT: Record<FinanceView | "performance", string> = {
+  performance: "Approved time against each project's agreed fee and budget hours.",
+  rates: "What each person costs and what their time is charged at, by date.",
+  utilisation: "Planned and approved chargeable hours against each person's available hours, month by month.",
+  forecast: "The next six months: estimated work value, the cost of staff and the business, and what is left.",
+};
+
 function FinancePage() {
   const { ctx } = useTenant();
   const search = Route.useSearch();
@@ -38,9 +55,9 @@ function FinancePage() {
   const label = financeNav(ctx.access).find((f) => f.view === search.view)?.label ?? "Project fee performance";
   return (
     <div className="max-w-5xl">
-      <PageHeader title={label} description={search.view === "rates" ? "What each person costs and what their time is charged at, by date." : "Approved time against each project's agreed fee and budget hours."} />
+      <PageHeader title={label} description={ABOUT[search.view ?? "performance"]} />
       <SectionHeading label={`Finance: ${label.toLowerCase()}`} />
-      {search.view === "rates" ? <Rates /> : <Performance />}
+      {search.view === "rates" ? <Rates /> : search.view === "utilisation" ? <Utilisation month={search.month} /> : search.view === "forecast" ? <Forecast /> : <Performance />}
     </div>
   );
 }

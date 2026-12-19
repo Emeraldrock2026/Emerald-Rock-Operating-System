@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { readAllPages } from "@/lib/read-all-pages";
 import type { EmployeeRate, FeePerformanceRow, RateInput } from "@/lib/domain/finance";
+import { monthStart, type CostsInput, type ForecastData, type UtilisationData, type UtilisationPerson } from "@/lib/domain/finance-forecast";
 
 /**
  * Finance reads and writes. The database refuses all of these unless the signed-in person is an active Owner/Admin
@@ -77,5 +78,76 @@ export async function saveRate(tenantId: string, employeeId: string, input: Rate
 
 export async function removeRate(tenantId: string, rate: Pick<EmployeeRate, "id" | "version">): Promise<void> {
   const { error } = await supabase.rpc("remove_employee_rate", { _tenant: tenantId, _rate: rate.id, _expected_version: rate.version });
+  if (error) throw error;
+}
+
+/* ---------- Utilisation and forecast ---------- */
+
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
+const n0 = (v: unknown): number => (typeof v === "number" || typeof v === "string" ? Number(v) || 0 : 0);
+const nn = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** One month's hours per person, added up in the database. No pay or rate figure is part of it. */
+export const utilisationQuery = (tenantId: string, month: string) =>
+  queryOptions({
+    queryKey: [...financeKey(tenantId), "utilisation", month],
+    ...PRIVATE,
+    queryFn: async (): Promise<UtilisationData> => {
+      const { data, error } = await supabase.rpc("finance_utilisation", { _tenant: tenantId, _month: monthStart(month) });
+      if (error) throw error;
+      const d = obj(data);
+      return {
+        month_start: str(d["month_start"]), month_end: str(d["month_end"]), today: str(d["today"]), elapsed_to: typeof d["elapsed_to"] === "string" ? d["elapsed_to"] : null,
+        time_enabled: d["time_enabled"] === true, planner_enabled: d["planner_enabled"] === true,
+        people: list(d["people"]).map((p): UtilisationPerson => ({
+          employee_id: str(p["employee_id"]), full_name: str(p["full_name"]), job_title: str(p["job_title"]), active: p["active"] === true,
+          unknown_days: n0(p["unknown_days"]), pattern_hours: n0(p["pattern_hours"]), closure_hours: n0(p["closure_hours"]), leave_hours: n0(p["leave_hours"]),
+          available: n0(p["available"]), available_elapsed: n0(p["available_elapsed"]),
+          planned: nn(p["planned"]), planned_blocked: nn(p["planned_blocked"]), overload: nn(p["overload"]), free: nn(p["free"]),
+          chargeable: nn(p["chargeable"]), non_chargeable: nn(p["non_chargeable"]), internal: nn(p["internal"]), submitted: nn(p["submitted"]), unsubmitted: nn(p["unsubmitted"]),
+          weeks_due: nn(p["weeks_due"]), weeks_approved: nn(p["weeks_approved"]), weeks_submitted: nn(p["weeks_submitted"]), weeks_missing: nn(p["weeks_missing"]),
+        })),
+      };
+    },
+  });
+
+/** Six months from the current month: approved work to yesterday, planned work from today, staff cost and business costs. */
+export const forecastQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: [...financeKey(tenantId), "forecast"],
+    ...PRIVATE,
+    queryFn: async (): Promise<ForecastData> => {
+      const { data, error } = await supabase.rpc("finance_forecast", { _tenant: tenantId, _months: 6 });
+      if (error) throw error;
+      const d = obj(data);
+      return {
+        today: str(d["today"]), from: str(d["from"]), to: str(d["to"]), time_enabled: d["time_enabled"] === true, planner_enabled: d["planner_enabled"] === true,
+        months: list(d["months"]).map((m) => ({
+          month: str(m["month"]), active_people: n0(m["active_people"]), uncosted_people: n0(m["uncosted_people"]), part_costed_people: n0(m["part_costed_people"]),
+          staff_cost: n0(m["staff_cost"]), overheads: nn(m["overheads"]), other_expenses: nn(m["other_expenses"]), costs_note: str(m["costs_note"]), costs_version: nn(m["costs_version"]),
+          submitted_hours: nn(m["submitted_hours"]), unsubmitted_hours: nn(m["unsubmitted_hours"]), unconfirmed_planned_hours: nn(m["unconfirmed_planned_hours"]),
+        })),
+        work: list(d["work"]).map((w) => ({
+          month: str(w["month"]), project_id: str(w["project_id"]), approved_chargeable_hours: n0(w["approved_chargeable_hours"]),
+          approved_non_chargeable_hours: n0(w["approved_non_chargeable_hours"]), approved_value: n0(w["approved_value"]), approved_unrated_hours: n0(w["approved_unrated_hours"]),
+          planned_hours: n0(w["planned_hours"]), planned_value: n0(w["planned_value"]), planned_unrated_hours: n0(w["planned_unrated_hours"]), conflict_hours: n0(w["conflict_hours"]),
+        })),
+        projects: list(d["projects"]).map((p) => ({
+          project_id: str(p["project_id"]), reference: str(p["reference"]), name: str(p["name"]), status: str(p["status"]), agreed_fee: nn(p["agreed_fee"]),
+          lifetime_value: nn(p["lifetime_value"]), lifetime_unrated_hours: nn(p["lifetime_unrated_hours"]),
+        })),
+      };
+    },
+  });
+
+/** Records one month's overheads and other expenses. `version` is null when nothing is recorded for the month yet. */
+export async function saveMonthCosts(tenantId: string, month: string, input: CostsInput, version: number | null): Promise<void> {
+  const { error } = await supabase.rpc("set_finance_month_costs", {
+    _tenant: tenantId, _month: month, _overheads: input.overheads as number, _other_expenses: input.other_expenses as number, _note: input.note,
+    ...(version === null ? {} : { _expected_version: version }),
+  });
   if (error) throw error;
 }

@@ -119,7 +119,7 @@ describe("Finance access", () => {
   it("is for an active Owner/Admin with Commercial on", () => {
     expect(can(ctx(), "finance.manage")).toBe(true);
     expect(canSeeFinance(ctx())).toBe(true);
-    expect(financeNav(ctx()).map((f) => f.view)).toEqual([undefined, "rates"]);
+    expect(financeNav(ctx()).map((f) => f.view)).toEqual([undefined, "utilisation", "forecast", "rates"]);
   });
   it("is never for a Resource Manager, even with commercial access", () => {
     const rm = ctx({ role: "resource_manager", commercialAccess: true });
