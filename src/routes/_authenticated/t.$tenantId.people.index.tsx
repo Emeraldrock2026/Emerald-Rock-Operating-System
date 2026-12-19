@@ -59,7 +59,7 @@ function PeoplePage() {
         </p>
       ) : null}
       {rows.length > 0 ? (
-        <div className="rounded-md border">
+        <div className="rounded-lg border bg-card shadow-card">
           <Table>
             <TableHeader>
               <TableRow>

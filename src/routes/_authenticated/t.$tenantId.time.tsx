@@ -61,7 +61,7 @@ function TimePage() {
 
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Time" description="Record the hours you actually worked each week. Planned hours come from the resource plan; only approved time reaches the client worklog." />
+      <PageHeader title={tabs.find((t) => t.view === view)?.label ?? "My week"} description="Record the hours you actually worked each week. Planned hours come from the resource plan; only approved time reaches the client worklog." />
       {tabs.length > 1 ? <SectionHeading label={tabs.find((t) => t.view === view)?.label ?? "My week"} /> : null}
       {view === "approvals" ? <Approvals />
         : view === "worklog" ? <Worklog key={`${search.project ?? ""}:${search.from ?? ""}:${search.to ?? ""}`} initial={{ project: search.project, from: search.from, to: search.to }} />

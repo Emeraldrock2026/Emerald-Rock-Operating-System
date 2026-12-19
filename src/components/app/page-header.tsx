@@ -8,16 +8,16 @@ export function PageHeader({ title, description, status, actions, breadcrumb }: 
   breadcrumb?: ReactNode;
 }) {
   return (
-    <header className="mb-5">
-      {breadcrumb ? <nav aria-label="Breadcrumb" className="mb-1 text-sm text-muted-foreground">{breadcrumb}</nav> : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <header className="mb-6">
+      {breadcrumb ? <nav aria-label="Breadcrumb" className="mb-1.5 text-sm text-muted-foreground">{breadcrumb}</nav> : null}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-          <h1 className="text-xl font-semibold text-foreground">{title}</h1>
+          <h1 className="min-w-0 break-words font-display text-[1.75rem] font-bold leading-tight tracking-tight text-foreground sm:text-4xl">{title}</h1>
           {status ? <div className="flex flex-wrap items-center gap-1.5">{status}</div> : null}
         </div>
-        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2 [&>a]:h-11 [&>a]:px-5 [&>a]:text-[15px] [&>button]:h-11 [&>button]:px-5 [&>button]:text-[15px]">{actions}</div> : null}
       </div>
-      {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
+      {description ? <p className="mt-1.5 text-[15px] text-muted-foreground">{description}</p> : null}
     </header>
   );
 }

@@ -7,7 +7,7 @@ import { can } from "@/lib/domain/permissions";
 import { canSeeBusiness, canSeeTeam } from "@/lib/domain/navigation";
 import { formatDateGB, todayIn } from "@/lib/domain/dates";
 import { roundHours } from "@/lib/domain/capacity";
-import { dayLabelGB, firstName, longDateGB, myDay, offDays, outstandingItems, scheduleRange, type DayPlan } from "@/lib/domain/home";
+import { dayLabelGB, firstName, myDay, offDays, outstandingItems, scheduleRange, type DayPlan } from "@/lib/domain/home";
 import { useAvailability } from "@/lib/calendar-data";
 import { myScheduleQuery } from "@/lib/home-data";
 import { useMyNotifications } from "@/lib/notifications-data";
@@ -38,11 +38,10 @@ function HomePage() {
   const name = firstName(me.data?.full_name);
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-4xl">
       <header className="mb-6">
-        <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{longDateGB(today)}</p>
-        <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-foreground">My Day</h1>
-        {name ? <p className="mt-1 text-sm text-muted-foreground">Hello, {name}. Here's your own work and anything waiting for you.</p> : null}
+        <h1 className="font-display text-[1.75rem] font-bold leading-tight tracking-tight text-foreground sm:text-4xl">My Day</h1>
+        {name ? <p className="mt-1.5 text-[15px] text-muted-foreground">Hello, {name}. Here's your own work and anything waiting for you.</p> : null}
       </header>
       <div className="space-y-4">
         <MyDayCard today={today} me={me} />
@@ -65,7 +64,7 @@ function Card({ id, title, aside, children }: { id: string; title: string; aside
   return (
     <section aria-labelledby={id} className="rounded-lg border border-border bg-card p-5 shadow-card">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id={id} className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-foreground">{title}</h2>
+        <h2 id={id} className="font-display text-lg font-bold text-foreground">{title}</h2>
         {aside}
       </div>
       {children}

@@ -22,7 +22,7 @@ import { useAvailability } from "@/lib/calendar-data";
 import { patternsQuery } from "@/lib/people";
 import { projectsQuery } from "@/lib/projects-data";
 import { myEmployeeQuery, weekSheetQuery, type SheetDetail } from "@/lib/time-data";
-import { dayHeading, hrs, ReadOnlyLines, SheetHistory, SheetStatus, TotalsBar } from "./sheet-view";
+import { dayHeading, hrs, ReadOnlyLines, SheetHistory, SheetStatus, TotalsBar, WeekMatrix } from "./sheet-view";
 
 const SELECT = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground disabled:opacity-70";
 type EditLine = TimesheetLine & { key: string; hoursText: string };
@@ -39,10 +39,12 @@ export function MyWeek({ week, onWeek }: { week: DateOnly; onWeek: (w: DateOnly)
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="icon" aria-label="Previous week" onClick={() => onWeek(addDays(week, -7))}><ChevronLeft className="size-4" /></Button>
-        <Button variant="outline" size="icon" aria-label="Next week" onClick={() => onWeek(addDays(week, 7))}><ChevronRight className="size-4" /></Button>
+        <div className="inline-flex h-11 items-center rounded-lg border border-input bg-card shadow-xs">
+          <Button variant="ghost" size="icon" className="h-full w-10 text-primary" aria-label="Previous week" onClick={() => onWeek(addDays(week, -7))}><ChevronLeft className="size-5" /></Button>
+          <p className="px-2 text-[15px] font-medium tabular-nums text-foreground">Week of {formatDateGB(week)} to {formatDateGB(addDays(week, 6))}</p>
+          <Button variant="ghost" size="icon" className="h-full w-10 text-primary" aria-label="Next week" onClick={() => onWeek(addDays(week, 7))}><ChevronRight className="size-5" /></Button>
+        </div>
         <Button variant="outline" size="sm" disabled={week === thisWeek} onClick={() => onWeek(thisWeek)}>This week</Button>
-        <p className="text-sm font-medium text-foreground">Week of {formatDateGB(week)} to {formatDateGB(addDays(week, 6))}</p>
       </div>
       {me.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p>
         : me.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(me.error)}</p>
@@ -321,6 +323,7 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
           );
         })}
       </fieldset>
+      <WeekMatrix lines={counted} weekStart={week} projectLabel={projectLabel} />
       <TotalsBar totals={totals} capacity={capacity?.total} leaveOff={capacity ? leaveStillToDeduct(counted, week, capacity.blocked) : undefined} />
       {capacity && capacity.blockedHours > 0 ? (
         <p className="text-xs text-muted-foreground">Your available hours leave out {hrs(capacity.blockedHours)} for closure days and booked leave this week. Anything you record on those days is kept as you entered it.</p>

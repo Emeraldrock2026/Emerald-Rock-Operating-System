@@ -22,6 +22,7 @@ export function brandStyle(primary: string, accent: string): CSSProperties {
     "--brand-accent-fg": accentFg,
     "--brand-accent-fg-soft": `color-mix(in oklab, ${accentFg} 85%, ${accent})`,
     "--brand-on-accent": onAccent,
+    "--brand-on-accent-fg": readableTextOn(onAccent),
   } as CSSProperties;
 }
 

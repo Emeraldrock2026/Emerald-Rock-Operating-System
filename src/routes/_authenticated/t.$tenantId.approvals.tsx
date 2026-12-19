@@ -120,7 +120,9 @@ function ForYou({ mine, approvals }: { mine: MyNotifications; approvals: boolean
       ) : null}
       {mine.loading && !mine.failed.length ? <p className="text-sm text-muted-foreground">Checking what needs you…</p> : null}
       {!mine.loading && mine.employeeId === null && !mine.failed.length ? (
-        <p className={`${CARD} p-5 text-sm text-muted-foreground`}>Your login isn't linked to a person record in this business, so there are no personal reminders to show. Ask an Owner/Admin to link it in People.</p>
+        <p className={`${CARD} p-5 text-sm text-muted-foreground`}>{mine.inactive
+          ? "Your person record in this business is marked inactive, so there are no personal reminders to show. Ask an Owner/Admin if this is wrong."
+          : "Your login isn't linked to a person record in this business, so there are no personal reminders to show. Ask an Owner/Admin to link it in People."}</p>
       ) : null}
       {!mine.loading && mine.employeeId && own.length === 0 && !mine.failed.length ? (
         <p className={`${CARD} flex items-center gap-2 p-5 text-sm text-muted-foreground`}><CheckCircle2 className="size-4 shrink-0" aria-hidden /> You have no notifications.{approvals ? " Anything waiting for your decision is listed below." : ""}</p>

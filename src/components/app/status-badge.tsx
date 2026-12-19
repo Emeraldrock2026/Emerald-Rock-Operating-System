@@ -14,7 +14,7 @@ const TONE: Record<Tone, { icon: typeof CheckCircle2; className: string }> = {
 export function StatusBadge({ tone, children }: { tone: Tone; children: string }) {
   const { icon: Icon, className } = TONE[tone];
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium", className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", className)}>
       <Icon className="size-3.5" aria-hidden />
       {children}
     </span>

@@ -10,6 +10,10 @@ import { canSeeTeam } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
 import { dayLabelGB } from "@/lib/domain/home";
 import { teamWeek, type TeamRow } from "@/lib/domain/team";
+import { availableHours, dayBlock, type Availability } from "@/lib/domain/calendar";
+import type { WorkingPattern } from "@/lib/domain/capacity";
+import { roundHours } from "@/lib/domain/capacity";
+import { DAY_LABELS } from "@/lib/people";
 import { useAvailability } from "@/lib/calendar-data";
 import { teamWeekAllocationsQuery } from "@/lib/home-data";
 import { approvalSummaryQuery } from "@/lib/approvals-data";
@@ -57,9 +61,9 @@ function TeamPage() {
   const link = "inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline";
 
   return (
-    <div className="max-w-3xl">
-      <PageHeader title="My Team" description={<>Week of <span className="font-mono">{formatDateGB(from)}</span> – <span className="font-mono">{formatDateGB(to)}</span></>}
-        actions={<Button asChild variant="outline" size="sm"><Link to="/t/$tenantId/planner" params={{ tenantId }}><CalendarDays className="size-4" aria-hidden /> Open planner</Link></Button>} />
+    <div className="max-w-5xl">
+      <PageHeader title="Team this week" description={<>Week of <span className="font-mono">{formatDateGB(from)}</span> – <span className="font-mono">{formatDateGB(to)}</span></>}
+        actions={<Button asChild><Link to="/t/$tenantId/planner" params={{ tenantId }}><CalendarDays className="size-4" aria-hidden /> Open planner</Link></Button>} />
 
       {failed ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-5 text-sm text-destructive">
@@ -74,8 +78,9 @@ function TeamPage() {
           </div>
         ) : (
           <div className="space-y-4">
+            <WeekGrid rows={week.rows} days={days} allocations={allocs.data ?? []} patterns={patterns.data ?? new Map()} av={avq.av!} />
             <section aria-labelledby="team-planned" className="rounded-lg border border-border bg-card p-5 shadow-card">
-              <h2 id="team-planned" className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-foreground">Planned this week</h2>
+              <h2 id="team-planned" className="font-display text-lg font-bold text-foreground">Planned this week</h2>
               <p className="mt-2 font-mono text-2xl font-semibold text-foreground">{week.planned} h</p>
               <p className="text-xs text-muted-foreground">
                 planned across {week.rows.length} {week.rows.length === 1 ? "person" : "people"}
@@ -86,7 +91,7 @@ function TeamPage() {
             </section>
 
             <section aria-labelledby="team-attention" className="rounded-lg border border-border bg-card p-5 shadow-card">
-              <h2 id="team-attention" className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-foreground">Needs attention</h2>
+              <h2 id="team-attention" className="font-display text-lg font-bold text-foreground">Needs attention</h2>
               {week.attention.length === 0 ? (
                 <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 shrink-0" aria-hidden /> Nobody is planned above their available hours, on a day they are unavailable, or left without planned work this week.</p>
               ) : <ul className="mt-2 divide-y divide-border">{week.attention.map((r) => <PersonRow key={r.id} row={r} />)}</ul>}
@@ -94,7 +99,7 @@ function TeamPage() {
 
             {week.others.length ? (
               <section aria-labelledby="team-others" className="rounded-lg border border-border bg-card p-5 shadow-card">
-                <h2 id="team-others" className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-foreground">Everyone else</h2>
+                <h2 id="team-others" className="font-display text-lg font-bold text-foreground">Everyone else</h2>
                 <ul className="mt-2 divide-y divide-border">{week.others.map((r) => <PersonRow key={r.id} row={r} />)}</ul>
               </section>
             ) : null}
@@ -112,6 +117,61 @@ function TeamPage() {
         </p>
       ) : null}
     </div>
+  );
+}
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+const CHIP = "block truncate rounded-md px-2 py-1.5 text-center text-[13px] font-medium";
+
+/** Each person's week, a day at a time: planned hours, free, unavailable or closed. Only availability is shown, never the reason. */
+function WeekGrid({ rows, days, allocations, patterns, av }: {
+  rows: readonly TeamRow[]; days: readonly string[]; allocations: readonly { employee_id: string; allocation_date: string; hours: number }[];
+  patterns: ReadonlyMap<string, readonly WorkingPattern[]>; av: Availability;
+}) {
+  const { tenantId } = useTenant();
+  const planned = new Map<string, number>();
+  for (const a of allocations) planned.set(`${a.employee_id}|${a.allocation_date}`, (planned.get(`${a.employee_id}|${a.allocation_date}`) ?? 0) + a.hours);
+  // Weekend columns appear only when somebody is planned on them.
+  const shown = days.map((d, i) => ({ d, i })).filter(({ d, i }) => i < 5 || rows.some((r) => planned.has(`${r.id}|${d}`)));
+  return (
+    <section aria-label="Team week" className="overflow-x-auto rounded-lg border border-border bg-card shadow-card" tabIndex={0}>
+      <table className="w-full min-w-[44rem] table-fixed text-sm">
+        <thead>
+          <tr className="border-b border-border font-display text-[15px] font-semibold text-foreground">
+            <th scope="col" className="w-48 px-4 py-3 text-left">Team member</th>
+            {shown.map(({ d, i }) => <th key={d} scope="col" className="px-2 py-3 text-center">{DAY_LABELS[i]} {Number(d.slice(8))}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id} className="border-b border-border last:border-0">
+              <th scope="row" className="px-4 py-2.5 text-left">
+                <Link to="/t/$tenantId/people/$employeeId" params={{ tenantId, employeeId: r.id }} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 font-display font-semibold text-foreground underline-offset-4 hover:underline">
+                  <span aria-hidden className="grid size-9 place-items-center rounded-full border-2 border-primary text-xs font-bold">{initials(r.name)}</span>
+                  <span className="truncate">{r.name}</span>
+                </Link>
+              </th>
+              {shown.map(({ d }) => {
+                const h = roundHours(planned.get(`${r.id}|${d}`) ?? 0);
+                const block = dayBlock(av, r.id, d);
+                const own = patterns.get(r.id) ?? [];
+                return (
+                  <td key={d} className="border-l border-border px-1.5 py-2 align-middle">
+                    {block && h > 0 ? <span className={`${CHIP} bg-destructive/10 text-destructive`} title={block.kind === "closed" ? `Closed: ${block.name}` : "Unavailable"}><AlertTriangle className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />{h} h · clash</span>
+                      : block?.kind === "closed" ? <span className={`${CHIP} bg-chip-violet text-chip-fg`} title={block.name}>{block.name}</span>
+                      : block ? <span className={`${CHIP} bg-chip-rose text-chip-fg`}>Unavailable</span>
+                      : h > 0 ? <span className={`${CHIP} bg-chip-blue text-chip-fg`}>{h} h planned</span>
+                      : !own.length ? <span className={`${CHIP} bg-muted text-muted-foreground`}>Hours not set</span>
+                      : availableHours(own, av, r.id, d) > 0 ? <span className={`${CHIP} bg-success-surface text-success`}>Available</span>
+                      : <span className="block text-center text-muted-foreground" aria-label="Not a working day">–</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

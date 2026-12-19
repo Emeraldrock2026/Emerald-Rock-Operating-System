@@ -71,6 +71,10 @@
   --font-mono: var(--font-mono-family);
   --font-display: var(--font-display-family);
   --shadow-card: var(--shadow-card);
+  --color-chip-blue: var(--chip-blue);
+  --color-chip-violet: var(--chip-violet);
+  --color-chip-rose: var(--chip-rose);
+  --color-chip-fg: var(--chip-fg);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -88,14 +92,14 @@
  * Status colours (destructive, warning, success) never come from branding.
  */
 :root {
-  --radius: 0.375rem;
+  --radius: 0.625rem;
   --font-sans-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display-family: "Montserrat", "Inter", ui-sans-serif, sans-serif;
   --font-mono-family: "IBM Plex Mono", ui-monospace, monospace;
-  --background: oklch(0.972 0.006 100);
-  --foreground: oklch(0.2 0.012 165);
+  --background: oklch(0.975 0.004 85);
+  --foreground: oklch(0.17 0.008 165);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.012 165);
+  --card-foreground: oklch(0.17 0.008 165);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.012 165);
   --primary: oklch(0.56 0.1 163);
@@ -113,7 +117,7 @@
   --warning-surface: oklch(0.96 0.05 85);
   --success: oklch(0.5 0.12 150);
   --success-surface: oklch(0.95 0.04 150);
-  --border: oklch(0.9 0.006 110);
+  --border: oklch(0.895 0.004 100);
   --input: oklch(0.86 0.008 110);
   --ring: oklch(0.56 0.1 163);
   --chart-1: oklch(0.56 0.1 163);
@@ -129,7 +133,12 @@
   --sidebar-accent-foreground: oklch(0.98 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.72 0.11 163);
-  --shadow-card: 0 1px 2px oklch(0.2 0.012 165 / 6%), 0 1px 1px oklch(0.2 0.012 165 / 4%);
+  --shadow-card: 0 1px 2px oklch(0.2 0.012 165 / 5%);
+  /* Pastel surfaces for day chips; fixed, never from branding. */
+  --chip-blue: oklch(0.93 0.035 250);
+  --chip-violet: oklch(0.93 0.04 300);
+  --chip-rose: oklch(0.94 0.035 15);
+  --chip-fg: oklch(0.24 0.02 250);
 }
 
 .dark {
@@ -164,6 +173,10 @@
   --chart-5: oklch(0.7 0.02 160);
   --sidebar: oklch(0.13 0.01 168);
   --sidebar-border: oklch(1 0 0 / 8%);
+  --chip-blue: oklch(0.32 0.05 250);
+  --chip-violet: oklch(0.32 0.06 300);
+  --chip-rose: oklch(0.32 0.06 15);
+  --chip-fg: oklch(0.94 0.01 250);
   --shadow-card: 0 1px 2px oklch(0 0 0 / 30%);
 }
 
@@ -176,24 +189,31 @@
   --sidebar-foreground: var(--brand-accent-fg-soft);
   --sidebar-accent-foreground: var(--brand-accent-fg);
   --sidebar-primary: var(--brand-on-accent);
+  --sidebar-primary-foreground: var(--brand-on-accent-fg);
 }
 /*
- * The one navigation panel. Its surface follows the business accent colour; businesses on the
- * standard palette get the Emerald Rock identity: deep petrol into graphite with emerald accents.
+ * The navigation rail and the page masthead share one surface. It follows the business accent colour;
+ * businesses on the standard palette get the Emerald Rock identity: black, white line icons, emerald active item.
  */
 .nav-surface {
   background-color: var(--sidebar);
-  background-image: linear-gradient(175deg, color-mix(in oklab, var(--sidebar) 93%, white) 0%, var(--sidebar) 38%, color-mix(in oklab, var(--sidebar) 82%, black) 100%);
+  color: var(--sidebar-foreground);
 }
 .nav-emerald-rock {
-  --sidebar: oklch(0.235 0.034 214);
-  --sidebar-foreground: oklch(0.89 0.012 190);
-  --sidebar-accent: oklch(1 0 0 / 9%);
-  --sidebar-accent-foreground: oklch(0.985 0.004 170);
-  --sidebar-primary: oklch(0.74 0.12 163);
-  --sidebar-border: oklch(1 0 0 / 11%);
-  --sidebar-ring: oklch(0.74 0.12 163);
-  background-image: linear-gradient(172deg, oklch(0.27 0.042 208) 0%, oklch(0.225 0.03 216) 42%, oklch(0.185 0.012 232) 100%);
+  --sidebar: oklch(0.1 0.004 165);
+  --sidebar-foreground: oklch(0.97 0.003 165);
+  --sidebar-accent: oklch(1 0 0 / 10%);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-primary: oklch(0.5 0.115 158);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(1 0 0 / 26%);
+  --sidebar-ring: oklch(0.78 0.14 160);
+}
+/* Line artwork is drawn in emerald on black. On another business's colours it is shown as plain light linework. */
+.masthead-art-custom {
+  mix-blend-mode: screen;
+  filter: grayscale(1) brightness(1.8) contrast(1.15);
+  opacity: 0.7 !important;
 }
 
 .dark .brand-scope,
@@ -219,7 +239,7 @@
 
   h1, h2, h3 {
     font-family: var(--font-display-family);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   :focus-visible {

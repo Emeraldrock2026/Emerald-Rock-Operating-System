@@ -46,7 +46,7 @@ function MySpacePage() {
   const admin = ctx.access ? can(ctx.access, "hr.admin") : false;
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-6xl">
       <PageHeader title="My space" description={me.data ? `${me.data.full_name} · private to you, with shared records visible to Owner/Admins only.` : "Your own records in this business."} />
       {me.error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">

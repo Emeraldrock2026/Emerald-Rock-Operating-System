@@ -3,9 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { approvalSummaryQuery } from "@/lib/approvals-data";
 import { myOpenSheetsQuery } from "@/lib/home-data";
 import { myEmployeeQuery } from "@/lib/time-data";
-import { addDays, todayIn } from "@/lib/domain/dates";
+import { todayIn } from "@/lib/domain/dates";
 import { can } from "@/lib/domain/permissions";
-import { buildNotifications, notificationCount, parseMyManager, TRAINING_WARNING_DAYS, type ActionRow, type MyManager, type Notification, type TrainingRow } from "@/lib/domain/notifications";
+import { buildNotifications, notificationCount, parseMyManager, type ActionRow, type MyManager, type Notification, type TrainingRow } from "@/lib/domain/notifications";
 import type { ApprovalSummary } from "@/lib/domain/approvals";
 import type { OpenSheet } from "@/lib/domain/home";
 import type { TenantContext } from "@/lib/session";
@@ -25,11 +25,12 @@ export const myOpenActionsQuery = (tenantId: string, employeeId: string) => quer
   },
 });
 
-export const myExpiringTrainingQuery = (tenantId: string, employeeId: string, upTo: string) => queryOptions({
-  queryKey: ["tenant", tenantId, "space", employeeId, "reminders", "training", upTo],
+/** Every live training record of the person, so a renewed certificate can be told apart from one that simply lapsed. */
+export const myExpiringTrainingQuery = (tenantId: string, employeeId: string) => queryOptions({
+  queryKey: ["tenant", tenantId, "space", employeeId, "reminders", "training"],
   queryFn: async (): Promise<TrainingRow[]> => {
     const { data, error } = await supabase.from("training_records").select("id, title, status, expires_on")
-      .eq("tenant_id", tenantId).eq("employee_id", employeeId).neq("status", "cancelled").lte("expires_on", upTo).order("expires_on").order("id").limit(100);
+      .eq("tenant_id", tenantId).eq("employee_id", employeeId).neq("status", "cancelled").order("expires_on").order("id").limit(1000);
     if (error) throw error;
     return data ?? [];
   },
@@ -51,8 +52,10 @@ export interface MyNotifications {
   summary: ApprovalSummary | undefined;
   /** The person's own returned and draft timesheets, as read. */
   sheets: OpenSheet[];
-  /** undefined while unknown, null when the login is not linked to a person. */
+  /** undefined while unknown, null when the login is not linked to an active person. */
   employeeId: string | null | undefined;
+  /** True when the login is linked to a person record that has been marked inactive. */
+  inactive: boolean;
   loading: boolean;
   /** Which parts failed, in plain words; the rest is still shown. */
   failed: string[];
@@ -69,12 +72,13 @@ export function useMyNotifications(ctx: TenantContext, tenantId: string, userId:
   const summary = useQuery({ ...approvalSummaryQuery(tenantId), enabled: usable, retry: false });
   const sheets = useQuery({ ...myOpenSheetsQuery(tenantId, id ?? ""), enabled: canTime && !!id });
   const actions = useQuery({ ...myOpenActionsQuery(tenantId, id ?? ""), enabled: !!id });
-  const training = useQuery({ ...myExpiringTrainingQuery(tenantId, id ?? "", addDays(today, TRAINING_WARNING_DAYS)), enabled: !!id });
+  const training = useQuery({ ...myExpiringTrainingQuery(tenantId, id ?? ""), enabled: !!id });
   const list = buildNotifications({ today, sheets: sheets.data, actions: actions.data, training: training.data, summary: summary.data });
   const failed = [me.error ? "your person record" : "", sheets.error ? "your timesheets" : "", actions.error ? "your check-in actions" : "", training.error ? "your training reminders" : "", summary.error ? "approvals" : ""].filter(Boolean);
   return {
     list, count: notificationCount(list, summary.data), summary: summary.data, sheets: sheets.data ?? [],
-    employeeId: me.isPending && usable ? undefined : (me.data?.id ?? null),
+    employeeId: me.isPending && usable ? undefined : (id ?? null),
+    inactive: !!me.data && !me.data.active,
     loading: usable && (me.isPending || summary.isPending || (!!id && (actions.isPending || training.isPending || (canTime && sheets.isPending)))),
     failed,
     retry: () => { for (const q of [me, sheets, actions, training, summary]) if (q.error) void q.refetch(); },

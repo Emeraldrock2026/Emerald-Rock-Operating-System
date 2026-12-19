@@ -4,11 +4,12 @@ import { can, type MembershipContext } from "./permissions";
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
  * the database remains the source of truth for the data behind each one.
  */
-export type NavKey = "home" | "approvals" | "team" | "overview" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
+export type NavKey = "home" | "approvals" | "team" | "overview" | "diary" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
 export type NavPath =
   | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
-  | "/t/$tenantId/time" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings/users" | "/t/$tenantId/settings/appearance";
-export interface NavEntry { key: NavKey; label: string; to: NavPath }
+  | "/t/$tenantId/time" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
+/** `section` opens one section of a page that keeps its sections in the address. */
+export interface NavEntry { key: NavKey; label: string; to: NavPath; section?: string }
 
 /** My Business is for Owner/Admins and managers: the people who can see everyone in the business. */
 export function canSeeBusiness(access: MembershipContext | null): boolean {
@@ -39,28 +40,30 @@ export function mainNav(access: MembershipContext | null, hasExports: boolean, a
   if (canSeeBusiness(access)) items.push({ key: "overview", label: "My Business", to: "/t/$tenantId/overview" });
   if (!access) return items;
   const active = access.status === "active" && access.tenantActive;
-  if (active) items.push({ key: "people", label: can(access, "employees.view_all") ? "People" : "My hours", to: "/t/$tenantId/people" });
+  // Day-to-day work, in the order people reach for it: own diary, projects, plan, time, then people and clients.
+  if (can(access, "hr.own")) items.push({ key: "diary", label: "Diary", to: "/t/$tenantId/people/me", section: "diary" });
   if (can(access, "projects.view_allocated")) items.push({ key: "projects", label: "Projects", to: "/t/$tenantId/projects" });
   if (can(access, "allocations.view_own")) items.push({ key: "planner", label: can(access, "allocations.view_all") ? "Planner" : "My work", to: "/t/$tenantId/planner" });
-  if (can(access, "time.own")) items.push({ key: "time", label: "Time", to: "/t/$tenantId/time" });
+  if (can(access, "time.own")) items.push({ key: "time", label: "Timesheets", to: "/t/$tenantId/time" });
+  if (active) items.push({ key: "people", label: can(access, "employees.view_all") ? "People" : "My hours", to: "/t/$tenantId/people" });
   if (can(access, "clients.view")) items.push({ key: "clients", label: "Clients", to: "/t/$tenantId/clients" });
   if (hasExports) items.push({ key: "exports", label: "Exports", to: "/t/$tenantId/exports" });
-  if (can(access, "tenant.users.manage")) items.push({ key: "settings", label: "Settings", to: "/t/$tenantId/settings/users" });
-  else if (active) items.push({ key: "settings", label: "Settings", to: "/t/$tenantId/settings/appearance" });
+  // Settings opens its own hub, which lists only the settings pages this person may use.
+  if (active) items.push({ key: "settings", label: "Settings", to: "/t/$tenantId/settings" });
   return items;
 }
 
 export type SettingsPath = "/t/$tenantId/settings/users" | "/t/$tenantId/settings/modules" | "/t/$tenantId/settings/calendar" | "/t/$tenantId/settings/branding" | "/t/$tenantId/settings/templates" | "/t/$tenantId/settings/dashboard" | "/t/$tenantId/settings/appearance";
 
 /** Settings pages; each appears only to people allowed to use it. */
-export function settingsNav(access: MembershipContext | null): { to: SettingsPath; label: string }[] {
+export function settingsNav(access: MembershipContext | null): { to: SettingsPath; label: string; about: string }[] {
   const admin = access ? can(access, "tenant.settings.manage") : false;
   const projects = admin && !!access?.enabledModules.has("clients_projects");
   return [
-    ...(admin ? [{ to: "/t/$tenantId/settings/users" as const, label: "Users" }, { to: "/t/$tenantId/settings/branding" as const, label: "Business branding" }] : []),
-    ...(projects ? [{ to: "/t/$tenantId/settings/templates" as const, label: "Project templates" }, { to: "/t/$tenantId/settings/dashboard" as const, label: "Dashboard" }] : []),
-    ...(admin ? [{ to: "/t/$tenantId/settings/calendar" as const, label: "Working calendar" }, { to: "/t/$tenantId/settings/modules" as const, label: "Modules" }] : []),
-    { to: "/t/$tenantId/settings/appearance", label: "My appearance" },
+    ...(admin ? [{ to: "/t/$tenantId/settings/users" as const, label: "Users", about: "Invite people and set their role and access in this business." }, { to: "/t/$tenantId/settings/branding" as const, label: "Business branding", about: "Set the name, logos and colours people see in this business." }] : []),
+    ...(projects ? [{ to: "/t/$tenantId/settings/templates" as const, label: "Project templates", about: "Choose which project modules new projects start with." }, { to: "/t/$tenantId/settings/dashboard" as const, label: "Dashboard", about: "Set how project dashboards count and show their figures." }] : []),
+    ...(admin ? [{ to: "/t/$tenantId/settings/calendar" as const, label: "Working calendar", about: "Bank holidays and company shutdowns that close the business." }, { to: "/t/$tenantId/settings/modules" as const, label: "Modules", about: "See which modules are switched on for this business." }] : []),
+    { to: "/t/$tenantId/settings/appearance", label: "My appearance", about: "Choose light or dark for yourself." },
   ];
 }
 

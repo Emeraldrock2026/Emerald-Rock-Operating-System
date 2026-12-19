@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { Award, GraduationCap, Plus, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -7,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { roundHours } from "@/lib/domain/capacity";
-import { formatDateGB, isDateOnly } from "@/lib/domain/dates";
+import { addDays, formatDateGB, isDateOnly, weekDates } from "@/lib/domain/dates";
 import { dayLabelGB, planByDay, scheduleRange } from "@/lib/domain/home";
 import { quarterOf, reviewRights } from "@/lib/domain/my-space";
 import { can } from "@/lib/domain/permissions";
@@ -52,8 +53,11 @@ export function DiarySection({ v }: { v: Viewer }) {
             <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
           </div>
         </form>
-      ) : <Button type="button" onClick={() => setDraft({ entry_date: v.today, title: "", body: "" })}>New diary entry</Button>}
+      ) : <Button type="button" className="h-11 px-5 text-[15px]" onClick={() => setDraft({ entry_date: v.today, title: "", body: "" })}><Plus aria-hidden /> New entry</Button>}
 
+      <DiaryWeek v={v} canPlan={canPlan} entries={q.data ?? []} onNew={(d) => setDraft({ entry_date: d, title: "", body: "" })} onEdit={(r) => setDraft({ id: r.id, version: r.version, entry_date: r.entry_date, title: r.title, body: r.body })} />
+
+      <h3 className="pt-2 font-display text-lg font-bold text-foreground">All entries</h3>
       <Load q={q} what="Your diary">{(rows) => rows.length === 0 ? <Empty>No diary entries yet.</Empty> : (
         <ul className="space-y-3">
           {rows.map((r) => (
@@ -76,6 +80,63 @@ export function DiarySection({ v }: { v: Viewer }) {
 }
 
 /** Own planned work and booked leave from today to the end of next week, read with the person's own access. */
+type DiaryRow = { id: string; version: number; entry_date: string; title: string; body: string };
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+const DAY_CHIP = "block w-full rounded-md px-2.5 py-2 text-left text-sm";
+
+/** One week, a column per day: the person's own entries, planned hours, booked leave and closure days. No times are shown because none are recorded. */
+function DiaryWeek({ v, canPlan, entries, onNew, onEdit }: { v: Viewer; canPlan: boolean; entries: readonly DiaryRow[]; onNew: (date: string) => void; onEdit: (r: DiaryRow) => void }) {
+  const [start, setStart] = useState(() => weekDates(v.today)[0]!);
+  const days = weekDates(start);
+  const end = days[6]!;
+  const plan = useQuery({ ...myScheduleQuery(v.tenantId, v.employee.id, start, end), enabled: canPlan });
+  const leave = useQuery(leaveQuery(v.tenantId, v.employee.id));
+  const closures = useQuery(closuresQuery(v.tenantId));
+  const closed = closures.data ? closedDays(closures.data, start, end) : new Map<string, string>();
+  const planned = new Map((plan.data ? planByDay(plan.data) : []).map((d) => [d.date, d.total]));
+  const booked = (leave.data?.requests ?? []).filter((r) => r.status === "approved" && r.starts_on <= end && r.ends_on >= start);
+  const shown = days.map((d, i) => ({ d, i })).filter(({ d, i }) => i < 5 || planned.has(d) || entries.some((e) => e.entry_date === d));
+  const thisWeek = weekDates(v.today)[0]!;
+  return (
+    <section aria-labelledby="diary-week" className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 id="diary-week" className="mr-auto font-display text-2xl font-bold text-foreground">{start === thisWeek ? "This week" : `Week of ${formatDateGB(start)}`}</h3>
+        <Button type="button" variant="outline" size="sm" onClick={() => setStart(addDays(start, -7))}>Previous week</Button>
+        <Button type="button" variant="outline" size="sm" disabled={start === thisWeek} onClick={() => setStart(thisWeek)}>This week</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setStart(addDays(start, 7))}>Next week</Button>
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card" tabIndex={0} role="region" aria-label="Week by day">
+        <ol className="grid min-w-[44rem] divide-x divide-border" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
+          {shown.map(({ d, i }) => {
+            const closure = closed.get(d);
+            const off = booked.some((r) => r.starts_on <= d && r.ends_on >= d);
+            const hours = planned.get(d);
+            const own = entries.filter((e) => e.entry_date === d);
+            return (
+              <li key={d} className={closure ? "min-h-48 bg-chip-rose/40" : "min-h-48"} {...(d === v.today ? { "aria-current": "date" as const } : {})}>
+                <p className={`border-b border-border px-3 py-2.5 text-center font-display text-lg font-bold ${d === v.today ? "bg-success-surface text-foreground ring-2 ring-inset ring-primary" : "text-foreground"}`}>{DAY_NAMES[i]} {Number(d.slice(8))}</p>
+                <div className="space-y-1.5 p-2">
+                  {closure ? <p className={`${DAY_CHIP} font-semibold text-destructive`}>{closure}</p> : null}
+                  {off && !closure ? <p className={`${DAY_CHIP} bg-chip-violet font-semibold text-chip-fg`}>Annual leave</p> : null}
+                  {hours ? <p className={`${DAY_CHIP} bg-chip-blue text-chip-fg`}><span className="block font-semibold">Planned work</span><span className="block text-xs">{roundHours(hours)} h</span></p> : null}
+                  {own.map((e) => (
+                    <button key={e.id} type="button" onClick={() => onEdit(e)} className={`${DAY_CHIP} bg-success-surface text-foreground outline-hidden hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring`}>
+                      <span className="block truncate font-semibold">{e.title || "Diary entry"}</span>
+                      <span className="line-clamp-2 break-words text-xs text-muted-foreground">{e.body}</span>
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => onNew(d)} aria-label={`New entry on ${formatDateGB(d)}`} className="flex h-8 w-full items-center justify-center rounded-md text-muted-foreground outline-hidden hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-4" aria-hidden /></button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      {plan.error || leave.error || closures.error ? <p role="alert" className="text-sm text-destructive">Part of this week didn't load, so planned work, leave or closure days may be missing above.</p> : null}
+    </section>
+  );
+}
+
 function ComingUp({ v, canPlan }: { v: Viewer; canPlan: boolean }) {
   const range = scheduleRange(v.today);
   const plan = useQuery({ ...myScheduleQuery(v.tenantId, v.employee.id, range.from, range.to), enabled: canPlan });
@@ -270,15 +331,24 @@ export function TrainingSection({ v }: { v: Viewer }) {
         <Button type="submit" disabled={add.isPending}>Add</Button>
       </form>
       <Load q={q} what="Training">{(rows) => rows.length === 0 ? <Empty>No goals or courses yet.</Empty> : (
-        <ul className="space-y-3">
-          {rows.map((r) => (
+        <ul className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {rows.map((r) => { const Icon = r.kind === "certification" ? Award : r.kind === "goal" ? Target : GraduationCap; const late = !!r.expires_on && r.expires_on < v.today; return (
             <li key={r.id} className={CARD}>
-              <form key={r.version} className="space-y-3" aria-label={r.title} onSubmit={(e) => {
+              <Icon className="size-12 text-primary" strokeWidth={1.4} aria-hidden />
+              <p className="mt-3 break-words font-display text-xl font-bold text-foreground">{r.title}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{KIND[r.kind]}{r.provider ? ` · ${r.provider}` : ""}</p>
+              <p className="mt-3 flex flex-wrap gap-1.5">
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.status === "completed" ? "bg-success-surface text-success" : r.status === "in_progress" ? "bg-chip-blue text-chip-fg" : "bg-muted text-muted-foreground"}`}>{TRAINING_STATUS[r.status]}</span>
+                {r.expires_on ? <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${late ? "bg-destructive/10 text-destructive" : "bg-warning-surface text-warning-foreground"}`}>{late ? "Expired" : "Expires"} {formatDateGB(r.expires_on)}</span> : null}
+                {r.target_on && r.status !== "completed" ? <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Target {formatDateGB(r.target_on)}</span> : null}
+              </p>
+              <details className="group mt-4">
+              <summary className="flex h-11 cursor-pointer list-none items-center justify-center rounded-lg border-2 border-primary/70 font-display text-[15px] font-semibold text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Update</summary>
+              <form key={r.version} className="mt-4 space-y-3" aria-label={r.title} onSubmit={(e) => {
                 e.preventDefault(); const f = new FormData(e.currentTarget); const status = text(f, "status");
                 save.mutate({ id: r.id, version: r.version, status, target_on: dateOrNull(f, "target_on"), completed_on: status === "completed" ? (dateOrNull(f, "completed_on") ?? v.today) : null, expires_on: dateOrNull(f, "expires_on"), notes: text(f, "notes") });
               }}>
-                <p className="text-sm font-medium text-foreground">{r.title} <span className="font-normal text-muted-foreground">· {KIND[r.kind]}{r.provider ? ` · ${r.provider}` : ""} · {TRAINING_STATUS[r.status]}{r.expires_on ? ` · ${r.expires_on < v.today ? "expired" : "expires"} ${formatDateGB(r.expires_on)}` : ""}</span></p>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <Field id={`ts-${r.id}`} label="Status"><Select name="status" defaultValue={r.status}><SelectTrigger id={`ts-${r.id}`}><SelectValue /></SelectTrigger><SelectContent>{Object.entries(TRAINING_STATUS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></Field>
                   <Field id={`tt-${r.id}`} label="Target date"><Input id={`tt-${r.id}`} name="target_on" type="date" defaultValue={r.target_on ?? ""} /></Field>
                   <Field id={`tc-${r.id}`} label="Completed on"><Input id={`tc-${r.id}`} name="completed_on" type="date" defaultValue={r.completed_on ?? ""} /></Field>
@@ -287,8 +357,9 @@ export function TrainingSection({ v }: { v: Viewer }) {
                 <Field id={`tn-${r.id}`} label="Notes"><Textarea id={`tn-${r.id}`} name="notes" rows={2} maxLength={5000} defaultValue={r.notes} /></Field>
                 <Button type="submit" variant="outline" size="sm" disabled={save.isPending}>Save</Button>
               </form>
+              </details>
             </li>
-          ))}
+          ); })}
         </ul>
       )}</Load>
     </div>

@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight, BarChart3, CalendarDays, ChevronRight, FileSignature, FileText, GraduationCap, NotebookPen, ScrollText, UserRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { formatDateGB } from "@/lib/domain/dates";
-import { leaveBalance, quarterOf, spaceSections, type SpaceSection } from "@/lib/domain/my-space";
+import { leaveBalance, quarterOf, type SpaceSection } from "@/lib/domain/my-space";
 import { checkInsQuery, leaveQuery, reviewsQuery, trainingQuery } from "@/lib/my-space-data";
 import { CvSection } from "./cv";
 import { DocumentsSection } from "./documents";
@@ -26,53 +27,96 @@ export function EmployeeSpace({ v, section, onSelect }: { v: Viewer; section: Sp
   }
 }
 
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+const TILE = "group inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-lg border-2 border-primary/70 bg-card px-4 py-3 font-display text-base font-semibold text-foreground outline-hidden transition-colors hover:border-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The person at a glance: who they are, their leave, their development and their documents. Every figure is read, none assumed. */
 function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => void }) {
   const leave = useQuery(leaveQuery(v.tenantId, v.employee.id));
   const checkIns = useQuery(checkInsQuery(v.tenantId, v.employee.id));
   const reviews = useQuery(reviewsQuery(v.tenantId, v.employee.id));
   const training = useQuery(trainingQuery(v.tenantId, v.employee.id));
-  const state = (q: { error: unknown; data: unknown }, line: () => ReactNode) => q.error ? <span className="text-destructive">Didn't load.</span> : q.data === undefined ? "Loading…" : line();
+  const state = (q: { error: unknown; data: unknown }, line: () => ReactNode) => q.error ? <span className="text-destructive">Didn't load</span> : q.data === undefined ? "Loading…" : line();
   const now = quarterOf(v.today);
-  const lines: Partial<Record<SpaceSection, ReactNode>> = {
-    diary: "Private to you.",
-    "check-ins": state(checkIns, () => {
+  const period = leave.data?.periods.find((x) => x.starts_on <= v.today && x.ends_on >= v.today);
+  const balance = period ? leaveBalance(period, leave.data!.requests) : null;
+  const used = balance && balance.entitlement > 0 ? Math.min(100, Math.max(0, ((balance.booked + balance.pending) / balance.entitlement) * 100)) : 0;
+  const development: { section: SpaceSection; icon: typeof CalendarDays; label: string; line: ReactNode }[] = [
+    { section: "check-ins", icon: CalendarDays, label: "Next check-in", line: state(checkIns, () => {
       const next = checkIns.data!.checkIns.filter((c) => c.status === "scheduled" && c.scheduled_for >= v.today).sort((a, b) => a.scheduled_for.localeCompare(b.scheduled_for))[0];
       const open = checkIns.data!.actions.filter((a) => !a.done).length;
-      return `${next ? `Next on ${formatDateGB(next.scheduled_for)}` : "None scheduled"} · ${open} open ${open === 1 ? "action" : "actions"}`;
-    }),
-    reviews: state(reviews, () => {
+      return `${next ? formatDateGB(next.scheduled_for) : "None scheduled"} · ${open} open ${open === 1 ? "action" : "actions"}`;
+    }) },
+    { section: "reviews", icon: BarChart3, label: "Quarterly review", line: state(reviews, () => {
       const r = reviews.data!.find((x) => x.review_year === now.year && x.review_quarter === now.quarter);
       return `Q${now.quarter} ${now.year}: ${r ? (r.status === "completed" ? "completed" : "open") : "not started"}`;
-    }),
-    training: state(training, () => {
+    }) },
+    { section: "training", icon: GraduationCap, label: "Training", line: state(training, () => {
       const live = training.data!.filter((t) => t.status === "planned" || t.status === "in_progress").length;
       const expired = training.data!.filter((t) => t.expires_on && t.expires_on < v.today).length;
       return `${live} planned or in progress${expired ? ` · ${expired} expired` : ""}`;
-    }),
-    leave: state(leave, () => {
-      const p = leave.data!.periods.find((x) => x.starts_on <= v.today && x.ends_on >= v.today);
-      if (!p) return "No leave period is set for today; no allowance is assumed.";
-      const b = leaveBalance(p, leave.data!.requests);
-      return `${b.remaining} h remaining of ${b.entitlement} h (${b.booked} h booked, ${b.pending} h pending)`;
-    }),
-    profile: "Directory details and private contact details.",
-    payslips: "By pay period.",
-    contracts: "By effective date.",
-    cv: "Branded PDF from real project history and completed training.",
-  };
+    }) },
+  ];
+  const shortcuts: { section: SpaceSection; icon: typeof CalendarDays; label: string }[] = [
+    { section: "payslips", icon: FileText, label: "Payslips" },
+    { section: "contracts", icon: FileSignature, label: v.isSelf ? "My contract" : "Contracts" },
+    { section: "profile", icon: UserRound, label: "Personal details" },
+    ...(v.isSelf ? [{ section: "diary" as const, icon: NotebookPen, label: "My diary" }] : []),
+    { section: "cv", icon: ScrollText, label: "CV" },
+  ];
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {spaceSections(v.isSelf).filter((s) => s.value !== "summary").map((s) => (
-        <li key={s.value}>
-          <button type="button" onClick={() => onSelect(s.value)} className={`${CARD} group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-left outline-hidden hover:border-primary focus-visible:ring-2 focus-visible:ring-ring`}>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[15px] text-muted-foreground">{v.isSelf ? "Your personal employee hub." : "Shared records for this person. Their diary stays private to them."}</p>
+        <Button type="button" className="h-11 px-5 text-[15px]" onClick={() => onSelect("leave")}><CalendarDays aria-hidden /> {v.isSelf ? "Book leave" : "Leave"}</Button>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section aria-label="Profile and annual leave" className={CARD}>
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 border-b border-border pb-5">
+            <span aria-hidden className="grid size-20 place-items-center rounded-full border-[3px] border-primary font-display text-2xl font-bold text-foreground">{initials(v.employee.full_name)}</span>
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-foreground">{s.label}</span>
-              <span className="block text-sm text-muted-foreground">{lines[s.value]}</span>
+              <span className="block truncate font-display text-2xl font-bold text-foreground">{v.employee.full_name}</span>
+              <span className="block truncate text-base text-muted-foreground">{v.employee.job_title || "No job title set"}</span>
             </span>
-            <ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden />
-          </button>
-        </li>
-      ))}
-    </ul>
+          </div>
+          <div className="pt-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h3 className="font-display text-xl font-bold text-foreground">Annual leave</h3>
+              {balance ? <p className="font-display text-base font-semibold text-primary">{balance.remaining} h remaining</p> : null}
+            </div>
+            {leave.error ? <p className="mt-2 text-sm text-destructive">Leave didn't load.</p>
+              : leave.data === undefined ? <p className="mt-2 text-sm text-muted-foreground">Loading…</p>
+              : !balance ? <p className="mt-2 text-sm text-muted-foreground">No leave period is set for today; no allowance is assumed.</p> : (
+                <>
+                  <div className="mt-3 h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${balance.booked + balance.pending} of ${balance.entitlement} hours booked or pending`}>
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${used}%` }} />
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">{balance.remaining} h remaining of {balance.entitlement} h ({balance.booked} h booked, {balance.pending} h pending)</p>
+                </>
+              )}
+            <button type="button" onClick={() => onSelect("leave")} className="mt-3 inline-flex items-center gap-1.5 rounded font-display text-base font-semibold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">View bookings <ArrowUpRight className="size-4" aria-hidden /></button>
+          </div>
+        </section>
+        <section aria-labelledby="space-development" className={CARD}>
+          <h3 id="space-development" className="font-display text-2xl font-bold text-foreground">{v.isSelf ? "My development" : "Development"}</h3>
+          <ul className="mt-3 divide-y divide-border border-t border-border">
+            {development.map((d) => (
+              <li key={d.section}>
+                <button type="button" onClick={() => onSelect(d.section)} className="group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-3 text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                  <span aria-hidden className="grid size-12 place-items-center rounded-lg bg-success-surface text-primary"><d.icon className="size-6" strokeWidth={1.6} /></span>
+                  <span className="min-w-0"><span className="block font-display text-[17px] font-semibold text-foreground">{d.label}</span><span className="block text-sm text-muted-foreground">{d.line}</span></span>
+                  <ChevronRight className="size-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Documents and details">
+        {shortcuts.map((s) => (
+          <li key={s.section}><button type="button" onClick={() => onSelect(s.section)} className={TILE}><s.icon className="size-7 shrink-0 text-primary" strokeWidth={1.6} aria-hidden /> {s.label}</button></li>
+        ))}
+      </ul>
+    </div>
   );
 }

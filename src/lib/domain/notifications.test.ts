@@ -38,6 +38,15 @@ describe("training expiry reminders", () => {
       ["training:x", "Expired 18 days ago · 01/12/2026", "overdue"], ["training:t", "Expires today · 19/12/2026", "soon"], ["training:y", "Expires in 30 days · 18/01/2027", "soon"],
     ]);
   });
+
+  it("drops an expired record once a later completed record of the same title exists, and keeps it otherwise", () => {
+    const old = { id: "o", title: "First Aid", status: "completed", expires_on: "2026-11-01" };
+    expect(trainingNotifications([old, { id: "r", title: " first aid ", status: "completed", expires_on: "2029-11-01" }], TODAY)).toEqual([]);
+    expect(trainingNotifications([old, { id: "r", title: "First Aid", status: "completed", expires_on: null }], TODAY)).toEqual([]);
+    expect(trainingNotifications([old, { id: "p", title: "First Aid", status: "planned", expires_on: null }], TODAY).map((n) => n.key)).toEqual(["training:o"]);
+    expect(trainingNotifications([old, { id: "c", title: "First Aid", status: "cancelled", expires_on: "2029-11-01" }], TODAY).map((n) => n.key)).toEqual(["training:o"]);
+    expect(trainingNotifications([old, { id: "d", title: "Fire Marshal", status: "completed", expires_on: "2029-11-01" }], TODAY).map((n) => n.key)).toEqual(["training:o"]);
+  });
 });
 
 describe("approval alerts", () => {

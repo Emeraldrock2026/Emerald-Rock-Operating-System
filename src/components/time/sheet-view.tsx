@@ -49,6 +49,51 @@ export function TotalsBar({ totals, capacity, leaveOff }: {
   );
 }
 
+/** The week at a glance: one row per piece of work, one column per day, as recorded. Nothing is rounded up or filled in. */
+export function WeekMatrix({ lines, weekStart, projectLabel }: { lines: readonly TimesheetLine[]; weekStart: DateOnly; projectLabel: (id: string | null) => string }) {
+  const totals = weekTotals(lines, weekStart);
+  const rows = new Map<string, { label: string; kind: string; byDay: Map<DateOnly, number>; total: number }>();
+  for (const l of lines) {
+    const key = `${l.kind}|${l.project_id ?? l.internal_category ?? ""}`;
+    const row = rows.get(key) ?? { label: l.kind === "internal" ? categoryLabel(l.internal_category) : l.project_id ? projectLabel(l.project_id) : KIND_LABEL[l.kind], kind: KIND_LABEL[l.kind], byDay: new Map(), total: 0 };
+    row.byDay.set(l.work_date, (row.byDay.get(l.work_date) ?? 0) + l.actual_hours);
+    row.total += l.actual_hours;
+    rows.set(key, row);
+  }
+  if (!rows.size) return null;
+  const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
+  const cell = "px-3 py-3 text-center tabular-nums";
+  return (
+    <div className="overflow-x-auto rounded-lg border bg-card shadow-card" role="region" aria-label="Week at a glance" tabIndex={0}>
+      <table className="w-full min-w-[42rem] text-[15px]">
+        <thead>
+          <tr className="border-b font-display font-semibold text-foreground">
+            <th scope="col" className="px-4 py-3 text-left">Work</th>
+            {totals.days.map((d, i) => <th key={d.date} scope="col" className="px-3 py-3 text-center whitespace-nowrap">{DAY_LABELS[i]} {Number(d.date.slice(8))}</th>)}
+            <th scope="col" className="px-4 py-3 text-right">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...rows.entries()].map(([key, r]) => (
+            <tr key={key} className="border-b">
+              <th scope="row" className="max-w-[16rem] px-4 py-3 text-left font-semibold text-foreground"><span className="block truncate">{r.label}</span><span className="block text-xs font-normal text-muted-foreground">{r.kind}</span></th>
+              {totals.days.map((d) => { const h = r.byDay.get(d.date) ?? 0; return <td key={d.date} className={cell}>{h ? num(h) : <span className="text-muted-foreground" aria-label="none">–</span>}</td>; })}
+              <td className="px-4 py-3 text-right font-semibold tabular-nums">{hrs(r.total)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr className="bg-success-surface font-display font-bold text-foreground">
+            <th scope="row" className="px-4 py-3 text-left">Total</th>
+            {totals.days.map((d) => <td key={d.date} className={cell}>{num(d.actual)}</td>)}
+            <td className="px-4 py-3 text-right tabular-nums">{hrs(totals.worked + totals.leave)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+}
+
 export function dayHeading(date: DateOnly, index: number): string {
   return `${DAY_LABELS[index] ?? ""} ${formatDateGB(date)}`;
 }
@@ -60,6 +105,7 @@ export function ReadOnlyLines({ lines, weekStart, projectLabel, showPrivate, cap
   const totals = weekTotals(lines, weekStart);
   return (
     <div className="space-y-3">
+      <WeekMatrix lines={lines} weekStart={weekStart} projectLabel={projectLabel} />
       {totals.days.map((day, i) => {
         const dayLines = lines.filter((l) => l.work_date === day.date);
         if (!dayLines.length) return null;

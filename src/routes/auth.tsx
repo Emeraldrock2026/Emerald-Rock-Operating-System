@@ -100,10 +100,10 @@ function AuthPage() {
           <form onSubmit={sendReset} className="space-y-4" noValidate>
             <div className="space-y-1.5">
               <Label htmlFor="reset-email">Email</Label>
-              <Input id="reset-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input id="reset-email" className="h-12" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-            <Button type="submit" className="w-full" disabled={busy || !email.trim()}>
+            <Button type="submit" className="h-12 w-full text-base" disabled={busy || !email.trim()}>
               {busy ? "Sending…" : "Send reset link"}
             </Button>
           </form>
@@ -117,26 +117,28 @@ function AuthPage() {
 
   return (
     <CenteredPanel
-      title="Sign in"
-      description="Access is by invitation only. If you need access, ask your administrator to invite you."
+      title="Welcome back"
+      description="Sign in to Emerald Rock OS. Access is by invitation only."
     >
       <form onSubmit={signIn} className="space-y-4" noValidate>
         <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Label htmlFor="email">Work email</Label>
+          <Input id="email" className="h-12" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="password">Password</Label>
-          <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Input id="password" className="h-12" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
+        <div className="flex justify-end">
+          <Button type="button" variant="link" className="h-auto px-0 py-0 text-sidebar-foreground underline" onClick={() => { setMode("forgot"); setError(null); }}>
+            Forgot password?
+          </Button>
         </div>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" className="w-full" disabled={busy || !email.trim() || !password}>
+        <Button type="submit" className="h-12 w-full text-base" disabled={busy || !email.trim() || !password}>
           {busy ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      <Button variant="link" className="mt-4 px-0" onClick={() => { setMode("forgot"); setError(null); }}>
-        Forgot your password?
-      </Button>
     </CenteredPanel>
   );
 }

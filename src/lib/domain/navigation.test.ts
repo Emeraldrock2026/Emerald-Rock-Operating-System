@@ -17,27 +17,37 @@ describe("Main navigation", () => {
     expect(labels(null, false)).toEqual(["Home"]);
   });
   it("keeps every destination for an Owner/Admin", () => {
-    expect(labels(ctx("owner_admin"))).toEqual(["Home", "Approvals", "My Team", "My Business", "People", "Projects", "Planner", "Time", "Clients", "Exports", "Settings"]);
-    expect(mainNav(ctx("owner_admin"), true).at(-1)?.to).toBe("/t/$tenantId/settings/users");
+    expect(labels(ctx("owner_admin"))).toEqual(["Home", "Approvals", "My Team", "My Business", "Diary", "Projects", "Planner", "Timesheets", "People", "Clients", "Exports", "Settings"]);
+    expect(mainNav(ctx("owner_admin"), true).at(-1)?.to).toBe("/t/$tenantId/settings");
     expect(mainNav(ctx("owner_admin"), true).find((i) => i.key === "overview")?.to).toBe("/t/$tenantId/overview");
   });
   it("gives managers My Team and My Business", () => {
     expect(labels(ctx("resource_manager")).slice(0, 4)).toEqual(["Home", "Notifications", "My Team", "My Business"]);
   });
   it("shows an employee only their own areas: no My Team, no My Business", () => {
-    expect(labels(ctx("employee"))).toEqual(["Home", "Notifications", "My hours", "Projects", "My work", "Time", "Exports", "Settings"]);
-    expect(mainNav(ctx("employee"), true).at(-1)?.to).toBe("/t/$tenantId/settings/appearance");
+    expect(labels(ctx("employee"))).toEqual(["Home", "Notifications", "Diary", "Projects", "My work", "Timesheets", "My hours", "Exports", "Settings"]);
+    expect(mainNav(ctx("employee"), true).at(-1)?.to).toBe("/t/$tenantId/settings");
     expect(canSeeBusiness(ctx("employee"))).toBe(false);
     expect(canSeeTeam(ctx("employee"))).toBe(false);
   });
   it("drops areas whose module is switched off, My Team included", () => {
-    expect(labels(ctx("owner_admin", ["clients_projects"]), false)).toEqual(["Home", "Approvals", "My Business", "People", "Projects", "Clients", "Settings"]);
+    expect(labels(ctx("owner_admin", ["clients_projects"]), false)).toEqual(["Home", "Approvals", "My Business", "Diary", "Projects", "People", "Clients", "Settings"]);
     expect(canSeeTeam(ctx("resource_manager", ["clients_projects", "timesheets"]))).toBe(false);
   });
   it("gives nobody My Team or My Business in a suspended business or membership", () => {
     const suspended: MembershipContext = { ...ctx("owner_admin"), status: "suspended" };
     expect(canSeeBusiness(suspended)).toBe(false);
     expect(canSeeTeam({ ...ctx("owner_admin"), tenantActive: false })).toBe(false);
+  });
+});
+
+describe("Diary shortcut and Settings hub", () => {
+  it("opens the person's own diary section, only for people with their own space", () => {
+    expect(mainNav(ctx("employee"), true).find((i) => i.key === "diary")).toEqual({ key: "diary", label: "Diary", to: "/t/$tenantId/people/me", section: "diary" });
+    expect(mainNav({ ...ctx("employee"), status: "suspended" }, true).some((i) => i.key === "diary" || i.key === "settings")).toBe(false);
+  });
+  it("describes every settings page it lists", () => {
+    expect(settingsNav(ctx("owner_admin")).every((s) => s.about.length > 10)).toBe(true);
   });
 });
 

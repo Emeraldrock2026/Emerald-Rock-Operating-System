@@ -1,17 +1,18 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Building2, Check, ChevronsUpDown, ClipboardCheck, Home, LayoutDashboard, LogOut, Users, UsersRound, Briefcase, FolderKanban, Menu, CircleUser, Settings, CalendarDays, Clock, Sun, Moon, Monitor, Download, type LucideIcon } from "lucide-react";
+import { Bell, Briefcase, Calendar, CalendarRange, Check, Clock, Download, Folder, Home, Layers, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, UserRound, Users, UsersRound, ClipboardCheck, type LucideIcon } from "lucide-react";
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
-import { mainNav, settingsNav, timeNav, type NavKey } from "@/lib/domain/navigation";
+import { mainNav, settingsNav, timeNav, type NavEntry, type NavKey } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
 import { useMyNotifications } from "@/lib/notifications-data";
-import { BrandMark } from "./brand-mark";
+import { myPersonQuery } from "@/lib/my-space-data";
+import { Masthead, longDateGB, mastheadFor } from "./masthead";
 import { SectionNavContext, type SectionGroup } from "./section-nav";
 import { signOut } from "./sign-out";
-import { Button } from "@/components/ui/button";
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,7 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { DEFAULT_BRANDING, type Appearance } from "@/lib/domain/brand";
 import { accentIsDark, brandStyle, logoUrlQuery } from "@/lib/branding";
 import { getPersonalAppearance, savePersonalAppearance, setBusinessAppearance, subscribeAppearance } from "@/lib/appearance";
@@ -32,17 +33,38 @@ import { forgetOtherTenants, isUsable, myMembershipsQuery, type TenantContext } 
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavKey, LucideIcon> = {
-  home: Home, approvals: ClipboardCheck, team: UsersRound, overview: LayoutDashboard, people: Users, projects: FolderKanban, planner: CalendarDays,
+  home: Home, approvals: ClipboardCheck, team: UsersRound, overview: Layers, diary: Calendar, people: Users, projects: Folder, planner: CalendarRange,
   time: Clock, clients: Briefcase, exports: Download, settings: Settings,
 };
+/** The first block of the menu: the three "My" pages and what is waiting. Everything else is day-to-day work. */
+const PERSONAL: readonly NavKey[] = ["approvals", "team", "overview"];
+const SUFFIX: Record<NavKey, string> = {
+  home: "", approvals: "/approvals", team: "/team", overview: "/overview", diary: "/people/me", people: "/people", projects: "/projects",
+  planner: "/planner", time: "/time", clients: "/clients", exports: "/exports", settings: "/settings",
+};
 
-const ITEM = "group relative flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm tracking-[0.01em] text-sidebar-foreground outline-hidden transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring";
-const ITEM_ACTIVE = "bg-sidebar-accent font-medium text-sidebar-accent-foreground before:absolute before:inset-y-1.5 before:-left-3 before:w-0.5 before:rounded-full before:bg-sidebar-primary";
-const SUB = "block w-full rounded-md px-3 py-1.5 text-left text-[13px] text-sidebar-foreground outline-hidden transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring";
-const SUB_ACTIVE = "font-medium text-sidebar-accent-foreground bg-sidebar-accent";
+const FOCUS = "outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring";
+const ITEM = `group relative ml-4 flex min-h-11 items-center gap-3.5 rounded-l-lg py-2 pl-4 pr-4 font-display text-[15px] font-medium text-sidebar-accent-foreground transition-colors hover:bg-sidebar-accent ${FOCUS}`;
+const ITEM_ACTIVE = "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary";
+const SUB = `block w-full rounded-md px-3 py-2 text-left text-[13.5px] text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ${FOCUS}`;
+const SUB_ACTIVE = "bg-sidebar-accent font-semibold text-sidebar-accent-foreground";
+const BAR_BUTTON = `relative inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sidebar-accent-foreground transition-colors hover:bg-sidebar-accent ${FOCUS}`;
 
-/** Businesses on the standard Emerald Rock colours get the Emerald Rock masthead; custom colours keep their own identity. */
+/** Businesses on the standard Emerald Rock colours get the Emerald Rock identity; custom colours keep their own. */
 const usesStandardPalette = (accent: string) => accent.toLowerCase() === DEFAULT_BRANDING.accent.toLowerCase();
+
+interface Destination { id: string; label: string; group: string; run: () => void }
+
+function useActiveKey(tenantId: string): { key: NavKey; path: string; search: Record<string, unknown> } {
+  const location = useRouterState({ select: (s) => s.location });
+  const search = location.search as Record<string, unknown>;
+  const base = `/t/${tenantId}`;
+  const path = location.pathname.startsWith(base) ? location.pathname.slice(base.length).replace(/\/$/, "") : "";
+  const diary = path === "/people/me" && search["section"] === "diary";
+  const key = diary ? "diary" : path === "" ? "home"
+    : ((Object.keys(SUFFIX) as NavKey[]).find((k) => k !== "home" && k !== "diary" && (path === SUFFIX[k] || path.startsWith(`${SUFFIX[k]}/`))) ?? "home");
+  return { key, path, search };
+}
 
 export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { id: string; email: string }; children: ReactNode }) {
   const tenant = ctx.tenant!;
@@ -61,241 +83,223 @@ export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { 
   useLayoutEffect(() => {
     setBusinessAppearance(tenant.defaultAppearance);
   }, [tenant.id, tenant.defaultAppearance]);
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [group, setGroup] = useState<SectionGroup | null>(null);
   const openMenu = useCallback(() => setMenuOpen(true), []);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const sectionNav = useMemo(() => ({ set: setGroup, openMenu }), [openMenu]);
   const standard = usesStandardPalette(tenant.accentColour);
+  const surface = cn("nav-surface", standard && "nav-emerald-rock");
+  const tenantId = tenant.id;
+  const active = useActiveKey(tenantId);
+  // The same read as My Day and the Notifications page, so the number here always matches them. Being a line
+  // manager is not a role, so the database says whether this person has anything to approve for.
+  const mine = useMyNotifications(ctx, tenantId, user.id);
+  const items = mainNav(ctx.access, availableExports(ctx.access).length > 0, mine.summary?.approver ?? false);
+  const label = (k: NavKey) => items.find((i) => i.key === k)?.label;
+  const section = [active.search["section"], active.search["view"], group?.active].find((x): x is string => typeof x === "string");
+  const info = mastheadFor(active.path, section, { approvals: label("approvals"), people: label("people"), planner: label("planner") });
+  const date = longDateGB(tenant.timezone);
+  const bellLabel = mine.count > 0 ? `Notifications, ${mine.count} waiting` : "Notifications";
 
-  const navBody = (
-    <div className={cn("nav-surface flex min-h-full flex-col text-sidebar-foreground", standard && "nav-emerald-rock")}>
-      <Masthead tenant={tenant} standard={standard} />
-      <MainNav ctx={ctx} tenantId={tenant.id} userId={user.id} group={group} onNavigate={() => setMenuOpen(false)} />
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-sidebar-border px-6 py-4 text-[11px] text-sidebar-foreground/75">
-        <BrandMark className="text-[11px] font-medium" />
-        <span className="font-mono">{ENVIRONMENT_LABEL}</span>
-      </div>
-    </div>
+  // Everything the person may open, for the search box: the menu, its submenus and the sections of this page.
+  const destinations: Destination[] = [
+    ...items.map((i): Destination => ({ id: i.key, label: i.label, group: "Go to", run: () => void navigate({ to: i.to, params: { tenantId }, ...(i.section ? { search: { section: i.section } } : {}) }) })),
+    ...(ctx.access && can(ctx.access, "hr.own") ? [{ id: "space", label: "My space", group: "People", run: () => void navigate({ to: "/t/$tenantId/people/me", params: { tenantId } }) }] : []),
+    ...timeNav(ctx.access).map((t): Destination => ({ id: `time-${t.label}`, label: t.label, group: "Timesheets", run: () => void navigate({ to: "/t/$tenantId/time", params: { tenantId }, search: t.view ? { view: t.view } : {} }) })),
+    ...settingsNav(ctx.access).map((s): Destination => ({ id: s.to, label: s.label, group: "Settings", run: () => void navigate({ to: s.to, params: { tenantId } }) })),
+    ...(group ? group.items.map((g): Destination => ({ id: `section-${g.value}`, label: g.label, group: `On this page: ${group.title}`, run: () => group.onSelect(g.value) })) : []),
+  ];
+  const groups = [...new Set(destinations.map((d) => d.group))];
+
+  const tools = (
+    <>
+      <button type="button" className={BAR_BUTTON} aria-label="Search" onClick={() => setSearchOpen(true)}><Search className="size-[22px]" aria-hidden /></button>
+      <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={BAR_BUTTON} aria-label={bellLabel}>
+        <Bell className="size-[22px]" aria-hidden />
+        {mine.count > 0 ? <span aria-hidden className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-sidebar-primary px-1 text-center text-[11px] font-bold leading-[18px] tabular-nums text-sidebar-primary-foreground">{mine.count}</span> : null}
+      </Link>
+    </>
+  );
+  const rail = (onNavigate: () => void) => (
+    <Rail ctx={ctx} tenant={tenant} user={user} standard={standard} items={items} active={active} group={group} waiting={mine.count} onNavigate={onNavigate} />
   );
 
   return (
     <SectionNavContext.Provider value={sectionNav}>
-      <div className="flex min-h-screen bg-background">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-card px-4">
-            <TenantSwitcher ctx={ctx} userId={user.id} />
-            {tenant.isDemo ? (
-              <span className="hidden shrink-0 rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground sm:inline">Demo business</span>
-            ) : null}
-            <div className="ml-auto flex min-w-0 items-center gap-1">
-              <UserMenu ctx={ctx} email={user.email} userId={user.id} />
-              <Button asChild variant="outline" size="sm" className="shrink-0 lg:hidden">
-                <Link to="/t/$tenantId" params={{ tenantId: tenant.id }}><Home className="size-4" aria-hidden /> Home</Link>
-              </Button>
-              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-                <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" aria-label="Open menu">
-                    <Menu className="size-5" />
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="right" className="w-72 max-w-[85vw] overflow-y-auto border-sidebar-border p-0 [&>button]:z-10 [&>button]:text-sidebar-accent-foreground [&>button]:opacity-90 [&>button]:ring-offset-0 [&>button]:focus:ring-sidebar-ring [&>button]:data-[state=open]:bg-transparent">
-                  <SheetTitle className="sr-only">Menu</SheetTitle>
-                  {navBody}
-                </SheetContent>
-              </Sheet>
-            </div>
-          </header>
-          <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
-        </div>
-        <aside className="hidden w-64 shrink-0 border-l border-sidebar-border lg:block">
-          <div className="sticky top-0 h-screen overflow-y-auto">{navBody}</div>
-        </aside>
+      <div className="min-h-screen bg-background lg:pr-[clamp(15rem,18vw,19rem)]">
+        {/* Phones and tablets: a slim bar that stays put, with Home and the menu always to hand. */}
+        <header className={cn(surface, "sticky top-0 z-40 flex h-14 items-center gap-1 border-b border-sidebar-border px-2 lg:hidden")}>
+          <Link to="/t/$tenantId" params={{ tenantId }} className={cn("inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-3 font-display text-sm font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent", FOCUS)}>
+            <Home className="size-5" aria-hidden /> Home
+          </Link>
+          <span className="min-w-0 flex-1 truncate px-1 text-xs text-sidebar-foreground/80"><span className="sr-only">Active business: </span>{tenant.displayName}</span>
+          {tools}
+          <button ref={menuButton} type="button" onClick={openMenu} aria-haspopup="dialog" aria-expanded={menuOpen}
+            className={cn("inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-3 font-display text-sm font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent", FOCUS)}>
+            <Menu className="size-5" aria-hidden /> Menu
+          </button>
+        </header>
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetContent side="right" onCloseAutoFocus={(e) => { e.preventDefault(); menuButton.current?.focus(); }} className={cn(surface, "w-[19rem] max-w-[88vw] gap-0 border-sidebar-border p-0 sm:max-w-[19rem] [&>button]:right-3 [&>button]:top-3 [&>button]:z-10 [&>button]:rounded-full [&>button]:p-2 [&>button]:text-sidebar-accent-foreground [&>button]:opacity-100 [&>button]:ring-offset-0 [&>button]:focus:ring-sidebar-ring [&>button]:data-[state=open]:bg-transparent [&>button>svg]:size-5")}>
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+            <SheetDescription className="sr-only">Every page you can open in {tenant.displayName}.</SheetDescription>
+            {rail(closeMenu)}
+          </SheetContent>
+        </Sheet>
+
+        <Masthead info={info} date={date} tone={standard ? "emerald" : accentIsDark(tenant.accentColour) ? "plain" : "none"} className={standard ? "nav-emerald-rock" : ""}>
+          <div className="absolute right-6 top-5 hidden items-center gap-2 lg:flex">{tools}</div>
+          {tenant.isDemo ? <span className="absolute bottom-3 left-4 rounded-full border border-sidebar-border px-2 py-0.5 text-[11px] text-sidebar-foreground md:left-10">Demo business</span> : null}
+        </Masthead>
+        <main className="min-w-0 px-4 pb-12 pt-6 md:px-9 md:pt-9">{children}</main>
+
+        <aside className={cn(surface, "fixed inset-y-0 right-0 z-30 hidden w-[clamp(15rem,18vw,19rem)] lg:block")}>{rail(() => {})}</aside>
+
+        <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
+          <CommandInput placeholder="Search pages you can open…" aria-label="Search pages" />
+          <CommandList>
+            <CommandEmpty>Nothing you can open matches that.</CommandEmpty>
+            {groups.map((g) => (
+              <CommandGroup key={g} heading={g}>
+                {destinations.filter((d) => d.group === g).map((d) => (
+                  <CommandItem key={d.id} value={`${d.label} ${g}`} onSelect={() => { setSearchOpen(false); d.run(); }}>{d.label}</CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+          </CommandList>
+        </CommandDialog>
       </div>
     </SectionNavContext.Provider>
   );
 }
 
-/** Fine contour rings, drawn in the navigation's own accent so they suit any business colours. */
-const CONTOURS = Array.from({ length: 10 }, (_, k) => {
-  const r = 12 + k * 10.5;
-  const pts = Array.from({ length: 72 }, (_, i) => {
-    const t = (i / 72) * Math.PI * 2;
-    const d = r * (1 + 0.16 * Math.sin(3 * t + k * 0.35) + 0.09 * Math.sin(5 * t + 1.1 * k) + 0.05 * Math.sin(2 * t - 0.6 * k));
-    return `${(110 + d * Math.cos(t)).toFixed(1)} ${(96 + d * Math.sin(t) * 0.82).toFixed(1)}`;
-  });
-  return `M${pts.join("L")}Z`;
-});
+type Tenant = NonNullable<TenantContext["tenant"]>;
 
-function Masthead({ tenant, standard }: { tenant: NonNullable<TenantContext["tenant"]>; standard: boolean }) {
+/** The one navigation: a fixed rail on wide screens, the same content in a right-hand drawer on small ones. */
+function Rail({ ctx, tenant, user, standard, items, active, group, waiting, onNavigate }: {
+  ctx: TenantContext; tenant: Tenant; user: { id: string; email: string }; standard: boolean; items: NavEntry[];
+  active: { key: NavKey; path: string; search: Record<string, unknown> }; group: SectionGroup | null; waiting: number; onNavigate: () => void;
+}) {
+  const tenantId = tenant.id;
+  const home = items.find((i) => i.key === "home");
+  const settings = items.find((i) => i.key === "settings");
+  const personal = items.filter((i) => PERSONAL.includes(i.key));
+  const work = items.filter((i) => i.key !== "home" && i.key !== "settings" && !PERSONAL.includes(i.key));
+  const timeItems = timeNav(ctx.access);
+  const view = active.key === "time" ? active.search["view"] : undefined;
+  const week = typeof active.search["week"] === "string" ? (active.search["week"] as string) : undefined;
+  const activeView = timeItems.some((t) => t.view === view) ? view : undefined;
+  const inPeople = active.key === "people" || active.key === "diary";
+
+  const entry = (item: NavEntry) => {
+    const Icon = ICONS[item.key];
+    const on = active.key === item.key;
+    return (
+      <li key={item.key}>
+        <Link to={item.to} params={{ tenantId }} {...(item.section ? { search: { section: item.section } } : {})} onClick={onNavigate}
+          activeOptions={{ exact: true, includeSearch: true }} activeProps={{}} className={cn(ITEM, on && ITEM_ACTIVE)} aria-current={on ? "page" : undefined}>
+          <Icon className="size-6 shrink-0" strokeWidth={1.6} aria-hidden />
+          <span className="min-w-0 truncate">{item.label}</span>
+          {item.key === "approvals" && waiting > 0 ? (
+            <span className="ml-auto shrink-0 rounded-full bg-sidebar-accent-foreground px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums text-sidebar" aria-label={`${waiting} waiting`}>{waiting}</span>
+          ) : null}
+        </Link>
+        {item.key === "people" && inPeople && ctx.access && can(ctx.access, "hr.own") ? (
+          <SubMenu label="People">
+            <li><Link to="/t/$tenantId/people" params={{ tenantId }} activeOptions={{ exact: true, includeSearch: false }} onClick={onNavigate} className={SUB} activeProps={{ className: SUB_ACTIVE, "aria-current": "page" }}>{can(ctx.access, "employees.view_all") ? "Directory" : "My hours"}</Link></li>
+            <li><Link to="/t/$tenantId/people/me" params={{ tenantId }} activeOptions={{ includeSearch: false }} onClick={onNavigate} className={SUB} activeProps={{ className: SUB_ACTIVE, "aria-current": "page" }}>My space</Link></li>
+          </SubMenu>
+        ) : null}
+        {item.key === "settings" && on ? (
+          <SubMenu label="Settings sections">
+            {settingsNav(ctx.access).map((s) => (
+              <li key={s.to}>
+                <Link to={s.to} params={{ tenantId }} onClick={onNavigate} className={SUB} activeProps={{ className: SUB_ACTIVE, "aria-current": "page" }}>{s.label}</Link>
+              </li>
+            ))}
+          </SubMenu>
+        ) : null}
+        {item.key === "time" && on && timeItems.length > 1 ? (
+          <SubMenu label="Timesheet sections">
+            {timeItems.map((t) => (
+              <li key={t.label}>
+                <Link to="/t/$tenantId/time" params={{ tenantId }} search={t.view ? { view: t.view } : week ? { week } : {}} onClick={onNavigate}
+                  aria-current={activeView === t.view ? "page" : undefined} className={cn(SUB, activeView === t.view && SUB_ACTIVE)}>{t.label}</Link>
+              </li>
+            ))}
+          </SubMenu>
+        ) : null}
+        {group && group.parent === item.key ? (
+          <SubMenu label={group.title}>
+            {group.items.map((g) => (
+              <li key={g.value}>
+                <button type="button" aria-current={group.active === g.value ? "page" : undefined} className={cn(SUB, group.active === g.value && SUB_ACTIVE)}
+                  onClick={() => { group.onSelect(g.value); onNavigate(); }}>{g.label}</button>
+              </li>
+            ))}
+          </SubMenu>
+        ) : null}
+      </li>
+    );
+  };
+
   return (
-    <div className="relative isolate overflow-hidden border-b border-sidebar-border px-6 pb-6 pt-7">
-      <svg viewBox="0 0 220 190" aria-hidden className="pointer-events-none absolute -right-16 -top-10 -z-10 w-72 text-sidebar-primary opacity-25" fill="none" stroke="currentColor" strokeWidth="0.6">
-        {CONTOURS.map((d) => <path key={d} d={d} />)}
-      </svg>
-      {standard ? (
-        <>
-          {/* The artwork has wide transparent margins, so it is cropped to the mark itself. */}
-          <span className="relative block aspect-[851/583] w-[4.5rem] overflow-hidden">
-            <img src={markAsset.url} alt="" width={1600} height={1600} className="absolute left-[-43.6%] top-[-89.4%] w-[188%] max-w-none" />
-          </span>
-          <span className="mt-4 block font-display text-[13px] font-semibold uppercase leading-snug tracking-[0.18em] text-sidebar-accent-foreground">{tenant.displayName}</span>
-          <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.22em] text-sidebar-foreground/75">Operating system</span>
-        </>
-      ) : (
-        <TenantLogo tenant={tenant} />
-      )}
+    <div className="flex h-full flex-col">
+      <Lockup tenant={tenant} standard={standard} />
+      <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+        {/* Home never scrolls away. */}
+        {home ? <ul className="shrink-0 pb-1">{entry(home)}</ul> : null}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
+          {personal.length ? <ul className="flex flex-col gap-1">{personal.map(entry)}</ul> : null}
+          {personal.length && work.length ? <div aria-hidden className="my-3 ml-6 border-t border-sidebar-border" /> : null}
+          {work.length ? <ul className="flex flex-col gap-1">{work.map(entry)}</ul> : null}
+        </div>
+        {settings ? <ul className="shrink-0 py-2">{entry(settings)}</ul> : null}
+      </nav>
+      <div className="ml-6 shrink-0 border-t border-sidebar-border" />
+      <UserMenu ctx={ctx} email={user.email} userId={user.id} tenant={tenant} />
     </div>
   );
 }
 
-function MainNav({ ctx, tenantId, userId, group, onNavigate }: { ctx: TenantContext; tenantId: string; userId: string; group: SectionGroup | null; onNavigate: () => void }) {
-  const location = useRouterState({ select: (s) => s.location });
-  const search = location.search as Record<string, unknown>;
-  const base = `/t/${tenantId}`;
-  const inSettings = location.pathname.startsWith(`${base}/settings`);
-  const inPeople = location.pathname.startsWith(`${base}/people`);
-  const onTime = location.pathname === `${base}/time`;
-  const view = onTime ? search["view"] : undefined;
-  const week = typeof search["week"] === "string" ? (search["week"] as string) : undefined;
-  // The same read as My Day and the Notifications page, so the number here always matches them. Being a line
-  // manager is not a role, so the database says whether this person has anything to approve for.
-  const mine = useMyNotifications(ctx, tenantId, userId);
-  const waiting = mine.count;
-  const items = mainNav(ctx.access, availableExports(ctx.access).length > 0, mine.summary?.approver ?? false);
-  const timeItems = timeNav(ctx.access);
-  const activeView = timeItems.some((t) => t.view === view) ? view : undefined;
-
+/** The centred mark and name: the Emerald Rock lockup on the standard colours, the business's own logo otherwise. */
+function Lockup({ tenant, standard }: { tenant: Tenant; standard: boolean }) {
+  if (!standard) return <div className="flex shrink-0 flex-col items-center px-6 pb-6 pt-8 text-center"><TenantLogo tenant={tenant} /></div>;
+  const [first, ...rest] = tenant.displayName.trim().split(/\s+/);
+  const two = rest.length > 1 ? [`${first} ${rest[0]}`, rest.slice(1).join(" ")] : [tenant.displayName.trim(), ""];
   return (
-    <nav aria-label="Main" className="px-3 py-4">
-      <ul className="flex flex-col gap-0.5">
-        {items.map((item) => {
-          const Icon = ICONS[item.key];
-          const exact = item.key === "home";
-          const forced = item.key === "settings" && inSettings;
-          return (
-            <li key={item.key} className={cn(item.key === "home" && "mb-2 border-b border-sidebar-border pb-2")}>
-              <Link to={item.to} params={{ tenantId }} activeOptions={{ exact, includeSearch: false }} onClick={onNavigate}
-                className={cn(ITEM, forced && ITEM_ACTIVE)} {...(forced ? { "aria-current": "page" as const } : {})}
-                activeProps={{ className: ITEM_ACTIVE, "aria-current": "page" }}>
-                <Icon className="size-[18px] shrink-0 opacity-90" aria-hidden />
-                <span className="min-w-0 truncate">{item.label}</span>
-                {item.key === "approvals" && waiting > 0 ? (
-                  <span className="ml-auto shrink-0 rounded-full bg-sidebar-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums text-sidebar-primary-foreground" aria-label={`${waiting} waiting`}>{waiting}</span>
-                ) : null}
-              </Link>
-              {item.key === "people" && inPeople && ctx.access && can(ctx.access, "hr.own") ? (
-                <SubMenu label="People">
-                  <li><Link to="/t/$tenantId/people" params={{ tenantId }} activeOptions={{ exact: true, includeSearch: false }} onClick={onNavigate} className={SUB} activeProps={{ className: SUB_ACTIVE, "aria-current": "page" }}>{can(ctx.access, "employees.view_all") ? "Directory" : "My hours"}</Link></li>
-                  <li><Link to="/t/$tenantId/people/me" params={{ tenantId }} activeOptions={{ includeSearch: false }} onClick={onNavigate} className={SUB} activeProps={{ className: SUB_ACTIVE, "aria-current": "page" }}>My space</Link></li>
-                </SubMenu>
-              ) : null}
-              {item.key === "settings" && inSettings ? (
-                <SubMenu label="Settings sections">
-                  {settingsNav(ctx.access).map((s) => (
-                    <li key={s.to}>
-                      <Link to={s.to} params={{ tenantId }} onClick={onNavigate} className={SUB} activeProps={{ className: SUB_ACTIVE, "aria-current": "page" }}>{s.label}</Link>
-                    </li>
-                  ))}
-                </SubMenu>
-              ) : null}
-              {item.key === "time" && onTime && timeItems.length > 1 ? (
-                <SubMenu label="Time sections">
-                  {timeItems.map((t) => (
-                    <li key={t.label}>
-                      <Link to="/t/$tenantId/time" params={{ tenantId }} search={t.view ? { view: t.view } : week ? { week } : {}} onClick={onNavigate}
-                        aria-current={activeView === t.view ? "page" : undefined} className={cn(SUB, activeView === t.view && SUB_ACTIVE)}>{t.label}</Link>
-                    </li>
-                  ))}
-                </SubMenu>
-              ) : null}
-              {group && group.parent === item.key ? (
-                <SubMenu label={group.title}>
-                  {group.items.map((g) => (
-                    <li key={g.value}>
-                      <button type="button" aria-current={group.active === g.value ? "page" : undefined} className={cn(SUB, group.active === g.value && SUB_ACTIVE)}
-                        onClick={() => { group.onSelect(g.value); onNavigate(); }}>{g.label}</button>
-                    </li>
-                  ))}
-                </SubMenu>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <div className="flex shrink-0 flex-col items-center px-4 pb-7 pt-7 text-center">
+      {/* The artwork has wide transparent margins, so it is cropped to the mark itself. */}
+      <span className="relative block aspect-[851/583] w-[5.75rem] overflow-hidden">
+        <img src={markAsset.url} alt="" width={1600} height={1600} className="absolute left-[-43.6%] top-[-89.4%] w-[188%] max-w-none" />
+      </span>
+      <span className="mt-4 block max-w-full font-display text-[17px] font-medium uppercase leading-tight tracking-[0.24em] text-sidebar-accent-foreground">{two[0]}</span>
+      {two[1] ? <span className="mt-1.5 block max-w-full font-display text-[11px] font-medium uppercase tracking-[0.42em] text-sidebar-ring">{two[1]}</span> : null}
+    </div>
   );
 }
 
 function SubMenu({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="mb-2 ml-[1.3rem] mt-1 border-l border-sidebar-border pl-2">
+    <div className="mb-2 ml-9 mr-3 mt-1 border-l border-sidebar-border pl-2">
       <p className="truncate px-3 pb-1 pt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-sidebar-foreground/70">{label}</p>
       <ul aria-label={label} className="flex flex-col gap-0.5">{children}</ul>
     </div>
   );
 }
 
-function TenantSwitcher({ ctx, userId }: { ctx: TenantContext; userId: string }) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { data: memberships = [] } = useQuery(myMembershipsQuery(userId));
-  const usable = memberships.filter(isUsable);
-  const tenant = ctx.tenant!;
-
-  const current = (
-    <span className="flex min-w-0 items-center gap-2 text-sm">
-      <Building2 className="size-4 text-muted-foreground" aria-hidden />
-      <span className="sr-only">Active business: </span>
-      <span className="truncate font-semibold text-foreground">{tenant.displayName}</span>
-    </span>
-  );
-
-  if (usable.length <= 1) return current;
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="min-w-0 gap-2 px-2" aria-label={`Active business: ${tenant.displayName}. Switch business`}>
-          {current}
-          <ChevronsUpDown className="size-4 text-muted-foreground" aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuLabel>Switch business</DropdownMenuLabel>
-        {usable.map((m) => (
-          <DropdownMenuItem
-            key={m.id}
-            onSelect={() => {
-              if (m.tenantId === tenant.id) return;
-              forgetOtherTenants(queryClient, m.tenantId);
-              navigate({ to: "/t/$tenantId", params: { tenantId: m.tenantId } });
-            }}
-            className="flex items-start gap-2"
-          >
-            <Check className={cn("mt-0.5 size-4", m.tenantId === tenant.id ? "opacity-100" : "opacity-0")} aria-hidden />
-            <span>
-              <span className="block">{m.tenant?.displayName}</span>
-              <span className="block text-xs text-muted-foreground">{ROLE_LABEL[m.role]}</span>
-            </span>
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => navigate({ to: "/select-business", search: { choose: "1" } })}>
-          All businesses
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 function TenantLogo({ tenant }: { tenant: NonNullable<TenantContext["tenant"]> }) {
   const path = (accentIsDark(tenant.accentColour) ? tenant.logoDarkPath : null) ?? tenant.logoPath;
   const url = useQuery(logoUrlQuery(tenant.id, path));
-  if (path && url.isPending) return <div className="h-12" aria-hidden />;
+  if (path && url.isPending) return <div className="h-14" aria-hidden />;
   if (path && url.data) {
-    return <img key={url.data} src={url.data} alt={tenant.displayName} className="h-12 w-auto max-w-full object-contain object-left" />;
+    return <img key={url.data} src={url.data} alt={tenant.displayName} className="h-14 w-auto max-w-full object-contain" />;
   }
-  return <span className="block font-display text-base font-semibold tracking-tight text-sidebar-accent-foreground">{tenant.displayName}</span>;
+  return <span className="block font-display text-lg font-semibold tracking-tight text-sidebar-accent-foreground">{tenant.displayName}</span>;
 }
 
 const APPEARANCE_OPTIONS = [
@@ -304,44 +308,80 @@ const APPEARANCE_OPTIONS = [
   { value: "system", label: "System", icon: Monitor },
 ] as const;
 
-function UserMenu({ ctx, email, userId }: { ctx: TenantContext; email: string; userId: string }) {
+const initials = (name: string) => name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+
+/** The signed-in person at the foot of the menu: appearance, switching business and signing out. */
+function UserMenu({ ctx, email, userId, tenant }: { ctx: TenantContext; email: string; userId: string; tenant: Tenant }) {
   const personal = useSyncExternalStore(subscribeAppearance, getPersonalAppearance, () => null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const role = ctx.membership ? ROLE_LABEL[ctx.membership.role] : "";
+  // Only the person's own record, already read for their notifications; the name is never guessed from the login.
+  const me = useQuery({ ...myPersonQuery(tenant.id, userId), enabled: !!ctx.access && can(ctx.access, "hr.own") });
+  const name = me.data?.full_name?.trim() || email;
+  const title = me.data?.job_title?.trim() || role;
+  const { data: memberships = [] } = useQuery(myMembershipsQuery(userId));
+  const usable = memberships.filter(isUsable);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="max-w-[16rem] gap-2 px-2 text-sm" aria-label={`Account menu for ${email}`}>
-          <CircleUser className="size-5 sm:hidden" aria-hidden />
-          <span className="hidden truncate sm:inline">{email}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        <DropdownMenuLabel className="font-normal">
-          <span className="block truncate text-sm text-foreground">{email}</span>
-          <span className="block text-xs text-muted-foreground">{role}</span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Appearance</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={personal ?? "business"}
-          onValueChange={(v) => {
-            savePersonalAppearance(userId, v === "business" ? null : (v as Appearance)).catch((e) => toast.error(friendlyError(e)));
-          }}
-        >
-          {APPEARANCE_OPTIONS.map((o) => (
-            <DropdownMenuRadioItem key={o.value} value={o.value}>
-              <o.icon className="mr-2 size-4" aria-hidden /> {o.label}
-            </DropdownMenuRadioItem>
-          ))}
-          <DropdownMenuRadioItem value="business">Business default</DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => signOut(queryClient, navigate)}>
-          <LogOut className="size-4" aria-hidden /> Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <div className="shrink-0 px-4 pb-3 pt-3">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label={`Account menu for ${email}`} className={cn("grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3.5 rounded-lg p-2 text-left transition-colors hover:bg-sidebar-accent", FOCUS)}>
+            <span aria-hidden className="grid size-12 place-items-center rounded-full border-2 border-sidebar-accent-foreground font-display text-base font-semibold text-sidebar-accent-foreground">{initials(name)}</span>
+            <span className="min-w-0">
+              <span className="block truncate font-display text-[15px] font-semibold text-sidebar-accent-foreground">{name}</span>
+              <span className="block truncate text-[13px] text-sidebar-foreground/75">{title}</span>
+            </span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" side="top" className="w-64">
+          <DropdownMenuLabel className="font-normal">
+            <span className="block truncate text-sm text-foreground">{email}</span>
+            <span className="block text-xs text-muted-foreground">{role} · {tenant.displayName}</span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Appearance</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={personal ?? "business"}
+            onValueChange={(v) => {
+              savePersonalAppearance(userId, v === "business" ? null : (v as Appearance)).catch((e) => toast.error(friendlyError(e)));
+            }}
+          >
+            {APPEARANCE_OPTIONS.map((o) => (
+              <DropdownMenuRadioItem key={o.value} value={o.value}>
+                <o.icon className="mr-2 size-4" aria-hidden /> {o.label}
+              </DropdownMenuRadioItem>
+            ))}
+            <DropdownMenuRadioItem value="business">Business default</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          {usable.length > 1 ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Switch business</DropdownMenuLabel>
+              {usable.map((m) => (
+                <DropdownMenuItem key={m.id} className="flex items-start gap-2" onSelect={() => {
+                  if (m.tenantId === tenant.id) return;
+                  forgetOtherTenants(queryClient, m.tenantId);
+                  void navigate({ to: "/t/$tenantId", params: { tenantId: m.tenantId } });
+                }}>
+                  <Check className={cn("mt-0.5 size-4", m.tenantId === tenant.id ? "opacity-100" : "opacity-0")} aria-hidden />
+                  <span>
+                    <span className="block">{m.tenant?.displayName}</span>
+                    <span className="block text-xs text-muted-foreground">{ROLE_LABEL[m.role]}</span>
+                  </span>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem onSelect={() => void navigate({ to: "/select-business", search: { choose: "1" } })}>All businesses</DropdownMenuItem>
+            </>
+          ) : null}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => void navigate({ to: "/t/$tenantId/people/me", params: { tenantId: tenant.id } })}><UserRound className="size-4" aria-hidden /> My space</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => signOut(queryClient, navigate)}>
+            <LogOut className="size-4" aria-hidden /> Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <p className="mt-1 px-2 font-mono text-[10px] uppercase tracking-[0.14em] text-sidebar-foreground/60">Emerald Rock OS · {ENVIRONMENT_LABEL}</p>
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -55,9 +56,9 @@ function ProjectsPage() {
   return (
     <>
       <PageHeader
-        title="Projects"
+        title={(filter.status ?? "open") === "open" ? "Open projects" : "Projects"}
         description={viewAll ? "Every project in this business. References are given automatically and never reused." : "Projects you're allocated to."}
-        actions={manage ? <Button onClick={() => setCreating(true)}>New project</Button> : null}
+        actions={manage ? <Button onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button> : null}
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Input aria-label="Search projects" placeholder="Search reference or name" className="max-w-xs" value={filter.search ?? ""} onChange={(e) => setFilter((f) => ({ ...f, search: e.target.value }))} />
@@ -83,7 +84,7 @@ function ProjectsPage() {
       {projects.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
       {projects.data && rows.length === 0 ? <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">No projects to show.</p> : null}
       {rows.length > 0 ? (
-        <div className="rounded-md border">
+        <div className="rounded-lg border bg-card shadow-card">
           <Table>
             <TableHeader>
               <TableRow>

@@ -148,3 +148,6 @@ Supersedes the original "no HR data" exclusion for this scope only. Every linked
 - Payslips and contracts are PDFs (10 MB or less) uploaded by an Owner/Admin to private storage; files are never overwritten or deleted, only withdrawn. No payroll is generated.
 - Migrations 0041 and 0042. Checked with `tests/db/my_space_acceptance.sql` (rolled back), rule tests and a mocked browser harness; not yet checked signed in against real data, and a real file upload and download through storage has not been exercised.
 
+
+## Visual system (19/12/2026)
+The owner's ten designs are applied as the look of the whole app, not as data: every page sits under a black masthead with the real date, the area name and an engineering line drawing; desktop has a fixed black menu rail on the right, phones have a slim bar with Home and Menu and a drawer that slides in from the right. Search finds only pages the signed-in person may open; the bell opens Notifications. Settings opens a hub of cards. The drawings were cut from the designs with the sample figures, text and controls removed. No figures, finance screens or course catalogue from the designs were built. Businesses with their own colours keep their logo and colours. Checked with rule tests, typecheck, build and a mocked browser harness on desktop (1440×900) and phone (390×844); not checked signed in against real data.
