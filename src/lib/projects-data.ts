@@ -19,18 +19,23 @@ export const projectsQuery = (tenantId: string) =>
   queryOptions({
     queryKey: ["tenant", tenantId, "projects"],
     queryFn: async () => {
-      const [res, names] = await Promise.all([
+      const [res, names, former] = await Promise.all([
         supabase
           .from("projects")
-          .select("id, reference, name, client_id, project_manager_id, status, start_date, planned_finish_date, scope, version")
+          .select("id, reference, name, client_id, project_manager_id, status, start_date, planned_finish_date, scope, version, number_id, sector_code, service_code")
           .eq("tenant_id", tenantId)
           .order("reference", { ascending: false }),
         supabase.rpc("my_project_client_names", { _tenant: tenantId }),
+        supabase.from("project_reference_aliases").select("project_id, alias").eq("tenant_id", tenantId).order("alias"),
       ]);
       if (res.error) throw res.error;
       if (names.error) throw names.error;
+      if (former.error) throw former.error;
+      // Former references stay searchable after a project takes its reference under the numbering standard.
+      const aliases = new Map<string, string[]>();
+      for (const a of former.data ?? []) aliases.set(a.project_id, [...(aliases.get(a.project_id) ?? []), a.alias]);
       const clientName = new Map((names.data ?? []).map((r) => [r.project_id, r.client_name]));
-      return (res.data ?? []).map((p) => ({ ...p, client_name: clientName.get(p.id) ?? null }));
+      return (res.data ?? []).map((p) => ({ ...p, client_name: clientName.get(p.id) ?? null, aliases: aliases.get(p.id) ?? [] }));
     },
   });
 

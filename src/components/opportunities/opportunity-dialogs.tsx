@@ -12,6 +12,10 @@ import { checkAppointment, checkOpportunity, isOpenStage, keyDates, missingInput
 import { clientContactsQuery } from "@/lib/client-profile-data";
 import { clientActivitiesQuery, confirmAppointment, opportunityEventsQuery, saveOpportunity, setOpportunityStage } from "@/lib/opportunities-data";
 import { useTenant } from "@/lib/use-tenant";
+import { CodeFields, ReferencePreview } from "@/components/numbering/code-fields";
+import { numberingState, previewNextReference } from "@/lib/domain/project-numbering";
+import { can } from "@/lib/domain/permissions";
+import { numberingQuery, registerQuery, reserveOpportunityNumber } from "@/lib/numbering-data";
 import { ActivityList, type Names } from "./activity";
 import { AreaField, CHECK_FORM, DueBadge, money, SelectField, StageBadge, useBdAction } from "./parts";
 
@@ -33,6 +37,8 @@ const fromOpp = (o: Opportunity): OpportunityForm => ({
 /** Adds or changes an opportunity. Empty fee, hours and probability stay "not entered"; the stage of an existing one changes only through its own step. */
 export function OpportunityFormDialog({ tenantId, existing, defaultClient, lookups, onClose }: { tenantId: string; existing: Opportunity | null; defaultClient?: string; lookups: Lookups; onClose: () => void }) {
   const [requestId] = useState(() => crypto.randomUUID());
+  // The version is fixed when the form opens: if someone else saves meanwhile, this save is refused instead of overwriting theirs.
+  const [baseVersion] = useState(existing?.version);
   const [f, setF] = useState<OpportunityForm>(() => (existing ? fromOpp(existing) : blank(defaultClient ?? "")));
   const [errors, setErrors] = useState<Partial<Record<keyof OpportunityForm, string>>>({});
   const set = (k: keyof OpportunityForm) => (v: string) => setF((p) => ({ ...p, [k]: v, ...(k === "client_id" ? { contact_id: "" } : {}) }));
@@ -41,7 +47,7 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
     const r = checkOpportunity(f);
     if (!r.ok) { setErrors(r.errors); throw new Error(CHECK_FORM); }
     setErrors({});
-    await saveOpportunity(tenantId, r.value, requestId, existing ? { id: existing.id, version: existing.version } : null);
+    await saveOpportunity(tenantId, r.value, requestId, existing && baseVersion !== undefined ? { id: existing.id, version: baseVersion } : null);
   }, existing ? "Opportunity saved." : "Opportunity added.", onClose);
   return (
     <FormDialog title={existing ? "Change opportunity" : "Add opportunity"} description="Prospective work only. It never reaches the planner, finance or cash until an appointment is confirmed and a project exists."
@@ -86,13 +92,14 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
 export function StageDialog({ tenantId, opportunity, onClose }: { tenantId: string; opportunity: Opportunity; onClose: () => void }) {
   const choices = ([...OPEN_STAGES, "lost", "no_bid"] as Stage[]).filter((s) => s !== opportunity.stage);
   const [stage, setStage] = useState<Stage>(choices[0] ?? "lost");
+  const [baseVersion] = useState(opportunity.version);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string>();
   const closing = stage === "lost" || stage === "no_bid";
   const save = useBdAction(tenantId, async () => {
     if (closing && reason.trim().length < 3) { setError("Say why, in a few words."); throw new Error(CHECK_FORM); }
     setError(undefined);
-    await setOpportunityStage(tenantId, opportunity.id, stage, reason.trim(), opportunity.version);
+    await setOpportunityStage(tenantId, opportunity.id, stage, reason.trim(), baseVersion);
   }, "Stage changed.", onClose);
   return (
     <FormDialog title="Change stage" description={`${opportunity.title} is at ${STAGE_LABEL[opportunity.stage]}. Every change is kept in its history.`} submit="Change stage" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
@@ -110,11 +117,23 @@ export function AppointmentDialog({ tenantId, opportunity, clientName, onClose, 
   const [f, setF] = useState<AppointmentForm>({ project_name: opportunity.title, start_date: opportunity.delivery_start ?? "", finish_date: opportunity.delivery_end ?? "", final_fee: "", budget_hours: "", confirmed: false });
   const [errors, setErrors] = useState<Partial<Record<keyof AppointmentForm, string>>>({});
   const set = (k: Exclude<keyof AppointmentForm, "confirmed">) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+  const [baseVersion] = useState(opportunity.version);
+  const [reserved] = useState(opportunity.reference);
+  const { ctx } = useTenant();
+  const numbering = useQuery(numberingQuery(tenantId));
+  const state = numberingState(numbering.data?.settings);
+  const needCodes = state !== "off" && !reserved;
+  const [sector, setSector] = useState("");
+  const [service, setService] = useState("");
+  const [codeErrors, setCodeErrors] = useState<{ sector?: string; service?: string }>({});
   const save = useBdAction(tenantId, async () => {
     const r = checkAppointment(f);
+    const ce = needCodes ? { ...(sector ? {} : { sector: "Choose a sector." }), ...(service ? {} : { service: "Choose a service." }) } : {};
+    setCodeErrors(ce);
     if (!r.ok) { setErrors(r.errors); throw new Error(CHECK_FORM); }
     setErrors({});
-    return confirmAppointment(tenantId, opportunity.id, opportunity.version, requestId, r.value);
+    if (Object.keys(ce).length) throw new Error(CHECK_FORM);
+    return confirmAppointment(tenantId, opportunity.id, baseVersion, requestId, r.value, needCodes ? { sector, service } : undefined);
   }, "Appointment confirmed. The project has been created as a draft.", onDone);
   return (
     <FormDialog title="Confirm appointment" description={`Marks this opportunity won and creates one draft project for ${clientName} with the fee and hours below. This can't be undone here.`}
@@ -128,6 +147,14 @@ export function AppointmentDialog({ tenantId, opportunity, clientName, onClose, 
         <TextField id="app-hours" label="Budget hours" value={f.budget_hours} onChange={set("budget_hours")} inputMode="decimal" error={errors.budget_hours}
           hint={opportunity.estimated_hours === null ? "No hours were estimated on the opportunity." : `Estimated on the opportunity: ${opportunity.estimated_hours} h.`} />
       </div>
+      {reserved ? <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground">The project takes the number already reserved for this opportunity: <span className="font-mono font-semibold">{reserved}</span>.</p> : null}
+      {needCodes && state === "live" ? (
+        <>
+          <CodeFields id="app" sector={sector} service={service} onSector={setSector} onService={setService} errors={codeErrors} />
+          <ReferencePreview reference={previewNextReference(numbering.data?.settings, numbering.data?.company ?? "", todayIn(ctx.tenant?.timezone ?? "Europe/London"), sector, service)} fallback="No number was reserved for this opportunity. Choose a sector and a service to see the project reference." />
+        </>
+      ) : null}
+      {needCodes && state === "awaiting" ? <p className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} role="status">No project number can be issued yet: an Owner/Admin must confirm the next number in Settings &gt; Project numbering before this appointment can be confirmed.</p> : null}
       <div className="space-y-1.5">
         <div className="flex items-start gap-2">
           <Checkbox id="app-confirm" checked={f.confirmed} onCheckedChange={(v) => setF((p) => ({ ...p, confirmed: v === true }))} aria-invalid={!!errors.confirmed} className="mt-0.5" />
@@ -145,7 +172,50 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 );
 const dateOr = (d: string | null) => (d ? formatDateGB(d) : "Not set");
 
-export type Doing = "edit" | "stage" | "appoint" | "activity";
+/** Reserves a project number for an open opportunity. Nothing is taken until this is saved; the number then stays with the work, won or lost. */
+export function ReserveNumberDialog({ tenantId, opportunity, onClose }: { tenantId: string; opportunity: Opportunity; onClose: () => void }) {
+  const { ctx } = useTenant();
+  const [baseVersion] = useState(opportunity.version);
+  const owner = ctx.access ? can(ctx.access, "tenant.settings.manage") : false;
+  const numbering = useQuery(numberingQuery(tenantId));
+  const state = numberingState(numbering.data?.settings);
+  const register = useQuery({ ...registerQuery(tenantId), enabled: owner });
+  const spare = (register.data ?? []).filter((r) => r.source === "historic" && !r.project_id && !r.opportunity_id);
+  const [numberId, setNumberId] = useState("");
+  const [sector, setSector] = useState("");
+  const [service, setService] = useState("");
+  const [errors, setErrors] = useState<{ sector?: string; service?: string }>({});
+  const save = useBdAction(tenantId, async () => {
+    if (numberId) return reserveOpportunityNumber(tenantId, opportunity.id, baseVersion, { numberId });
+    const e = { ...(sector ? {} : { sector: "Choose a sector." }), ...(service ? {} : { service: "Choose a service." }) };
+    setErrors(e);
+    if (Object.keys(e).length) throw new Error(CHECK_FORM);
+    return reserveOpportunityNumber(tenantId, opportunity.id, baseVersion, { sector, service });
+  }, "Project number reserved.", onClose);
+  return (
+    <FormDialog title="Reserve project number" description={`Gives ${opportunity.title} its project number now, for the proposal. The same number becomes the project reference if the work is won, whatever the year then. It is never reused if the work is lost.`}
+      submit="Reserve number" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      {spare.length ? (
+        <SelectField id="res-number" label="Number" value={numberId} onChange={setNumberId} hint="Use a registered historic reference when the proposal was already issued with one.">
+          <option value="">{state === "live" ? "Issue the next number" : "Choose a registered historic reference"}</option>
+          {spare.map((r) => <option key={r.id} value={r.id}>{r.reference}{r.title ? ` · ${r.title}` : ""}</option>)}
+        </SelectField>
+      ) : null}
+      {numberId ? <p className="text-sm text-muted-foreground">The opportunity takes this reference exactly as registered. No new number is used.</p> : state === "live" ? (
+        <>
+          <CodeFields id="res" sector={sector} service={service} onSector={setSector} onService={setService} errors={errors} />
+          <ReferencePreview reference={previewNextReference(numbering.data?.settings, numbering.data?.company ?? "", todayIn(ctx.tenant?.timezone ?? "Europe/London"), sector, service)} fallback="Choose a sector and a service to see the reference." />
+        </>
+      ) : (
+        <p className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} role="status">
+          No new number can be issued yet: an Owner/Admin must confirm the next number in Settings &gt; Project numbering. This opportunity stays logged without a number until then.
+        </p>
+      )}
+    </FormDialog>
+  );
+}
+
+export type Doing = "edit" | "stage" | "appoint" | "activity" | "number";
 
 /** Everything about one opportunity: its figures, what is missing, its kept history, and its client activity. */
 export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, onDo }: { tenantId: string; opportunity: Opportunity; lookups: Lookups; onClose: () => void; onDo: (d: Doing) => void }) {
@@ -161,6 +231,8 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
   const missing = missingInputs(o);
   const weighted = weightedFee(o);
   const linked = (activities.data ?? []).filter((a) => a.opportunity_id === o.id);
+  const numbering = useQuery(numberingQuery(tenantId));
+  const standard = numberingState(numbering.data?.settings) !== "off";
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
@@ -175,6 +247,7 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
           <StageBadge stage={o.stage} />
           {keyDates(o).map((k) => <DueBadge key={k.kind} due={k} today={today} />)}
         </div>
+        {standard ? <p className="text-sm text-foreground">Project number: {o.reference ? <span className="font-mono font-semibold">{o.reference}</span> : <span className="text-muted-foreground">none reserved yet</span>}</p> : null}
         {o.stage === "won" && o.project_id ? (
           <p className="rounded-md border border-border bg-muted/50 p-3 text-sm text-foreground">
             Won on {dateOr(o.closed_on)} at {o.final_fee === null ? "a fee not recorded" : money(o.final_fee)} and {o.final_budget_hours ?? "—"} budget hours.{" "}
@@ -198,6 +271,7 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
         <div className="flex flex-wrap gap-2">
           {open ? <Button size="sm" onClick={() => onDo("appoint")}>Confirm appointment</Button> : null}
           {open ? <Button size="sm" variant="outline" onClick={() => onDo("edit")}>Change details</Button> : null}
+          {open && standard && !o.reference ? <Button size="sm" variant="outline" onClick={() => onDo("number")}>Reserve project number</Button> : null}
           {o.stage !== "won" ? <Button size="sm" variant="outline" onClick={() => onDo("stage")}>{open ? "Change stage" : "Reopen"}</Button> : null}
           <Button size="sm" variant="outline" onClick={() => onDo("activity")}>Record activity</Button>
         </div>
@@ -208,7 +282,7 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
               {(events.data ?? []).map((e) => (
                 <li key={e.id} className="break-words">
                   <span className="font-mono text-xs text-muted-foreground">{formatTimestamp(e.changed_at, timeZone)}</span>{" "}
-                  <span className="text-foreground">{e.action === "created" ? `Added at ${STAGE_LABEL[e.to_stage]}` : e.action === "won" ? "Appointment confirmed: Won, project created" : `${e.from_stage ? STAGE_LABEL[e.from_stage] : "—"} to ${STAGE_LABEL[e.to_stage]}`}</span>
+                  <span className="text-foreground">{e.action === "created" ? `Added at ${STAGE_LABEL[e.to_stage]}` : e.action === "won" ? "Appointment confirmed: Won, project created" : e.action === "number" ? "Project number reserved" : `${e.from_stage ? STAGE_LABEL[e.from_stage] : "—"} to ${STAGE_LABEL[e.to_stage]}`}</span>
                   <span className="text-muted-foreground"> · {who(e.changed_by)}{e.reason ? ` · ${e.reason}` : ""}</span>
                 </li>
               ))}

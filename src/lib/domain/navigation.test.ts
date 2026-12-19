@@ -53,7 +53,7 @@ describe("Diary shortcut and Settings hub", () => {
 
 describe("Settings and Time submenus", () => {
   it("gives admins every settings page and everyone else only their appearance", () => {
-    expect(settingsNav(ctx("owner_admin")).map((s) => s.label)).toEqual(["Users", "Business branding", "Project templates", "Dashboard", "Working calendar", "Modules", "Xero", "My appearance"]);
+    expect(settingsNav(ctx("owner_admin")).map((s) => s.label)).toEqual(["Users", "Business branding", "Project templates", "Dashboard", "Project numbering", "Working calendar", "Modules", "Xero", "My appearance"]);
     expect(settingsNav(ctx("owner_admin", [])).map((s) => s.label)).toEqual(["Users", "Business branding", "Working calendar", "Modules", "My appearance"]);
     expect(settingsNav(ctx("resource_manager")).map((s) => s.label)).toEqual(["My appearance"]);
     expect(settingsNav(ctx("employee")).map((s) => s.label)).toEqual(["My appearance"]);

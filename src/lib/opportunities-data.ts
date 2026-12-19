@@ -12,7 +12,7 @@ export const bdKey = (tenantId: string) => ["tenant", tenantId, "bd"] as const;
 const PRIVATE = { staleTime: 0, gcTime: 0 } as const;
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
-const OPP_COLS = "id, client_id, contact_id, owner_employee_id, title, scope, stage, submission_deadline, decision_date, delivery_start, delivery_end, fee, estimated_hours, win_probability, next_action, next_action_date, close_reason, closed_on, project_id, final_fee, final_budget_hours, version, created_at";
+const OPP_COLS = "id, client_id, contact_id, owner_employee_id, title, scope, stage, submission_deadline, decision_date, delivery_start, delivery_end, fee, estimated_hours, win_probability, next_action, next_action_date, close_reason, closed_on, project_id, final_fee, final_budget_hours, version, created_at, reference";
 
 export const opportunitiesQuery = (tenantId: string) =>
   queryOptions({
@@ -25,7 +25,7 @@ export const opportunitiesQuery = (tenantId: string) =>
     },
   });
 
-export interface OpportunityEvent { id: string; action: "created" | "stage" | "won"; from_stage: Stage | null; to_stage: Stage; reason: string; changed_by: string | null; changed_at: string }
+export interface OpportunityEvent { id: string; action: "created" | "stage" | "won" | "number"; from_stage: Stage | null; to_stage: Stage; reason: string; changed_by: string | null; changed_at: string }
 
 /** The kept stage history of one opportunity, oldest first. */
 export const opportunityEventsQuery = (tenantId: string, opportunityId: string) =>
@@ -35,7 +35,7 @@ export const opportunityEventsQuery = (tenantId: string, opportunityId: string) 
     queryFn: async (): Promise<OpportunityEvent[]> => {
       const rows = await readAllPages((a, b) => supabase.from("opportunity_events").select("id, action, from_stage, to_stage, reason, changed_by, changed_at")
         .eq("tenant_id", tenantId).eq("opportunity_id", opportunityId).order("changed_at").order("id").range(a, b));
-      return rows.map((r) => ({ id: r.id, action: r.action === "won" || r.action === "stage" ? r.action : "created", from_stage: isStage(r.from_stage) ? r.from_stage : null,
+      return rows.map((r) => ({ id: r.id, action: r.action === "won" || r.action === "stage" || r.action === "number" ? r.action : "created", from_stage: isStage(r.from_stage) ? r.from_stage : null,
         to_stage: isStage(r.to_stage) ? r.to_stage : "enquiry", reason: r.reason, changed_by: r.changed_by, changed_at: r.changed_at }));
     },
   });
@@ -74,9 +74,9 @@ export async function setOpportunityStage(tenantId: string, opportunityId: strin
 }
 
 /** Marks the opportunity Won and creates its one linked draft project in a single database step; the same request id never makes a second project. */
-export async function confirmAppointment(tenantId: string, opportunityId: string, version: number, requestId: string, v: AppointmentPayload): Promise<string> {
+export async function confirmAppointment(tenantId: string, opportunityId: string, version: number, requestId: string, v: AppointmentPayload, codes?: { sector: string; service: string }): Promise<string> {
   const { data, error } = await supabase.rpc("confirm_opportunity_appointment", { _tenant: tenantId, _opportunity: opportunityId, _expected_version: version, _request_id: requestId,
-    _project_name: v.project_name, _start_date: v.start_date, _finish_date: v.finish_date, _final_fee: v.final_fee, _budget_hours: v.budget_hours, _confirmed: true });
+    _project_name: v.project_name, _start_date: v.start_date, _finish_date: v.finish_date, _final_fee: v.final_fee, _budget_hours: v.budget_hours, _confirmed: true, ...(codes ? { _sector: codes.sector, _service: codes.service } : {}) });
   if (error) throw error;
   return data;
 }

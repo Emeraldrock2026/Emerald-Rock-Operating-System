@@ -7,7 +7,7 @@ const TODAY = "2026-12-19";
 const opp = (o: Partial<Opportunity> & Pick<Opportunity, "id">): Opportunity => ({
   client_id: "c1", contact_id: null, owner_employee_id: "e1", title: `Job ${o.id}`, scope: "", stage: "enquiry", submission_deadline: null, decision_date: null,
   delivery_start: null, delivery_end: null, fee: null, estimated_hours: null, win_probability: null, next_action: "", next_action_date: null, close_reason: "",
-  closed_on: null, project_id: null, final_fee: null, final_budget_hours: null, version: 1, created_at: "2026-12-01T09:00:00Z", ...o,
+  closed_on: null, project_id: null, final_fee: null, final_budget_hours: null, version: 1, created_at: "2026-12-01T09:00:00Z", reference: null, ...o,
 });
 const act = (a: Partial<ClientActivity> & Pick<ClientActivity, "id">): ClientActivity => ({
   client_id: "c1", opportunity_id: null, contact_id: null, kind: "call", occurred_on: "2026-12-10", summary: "Spoke", follow_up_on: null, follow_up_action: "",

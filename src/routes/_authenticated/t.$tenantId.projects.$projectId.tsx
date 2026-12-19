@@ -190,7 +190,7 @@ function ProjectPage() {
       ) : (
         <section aria-label="Project overview" className="divide-y rounded-lg border bg-card">
           <dl className="grid gap-x-8 gap-y-4 p-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <Item label="Reference" value={<span className="font-mono">{p.reference}</span>} />
+            <Item label="Reference" value={<><span className="font-mono">{p.reference}</span>{p.aliases.length ? <span className="block text-xs text-muted-foreground">Formerly {p.aliases.join(", ")}</span> : null}</>} />
             <Item label="Client" value={p.client_name ?? "No client (internal)"} />
             <Item label="Start date" value={formatDateGB(p.start_date)} />
             <Item label="Planned finish date" value={formatDateGB(p.planned_finish_date)} />

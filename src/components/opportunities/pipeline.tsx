@@ -14,7 +14,7 @@ import { employeesQuery } from "@/lib/people";
 import { clientsQuery } from "@/lib/projects-data";
 import { useTenant } from "@/lib/use-tenant";
 import { ActivityDialog, ActivityList, type Names } from "./activity";
-import { AppointmentDialog, OpportunityDetail, OpportunityFormDialog, StageDialog, type Doing, type Lookups } from "./opportunity-dialogs";
+import { AppointmentDialog, OpportunityDetail, OpportunityFormDialog, ReserveNumberDialog, StageDialog, type Doing, type Lookups } from "./opportunity-dialogs";
 import { DueBadge, money, SELECT, StageBadge } from "./parts";
 
 export interface PipelineSearch { stage?: StageFilter; client?: string; owner?: string; due?: DueFilter; q?: string; open?: string }
@@ -93,7 +93,7 @@ export function Pipeline({ search }: { search: PipelineSearch }) {
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))_auto]">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label="Search opportunities" placeholder="Search title, scope, client or action" className="pl-9" defaultValue={search.q ?? ""} key={search.q ?? ""}
+          <Input aria-label="Search opportunities" placeholder="Search title, number, scope, client or action" className="pl-9" defaultValue={search.q ?? ""} key={search.q ?? ""}
             onKeyDown={(e) => { if (e.key === "Enter") set({ q: e.currentTarget.value.trim() || undefined }); }} onBlur={(e) => { if ((e.currentTarget.value.trim() || undefined) !== search.q) set({ q: e.currentTarget.value.trim() || undefined }); }} />
         </div>
         <select aria-label="Client" className={SELECT} value={search.client ?? ""} onChange={(e) => set({ client: e.target.value || undefined })}>
@@ -125,7 +125,7 @@ export function Pipeline({ search }: { search: PipelineSearch }) {
               <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-3">
                 <div className="min-w-0">
                   <button type="button" onClick={() => openOne(o.id)} className="max-w-full break-words text-left font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{o.title}</button>
-                  <p className="break-words text-sm text-muted-foreground">{lookups.clientName(o.client_id)} · {lookups.person(o.owner_employee_id) ?? "Not assigned"}{o.next_action && isOpenStage(o.stage) ? ` · Next: ${o.next_action}` : ""}</p>
+                  <p className="break-words text-sm text-muted-foreground">{o.reference ? <span className="font-mono text-foreground">{o.reference} · </span> : null}{lookups.clientName(o.client_id)} · {lookups.person(o.owner_employee_id) ?? "Not assigned"}{o.next_action && isOpenStage(o.stage) ? ` · Next: ${o.next_action}` : ""}</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     <StageBadge stage={o.stage} />
                     {keyDates(o).map((k) => <DueBadge key={k.kind} due={k} today={today} />)}
@@ -158,6 +158,7 @@ export function Pipeline({ search }: { search: PipelineSearch }) {
       {selected && !doing ? <OpportunityDetail tenantId={tenantId} opportunity={selected} lookups={lookups} onClose={() => openOne(undefined)} onDo={setDoing} /> : null}
       {selected && doing === "edit" ? <OpportunityFormDialog tenantId={tenantId} existing={selected} lookups={lookups} onClose={() => setDoing(null)} /> : null}
       {selected && doing === "stage" ? <StageDialog tenantId={tenantId} opportunity={selected} onClose={() => setDoing(null)} /> : null}
+      {selected && doing === "number" ? <ReserveNumberDialog tenantId={tenantId} opportunity={selected} onClose={() => setDoing(null)} /> : null}
       {selected && doing === "appoint" ? <AppointmentDialog tenantId={tenantId} opportunity={selected} clientName={lookups.clientName(selected.client_id)} onClose={() => setDoing(null)} onDone={() => setDoing(null)} /> : null}
       {selected && doing === "activity" ? <ActivityDialog tenantId={tenantId} clientId={selected.client_id} clientName={lookups.clientName(selected.client_id)} opportunity={selected} opportunities={all} onClose={() => setDoing(null)} /> : null}
     </div>

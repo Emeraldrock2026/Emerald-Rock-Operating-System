@@ -21,6 +21,9 @@ import { friendlyError } from "@/lib/db-errors";
 import { clientsQuery, projectsQuery } from "@/lib/projects-data";
 import { employeesQuery } from "@/lib/people";
 import { projectTemplatesQuery } from "@/lib/project-setup-data";
+import { CodeFields, ReferencePreview } from "@/components/numbering/code-fields";
+import { numberingState, previewNextReference } from "@/lib/domain/project-numbering";
+import { numberingQuery, registerQuery } from "@/lib/numbering-data";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/projects/")({
   head: () => ({
@@ -61,7 +64,7 @@ function ProjectsPage() {
         actions={manage ? <Button onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button> : null}
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Input aria-label="Search projects" placeholder="Search reference or name" className="max-w-xs" value={filter.search ?? ""} onChange={(e) => setFilter((f) => ({ ...f, search: e.target.value }))} />
+        <Input aria-label="Search projects" placeholder="Search reference, former reference or name" className="max-w-xs" value={filter.search ?? ""} onChange={(e) => setFilter((f) => ({ ...f, search: e.target.value }))} />
         <Select value={filter.status ?? "open"} onValueChange={(v) => setFilter((f) => ({ ...f, status: v as ProjectFilter["status"] }))}>
           <SelectTrigger aria-label="Status" className="w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -98,7 +101,7 @@ function ProjectsPage() {
             <TableBody>
               {rows.map((p) => (
                 <TableRow key={p.id}>
-                  <TableCell className="font-mono text-sm">{p.reference}</TableCell>
+                  <TableCell className="font-mono text-sm">{p.reference}{p.aliases.length ? <span className="block font-sans text-xs text-muted-foreground">Formerly {p.aliases.join(", ")}</span> : null}</TableCell>
                   <TableCell>
                     <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: p.id }} className="font-medium text-primary underline-offset-4 hover:underline">{p.name}</Link>
                   </TableCell>
@@ -125,10 +128,22 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
   const templates = useQuery(projectTemplatesQuery(tenantId));
   const [templateId, setTemplateId] = useState<string>(NONE);
   const today = todayIn(ctx.tenant!.timezone);
+  // Businesses on the numbering standard choose a sector and service; the database issues the number when the project is saved.
+  const numbering = useQuery(numberingQuery(tenantId));
+  const state = numberingState(numbering.data?.settings);
+  const owner = ctx.access ? can(ctx.access, "tenant.settings.manage") : false;
+  const register = useQuery({ ...registerQuery(tenantId), enabled: state !== "off" && owner });
+  const spare = (register.data ?? []).filter((r) => r.source === "historic" && !r.project_id && !r.opportunity_id);
+  const [sector, setSector] = useState("");
+  const [service, setService] = useState("");
+  const [numberId, setNumberId] = useState("");
+  const blocked = numbering.isPending || !!numbering.error || (state === "awaiting" && !numberId);
   const create = useMutation({
     mutationFn: async (v: ProjectFormValues) => {
+      if (state !== "off" && !numberId && (!sector || !service)) throw new Error("NUMBERING_CODES");
       // reference is filled in by the database
-      const { data, error } = await supabase.from("projects").insert({ tenant_id: tenantId, reference: "", ...v }).select("id, reference").single();
+      const codes = state === "off" ? {} : numberId ? { number_id: numberId } : { sector_code: sector, service_code: service };
+      const { data, error } = await supabase.from("projects").insert({ tenant_id: tenantId, reference: "", ...v, ...codes }).select("id, reference").single();
       if (error) throw error;
       let templateError: string | null = null;
       if (templateId !== NONE) {
@@ -142,13 +157,14 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
       else toast.success(`Project ${d.reference} created as Draft.`);
       onOpenChange(false);
       void qc.invalidateQueries({ queryKey: ["tenant", tenantId, "projects"] });
+      void qc.invalidateQueries({ queryKey: ["tenant", tenantId, "numbering"] });
       void navigate({ to: "/t/$tenantId/projects/$projectId", params: { tenantId, projectId: d.id } });
     },
-    onError: (e) => toast.error(friendlyError(e)),
+    onError: (e) => toast.error(e instanceof Error && e.message === "NUMBERING_CODES" ? "Choose a sector and a service for the project reference." : friendlyError(e)),
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
         <DialogHeader><DialogTitle>New project</DialogTitle></DialogHeader>
         <ProjectForm
           id="new-project"
@@ -157,6 +173,30 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
           managers={people.data ?? []}
           onSubmit={(v) => create.mutate(v)}
         />
+        {state !== "off" ? (
+          <fieldset className="space-y-3 rounded-md border border-border p-3">
+            <legend className="px-1 text-sm font-medium">Project reference</legend>
+            {spare.length ? (
+              <div>
+                <label className="text-sm font-medium" htmlFor="np-number">Number</label>
+                <select id="np-number" className="mt-1.5 h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={numberId} onChange={(e) => setNumberId(e.target.value)}>
+                  <option value="">{state === "live" ? "Issue the next number automatically" : "Choose a registered historic reference"}</option>
+                  {spare.map((r) => <option key={r.id} value={r.id}>{r.reference}{r.title ? ` · ${r.title}` : ""}</option>)}
+                </select>
+              </div>
+            ) : null}
+            {numberId ? <p className="text-sm text-muted-foreground">This project takes the registered historic reference exactly as typed. No new number is used.</p> : state === "live" ? (
+              <>
+                <CodeFields id="np" sector={sector} service={service} onSector={setSector} onService={setService} />
+                <ReferencePreview reference={previewNextReference(numbering.data?.settings, numbering.data?.company ?? "", today, sector, service)} fallback="Choose a sector and a service to see the reference." />
+              </>
+            ) : (
+              <p className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} role="status">
+                No new number can be issued yet: the next project number hasn't been confirmed. {owner ? <Link to="/t/$tenantId/settings/numbering" params={{ tenantId }} className="font-medium underline underline-offset-4">Review project numbering</Link> : "Ask an Owner/Admin to confirm it in Settings > Project numbering."}
+              </p>
+            )}
+          </fieldset>
+        ) : null}
         {(templates.data ?? []).some((t) => t.active) ? (
           <div>
             <label className="text-sm font-medium" htmlFor="np-template">Template</label>
@@ -169,7 +209,7 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
             </Select>
           </div>
         ) : null}
-        <DialogFooter><SubmitButton form="new-project" pending={create.isPending} label="Create project" /></DialogFooter>
+        <DialogFooter>{blocked ? <Button disabled>Create project</Button> : <SubmitButton form="new-project" pending={create.isPending} label="Create project" />}</DialogFooter>
       </DialogContent>
     </Dialog>
   );

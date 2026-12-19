@@ -194,3 +194,13 @@ Totals cover open opportunities only and state how many are left out for a missi
 
 Checks run 19/12/2026: `tests/db/opportunities_acceptance.sql` 124 passed, 0 failed (rolled back); rule tests in `src/lib/domain/opportunities.test.ts`; 22 browser checks with stand-in data at 1280 and 390 px. Not yet built: proposal PDFs, capacity forecast from the pipeline, editing a recorded activity, reopening a won opportunity. Not verified: anything signed in against real data.
 
+## Project numbering standard (19/12/2026)
+
+Emerald Rock references follow `ERC-YY-NNNN-SECTOR-SERVICE` (ERMS 01 Naming Convention Standards, ERG-STD-ADM-001 P01). Other businesses keep `PREFIX-0001`.
+
+- **Settings > Project numbering** (Owner/Admin): launch review of existing projects, the number register, historic references typed exactly as issued, and explicit confirmation of the next number. Nothing is issued automatically until that confirmation; numbers up to 0559 are treated as used.
+- New projects choose a sector and service and take the next number when saved. An opportunity can reserve its number at proposal stage; the project takes the same reference on award. Numbers are never reused.
+- Former references (ERC-0001 to ERC-0003) remain searchable on the Projects list and in the register.
+- Migration state: 0065 (tables, rules), 0066 (correction to issuing), 0067 (Emerald Rock setup and the three approved references; skipped where the business is absent, safe to re-run).
+- Checks run: `tests/db/project_numbering_acceptance.sql` 102 of 103 passed in a rolled-back run (the one failure was the script itself, corrected and that step re-checked alone); rule tests 477; 34 browser checks with stand-in data at 1280 and 390 px.
+- Limits: sector and service labels are provisional wording; record references issued before the change keep the old project reference; concurrent issue is guarded by a row lock and unique constraints but was not exercised with parallel sessions; nothing was checked signed in against real data.

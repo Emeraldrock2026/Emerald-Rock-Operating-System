@@ -24,6 +24,8 @@ export interface Opportunity {
   fee: number | null; estimated_hours: number | null; win_probability: number | null;
   next_action: string; next_action_date: DateOnly | null; close_reason: string; closed_on: DateOnly | null;
   project_id: string | null; final_fee: number | null; final_budget_hours: number | null; version: number; created_at: string;
+  /** The project number reserved for this work; null until someone reserves one. It never changes once set and carries to the project. */
+  reference: string | null;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -105,7 +107,7 @@ export function filterOpportunities(list: readonly Opportunity[], f: PipelineFil
       if (!isOpenStage(o.stage)) return false;
       if (f.due === "undated" ? dates.length > 0 : !dates.some((k) => dueState(k.date, today) === f.due)) return false;
     }
-    return !q || [o.title, o.scope, o.next_action, clientName(o.client_id)].some((t) => t.toLowerCase().includes(q));
+    return !q || [o.title, o.scope, o.next_action, clientName(o.client_id), o.reference ?? ""].some((t) => t.toLowerCase().includes(q));
   });
 }
 
