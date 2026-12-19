@@ -69,4 +69,4 @@ use the editor.
 - Xero: per-business read-only OAuth, never the workspace connector (xero/oauth.ts, xero.server.ts behind xero.functions.ts; finance_admin checked as the user first). Tokens/states service-role only, sealed with XERO_TOKEN_KEY; copies switch via xero_activate_run().
 - Xero in cash: only xero_cash_selections count; never both sides; payments never become receipts.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment().
-- Project numbering: businesses with a project_numbering_settings row use the project_numbers register (function-only writes; issued only by numbering_issue() once confirmed); others keep the counter. Old references: project_reference_aliases.
+- Project numbering: businesses with a project_numbering_settings row use the project_numbers register (function-only writes; issued only by numbering_issue() when confirmed); others keep the counter. Old refs: project_reference_aliases.
