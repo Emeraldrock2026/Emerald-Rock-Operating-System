@@ -118,3 +118,11 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 
 - [x] F10 Xero balances chosen into the cash forecast (reviewed, followed by InvoiceID, never doubled)
 - [x] F10a Final cash/Xero acceptance: part-paid 1000/400 example, stale and duplicate cases, DB rollback, mocked sync, desktop and phone screens, docs with limits, callback and scope requirements
+
+## Phase 3 — Business development (brief: 19/12/2026 19:26)
+- [x] B1 My Business > Opportunities: persisted opportunity and tender register (client, contact, responsible person, eight stages, deadlines, fee excl. VAT, hours, win probability, next action), stage history with reasons, version guard, dated client activity with follow-ups, filters and search, quick counts, open gross and weighted fee with missing inputs stated, My Day actions, client profile section. Confirmed appointment marks Won and creates one linked draft project atomically. Commercial access only (`bd_access`). Migrations 0063, 0064; tests/db/opportunities_acceptance.sql (124 rolled-back checks); rules in src/lib/domain/opportunities.ts; 22 mock browser checks at 1280 and 390 px.
+- [ ] B2 Proposal PDFs.
+- [ ] B3 Capacity forecast from the pipeline.
+- [ ] B4 Full browser regression; signed-in check against real data.
+- [ ] Not built in B1: editing or deleting a recorded activity, changing a follow-up after recording, reopening a won opportunity, opportunity reference numbers, pipeline CSV export, linking an opportunity to an existing project.
+
