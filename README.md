@@ -79,6 +79,7 @@ Still not built: invoicing, Xero, payment tracking, HR and payroll, a leave cale
 | Typecheck | Clean on 19/12/2026 |
 | Timesheet database checks (`tests/db/timesheets_acceptance.sql`) | 67 passed, rolled back, 18/12/2026 |
 | Project hours review database checks (`tests/db/project_hours_review_acceptance.sql`) | 34 passed, rolled back, 19/12/2026 |
+| Finance database checks (`tests/db/finance_acceptance.sql`) | 118 passed, rolled back, 19/12/2026 |
 | Earlier database check scripts re-run after this release | Not re-run — unverified |
 | Time screens checked in a browser, desktop and phone | Not done — unverified (Time is switched off for every business) |
 | Time module switched on for Emerald Rock by the platform administrator | Not done |
