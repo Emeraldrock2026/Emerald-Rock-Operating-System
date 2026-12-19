@@ -4,7 +4,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { clientsQuery, projectsQuery } from "@/lib/projects-data";
 import { supabase } from "@/integrations/supabase/client";
-import { canSeeBusiness } from "@/lib/domain/navigation";
+import { canSeeBusiness, canSeeFinance } from "@/lib/domain/navigation";
+import { Button } from "@/components/ui/button";
 import { teamWeekAllocationsQuery } from "@/lib/home-data";
 import { teamWeek } from "@/lib/domain/team";
 import { PageHeader } from "@/components/app/page-header";
@@ -50,7 +51,8 @@ function BusinessPage() {
 
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Business overview" description={`${tenant.displayName} · ${tenant.businessName}`} />
+      <PageHeader title="Business overview" description={`${tenant.displayName} · ${tenant.businessName}`}
+        actions={canSeeFinance(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/finance" params={{ tenantId }}>Finance</Link></Button> : undefined} />
 
       {cards.length === 0 ? (
         <p className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">No business figures are available yet because no modules are switched on for this business.</p>

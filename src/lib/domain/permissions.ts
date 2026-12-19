@@ -28,6 +28,8 @@ export type Permission =
   | "allocations.manage"
   | "commercial.view"
   | "commercial.edit"
+  /** Finance: employee cost and charge-out rates, and project fee performance. Owner/Admin only, never granted to Resource Managers. */
+  | "finance.manage"
   | "time.own"
   | "time.approve"
   | "time.worklog"
@@ -48,6 +50,7 @@ const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
   "allocations.manage": "resource_planning",
   "commercial.view": "commercial",
   "commercial.edit": "commercial",
+  "finance.manage": "commercial",
   "time.own": "timesheets",
   "time.approve": "timesheets",
   "time.worklog": "timesheets",
@@ -70,6 +73,7 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "allocations.manage",
     "commercial.view",
     "commercial.edit",
+    "finance.manage",
     "time.own",
     "time.approve",
     "time.worklog",

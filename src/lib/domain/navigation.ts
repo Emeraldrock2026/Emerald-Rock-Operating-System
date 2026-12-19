@@ -7,7 +7,7 @@ import { can, type MembershipContext } from "./permissions";
 export type NavKey = "home" | "approvals" | "team" | "overview" | "diary" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
 export type NavPath =
   | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
-  | "/t/$tenantId/time" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
+  | "/t/$tenantId/time" | "/t/$tenantId/finance" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
 /** `section` opens one section of a page that keeps its sections in the address. */
 export interface NavEntry { key: NavKey; label: string; to: NavPath; section?: string }
 
@@ -77,5 +77,23 @@ export function timeNav(access: MembershipContext | null): { view: TimeView | un
     ...(can(access, "time.approve") ? [{ view: "approvals" as const, label: "Approvals" }] : []),
     ...(can(access, "time.worklog") ? [{ view: "worklog" as const, label: "Client worklog" }] : []),
     ...(can(access, "commercial.view") && can(access, "time.worklog") ? [{ view: "hours" as const, label: "Project hours" }] : []),
+  ];
+}
+
+export type FinanceView = "rates";
+
+/**
+ * Finance sits under My Business. It mirrors the database gate `finance_admin()`: an active Owner/Admin with the
+ * Commercial module on. A Resource Manager with commercial access keeps fees and budgets elsewhere but never Finance.
+ */
+export function canSeeFinance(access: MembershipContext | null): boolean {
+  return !!access && can(access, "finance.manage");
+}
+
+export function financeNav(access: MembershipContext | null): { view: FinanceView | undefined; label: string }[] {
+  if (!canSeeFinance(access)) return [];
+  return [
+    { view: undefined, label: "Project fee performance" },
+    { view: "rates", label: "Rates and costs" },
   ];
 }

@@ -1377,6 +1377,130 @@ export type Database = {
           },
         ]
       }
+      employee_rate_changes: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          employee_id: string
+          id: string
+          new_values: Json | null
+          old_values: Json | null
+          rate_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          employee_id: string
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          rate_id: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          employee_id?: string
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          rate_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_rate_changes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_rates: {
+        Row: {
+          annual_cost: number | null
+          annual_productive_hours: number
+          annual_salary: number
+          charge_out_rate: number
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          employee_id: string
+          employer_ni: number
+          employer_pension: number
+          id: string
+          loaded_hourly_rate: number | null
+          note: string
+          other_costs: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          annual_cost?: never
+          annual_productive_hours: number
+          annual_salary: number
+          charge_out_rate: number
+          created_at?: string
+          created_by?: string | null
+          effective_from: string
+          employee_id: string
+          employer_ni?: number
+          employer_pension?: number
+          id?: string
+          loaded_hourly_rate?: never
+          note?: string
+          other_costs?: number
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          annual_cost?: never
+          annual_productive_hours?: number
+          annual_salary?: number
+          charge_out_rate?: number
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          employee_id?: string
+          employer_ni?: number
+          employer_pension?: number
+          id?: string
+          loaded_hourly_rate?: never
+          note?: string
+          other_costs?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_rates_employee_fk"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_rates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employees: {
         Row: {
           active: boolean
@@ -3803,6 +3927,7 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      finance_admin: { Args: { _tenant: string }; Returns: boolean }
       has_commercial_access: { Args: { _tenant: string }; Returns: boolean }
       has_membership: { Args: { _tenant: string }; Returns: boolean }
       has_tenant_role: {
@@ -3935,6 +4060,30 @@ export type Database = {
           summary: string
         }[]
       }
+      project_fee_performance: {
+        Args: { _project?: string; _tenant: string }
+        Returns: {
+          agreed_fee: number
+          approved_chargeable: number
+          approved_hours: number
+          approved_non_chargeable: number
+          budget_hours: number
+          chargeable_value: number
+          contribution: number
+          first_approved_date: string
+          labour_cost: number
+          last_approved_date: string
+          project_id: string
+          project_name: string
+          project_reference: string
+          project_status: string
+          remaining_hours: number
+          time_enabled: boolean
+          unrated_chargeable_hours: number
+          unrated_hours: number
+          unrated_people: number
+        }[]
+      }
       project_file_path_parts: {
         Args: { _name: string }
         Returns: {
@@ -4011,6 +4160,10 @@ export type Database = {
         }
         Returns: string
       }
+      remove_employee_rate: {
+        Args: { _expected_version: number; _rate: string; _tenant: string }
+        Returns: undefined
+      }
       remove_shutdown: {
         Args: { _closure: string; _tenant: string }
         Returns: undefined
@@ -4051,6 +4204,23 @@ export type Database = {
       set_drawing_authorised: {
         Args: { _authorised: boolean; _revision: string }
         Returns: undefined
+      }
+      set_employee_rate: {
+        Args: {
+          _annual_productive_hours: number
+          _annual_salary: number
+          _charge_out_rate: number
+          _effective_from: string
+          _employee: string
+          _employer_ni: number
+          _employer_pension: number
+          _expected_version?: number
+          _note?: string
+          _other_costs: number
+          _rate?: string
+          _tenant: string
+        }
+        Returns: string
       }
       set_line_manager: {
         Args: {
