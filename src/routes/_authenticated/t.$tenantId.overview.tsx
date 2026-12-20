@@ -55,6 +55,7 @@ function BusinessPage() {
       <PageHeader title="Business overview" description={`${tenant.displayName} · ${tenant.businessName}`}
         actions={canSeeFinance(ctx.access) || canSeeOpportunities(ctx.access) ? <>
           {canSeeOpportunities(ctx.access) ? <CreateProposalButton /> : null}
+          {canSeeOpportunities(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}>Client onboarding</Link></Button> : null}
           {canSeeFinance(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/finance" params={{ tenantId }}>Finance</Link></Button> : null}
         </> : undefined} />
 

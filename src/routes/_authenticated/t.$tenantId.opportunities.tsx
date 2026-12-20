@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarRange } from "lucide-react";
+import { CalendarRange, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NotPermitted } from "@/components/app/not-permitted";
 import { PageHeader } from "@/components/app/page-header";
@@ -52,7 +52,7 @@ function OpportunitiesPage() {
   return (
     <div className="max-w-5xl">
       <PageHeader title="Opportunities" description="Enquiries and tenders from first contact to appointment. Prospective work only: nothing here is planned, billed or counted as cash."
-        actions={<><CreateProposalButton /><Button asChild variant="outline"><Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }}><CalendarRange className="size-4" aria-hidden />Workload forecast</Link></Button></>} />
+        actions={<><CreateProposalButton /><Button asChild variant="outline"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}><UserPlus className="size-4" aria-hidden />Client onboarding</Link></Button><Button asChild variant="outline"><Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }}><CalendarRange className="size-4" aria-hidden />Workload forecast</Link></Button></>} />
       <Pipeline search={search} />
     </div>
   );

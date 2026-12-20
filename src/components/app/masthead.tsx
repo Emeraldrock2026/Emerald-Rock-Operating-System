@@ -39,6 +39,7 @@ export function mastheadFor(path: string, section: string | undefined, labels: P
     case "overview": return { title: "My Business", art: "business" };
     case "finance": return { title: "Finance", art: "finance" };
     case "opportunities": return { title: "Opportunities", art: "projects" };
+    case "onboarding": return { title: "Client onboarding", art: "projects" };
     case "people":
       if (section === "diary") return { title: "Diary", art: "diary" };
       if (section === "training") return { title: "Training & development", art: "training" };

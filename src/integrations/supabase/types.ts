@@ -1058,6 +1058,198 @@ export type Database = {
           },
         ]
       }
+      client_onboarding_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          detail: NonNullable<Json>
+          id: string
+          occurred_at: string
+          onboarding_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          occurred_at?: string
+          onboarding_id: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          occurred_at?: string
+          onboarding_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_onboarding_events_tenant_id_onboarding_id_fkey"
+            columns: ["tenant_id", "onboarding_id"]
+            isOneToOne: false
+            referencedRelation: "client_onboardings"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      client_onboarding_submissions: {
+        Row: {
+          declared_name: string
+          id: string
+          onboarding_id: string
+          sha256: string
+          snapshot: NonNullable<Json>
+          submission_no: number
+          submitted_at: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          declared_name: string
+          id?: string
+          onboarding_id: string
+          sha256: string
+          snapshot: NonNullable<Json>
+          submission_no: number
+          submitted_at?: string
+          tenant_id: string
+        }
+        Update: {
+          declared_name?: string
+          id?: string
+          onboarding_id?: string
+          sha256?: string
+          snapshot?: NonNullable<Json>
+          submission_no?: number
+          submitted_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_onboarding_submissions_tenant_id_onboarding_id_fkey"
+            columns: ["tenant_id", "onboarding_id"]
+            isOneToOne: false
+            referencedRelation: "client_onboardings"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      client_onboardings: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          client_id: string | null
+          correction_note: string
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          invitee_company: string
+          invitee_email: string
+          invitee_name: string
+          kind: string
+          result: Json | null
+          result_client_id: string | null
+          result_opportunity_id: string | null
+          revoke_reason: string
+          status: string
+          submission: Json | null
+          submission_no: number
+          submitted_at: string | null
+          tenant_id: string
+          token_hash: string | null
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          client_id?: string | null
+          correction_note?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          invitee_company: string
+          invitee_email: string
+          invitee_name: string
+          kind: string
+          result?: Json | null
+          result_client_id?: string | null
+          result_opportunity_id?: string | null
+          revoke_reason?: string
+          status?: string
+          submission?: Json | null
+          submission_no?: number
+          submitted_at?: string | null
+          tenant_id: string
+          token_hash?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          client_id?: string | null
+          correction_note?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          invitee_company?: string
+          invitee_email?: string
+          invitee_name?: string
+          kind?: string
+          result?: Json | null
+          result_client_id?: string | null
+          result_opportunity_id?: string | null
+          revoke_reason?: string
+          status?: string
+          submission?: Json | null
+          submission_no?: number
+          submitted_at?: string | null
+          tenant_id?: string
+          token_hash?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_onboardings_tenant_id_client_id_fkey"
+            columns: ["tenant_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "client_onboardings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_onboardings_tenant_id_result_client_id_fkey"
+            columns: ["tenant_id", "result_client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "client_onboardings_tenant_id_result_opportunity_id_fkey"
+            columns: ["tenant_id", "result_opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       client_profile_changes: {
         Row: {
           client_id: string
@@ -6359,6 +6551,16 @@ export type Database = {
       }
       approval_inbox: { Args: { _tenant: string }; Returns: Json }
       approval_summary: { Args: { _tenant: string }; Returns: Json }
+      approve_client_onboarding: {
+        Args: {
+          _confirmed: boolean
+          _decision: Json
+          _expected_version: number
+          _onboarding: string
+          _tenant: string
+        }
+        Returns: Json
+      }
       assign_project_number: {
         Args: {
           _expected_version: number
@@ -6486,6 +6688,15 @@ export type Database = {
         Args: { _id: string; _kind: string; _project: string; _tenant: string }
         Returns: boolean
       }
+      client_onboarding_matches: {
+        Args: { _onboarding: string; _tenant: string }
+        Returns: Json
+      }
+      client_onboarding_open: { Args: { _token: string }; Returns: Json }
+      client_onboarding_submit: {
+        Args: { _data: Json; _token: string }
+        Returns: string
+      }
       client_review_candidates: {
         Args: { _from: string; _project: string; _tenant: string; _to: string }
         Returns: Json
@@ -6564,6 +6775,18 @@ export type Database = {
           _tenant: string
         }
         Returns: string
+      }
+      create_client_onboarding: {
+        Args: {
+          _client: string
+          _company: string
+          _days: number
+          _email: string
+          _kind: string
+          _name: string
+          _tenant: string
+        }
+        Returns: Json
       }
       create_client_review: {
         Args: {
@@ -6752,6 +6975,10 @@ export type Database = {
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_tenant_admin: { Args: { _tenant: string }; Returns: boolean }
       is_tenant_manager: { Args: { _tenant: string }; Returns: boolean }
+      issue_onboarding_link: {
+        Args: { _days: number; _onboarding: string; _tenant: string }
+        Returns: Json
+      }
       issue_project_report: {
         Args: {
           _expected_version: number
@@ -6874,6 +7101,11 @@ export type Database = {
       }
       numbering_sector_ok: { Args: { _code: string }; Returns: boolean }
       numbering_service_ok: { Args: { _code: string }; Returns: boolean }
+      onboarding_date: { Args: { _t: string }; Returns: string }
+      onboarding_problem: {
+        Args: { _data: Json; _kind: string }
+        Returns: string
+      }
       open_timesheet: {
         Args: { _generate?: boolean; _tenant: string; _week_start: string }
         Returns: string
@@ -7103,6 +7335,16 @@ export type Database = {
         }
         Returns: string
       }
+      return_client_onboarding: {
+        Args: {
+          _days: number
+          _expected_version: number
+          _note: string
+          _onboarding: string
+          _tenant: string
+        }
+        Returns: Json
+      }
       reverse_invoice_receipt: {
         Args: {
           _expected_version: number
@@ -7121,6 +7363,10 @@ export type Database = {
       review_comparison_finding: {
         Args: { _amended?: string; _decision: string; _finding: string }
         Returns: string
+      }
+      revoke_client_onboarding: {
+        Args: { _onboarding: string; _reason: string; _tenant: string }
+        Returns: undefined
       }
       revoke_client_review: {
         Args: { _reason: string; _review: string; _tenant: string }

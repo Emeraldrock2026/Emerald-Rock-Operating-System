@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedSelectBusinessRouteImport } from './routes/_authenticated/select-business'
+import { Route as OnboardingTokenRouteImport } from './routes/onboarding.$token'
 import { Route as ReviewTokenRouteImport } from './routes/review.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedTTenantIdRouteImport } from './routes/_authenticated/t.$tenantId'
@@ -23,6 +24,7 @@ import { Route as AuthenticatedTTenantIdIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedTTenantIdApprovalsRouteImport } from './routes/_authenticated/t.$tenantId.approvals'
 import { Route as AuthenticatedTTenantIdExportsRouteImport } from './routes/_authenticated/t.$tenantId.exports'
 import { Route as AuthenticatedTTenantIdFinanceRouteImport } from './routes/_authenticated/t.$tenantId.finance'
+import { Route as AuthenticatedTTenantIdOnboardingRouteImport } from './routes/_authenticated/t.$tenantId.onboarding'
 import { Route as AuthenticatedTTenantIdOpportunitiesRouteImport } from './routes/_authenticated/t.$tenantId.opportunities'
 import { Route as AuthenticatedTTenantIdOverviewRouteImport } from './routes/_authenticated/t.$tenantId.overview'
 import { Route as AuthenticatedTTenantIdPlannerRouteImport } from './routes/_authenticated/t.$tenantId.planner'
@@ -73,6 +75,11 @@ const AuthenticatedSelectBusinessRoute =
     path: '/select-business',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const OnboardingTokenRoute = OnboardingTokenRouteImport.update({
+  id: '/onboarding/$token',
+  path: '/onboarding/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReviewTokenRoute = ReviewTokenRouteImport.update({
   id: '/review/$token',
   path: '/review/$token',
@@ -122,6 +129,12 @@ const AuthenticatedTTenantIdFinanceRoute =
   AuthenticatedTTenantIdFinanceRouteImport.update({
     id: '/finance',
     path: '/finance',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
+const AuthenticatedTTenantIdOnboardingRoute =
+  AuthenticatedTTenantIdOnboardingRouteImport.update({
+    id: '/onboarding',
+    path: '/onboarding',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
 const AuthenticatedTTenantIdOpportunitiesRoute =
@@ -274,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-business': typeof AuthenticatedSelectBusinessRoute
+  '/onboarding/$token': typeof OnboardingTokenRoute
   '/review/$token': typeof ReviewTokenRoute
   '/t/$tenantId': typeof AuthenticatedTTenantIdRouteWithChildren
   '/xero/callback': typeof AuthenticatedXeroCallbackRoute
@@ -282,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
   '/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/t/$tenantId/finance': typeof AuthenticatedTTenantIdFinanceRoute
+  '/t/$tenantId/onboarding': typeof AuthenticatedTTenantIdOnboardingRoute
   '/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
   '/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
@@ -313,6 +328,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-business': typeof AuthenticatedSelectBusinessRoute
+  '/onboarding/$token': typeof OnboardingTokenRoute
   '/review/$token': typeof ReviewTokenRoute
   '/xero/callback': typeof AuthenticatedXeroCallbackRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -320,6 +336,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
   '/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/t/$tenantId/finance': typeof AuthenticatedTTenantIdFinanceRoute
+  '/t/$tenantId/onboarding': typeof AuthenticatedTTenantIdOnboardingRoute
   '/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
   '/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
@@ -353,6 +370,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/select-business': typeof AuthenticatedSelectBusinessRoute
+  '/onboarding/$token': typeof OnboardingTokenRoute
   '/review/$token': typeof ReviewTokenRoute
   '/_authenticated/t/$tenantId': typeof AuthenticatedTTenantIdRouteWithChildren
   '/_authenticated/xero/callback': typeof AuthenticatedXeroCallbackRoute
@@ -361,6 +379,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
   '/_authenticated/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/_authenticated/t/$tenantId/finance': typeof AuthenticatedTTenantIdFinanceRoute
+  '/_authenticated/t/$tenantId/onboarding': typeof AuthenticatedTTenantIdOnboardingRoute
   '/_authenticated/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
   '/_authenticated/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/_authenticated/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
@@ -394,6 +413,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/select-business'
+    | '/onboarding/$token'
     | '/review/$token'
     | '/t/$tenantId'
     | '/xero/callback'
@@ -402,6 +422,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/approvals'
     | '/t/$tenantId/exports'
     | '/t/$tenantId/finance'
+    | '/t/$tenantId/onboarding'
     | '/t/$tenantId/opportunities'
     | '/t/$tenantId/overview'
     | '/t/$tenantId/planner'
@@ -433,6 +454,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/select-business'
+    | '/onboarding/$token'
     | '/review/$token'
     | '/xero/callback'
     | '/admin'
@@ -440,6 +462,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/approvals'
     | '/t/$tenantId/exports'
     | '/t/$tenantId/finance'
+    | '/t/$tenantId/onboarding'
     | '/t/$tenantId/opportunities'
     | '/t/$tenantId/overview'
     | '/t/$tenantId/planner'
@@ -472,6 +495,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/select-business'
+    | '/onboarding/$token'
     | '/review/$token'
     | '/_authenticated/t/$tenantId'
     | '/_authenticated/xero/callback'
@@ -480,6 +504,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/approvals'
     | '/_authenticated/t/$tenantId/exports'
     | '/_authenticated/t/$tenantId/finance'
+    | '/_authenticated/t/$tenantId/onboarding'
     | '/_authenticated/t/$tenantId/opportunities'
     | '/_authenticated/t/$tenantId/overview'
     | '/_authenticated/t/$tenantId/planner'
@@ -512,6 +537,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  OnboardingTokenRoute: typeof OnboardingTokenRoute
   ReviewTokenRoute: typeof ReviewTokenRoute
 }
 
@@ -551,6 +577,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/select-business'
       preLoaderRoute: typeof AuthenticatedSelectBusinessRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/onboarding/$token': {
+      id: '/onboarding/$token'
+      path: '/onboarding/$token'
+      fullPath: '/onboarding/$token'
+      preLoaderRoute: typeof OnboardingTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/review/$token': {
       id: '/review/$token'
@@ -613,6 +646,13 @@ declare module '@tanstack/react-router' {
       path: '/finance'
       fullPath: '/t/$tenantId/finance'
       preLoaderRoute: typeof AuthenticatedTTenantIdFinanceRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
+    '/_authenticated/t/$tenantId/onboarding': {
+      id: '/_authenticated/t/$tenantId/onboarding'
+      path: '/onboarding'
+      fullPath: '/t/$tenantId/onboarding'
+      preLoaderRoute: typeof AuthenticatedTTenantIdOnboardingRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
     '/_authenticated/t/$tenantId/opportunities': {
@@ -790,6 +830,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdApprovalsRoute: typeof AuthenticatedTTenantIdApprovalsRoute
   AuthenticatedTTenantIdExportsRoute: typeof AuthenticatedTTenantIdExportsRoute
   AuthenticatedTTenantIdFinanceRoute: typeof AuthenticatedTTenantIdFinanceRoute
+  AuthenticatedTTenantIdOnboardingRoute: typeof AuthenticatedTTenantIdOnboardingRoute
   AuthenticatedTTenantIdOpportunitiesRoute: typeof AuthenticatedTTenantIdOpportunitiesRoute
   AuthenticatedTTenantIdOverviewRoute: typeof AuthenticatedTTenantIdOverviewRoute
   AuthenticatedTTenantIdPlannerRoute: typeof AuthenticatedTTenantIdPlannerRoute
@@ -822,6 +863,8 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
     AuthenticatedTTenantIdApprovalsRoute: AuthenticatedTTenantIdApprovalsRoute,
     AuthenticatedTTenantIdExportsRoute: AuthenticatedTTenantIdExportsRoute,
     AuthenticatedTTenantIdFinanceRoute: AuthenticatedTTenantIdFinanceRoute,
+    AuthenticatedTTenantIdOnboardingRoute:
+      AuthenticatedTTenantIdOnboardingRoute,
     AuthenticatedTTenantIdOpportunitiesRoute:
       AuthenticatedTTenantIdOpportunitiesRoute,
     AuthenticatedTTenantIdOverviewRoute: AuthenticatedTTenantIdOverviewRoute,
@@ -898,6 +941,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  OnboardingTokenRoute: OnboardingTokenRoute,
   ReviewTokenRoute: ReviewTokenRoute,
 }
 export const routeTree = rootRouteImport

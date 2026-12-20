@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canSeeOpportunities } from "@/lib/domain/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -108,7 +109,7 @@ function ClientsPage() {
   return (
     <>
       <ReadinessSettingsDialog tenantId={tenantId} open={readinessOpen} onOpenChange={setReadinessOpen} />
-      <PageHeader title="Clients" actions={<>{manage ? <Button variant="outline" onClick={() => setOptionsOpen(true)}>Field options</Button> : null}{isAdmin ? <Button variant="outline" onClick={() => setReadinessOpen(true)}>Readiness requirements</Button> : null}<Button onClick={() => setEditing("new")}>Add client</Button></>} />
+      <PageHeader title="Clients" actions={<>{manage ? <Button variant="outline" onClick={() => setOptionsOpen(true)}>Field options</Button> : null}{isAdmin ? <Button variant="outline" onClick={() => setReadinessOpen(true)}>Readiness requirements</Button> : null}{canSeeOpportunities(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}>Client onboarding</Link></Button> : null}<Button onClick={() => setEditing("new")}>Add client</Button></>} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Input aria-label="Search clients" placeholder="Search clients" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-xs" />
         {inactive > 0 ? <Button variant="link" className="px-0" onClick={() => setShowInactive((v) => !v)}>{showInactive ? "Hide inactive" : `Show ${inactive} inactive`}</Button> : null}
