@@ -45,7 +45,7 @@ describe("individual capacity in Time", () => {
   it("counts leave once: off capacity, never as worked or project time", () => {
     const line = (o: Partial<TimesheetLine>): TimesheetLine => ({
       id: null, work_date: WEEK, kind: "internal", project_id: null, internal_category: "leave", planned_hours: null,
-      actual_hours: 8, from_plan: false, private_note: "", client_narrative: "", ...o,
+      actual_hours: 8, from_plan: false, private_note: "", client_narrative: "", activity: "", ...o,
     });
     const t = weekTotals([
       line({}),

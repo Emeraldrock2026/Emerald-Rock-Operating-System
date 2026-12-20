@@ -10,7 +10,7 @@ import {
 const WEEK = "2026-12-14"; // a Monday
 const line = (over: Partial<TimesheetLine> = {}): TimesheetLine => ({
   id: "l1", work_date: WEEK, kind: "project_chargeable", project_id: "p1", internal_category: null,
-  planned_hours: 7.5, actual_hours: 7.5, from_plan: true, private_note: "", client_narrative: "Programme update", ...over,
+  planned_hours: 7.5, actual_hours: 7.5, from_plan: true, private_note: "", client_narrative: "Programme update", activity: "", ...over,
 });
 
 describe("timesheet weeks and states", () => {

@@ -21,7 +21,7 @@ const SELECT = "h-9 w-full rounded-md border border-input bg-background px-2 tex
 const hrs = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })} h`;
 const sum = (ns: number[]) => Math.round(ns.reduce((s, n) => s + Math.round(n * 100), 0)) / 100;
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+function Stat({ label, value, note }: { label: string; value: string; note?: string | undefined }) {
   return <div className="rounded-lg border bg-card p-4"><p className={HEAD}>{label}</p><p className="mt-1 text-xl font-semibold tabular-nums text-foreground">{value}</p>{note ? <p className="mt-0.5 text-xs text-muted-foreground">{note}</p> : null}</div>;
 }
 

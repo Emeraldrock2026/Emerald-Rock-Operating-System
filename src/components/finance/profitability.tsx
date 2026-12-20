@@ -25,7 +25,7 @@ export function Profitability() {
   );
 }
 
-function Cell({ label, value, note }: { label: string; value: string; note?: string }) {
+function Cell({ label, value, note }: { label: string; value: string; note?: string | undefined }) {
   return <div><dt className="text-xs text-muted-foreground">{label}</dt><dd className="font-medium tabular-nums text-foreground">{value}</dd>{note ? <dd className="text-xs text-muted-foreground">{note}</dd> : null}</div>;
 }
 

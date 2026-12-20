@@ -1,13 +1,13 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { ReviewExpense, ReviewStatus, ReviewTime } from "@/lib/domain/client-review";
+import type { ItemState, ReviewExpense, ReviewStatus, ReviewTime } from "@/lib/domain/client-review";
 
 /** Client approval, for people who manage the project. The database refuses everyone else and keeps the link's secret to itself. */
 export const clientKey = (tenantId: string) => ["tenant", tenantId, "time", "client"] as const;
 type Obj = Record<string, unknown>;
 const list = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
-const time = (t: Obj): ReviewTime => ({ id: String(t["id"]), date: String(t["date"]), person: String(t["person"]), hours: Number(t["hours"] ?? 0), activity: String(t["activity"] ?? ""), narrative: String(t["narrative"] ?? ""), ...(t["state"] ? { state: t["state"] as ReviewTime["state"] } : {}) });
-const expense = (e: Obj): ReviewExpense => ({ id: String(e["id"]), date: String(e["date"]), person: String(e["person"]), category: String(e["category"]), details: String(e["details"]), amount: Number(e["amount"] ?? 0), ...(e["state"] ? { state: e["state"] as ReviewExpense["state"] } : {}) });
+const time = (t: Obj): ReviewTime => ({ id: String(t["id"]), date: String(t["date"]), person: String(t["person"]), hours: Number(t["hours"] ?? 0), activity: String(t["activity"] ?? ""), narrative: String(t["narrative"] ?? ""), ...(t["state"] ? { state: t["state"] as ItemState } : {}) });
+const expense = (e: Obj): ReviewExpense => ({ id: String(e["id"]), date: String(e["date"]), person: String(e["person"]), category: String(e["category"]), details: String(e["details"]), amount: Number(e["amount"] ?? 0), ...(e["state"] ? { state: e["state"] as ItemState } : {}) });
 
 export interface Candidates { timeRequired: boolean; expensesRequired: boolean; time: ReviewTime[]; expenses: ReviewExpense[] }
 export const candidatesQuery = (tenantId: string, projectId: string, from: string, to: string) =>
