@@ -3196,13 +3196,16 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
+          day_rate: number | null
           draft_id: string
           employee_id: string
           employee_name: string
           hours: number
+          hours_per_day: number | null
           id: string
           narrative: string
           rate: number
+          rate_basis: string
           rate_overridden: boolean
           standard_rate: number | null
           tenant_id: string
@@ -3214,13 +3217,16 @@ export type Database = {
         Insert: {
           active?: boolean
           created_at?: string
+          day_rate?: number | null
           draft_id: string
           employee_id: string
           employee_name: string
           hours: number
+          hours_per_day?: number | null
           id?: string
           narrative?: string
           rate: number
+          rate_basis?: string
           rate_overridden?: boolean
           standard_rate?: number | null
           tenant_id: string
@@ -3231,13 +3237,16 @@ export type Database = {
         Update: {
           active?: boolean
           created_at?: string
+          day_rate?: number | null
           draft_id?: string
           employee_id?: string
           employee_name?: string
           hours?: number
+          hours_per_day?: number | null
           id?: string
           narrative?: string
           rate?: number
+          rate_basis?: string
           rate_overridden?: boolean
           standard_rate?: number | null
           tenant_id?: string
@@ -7767,6 +7776,15 @@ export type Database = {
         Args: { _project?: string; _tenant: string }
         Returns: Json
       }
+      fee_time_rule: {
+        Args: { _project: string; _tenant: string }
+        Returns: {
+          basis: string
+          hours_per_day: number
+          mode: string
+          unit_rate: number
+        }[]
+      }
       final_invoice_number: {
         Args: { _prefix: string; _seq: number }
         Returns: string
@@ -7869,6 +7887,24 @@ export type Database = {
       invoice_export_text_ok: {
         Args: { _max: number; _required: boolean; _value: string }
         Returns: boolean
+      }
+      invoice_priced_lines: {
+        Args: { _from: string; _project: string; _tenant: string; _to: string }
+        Returns: {
+          day_rate: number
+          employee_id: string
+          employee_name: string
+          hours: number
+          hours_per_day: number
+          line_id: string
+          narrative: string
+          project_id: string
+          rate: number
+          rate_basis: string
+          time_blocked: boolean
+          value: number
+          work_date: string
+        }[]
       }
       is_active_member: { Args: { _tenant: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
