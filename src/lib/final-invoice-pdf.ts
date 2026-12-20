@@ -100,6 +100,19 @@ export async function buildFinalInvoicePdf(s: FinalSnapshot, o: FinalPdfOptions)
     rule(y + 2); y -= 12;
     put("Professional services total", cols.note, y, 9, bold); right(gbp(s.money.labour), cols.value, y, 9, bold); y -= 10;
   }
+  if (s.charges.length) {
+    heading("Agreed fees");
+    for (const c of s.charges) {
+      const note = wrapText(safe(c.label), 380, (t) => font.widthOfTextAtSize(t, 9));
+      const h = Math.max(1, note.length) * 11 + 5;
+      if (y - h < FOOT) newPage();
+      right(gbp(c.amount), W - M, y, 9);
+      note.forEach((n, i) => put(n, M, y - i * 11, 9));
+      y -= h;
+    }
+    rule(y + 2); y -= 12;
+    put("Agreed fees total", M + 150, y, 9, bold); right(gbp(s.money.fees), W - M, y, 9, bold); y -= 10;
+  }
   if (s.expenses.length) {
     heading("Expenses recharged");
     const head = () => { put("Date", M, y, 8, bold, GREY); put("Category", M + 62, y, 8, bold, GREY); put("Details", M + 150, y, 8, bold, GREY); right("Amount", W - M, y, 8, bold); y -= 12; };

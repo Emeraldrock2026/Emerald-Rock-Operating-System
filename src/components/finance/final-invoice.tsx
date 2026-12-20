@@ -221,6 +221,7 @@ export function FinalInvoice({ tenantId, draft: d, lines: _lines, expenses: _exp
                   <dl aria-label="Invoice totals" className="grid max-w-md grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1.5 rounded-lg border border-border bg-background px-4 py-3 text-sm">
                     <dt className="text-muted-foreground">Time</dt><dd className="text-right tabular-nums">{gbp(money.labour)}</dd>
                     <dt className="text-muted-foreground">Recharged expenses</dt><dd className="text-right tabular-nums">{gbp(money.expenses)}</dd>
+                    {money.fees > 0 ? <><dt className="text-muted-foreground">Agreed fee charges</dt><dd className="text-right tabular-nums">{gbp(money.fees)}</dd></> : null}
                     <dt className="font-semibold text-foreground">Net</dt><dd className="text-right font-semibold tabular-nums">{gbp(money.net)}</dd>
                     <dt className="text-muted-foreground">{vatLabel(money)}</dt><dd className="text-right tabular-nums">{money.vat === null ? "Not chosen" : gbp(money.vat)}</dd>
                     <dt className="font-semibold text-foreground">Total due</dt><dd className="text-right font-semibold tabular-nums">{money.gross === null ? "Not chosen" : gbp(money.gross)}</dd>

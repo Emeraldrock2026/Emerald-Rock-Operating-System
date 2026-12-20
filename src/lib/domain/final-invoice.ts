@@ -18,6 +18,8 @@ export interface FinalSnapshot {
   po_reference: string; period_from: string; period_to: string;
   lines: { date: string; person: string; hours: number; rate: number; value: number; narrative: string }[];
   expenses: { date: string; category: string; details: string; amount: number }[];
+  /** Agreed fee charges (instalments, retainers, milestones). Empty on invoices made from time. */
+  charges: { label: string; kind: string; amount: number }[];
   money: DraftMoney;
 }
 
@@ -38,16 +40,17 @@ export function readFinalSnapshot(json: unknown): FinalSnapshot {
     po_reference: str(s["po_reference"]), period_from: str(s["period_from"]), period_to: str(s["period_to"]),
     lines: (Array.isArray(s["lines"]) ? s["lines"] : []).map(obj).map((l) => ({ date: str(l["date"]), person: str(l["person"]), hours: num(l["hours"]), rate: num(l["rate"]), value: num(l["value"]), narrative: str(l["narrative"]) })),
     expenses: (Array.isArray(s["expenses"]) ? s["expenses"] : []).map(obj).map((e) => ({ date: str(e["date"]), category: str(e["category"]), details: str(e["details"]), amount: num(e["amount"]) })),
-    money: { labour: num(m["labour"]), expenses: num(m["expenses"]), net: num(m["net"]), vatRate: rate, vat: rate === null ? null : num(m["vat"]), gross: rate === null ? null : num(m["gross"]) },
+    charges: (Array.isArray(s["charges"]) ? s["charges"] : []).map(obj).map((c) => ({ label: str(c["label"]), kind: str(c["kind"]), amount: num(c["amount"]) })),
+    money: { labour: num(m["labour"]), expenses: num(m["expenses"]), fees: num(m["fees"]), net: num(m["net"]), vatRate: rate, vat: rate === null ? null : num(m["vat"]), gross: rate === null ? null : num(m["gross"]) },
   };
 }
 
 /** The frozen totals must still equal the frozen lines and the one money calculation. A copy that doesn't is never printed. */
 export function snapshotProblems(s: FinalSnapshot): string[] {
   const out: string[] = [];
-  const labour = s.lines.reduce((a, l) => a + toPence(l.value), 0), exp = s.expenses.reduce((a, e) => a + toPence(e.amount), 0);
-  if (labour !== toPence(s.money.labour) || exp !== toPence(s.money.expenses)) out.push("The lines on this invoice don't add up to its totals.");
-  const again = moneyFrom(s.money.labour, s.money.expenses, s.money.vatRate);
+  const labour = s.lines.reduce((a, l) => a + toPence(l.value), 0), exp = s.expenses.reduce((a, e) => a + toPence(e.amount), 0), fees = s.charges.reduce((a, c) => a + toPence(c.amount), 0);
+  if (labour !== toPence(s.money.labour) || exp !== toPence(s.money.expenses) || fees !== toPence(s.money.fees)) out.push("The lines on this invoice don't add up to its totals.");
+  const again = moneyFrom(s.money.labour, s.money.expenses, s.money.vatRate, s.money.fees);
   if (s.money.vatRate === null) out.push("No VAT rate is recorded on this invoice.");
   else if (again.net !== s.money.net || again.vat !== s.money.vat || again.gross !== s.money.gross) out.push("The VAT or total on this invoice doesn't match its net amount.");
   if (!s.invoice_number || !s.business.legal_name || !s.bill_to.address) out.push("The invoice number, business details or billing address is missing.");

@@ -582,6 +582,13 @@
       "when": 1797777502734,
       "tag": "0082_final_invoices_read_only_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797800549974,
+      "tag": "0083_fee_management_variations",
+      "breakpoints": true
     }
   ]
 }

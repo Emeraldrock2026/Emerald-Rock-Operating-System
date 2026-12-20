@@ -2429,6 +2429,275 @@ export type Database = {
           },
         ]
       }
+      fee_charges: {
+        Row: {
+          achieved_on: string | null
+          amount: number
+          cancel_reason: string
+          created_at: string
+          created_by: string | null
+          due_on: string | null
+          id: string
+          kind: string
+          label: string
+          period_month: string | null
+          project_id: string
+          request_id: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          variation_id: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          achieved_on?: string | null
+          amount: number
+          cancel_reason?: string
+          created_at?: string
+          created_by?: string | null
+          due_on?: string | null
+          id?: string
+          kind: string
+          label: string
+          period_month?: string | null
+          project_id: string
+          request_id: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          variation_id?: string | null
+          version?: number
+        }
+        Update: {
+          achieved_on?: string | null
+          amount?: number
+          cancel_reason?: string
+          created_at?: string
+          created_by?: string | null
+          due_on?: string | null
+          id?: string
+          kind?: string
+          label?: string
+          period_month?: string | null
+          project_id?: string
+          request_id?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          variation_id?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_charges_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "project_fee_agreements"
+            referencedColumns: ["tenant_id", "project_id"]
+          },
+          {
+            foreignKeyName: "fee_charges_tenant_id_variation_id_fkey"
+            columns: ["tenant_id", "variation_id"]
+            isOneToOne: false
+            referencedRelation: "fee_variations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      fee_variation_counters: {
+        Row: {
+          last_number: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_number: number
+          tenant_id: string
+        }
+        Update: {
+          last_number?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_variation_counters_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_variation_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          detail: NonNullable<Json>
+          id: string
+          occurred_at: string
+          project_id: string
+          tenant_id: string
+          variation_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          occurred_at?: string
+          project_id: string
+          tenant_id: string
+          variation_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          occurred_at?: string
+          project_id?: string
+          tenant_id?: string
+          variation_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_variation_events_tenant_id_variation_id_fkey"
+            columns: ["tenant_id", "variation_id"]
+            isOneToOne: false
+            referencedRelation: "fee_variations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      fee_variations: {
+        Row: {
+          approved_hours: number | null
+          approved_price: number | null
+          authoriser: string
+          budget_adjustment_id: string | null
+          change_record_id: string | null
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decided_on: string | null
+          decision_note: string
+          decision_request_id: string | null
+          evidence_reference: string
+          extra_hours: number | null
+          id: string
+          price: number | null
+          programme_days: number | null
+          programme_impact: string
+          project_id: string
+          reference: string
+          request_details: string
+          request_id: string
+          requested_by: string
+          requested_on: string | null
+          status: string
+          submitted_on: string | null
+          submitted_to: string
+          tenant_id: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+          valid_until: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_hours?: number | null
+          approved_price?: number | null
+          authoriser?: string
+          budget_adjustment_id?: string | null
+          change_record_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_on?: string | null
+          decision_note?: string
+          decision_request_id?: string | null
+          evidence_reference?: string
+          extra_hours?: number | null
+          id?: string
+          price?: number | null
+          programme_days?: number | null
+          programme_impact?: string
+          project_id: string
+          reference: string
+          request_details?: string
+          request_id: string
+          requested_by?: string
+          requested_on?: string | null
+          status?: string
+          submitted_on?: string | null
+          submitted_to?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          valid_until?: string | null
+          version?: number
+        }
+        Update: {
+          approved_hours?: number | null
+          approved_price?: number | null
+          authoriser?: string
+          budget_adjustment_id?: string | null
+          change_record_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_on?: string | null
+          decision_note?: string
+          decision_request_id?: string | null
+          evidence_reference?: string
+          extra_hours?: number | null
+          id?: string
+          price?: number | null
+          programme_days?: number | null
+          programme_impact?: string
+          project_id?: string
+          reference?: string
+          request_details?: string
+          request_id?: string
+          requested_by?: string
+          requested_on?: string | null
+          status?: string
+          submitted_on?: string | null
+          submitted_to?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          valid_until?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_variations_tenant_id_change_record_id_fkey"
+            columns: ["tenant_id", "change_record_id"]
+            isOneToOne: false
+            referencedRelation: "project_records"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "fee_variations_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "project_fee_agreements"
+            referencedColumns: ["tenant_id", "project_id"]
+          },
+        ]
+      }
       final_invoices: {
         Row: {
           cancel_reason: string | null
@@ -2670,6 +2939,58 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_draft_charges: {
+        Row: {
+          active: boolean
+          amount: number
+          charge_id: string
+          created_at: string
+          draft_id: string
+          id: string
+          kind: string
+          label: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          amount: number
+          charge_id: string
+          created_at?: string
+          draft_id: string
+          id?: string
+          kind: string
+          label: string
+          tenant_id: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          charge_id?: string
+          created_at?: string
+          draft_id?: string
+          id?: string
+          kind?: string
+          label?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_draft_charges_tenant_id_charge_id_fkey"
+            columns: ["tenant_id", "charge_id"]
+            isOneToOne: false
+            referencedRelation: "fee_charges"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "invoice_draft_charges_tenant_id_draft_id_fkey"
+            columns: ["tenant_id", "draft_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_drafts"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -2950,6 +3271,7 @@ export type Database = {
           created_by: string | null
           due_date: string
           expense_total: number
+          fee_total: number
           id: string
           invoice_date: string
           line_count: number
@@ -2984,6 +3306,7 @@ export type Database = {
           created_by?: string | null
           due_date: string
           expense_total?: number
+          fee_total?: number
           id?: string
           invoice_date: string
           line_count?: number
@@ -3017,6 +3340,7 @@ export type Database = {
           created_by?: string | null
           due_date?: string
           expense_total?: number
+          fee_total?: number
           id?: string
           invoice_date?: string
           line_count?: number
@@ -4286,6 +4610,82 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "project_commercials_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      project_fee_agreements: {
+        Row: {
+          agreed_on: string | null
+          agreement_reference: string
+          appointment_id: string | null
+          basis: string
+          created_at: string
+          created_by: string | null
+          hours_per_day: number | null
+          monthly_amount: number | null
+          note: string
+          original_fee: number | null
+          original_hours: number | null
+          project_id: string
+          tenant_id: string
+          unit_rate: number | null
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          agreed_on?: string | null
+          agreement_reference?: string
+          appointment_id?: string | null
+          basis: string
+          created_at?: string
+          created_by?: string | null
+          hours_per_day?: number | null
+          monthly_amount?: number | null
+          note?: string
+          original_fee?: number | null
+          original_hours?: number | null
+          project_id: string
+          tenant_id: string
+          unit_rate?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          agreed_on?: string | null
+          agreement_reference?: string
+          appointment_id?: string | null
+          basis?: string
+          created_at?: string
+          created_by?: string | null
+          hours_per_day?: number | null
+          monthly_amount?: number | null
+          note?: string
+          original_fee?: number | null
+          original_hours?: number | null
+          project_id?: string
+          tenant_id?: string
+          unit_rate?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_fee_agreements_tenant_id_appointment_id_fkey"
+            columns: ["tenant_id", "appointment_id"]
+            isOneToOne: false
+            referencedRelation: "project_appointments"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "project_fee_agreements_tenant_id_project_id_fkey"
             columns: ["tenant_id", "project_id"]
             isOneToOne: false
             referencedRelation: "projects"
@@ -7232,6 +7632,21 @@ export type Database = {
         }
         Returns: Json
       }
+      create_fee_charge_draft: {
+        Args: {
+          _charge_ids: string[]
+          _due_date: string
+          _expected_value: number
+          _invoice_date: string
+          _note: string
+          _po_reference: string
+          _project: string
+          _request_id: string
+          _tenant: string
+          _vat_rate: number
+        }
+        Returns: Json
+      }
       create_invoice_batch: {
         Args: {
           _due_date: string
@@ -7329,6 +7744,28 @@ export type Database = {
       expense_receipt_access: {
         Args: { _name: string; _write: boolean }
         Returns: boolean
+      }
+      fee_access: {
+        Args: { _project: string; _tenant: string }
+        Returns: boolean
+      }
+      fee_drafted: {
+        Args: { _project: string; _tenant: string }
+        Returns: number
+      }
+      fee_event: {
+        Args: {
+          _action: string
+          _detail: Json
+          _project: string
+          _tenant: string
+          _variation: string
+        }
+        Returns: undefined
+      }
+      fee_position: {
+        Args: { _project?: string; _tenant: string }
+        Returns: Json
       }
       final_invoice_number: {
         Args: { _prefix: string; _seq: number }
@@ -7541,6 +7978,17 @@ export type Database = {
           _version: number
         }
         Returns: number
+      }
+      move_fee_variation: {
+        Args: {
+          _action: string
+          _data: Json
+          _expected_version: number
+          _request_id: string
+          _tenant: string
+          _variation: string
+        }
+        Returns: Json
       }
       my_line_manager: { Args: { _tenant: string }; Returns: Json }
       my_project_client_names: {
@@ -7902,6 +8350,26 @@ export type Database = {
         }
         Returns: string
       }
+      save_fee_charge: {
+        Args: {
+          _data: Json
+          _project: string
+          _request_id: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      save_fee_variation: {
+        Args: {
+          _data: Json
+          _expected_version: number
+          _project: string
+          _request_id: string
+          _tenant: string
+          _variation: string
+        }
+        Returns: Json
+      }
       save_opportunity: {
         Args: {
           _data: Json
@@ -8021,6 +8489,15 @@ export type Database = {
           _reimburse: number
           _tenant: string
           _version: number
+        }
+        Returns: number
+      }
+      set_fee_agreement: {
+        Args: {
+          _data: Json
+          _expected_version: number
+          _project: string
+          _tenant: string
         }
         Returns: number
       }
@@ -8294,6 +8771,16 @@ export type Database = {
         Returns: number
       }
       tenant_today: { Args: { _tenant: string }; Returns: string }
+      update_fee_charge: {
+        Args: {
+          _action: string
+          _charge: string
+          _data: Json
+          _expected_version: number
+          _tenant: string
+        }
+        Returns: number
+      }
       verify_client_profile: {
         Args: { _client: string; _source: string; _version: number }
         Returns: undefined

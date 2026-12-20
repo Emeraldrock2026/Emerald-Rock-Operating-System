@@ -362,10 +362,10 @@ function DraftView({ draftId }: { draftId: string }) {
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (q.error) return <div className="space-y-3">{back}<p role="alert" className="text-sm text-destructive">{friendlyError(q.error)}</p></div>;
   if (!q.data) return <div className="space-y-3">{back}<p className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">That draft isn't in this business. It may belong to another business or the link may be wrong.</p></div>;
-  const { draft: d, lines, expenses, events, exports } = q.data;
+  const { draft: d, lines, expenses, charges, events, exports } = q.data;
   const money = draftMoney(d);
-  const problems = moneyProblems(d, { lines, expenses });
-  const csvBlock = csvExportBlock(d, { lines, expenses });
+  const problems = moneyProblems(d, { lines, expenses, charges });
+  const csvBlock = csvExportBlock(d, { lines, expenses, charges });
   const groups = byRate(lines);
   const live = d.status !== "void";
 
@@ -394,6 +394,7 @@ function DraftView({ draftId }: { draftId: string }) {
         <dl aria-label="Draft totals" className="grid max-w-md grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1.5 rounded-lg border border-border bg-background px-4 py-3 text-sm">
           <dt className="text-muted-foreground">Time</dt><dd className="text-right tabular-nums">{gbp(money.labour)}</dd>
           <dt className="text-muted-foreground">Recharged expenses</dt><dd className="text-right tabular-nums">{gbp(money.expenses)}</dd>
+          {money.fees > 0 || charges.length > 0 ? <><dt className="text-muted-foreground">Agreed fee charges</dt><dd className="text-right tabular-nums">{gbp(money.fees)}</dd></> : null}
           <dt className="font-semibold text-foreground">Net, excluding VAT</dt><dd className="text-right font-semibold tabular-nums">{gbp(money.net)}</dd>
           <dt className="text-muted-foreground">{vatLabel(money)}</dt><dd className="text-right tabular-nums">{money.vat === null ? "Not stated" : gbp(money.vat)}</dd>
           <dt className="font-semibold text-foreground">Total, including VAT</dt><dd className="text-right font-semibold tabular-nums">{money.gross === null ? "Not stated" : gbp(money.gross)}</dd>
@@ -452,6 +453,17 @@ function DraftView({ draftId }: { draftId: string }) {
         </details>
       </section>
 
+      {charges.length > 0 ? (
+        <section aria-label="Agreed fee charges on this draft" className="rounded-lg border border-border bg-card p-4 sm:p-5">
+          <h3 className={HEAD}>Agreed fee charges</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Charges from the project's fee agreement. They are not hours worked; no timesheet entries were created for them.</p>
+          <ul className="mt-2 divide-y text-sm">
+            {charges.map((c) => (
+              <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2"><span className="min-w-0 break-words">{c.label}</span><span className="tabular-nums">{gbp(c.amount)}</span></li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section aria-label="Recharged expenses on this draft" className="rounded-lg border border-border bg-card p-4 sm:p-5">
         <h3 className={HEAD}>Recharged expenses</h3>
         {expenses.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No expenses on this draft.</p> : (
@@ -476,7 +488,8 @@ function DraftView({ draftId }: { draftId: string }) {
         )}
       </section>
 
-      {live ? <EvidencePack tenantId={tenantId} draft={d} lines={lines} expenses={expenses} blocked={problems.length > 0} /> : null}
+      {live && d.fee_total === 0 ? <EvidencePack tenantId={tenantId} draft={d} lines={lines} expenses={expenses} blocked={problems.length > 0} /> : null}
+      {live && d.fee_total > 0 ? <p className="text-sm text-muted-foreground">The evidence pack covers time and expenses only, so it isn't offered for a draft with agreed fee charges.</p> : null}
       <FinalInvoice tenantId={tenantId} draft={d} lines={lines} expenses={expenses} blocked={problems.length > 0} />
 
       {d.status === "reviewed" && csvBlock ? (

@@ -43,7 +43,7 @@ export const invoiceEligibleQuery = (tenantId: string, from: string, to: string)
     },
   });
 
-const DRAFT_COLS = "id, reference, project_id, client_id, project_reference, project_name, client_name, period_from, period_to, invoice_date, due_date, po_reference, note, status, line_count, total_hours, total_value, void_reason, voided_at, reviewed_at, created_at, version, expense_total, vat_rate";
+const DRAFT_COLS = "id, reference, project_id, client_id, project_reference, project_name, client_name, period_from, period_to, invoice_date, due_date, po_reference, note, status, line_count, total_hours, total_value, void_reason, voided_at, reviewed_at, created_at, version, expense_total, vat_rate, fee_total";
 export interface InvoiceDraft {
   id: string; reference: string; project_id: string; client_id: string; project_reference: string; project_name: string; client_name: string;
   period_from: string; period_to: string; invoice_date: string; due_date: string; po_reference: string; note: string; status: DraftStatus;
@@ -52,9 +52,11 @@ export interface InvoiceDraft {
   expense_total: number;
   /** The VAT rate chosen for the draft. 0 is a stated rate; null means none was chosen. */
   vat_rate: number | null;
+  /** Agreed fee charges on the draft (instalments, retainers, milestones), apart from time and expenses. 0 on drafts made from time. */
+  fee_total: number;
 }
-type DraftRow = Omit<InvoiceDraft, "status" | "total_hours" | "total_value" | "expense_total" | "vat_rate"> & { status: string; total_hours: number | string; total_value: number | string; expense_total: number | string | null; vat_rate: number | string | null };
-const toDraft = (r: DraftRow): InvoiceDraft => ({ ...r, status: r.status as DraftStatus, total_hours: Number(r.total_hours), total_value: Number(r.total_value), expense_total: Number(r.expense_total ?? 0), vat_rate: nn(r.vat_rate) });
+type DraftRow = Omit<InvoiceDraft, "status" | "total_hours" | "total_value" | "expense_total" | "vat_rate" | "fee_total"> & { fee_total?: number | string | null; status: string; total_hours: number | string; total_value: number | string; expense_total: number | string | null; vat_rate: number | string | null };
+const toDraft = (r: DraftRow): InvoiceDraft => ({ ...r, status: r.status as DraftStatus, total_hours: Number(r.total_hours), total_value: Number(r.total_value), expense_total: Number(r.expense_total ?? 0), vat_rate: nn(r.vat_rate), fee_total: Number(r.fee_total ?? 0) });
 
 export const invoiceDraftsQuery = (tenantId: string) =>
   queryOptions({
@@ -73,7 +75,9 @@ export interface DraftEvent { id: string; action: "created" | "reviewed" | "revi
 export interface DraftExport { id: string; xero_invoice_number: string; xero_contact_name: string; account_code: string; tax_type: string; reference: string; row_count: number; total_value: number; repeat: boolean; exported_at: string }
 /** One frozen expense line. `receipt_path` is a private reference, never a copy of the receipt. `active` is false once the draft is voided. */
 export interface DraftExpense { id: string; expense_date: string; category: string; details: string; person: string; amount: number; receipt_path: string | null; active: boolean }
-export interface DraftDetail { draft: InvoiceDraft; lines: DraftLine[]; expenses: DraftExpense[]; events: DraftEvent[]; exports: DraftExport[] }
+/** One agreed fee charge frozen onto the draft. `active` is false once the draft is voided. */
+export interface DraftCharge { id: string; kind: string; label: string; amount: number; active: boolean }
+export interface DraftDetail { draft: InvoiceDraft; lines: DraftLine[]; expenses: DraftExpense[]; charges: DraftCharge[]; events: DraftEvent[]; exports: DraftExport[] }
 
 /** One draft with its frozen lines and its history. null = no such draft in this business. */
 export const invoiceDraftQuery = (tenantId: string, draftId: string) =>
@@ -89,6 +93,9 @@ export const invoiceDraftQuery = (tenantId: string, draftId: string) =>
         .eq("tenant_id", tenantId).eq("draft_id", draftId).order("work_date").order("employee_name").order("id").range(a, b));
       const expenses = await readAllPages((a, b) => supabase.from("invoice_draft_expenses").select("id, expense_date, category, details, person, amount, receipt_path, active")
         .eq("tenant_id", tenantId).eq("draft_id", draftId).order("expense_date").order("id").range(a, b));
+      const charges = await supabase.from("invoice_draft_charges").select("id, kind, label, amount, active")
+        .eq("tenant_id", tenantId).eq("draft_id", draftId).order("created_at").order("id").limit(200);
+      if (charges.error) throw charges.error;
       const events = await supabase.from("invoice_draft_events").select("id, action, reason, occurred_at")
         .eq("tenant_id", tenantId).eq("draft_id", draftId).order("occurred_at").order("id").limit(200);
       if (events.error) throw events.error;
@@ -100,6 +107,7 @@ export const invoiceDraftQuery = (tenantId: string, draftId: string) =>
         draft: toDraft(data),
         lines: lines.map((l) => ({ ...l, hours: Number(l.hours), standard_rate: nn(l.standard_rate), rate: Number(l.rate), value: Number(l.value) })),
         expenses: expenses.map((x) => ({ ...x, amount: Number(x.amount) })),
+        charges: (charges.data ?? []).map((x) => ({ ...x, amount: Number(x.amount) })),
         events: (events.data ?? []).map((e) => ({ ...e, action: e.action as DraftEvent["action"] })),
         exports: (exports.data ?? []).map((x) => ({ ...x, total_value: Number(x.total_value) })),
       };
