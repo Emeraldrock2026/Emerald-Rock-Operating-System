@@ -231,6 +231,9 @@ export function friendlyError(error: unknown): string {
   if (/project_templates_name_idx/.test(message)) return "A template with that name already exists.";
   if (/project_team_project_id_employee_id_key/.test(message)) return "That person is already on the project team.";
   if (/clients_tenant_name_idx/.test(message)) return "A client with that name already exists.";
+  if (/clients_contact_email_check|client_contacts_email_check/.test(message)) return "Enter a full email address, such as name@company.co.uk, or leave it empty.";
+  if (/clients_name_check|client_contacts_name_check|clients_contact_name_check/.test(message)) return "Enter a name, up to 200 characters.";
+  if (/client_contacts_roles_check/.test(message)) return "One of the contact roles isn't available. Refresh the page and choose again.";
   if (/projects_planned_finish_date_check|planned_finish_date >= start_date/.test(message)) return "The planned finish date can't be before the start date.";
   if (/violates foreign key constraint/.test(message)) return "That choice isn't available in this business.";
   if (/employees_tenant_email_idx/.test(message)) return "Another person in this business already uses that email.";

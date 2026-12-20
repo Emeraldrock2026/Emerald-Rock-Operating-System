@@ -153,6 +153,11 @@ describe("Create proposal shortcut choices", () => {
     const list = [mk("old", "enquiry", "2026-01-01"), mk("new", "pricing", "2026-03-01"), mk("drafted", "submitted", "2026-02-01"), mk("won", "won", "2026-04-01"), mk("lost", "lost", "2026-04-02"), mk("nobid", "no_bid", "2026-04-03")];
     expect(proposalChoices(list, new Set(["drafted", "won"])).map((c) => [c.opportunity.id, c.hasDraft])).toEqual([["drafted", true], ["new", false], ["old", false]]);
   });
+  it("from a client's profile offers only that client's open opportunities", () => {
+    const list = [opp({ id: "a", client_id: "c1" }), opp({ id: "b", client_id: "c2" }), opp({ id: "c", client_id: "c2", stage: "lost" })];
+    expect(proposalChoices(list, new Set(["b"]), "c2").map((c) => [c.opportunity.id, c.hasDraft])).toEqual([["b", true]]);
+    expect(proposalChoices(list, new Set(), "c3")).toEqual([]);
+  });
   it("offers nothing when there are no open opportunities", () => {
     expect(proposalChoices([], new Set())).toEqual([]);
     expect(proposalChoices([mk("won", "won", "2026-04-01")], new Set(["won"]))).toEqual([]);

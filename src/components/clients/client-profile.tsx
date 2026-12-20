@@ -27,6 +27,7 @@ import { AppointmentsPanel } from './appointments-panel';
 import { AppointmentTerms } from './appointment-terms';
 import { ClientBdPanel } from '@/components/opportunities/activity';
 import { canSeeOpportunities } from '@/lib/domain/navigation';
+import { CreateProposalButton } from '@/components/opportunities/create-proposal';
 
 export function ClientProfile({clientId}:{clientId:string}) {
   const {tenantId,ctx}=useTenant(); const qc=useQueryClient();const allowed=!!ctx.access&&can(ctx.access,"clients.view");const admin=!!ctx.access&&can(ctx.access,"tenant.users.manage");
@@ -54,7 +55,7 @@ export function ClientProfile({clientId}:{clientId:string}) {
   const memberEmails=(members.data??[]).map(m=>m.email);
   const ownerSelect=(id:string,name:string,current:string)=><select id={id} name={name} className="h-9 w-full rounded-md border bg-background px-3 text-sm" defaultValue={current}><option value="">Not assigned</option>{memberEmails.map(m=><option key={m} value={m}>{m}</option>)}{current&&!memberEmails.includes(current)?<option value={current}>{current} (no longer active)</option>:null}</select>;
   return <>
-    <PageHeader breadcrumb={<Link to="/t/$tenantId/clients" params={{tenantId}} className="underline-offset-4 hover:underline">Clients</Link>} title={client.name} status={<><StatusBadge tone={client.active?"ok":"off"}>{p["relationship_status"]??"prospect"}</StatusBadge><StatusBadge tone={client.verified_at?"ok":"paused"}>{client.verified_at?"Identity checked":"Identity unverified"}</StatusBadge></>} description={[client.display_reference,p["legal_name"],groups.data?.find(g=>g.id===client.group_id)?.name].filter(Boolean).join(" · ")} actions={<Button onClick={()=>setEditing(true)}><Pencil className="size-4"/>Edit profile</Button>}/>
+    <PageHeader breadcrumb={<Link to="/t/$tenantId/clients" params={{tenantId}} className="underline-offset-4 hover:underline">Clients</Link>} title={client.name} status={<><StatusBadge tone={client.active?"ok":"off"}>{p["relationship_status"]??"prospect"}</StatusBadge><StatusBadge tone={client.verified_at?"ok":"paused"}>{client.verified_at?"Identity checked":"Identity unverified"}</StatusBadge></>} description={[client.display_reference,p["legal_name"],groups.data?.find(g=>g.id===client.group_id)?.name].filter(Boolean).join(" · ")} actions={<><CreateProposalButton clientId={clientId} clientActive={client.active}/><Button variant="outline" onClick={()=>setEditing(true)}><Pencil className="size-4"/>Edit profile</Button></>}/>
     <Tabs value={tab} onValueChange={setTab}><SectionHeading label={sections.find(x=>x.value===tab)?.label??"Overview"}/>
       {canSeeOpportunities(ctx.access)?<TabsContent value="bd"><ClientBdPanel tenantId={tenantId} clientId={clientId} clientName={client.name} clientActive={client.active}/></TabsContent>:null}
       <TabsContent value="appointments"><AppointmentsPanel tenantId={tenantId} clientId={clientId} commercial={!!ctx.access&&can(ctx.access,'commercial.view')}/></TabsContent>

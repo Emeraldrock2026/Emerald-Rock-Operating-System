@@ -10,3 +10,17 @@ export const clientContactsQuery = (tenantId: string, clientId?: string) => quer
 export const clientFieldOptionsQuery = (tenantId: string) => queryOptions({queryKey:["tenant",tenantId,"client-field-options"],queryFn:()=>readAllPages((from,to)=>supabase.from("client_field_options").select("id,field,value,position,active,version").eq("tenant_id",tenantId).order("field").order("position").order("id").range(from,to))});
 export type DirectoryClient = Awaited<ReturnType<NonNullable<ReturnType<typeof clientDirectoryQuery>["queryFn"]>>>[number];
 export type ClientContact = Awaited<ReturnType<NonNullable<ReturnType<typeof clientContactsQuery>["queryFn"]>>>[number];
+
+/** Adds a client with just a name, for use while recording an opportunity. The database checks the person may manage clients. */
+export async function addClient(tenantId: string, name: string): Promise<{ id: string; name: string; active: boolean }> {
+  const { data, error } = await supabase.from("clients").insert({ tenant_id: tenantId, name }).select("id, name, active").single();
+  if (error) throw error;
+  return data;
+}
+
+/** Adds a contact to one client of this business. Their other details can be filled in on the client's profile. */
+export async function addClientContact(tenantId: string, clientId: string, name: string, email: string): Promise<{ id: string; name: string; active: boolean }> {
+  const { data, error } = await supabase.from("client_contacts").insert({ tenant_id: tenantId, client_id: clientId, name, email: email || null }).select("id, name, active").single();
+  if (error) throw error;
+  return data;
+}

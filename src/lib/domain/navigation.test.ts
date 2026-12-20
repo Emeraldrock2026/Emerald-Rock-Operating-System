@@ -59,10 +59,10 @@ describe("Settings and Time submenus", () => {
     expect(settingsNav(ctx("employee")).map((s) => s.label)).toEqual(["My appearance"]);
   });
   it("limits Time sections by role and the commercial grant", () => {
-    expect(timeNav(ctx("owner_admin")).map((t) => t.label)).toEqual(["My week", "Approvals", "Client worklog", "Project hours"]);
-    expect(timeNav(ctx("resource_manager")).map((t) => t.label)).toEqual(["My week", "Client worklog"]);
-    expect(timeNav(ctx("resource_manager", ALL, true)).map((t) => t.label)).toEqual(["My week", "Client worklog", "Project hours"]);
-    expect(timeNav(ctx("employee")).map((t) => t.label)).toEqual(["My week"]);
+    expect(timeNav(ctx("owner_admin")).map((t) => t.label)).toEqual(["My week", "Expenses", "Approvals", "Client worklog", "Project hours", "Client approval"]);
+    expect(timeNav(ctx("resource_manager")).map((t) => t.label)).toEqual(["My week", "Expenses", "Client worklog", "Client approval"]);
+    expect(timeNav(ctx("resource_manager", ALL, true)).map((t) => t.label)).toEqual(["My week", "Expenses", "Client worklog", "Project hours", "Client approval"]);
+    expect(timeNav(ctx("employee")).map((t) => t.label)).toEqual(["My week", "Expenses"]);
     expect(timeNav(ctx("owner_admin", ["clients_projects", "commercial"]))).toEqual([]);
   });
 });

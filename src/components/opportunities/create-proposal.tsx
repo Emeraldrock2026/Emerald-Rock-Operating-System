@@ -19,19 +19,19 @@ import { StageBadge } from "./parts";
  * The "Create proposal" shortcut. Pressing it only opens a chooser: nothing is saved until the person saves a new opportunity
  * or saves a draft in the proposal screen. It is shown only to people who may use Opportunities; the database checks again.
  */
-export function CreateProposalButton() {
+export function CreateProposalButton({ clientId, clientActive = true, variant = "default", size = "default" }: { clientId?: string; clientActive?: boolean; variant?: "default" | "outline"; size?: "default" | "sm" }) {
   const { tenantId, ctx } = useTenant();
   const [open, setOpen] = useState(false);
   if (!canSeeOpportunities(ctx.access)) return null;
   return (
     <>
-      <Button onClick={() => setOpen(true)}><FilePlus2 className="size-4" aria-hidden />Create proposal</Button>
-      {open ? <CreateProposalDialog tenantId={tenantId} onClose={() => setOpen(false)} /> : null}
+      <Button variant={variant} size={size} onClick={() => setOpen(true)}><FilePlus2 className="size-4" aria-hidden />Create proposal</Button>
+      {open ? <CreateProposalDialog tenantId={tenantId} {...(clientId ? { clientId, clientActive } : {})} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
 
-function CreateProposalDialog({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
+function CreateProposalDialog({ tenantId, clientId, clientActive = true, onClose }: { tenantId: string; clientId?: string; clientActive?: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const opps = useQuery(opportunitiesQuery(tenantId));
   const drafts = useQuery(proposalDraftIdsQuery(tenantId));
@@ -42,11 +42,11 @@ function CreateProposalDialog({ tenantId, onClose }: { tenantId: string; onClose
     const cs = clients.data ?? [], ps = people.data ?? [];
     return { clients: cs, people: ps, clientName: (id) => cs.find((c) => c.id === id)?.name ?? "Client", person: (id) => ps.find((p) => p.id === id)?.full_name ?? null };
   }, [clients.data, people.data]);
-  const choices = useMemo(() => proposalChoices(opps.data ?? [], drafts.data ?? new Set<string>()), [opps.data, drafts.data]);
+  const choices = useMemo(() => proposalChoices(opps.data ?? [], drafts.data ?? new Set<string>(), clientId), [opps.data, drafts.data, clientId]);
   const error = opps.error ?? drafts.error;
 
   if (adding) {
-    return <OpportunityFormDialog tenantId={tenantId} existing={null} lookups={lookups} submitLabel="Add and start proposal" onClose={() => setAdding(false)}
+    return <OpportunityFormDialog tenantId={tenantId} existing={null} {...(clientId ? { defaultClient: clientId } : {})} lookups={lookups} submitLabel="Add and start proposal" onClose={() => setAdding(false)}
       onSaved={(id) => { onClose(); void navigate({ to: "/t/$tenantId/opportunities/$opportunityId/proposal", params: { tenantId, opportunityId: id } }); }} />;
   }
   return (
@@ -54,7 +54,7 @@ function CreateProposalDialog({ tenantId, onClose }: { tenantId: string; onClose
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create proposal</DialogTitle>
-          <DialogDescription>Choose the open opportunity the proposal is for, or start a new one. Nothing is saved until you save it yourself, and no project number is issued here.</DialogDescription>
+          <DialogDescription>{clientId ? `Choose the open opportunity with ${lookups.clientName(clientId)} that the proposal is for, or start a new one.` : "Choose the open opportunity the proposal is for, or start a new one."} Nothing is saved until you save it yourself, and no project number is issued here.</DialogDescription>
         </DialogHeader>
         {error ? <p role="alert" className="text-sm text-destructive">{friendlyError(error)}</p>
           : opps.isPending || drafts.isPending ? <p className="text-sm text-muted-foreground">Loading open opportunities…</p>
@@ -73,10 +73,10 @@ function CreateProposalDialog({ tenantId, onClose }: { tenantId: string; onClose
                 </li>
               ))}
             </ul>
-          ) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">There are no open opportunities yet. Start a new one to write its proposal.</p>}
+          ) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">{clientId ? "There are no open opportunities with this client yet." : "There are no open opportunities yet."} {clientActive ? "Start a new one to write its proposal." : "This client is inactive, so reactivate them before recording new work."}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant={choices.length ? "outline" : "default"} onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Start a new opportunity</Button>
+          {clientActive ? <Button variant={choices.length ? "outline" : "default"} onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Start a new opportunity</Button> : null}
         </div>
       </DialogContent>
     </Dialog>

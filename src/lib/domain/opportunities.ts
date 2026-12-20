@@ -252,8 +252,8 @@ export function checkActivity(f: ActivityForm, today: DateOnly): Checked<Activit
 }
 
 export interface ProposalChoice { opportunity: Opportunity; hasDraft: boolean }
-/** What the "Create proposal" shortcut offers: open opportunities only, saved drafts first, then the newest. Won, lost and no-bid work is never offered. */
-export function proposalChoices(opps: readonly Opportunity[], draftIds: ReadonlySet<string>): ProposalChoice[] {
-  return opps.filter((o) => isOpenStage(o.stage)).map((o) => ({ opportunity: o, hasDraft: draftIds.has(o.id) }))
+/** What the "Create proposal" shortcut offers: open opportunities only, saved drafts first, then the newest. Won, lost and no-bid work is never offered. From a client's profile only that client's opportunities are offered. */
+export function proposalChoices(opps: readonly Opportunity[], draftIds: ReadonlySet<string>, clientId?: string): ProposalChoice[] {
+  return opps.filter((o) => isOpenStage(o.stage) && (!clientId || o.client_id === clientId)).map((o) => ({ opportunity: o, hasDraft: draftIds.has(o.id) }))
     .sort((a, b) => Number(b.hasDraft) - Number(a.hasDraft) || b.opportunity.created_at.localeCompare(a.opportunity.created_at) || a.opportunity.id.localeCompare(b.opportunity.id));
 }

@@ -1,15 +1,18 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormDialog, TextField } from "@/components/finance/cash-parts";
 import { friendlyError } from "@/lib/db-errors";
 import { formatDateGB, formatTimestamp, todayIn } from "@/lib/domain/dates";
 import { checkAppointment, checkOpportunity, isOpenStage, keyDates, missingInputs, OPEN_STAGES, STAGE_LABEL, weightedFee, type AppointmentForm, type Opportunity, type OpportunityForm, type Stage } from "@/lib/domain/opportunities";
-import { clientContactsQuery } from "@/lib/client-profile-data";
+import { addClient, addClientContact, clientContactsQuery } from "@/lib/client-profile-data";
+import { clientsQuery } from "@/lib/projects-data";
 import { clientActivitiesQuery, confirmAppointment, opportunityEventsQuery, saveOpportunity, setOpportunityStage } from "@/lib/opportunities-data";
 import { proposalRevisionsQuery } from "@/lib/proposals-data";
 import { useTenant } from "@/lib/use-tenant";
@@ -35,6 +38,42 @@ const fromOpp = (o: Opportunity): OpportunityForm => ({
   next_action: o.next_action, next_action_date: o.next_action_date ?? "",
 });
 
+type Added = { id: string; name: string; active: boolean };
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** A small form inside the opportunity form for a missing client or contact. Enter adds it instead of submitting the opportunity. */
+function QuickAdd({ id, title, note, withEmail, pending, error, onAdd, onCancel }: {
+  id: string; title: string; note: string; withEmail?: boolean; pending: boolean; error: string | null; onAdd: (v: { name: string; email: string }) => void; onCancel: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [problem, setProblem] = useState<string>();
+  const go = () => {
+    const n = name.trim(), e = email.trim();
+    if (!n || n.length > 200) { setProblem("Enter a name, up to 200 characters."); return; }
+    if (e && !EMAIL.test(e)) { setProblem("Enter a full email address, such as name@company.co.uk, or leave it empty."); return; }
+    setProblem(undefined);
+    onAdd({ name: n, email: e });
+  };
+  const enter = (ev: KeyboardEvent<HTMLInputElement>) => { if (ev.key === "Enter") { ev.preventDefault(); go(); } };
+  const shown = problem ?? error;
+  return (
+    <fieldset className="space-y-3 rounded-md border border-border bg-muted/40 p-3 sm:col-span-2">
+      <legend className="px-1 text-sm font-semibold text-foreground">{title}</legend>
+      <p className="text-xs text-muted-foreground">{note}</p>
+      <div className={`grid gap-3 ${withEmail ? "sm:grid-cols-2" : ""}`}>
+        <div className="space-y-1.5"><Label htmlFor={`${id}-name`}>Name</Label><Input id={`${id}-name`} value={name} maxLength={200} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={enter} aria-invalid={!!shown} /></div>
+        {withEmail ? <div className="space-y-1.5"><Label htmlFor={`${id}-email`}>Email (optional)</Label><Input id={`${id}-email`} type="email" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} /></div> : null}
+      </div>
+      {shown ? <p role="alert" className="text-xs text-destructive">{shown}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" disabled={pending} onClick={go}>{pending ? "Adding…" : title}</Button>
+        <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={onCancel}>Cancel</Button>
+      </div>
+    </fieldset>
+  );
+}
+
 /** Adds or changes an opportunity. Empty fee, hours and probability stay "not entered"; the stage of an existing one changes only through its own step. */
 export function OpportunityFormDialog({ tenantId, existing, defaultClient, lookups, onClose, onSaved, submitLabel }: { tenantId: string; existing: Opportunity | null; defaultClient?: string; lookups: Lookups; onClose: () => void; onSaved?: (id: string) => void; submitLabel?: string }) {
   const [requestId] = useState(() => crypto.randomUUID());
@@ -43,7 +82,29 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
   const [f, setF] = useState<OpportunityForm>(() => (existing ? fromOpp(existing) : blank(defaultClient ?? "")));
   const [errors, setErrors] = useState<Partial<Record<keyof OpportunityForm, string>>>({});
   const set = (k: keyof OpportunityForm) => (v: string) => setF((p) => ({ ...p, [k]: v, ...(k === "client_id" ? { contact_id: "" } : {}) }));
+  const { ctx } = useTenant();
+  const queryClient = useQueryClient();
+  const manage = ctx.access ? can(ctx.access, "clients.manage") : false;
+  // Read here as well as in the page, so a client added moments ago is offered and a failed read is said rather than hidden.
+  const clients = useQuery(clientsQuery(tenantId));
   const contacts = useQuery({ ...clientContactsQuery(tenantId, f.client_id), enabled: !!f.client_id });
+  const [quick, setQuick] = useState<"client" | "contact" | null>(null);
+  const [addedClients, setAddedClients] = useState<Added[]>([]);
+  const [addedContacts, setAddedContacts] = useState<(Added & { client_id: string })[]>([]);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["tenant", tenantId] });
+  const newClient = useMutation({
+    mutationFn: (v: { name: string }) => addClient(tenantId, v.name),
+    onSuccess: (c) => { setAddedClients((p) => [...p, c]); setF((p) => ({ ...p, client_id: c.id, contact_id: "" })); setErrors(({ client_id: _gone, ...rest }) => rest); setQuick(null); toast.success(`${c.name} added as a client.`); },
+    onSettled: refresh,
+  });
+  const newContact = useMutation({
+    mutationFn: (v: { name: string; email: string }) => addClientContact(tenantId, f.client_id, v.name, v.email),
+    onSuccess: (c) => { setAddedContacts((p) => [...p, { ...c, client_id: f.client_id }]); setF((p) => ({ ...p, contact_id: c.id })); setQuick(null); toast.success(`${c.name} added as a contact.`); },
+    onSettled: refresh,
+  });
+  const clientOptions = [...(clients.data ?? lookups.clients), ...addedClients.filter((a) => !(clients.data ?? lookups.clients).some((c) => c.id === a.id))];
+  const contactOptions = [...(contacts.data ?? []), ...addedContacts.filter((a) => a.client_id === f.client_id && !(contacts.data ?? []).some((c) => c.id === a.id))];
+  const clientName = clientOptions.find((c) => c.id === f.client_id)?.name ?? "this client";
   const save = useBdAction(tenantId, async () => {
     const r = checkOpportunity(f);
     if (!r.ok) { setErrors(r.errors); throw new Error(CHECK_FORM); }
@@ -57,12 +118,25 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField id="opp-client" label="Client" value={f.client_id} onChange={set("client_id")} error={errors.client_id}>
           <option value="">Choose a client</option>
-          {lookups.clients.filter((c) => c.active || c.id === existing?.client_id).map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? "" : " (inactive)"}</option>)}
+          {clientOptions.filter((c) => c.active || c.id === existing?.client_id).map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? "" : " (inactive)"}</option>)}
         </SelectField>
-        <SelectField id="opp-contact" label="Contact (optional)" value={f.contact_id} onChange={set("contact_id")} {...(f.client_id && contacts.data?.length === 0 ? { hint: "This client has no contacts yet." } : {})}>
+        <SelectField id="opp-contact" label="Contact (optional)" value={f.contact_id} onChange={set("contact_id")}
+          {...(!f.client_id ? { hint: "Choose the client first." } : contacts.isPending ? { hint: "Loading this client's contacts…" } : contactOptions.length === 0 ? { hint: "This client has no contacts yet." } : {})}>
           <option value="">Not chosen</option>
-          {(contacts.data ?? []).filter((c) => c.active || c.id === existing?.contact_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {contactOptions.filter((c) => c.active || c.id === existing?.contact_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </SelectField>
+        {clients.error ? <p role="alert" className="text-xs text-destructive sm:col-span-2">The client list couldn't be loaded: {friendlyError(clients.error)}</p> : null}
+        {contacts.error ? <p role="alert" className="text-xs text-destructive sm:col-span-2">This client's contacts couldn't be loaded: {friendlyError(contacts.error)}</p> : null}
+        {manage && !quick ? (
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => { newClient.reset(); setQuick("client"); }}>New client</Button>
+            <Button type="button" size="sm" variant="outline" disabled={!f.client_id} onClick={() => { newContact.reset(); setQuick("contact"); }}>New contact</Button>
+          </div>
+        ) : null}
+        {quick === "client" ? <QuickAdd id="quick-client" title="Add client" note="Saved straight away as a new client of this business. The rest of their profile can be filled in under Clients." pending={newClient.isPending}
+          error={newClient.error ? friendlyError(newClient.error) : null} onAdd={(v) => newClient.mutate(v)} onCancel={() => setQuick(null)} /> : null}
+        {quick === "contact" ? <QuickAdd id="quick-contact" title="Add contact" note={`Saved straight away as a contact at ${clientName}.`} withEmail pending={newContact.isPending}
+          error={newContact.error ? friendlyError(newContact.error) : null} onAdd={(v) => newContact.mutate(v)} onCancel={() => setQuick(null)} /> : null}
         <SelectField id="opp-owner" label="Responsible person" value={f.owner_employee_id} onChange={set("owner_employee_id")}>
           <option value="">Not assigned</option>
           {lookups.people.filter((e) => e.active || e.id === existing?.owner_employee_id).map((e) => <option key={e.id} value={e.id}>{e.full_name}{e.active ? "" : " (inactive)"}</option>)}

@@ -134,7 +134,7 @@ export function ClientBdPanel({ tenantId, clientId, clientName, clientActive }: 
               </li>
             ))}
           </ul>
-        ) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No opportunities recorded for this client.{clientActive ? " Add one from the pipeline." : ""}</p>}
+        ) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No opportunities recorded for this client.{clientActive ? " Use Create proposal above to record one and start its proposal." : ""}</p>}
         {mine.length ? <p className="mt-2 text-xs text-muted-foreground">{open.length} open, {mine.length - open.length} closed.</p> : null}
       </section>
       <section aria-label="Client activity">
