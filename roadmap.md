@@ -162,4 +162,11 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] D3 Project financial screen in Finance (Project financials and WIP) and on the project page, desktop and phone, with estimate history
 - [x] D4 Director overview with drill-down, weighted margin from totals, incomplete data warnings
 - [x] D5 Page checks with made-up figures (tests/browser/finance/project_financials.py, 8 at 1280 and 390), tests, typecheck
-- [ ] D6 Later: tie a hand-recorded invoice to a project; earned value for agreed variation charges on time-based fees; planner bookings on leave or closures still counted in cost of bookings; per-project estimate of forecast income where no fee is recorded; export of the overview
+- [ ] D6 Later: tie a hand-recorded invoice to a project; a way to record progress on agreed variation charges on time-based fees so they can count as earned (now flagged); per-project estimate of forecast income where no fee is recorded; export of the overview
+
+## Director's business dashboard on My Business (brief: 20/12/2026 22:34)
+- [x] M1 Director overview on My Business for Owner/Admins with Commercial on only: projects, WIP, overbilling and weighted margin; remaining secured work (with its definition) beside weighted open opportunities, never added; invoices outstanding and overdue (gross); lowest 13-week cash balance against the reserve; utilisation and six-month capacity; approvals waiting; deadlines for 14 days; projects ranked by risk; links to each detailed screen
+- [x] M2 Rules in src/lib/domain/director.ts with tests; every figure reuses portfolio(), buildCashForecast(), pipelineSummary(), monthViews() and teamUtilisation()
+- [x] M3 WIP gaps: planner bookings on closure days or approved leave reported per project (migration 0088) and flagged, still counted; agreed charges for extra work that no earned figure includes are named with their amount
+- [x] M4 Checks: tests/db/project_financials_acceptance.sql (38, rolled back); tests/browser/finance/director.py (9 at 1280 and 390: mixed missing data, role restriction, drill-through); rule tests, typecheck
+- [ ] M5 Later: partial-day leave counts the whole day as blocked; deadlines cover opportunities, invoices due and project key dates only (not programme milestones or register items); approvals count timesheets, leave, expenses and unapproved scope requests only; no trend over time or export; a project with planner bookings but no fee, time, expenses or invoices is not listed
