@@ -18,7 +18,8 @@ export interface ProjectFacts {
   time: { approved_hours: number; chargeable_hours: number; labour_cost: number | null; unrated_hours: number; value_standard: number | null; unrated_chargeable_hours: number; value_agreed: number | null; last_approved_date: string | null } | null;
   expenses: { count: number; cost: number; vat_unknown: number; recharge: number; unpriced: number };
   budget: { basis: string | null; current: number | null };
-  planned: { hours: number; cost: number | null; unrated_hours: number };
+  /** Planner bookings from today. `blocked_*` is the part on a closure day or the person's approved leave: still inside hours and cost, reported so it can be flagged. */
+  planned: { hours: number; cost: number | null; unrated_hours: number; blocked_hours: number; blocked_cost: number | null };
   /** The current estimate: the one with the highest revision, i.e. the last one recorded, whatever date it is "as at". */
   estimate: ProjectEstimate | null;
   /** Every estimate, newest revision first. Only sent when one project is asked for. */
@@ -45,6 +46,8 @@ export interface ProjectFinancials {
   forecast: { income: number | null; profit: number | null; margin: number | null };
   billing: { draftsNet: number; draftsVat: number; netIssuedFee: number; netIssuedRecharges: number; vatIssued: number; grossIssued: number; received: number; outstanding: number; overdue: number; notYetDue: number };
   wip: number | null; overbilled: number | null;
+  /** Things a director should look at that no total shows: bookings on days nobody works, and agreed extra work that no earned figure includes. */
+  flags: { blockedHours: number; blockedCost: number | null; uncountedExtra: { count: number; amount: number } | null };
   risks: Risk[];
   /** Why a figure is withheld or rests on less than full information. */
   missing: string[];
@@ -90,7 +93,8 @@ export function projectFinancials(p: ProjectFacts): ProjectFinancials {
     source = b === null ? "Approved chargeable time at each person's charge rate (no fee agreement recorded)." : `Approved chargeable time at each person's charge rate (${basisLabel(b).toLowerCase()}, no agreed rate recorded).`;
     if (b === "capped" && revised !== null && earned > revised) { earned = revised; capped = true; source += " Held at the capped fee."; }
   }
-  if (b !== null && b !== "fixed" && p.charges.instalment_count > 0)
+  const uncountedExtra = b !== null && b !== "fixed" && p.charges.instalment_count > 0 ? { count: p.charges.instalment_count, amount: p.charges.instalment_total } : null;
+  if (uncountedExtra)
     missing.push(`${p.charges.instalment_count} agreed ${p.charges.instalment_count === 1 ? "charge" : "charges"} (${gbp(p.charges.instalment_total)}) for approved extra work ${p.charges.instalment_count === 1 ? "is" : "are"} not counted as earned: there is no evidence of progress on ${p.charges.instalment_count === 1 ? "it" : "them"}.`);
 
   // ---- Cost
@@ -119,6 +123,7 @@ export function projectFinancials(p: ProjectFacts): ProjectFinancials {
   if (planned !== null && final !== null && final > planned) risks.push({ level: "high", text: `Forecast final cost is ${gbp(sub(final, planned))} above the cost budget of ${gbp(planned)}.` });
   if (used !== null && p.fee.budget_hours !== null && used > p.fee.budget_hours) risks.push({ level: "high", text: `${hrs(sub(used, p.fee.budget_hours))} over the revised hours.` });
   else if (used !== null && p.fee.budget_hours !== null && add(used, p.planned.hours) > p.fee.budget_hours) risks.push({ level: "watch", text: `Hours used plus bookings from today come to ${hrs(add(used, p.planned.hours))} against ${hrs(p.fee.budget_hours)} revised.` });
+  if (p.planned.blocked_hours > 0) risks.push({ level: "watch", text: `${hrs(p.planned.blocked_hours)} of planner bookings from today fall on a closure day or approved leave${p.planned.blocked_cost !== null && p.planned.blocked_cost > 0 ? ` (${gbp(p.planned.blocked_cost)} of the cost of bookings)` : ""}. They are still counted until they are moved in the Planner.` });
   if (capped) risks.push({ level: "watch", text: "Time worked is worth more than the capped fee; the excess is not earned without an approved variation." });
   if (timeBased(b) && !capped && earned !== null && revised !== null && earned > revised) risks.push({ level: "watch", text: `Earned value is ${gbp(sub(earned, revised))} above the agreed fee.` });
   if (diff !== null && diff < 0) risks.push({ level: "watch", text: `Invoiced ${gbp(-diff)} ahead of what has been earned.` });
@@ -138,6 +143,7 @@ export function projectFinancials(p: ProjectFacts): ProjectFinancials {
     billing: { draftsNet: add(p.drafts.time, p.drafts.fees, p.drafts.expenses), draftsVat: p.drafts.vat, netIssuedFee, netIssuedRecharges: p.issued.net_expenses,
       vatIssued: sub(p.issued.gross, add(netIssuedFee, p.issued.net_expenses)), grossIssued: p.issued.gross, received: p.issued.received, outstanding: p.issued.outstanding, overdue: p.issued.overdue, notYetDue: sub(p.issued.outstanding, p.issued.overdue) },
     wip: diff === null ? null : Math.max(0, diff), overbilled: diff === null ? null : Math.max(0, -diff),
+    flags: { blockedHours: p.planned.blocked_hours, blockedCost: p.planned.blocked_cost, uncountedExtra },
     risks, missing,
   };
 }
@@ -152,6 +158,8 @@ export interface Portfolio {
   /** Forecast over projects with complete inputs only. The margin is total profit over total income, never an average of percentages. */
   forecast: { projects: number; income: number; finalCost: number; profit: number; margin: number | null; excluded: number };
   highRisk: number;
+  /** Bookings from today on closure or leave days, and agreed charges for extra work that no earned figure includes. */
+  blocked: { projects: number; hours: number }; uncountedExtra: { projects: number; count: number; amount: number };
   warnings: string[];
 }
 export function portfolio(rows: readonly { facts: ProjectFacts; fin: ProjectFinancials }[], unlinked: FinancialFacts["unlinked"]): Portfolio {
@@ -164,10 +172,15 @@ export function portfolio(rows: readonly { facts: ProjectFacts; fin: ProjectFina
   if (excluded > 0) warnings.push(`${excluded} of ${rows.length} ${rows.length === 1 ? "project" : "projects"} ${excluded === 1 ? "is" : "are"} left out of forecast profit and margin because an input is missing. Open ${excluded === 1 ? "it" : "each"} to see what.`);
   if (earned.unknown > 0) warnings.push(`Earned value and WIP are unknown for ${earned.unknown} ${earned.unknown === 1 ? "project" : "projects"}, so those totals are incomplete.`);
   if (actualCost.unknown > 0) warnings.push(`Cost so far is unknown for ${actualCost.unknown} ${actualCost.unknown === 1 ? "project" : "projects"}.`);
+  const blockedRows = rows.filter((r) => r.fin.flags.blockedHours > 0), extraRows = rows.filter((r) => r.fin.flags.uncountedExtra);
+  const blocked = { projects: blockedRows.length, hours: add(...blockedRows.map((r) => r.fin.flags.blockedHours)) };
+  const uncountedExtra = { projects: extraRows.length, count: extraRows.reduce((n, r) => n + (r.fin.flags.uncountedExtra?.count ?? 0), 0), amount: add(...extraRows.map((r) => r.fin.flags.uncountedExtra?.amount ?? 0)) };
+  if (blocked.projects > 0) warnings.push(`${hrs(blocked.hours)} of planner bookings on ${blocked.projects} ${blocked.projects === 1 ? "project" : "projects"} fall on closure days or approved leave. They are still in the cost of bookings until moved in the Planner.`);
+  if (uncountedExtra.count > 0) warnings.push(`${gbp(uncountedExtra.amount)} of agreed charges for approved extra work on ${uncountedExtra.projects} ${uncountedExtra.projects === 1 ? "project" : "projects"} is in no earned or WIP figure, because nothing records progress on it.`);
   if (unlinked.count > 0) warnings.push(`${unlinked.count} ${unlinked.count === 1 ? "invoice" : "invoices"} recorded by hand (${gbp(unlinked.gross)} incl. VAT, ${gbp(unlinked.outstanding)} outstanding) ${unlinked.count === 1 ? "has" : "have"} no draft behind ${unlinked.count === 1 ? "it" : "them"}, so ${unlinked.count === 1 ? "it belongs" : "they belong"} to no project and ${unlinked.count === 1 ? "is" : "are"} left out of every project figure here.`);
   return { projects: rows.length, earned, wip, overbilled: add(...rows.map((r) => r.fin.overbilled ?? 0)), actualCost, grossIssued: tot((f) => f.billing.grossIssued), received: tot((f) => f.billing.received),
     outstanding: tot((f) => f.billing.outstanding), overdue: tot((f) => f.billing.overdue), draftsNet: tot((f) => f.billing.draftsNet),
-    forecast: { projects: full.length, income, finalCost, profit, margin: full.length && income > 0 ? profit / income : null, excluded }, highRisk: rows.filter((r) => r.fin.risks.some((k) => k.level === "high")).length, warnings };
+    forecast: { projects: full.length, income, finalCost, profit, margin: full.length && income > 0 ? profit / income : null, excluded }, highRisk: rows.filter((r) => r.fin.risks.some((k) => k.level === "high")).length, blocked, uncountedExtra, warnings };
 }
 
 export const percent = (v: number | null): string => (v === null ? "Withheld" : `${(Math.round(v * 1000) / 10).toLocaleString("en-GB")}%`);

@@ -5,7 +5,7 @@ const facts = (o: Partial<ProjectFacts> = {}): ProjectFacts => ({
   project_id: "p", reference: "ZZ-1", name: "Job", status: "active", client_id: "c", client_name: "Acme",
   fee: { basis: "day", original_fee: 6000, original_hours: 80, agreed_fee: 6000, budget_hours: 80, unit_rate: 600, hours_per_day: 8, monthly_amount: null, agreement_reference: "PO-1", approved: { count: 0, fee: 0, hours: 0 }, pending: { count: 0, fee: 0, hours: 0, unpriced: 0 } },
   time: { approved_hours: 40, chargeable_hours: 40, labour_cost: 1200, unrated_hours: 0, value_standard: 3600, unrated_chargeable_hours: 0, value_agreed: 3000, last_approved_date: "2026-12-10" },
-  expenses: { count: 1, cost: 100, vat_unknown: 0, recharge: 120, unpriced: 0 }, budget: { basis: "cost", current: 3000 }, planned: { hours: 20, cost: 600, unrated_hours: 0 }, estimate: null,
+  expenses: { count: 1, cost: 100, vat_unknown: 0, recharge: 120, unpriced: 0 }, budget: { basis: "cost", current: 3000 }, planned: { hours: 20, cost: 600, unrated_hours: 0, blocked_hours: 0, blocked_cost: 0 }, estimate: null,
   charges: { milestone_reached: 0, milestone_total: 0, milestone_open: 0, retainer_ended: 0, retainer_total: 0, instalment_total: 0, instalment_count: 0 },
   drafts: { count: 1, time: 500, fees: 0, expenses: 0, vat: 100, vat_unstated: 0 },
   issued: { count: 1, gross: 2544, net_time: 2000, net_fees: 0, net_expenses: 120, mismatch: 0, vat_unstated: 0, received: 1000, outstanding: 1544, overdue: 544, next_due: "2026-12-01", reversed_count: 0, reversed: 0, cancelled_count: 0, cancelled_gross: 0 },

@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { clientsQuery, projectsQuery } from "@/lib/projects-data";
 import { supabase } from "@/integrations/supabase/client";
+import { DirectorDashboard } from "@/components/business/director-dashboard";
 import { CreateProposalButton } from "@/components/opportunities/create-proposal";
 import { canSeeBusiness, canSeeFinance, canSeeOpportunities } from "@/lib/domain/navigation";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,9 @@ function BusinessPage() {
           {canSeeOpportunities(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }}>Proposal signing</Link></Button> : null}
           {canSeeFinance(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/finance" params={{ tenantId }}>Finance</Link></Button> : null}
         </> : undefined} />
+
+      {/* Mirrors finance_admin(): an active Owner/Admin with Commercial on. Nothing is requested for anyone else. */}
+      {canSeeFinance(ctx.access) ? <DirectorDashboard /> : null}
 
       {cards.length === 0 ? (
         <p className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">No business figures are available yet because no modules are switched on for this business.</p>

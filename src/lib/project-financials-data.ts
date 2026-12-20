@@ -31,7 +31,7 @@ function readProject(x: Obj): ProjectFacts {
       unrated_chargeable_hours: n0(t["unrated_chargeable_hours"]), value_agreed: nn(t["value_agreed"]), last_approved_date: sn(t["last_approved_date"]) } : null,
     expenses: { count: n0(e["count"]), cost: n0(e["cost"]), vat_unknown: n0(e["vat_unknown"]), recharge: n0(e["recharge"]), unpriced: n0(e["unpriced"]) },
     budget: { basis: sn(b["basis"]), current: nn(b["current"]) },
-    planned: { hours: n0(pl["hours"]), cost: nn(pl["cost"]), unrated_hours: n0(pl["unrated_hours"]) },
+    planned: { hours: n0(pl["hours"]), cost: nn(pl["cost"]), unrated_hours: n0(pl["unrated_hours"]), blocked_hours: n0(pl["blocked_hours"]), blocked_cost: nn(pl["blocked_cost"]) },
     estimate: es ? readEstimate(es) : null, ...(Array.isArray(x["estimate_history"]) ? { estimate_history: list(x["estimate_history"]).map(readEstimate) } : {}),
     charges: { milestone_reached: n0(c["milestone_reached"]), milestone_total: n0(c["milestone_total"]), milestone_open: n0(c["milestone_open"]), retainer_ended: n0(c["retainer_ended"]), retainer_total: n0(c["retainer_total"]),
       instalment_total: n0(c["instalment_total"]), instalment_count: n0(c["instalment_count"]) },
