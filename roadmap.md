@@ -157,8 +157,9 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [ ] F4 Later: agreed charges offered in Billing's bulk screen; milestone charges linked to programme milestones; issued-by-hand invoices with no draft counted against the fee; two-session race test; fee_management_acceptance.sql to be re-run in full after 0084 (its time-on-fixed case now expects FEE_TIME_COVERED)
 
 ## Project financial dashboard, WIP and director overview (brief: 20/12/2026 22:11)
-- [ ] D1 Database: one finance_admin-only function giving per-project fee (original, approved, revised, pending), approved labour and expense cost, planned vs actual, remaining allocated cost, explicit cost-to-complete, earned value by fee basis, drafts, net issued, gross receipts (reversals and cancellations), WIP and overbilling, unlinked manual invoices flagged; rolled-back checks (missing rates, mixed fees, under/overbilling)
-- [ ] D2 Rules in src/lib/domain with tests: final cost, forecast profit and margin, risk indicators, basis/source/missing data
-- [ ] D3 Project financial screen in Finance and from the project page, desktop and phone
-- [ ] D4 Director portfolio roll-up with drill-down, weighted margin from totals, incomplete data warnings
-- [ ] D5 Mocked page checks, tests, typecheck
+- [x] D1 Database (migrations 0086-0087): finance_admin-only project_financials() facts; estimates kept as history with a per-project revision deciding which is current; tests/db/project_financials_acceptance.sql (34, run three times in a row)
+- [x] D2 Rules in src/lib/domain/project-financials.ts with tests: earned value by fee basis, WIP and overbilling, final cost, forecast profit and margin, risks, missing data, weighted portfolio margin
+- [x] D3 Project financial screen in Finance (Project financials and WIP) and on the project page, desktop and phone, with estimate history
+- [x] D4 Director overview with drill-down, weighted margin from totals, incomplete data warnings
+- [x] D5 Page checks with made-up figures (tests/browser/finance/project_financials.py, 8 at 1280 and 390), tests, typecheck
+- [ ] D6 Later: tie a hand-recorded invoice to a project; earned value for agreed variation charges on time-based fees; planner bookings on leave or closures still counted in cost of bookings; per-project estimate of forecast income where no fee is recorded; export of the overview

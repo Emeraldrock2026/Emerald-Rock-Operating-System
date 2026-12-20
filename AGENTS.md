@@ -58,7 +58,7 @@ use the editor.
 - Dashboard and linked lists use readAllPages with unique ordering.
 - Client identity, groups, contacts and appointments use tenant-composite links. Verified identity changes require reviewed proposals; appointment identity snapshots never auto-sync. Defaults and appointment terms stay separately commercial-protected, never in profile JSON.
 - HR data: only hr_self/hr_admin; never logged.
-- Availability: dayBlock (domain/calendar.ts); planners read availability_blocks(), never leave.
+- Availability: dayBlock; planners read availability_blocks(), never leave.
 - CV: only employee_cv_source() plus unsaved typed text.
 - Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies.
 - Finance (rates, labour cost, contribution, cash): finance_admin() only (Owner/Admin + Commercial), never has_commercial_access(); rates change only via set_employee_rate()/remove_employee_rate() and never reach audit_log or exports; money rules in domain/finance.ts.
@@ -70,7 +70,8 @@ use the editor.
 - Xero: per-business read-only OAuth, never the workspace connector (xero.functions.ts; finance_admin checked first). Tokens/states service-role only, sealed (XERO_TOKEN_KEY); copies switch via xero_activate_run().
 - Xero in cash: only xero_cash_selections count; never both sides; payments never become receipts.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment(). Proposals: save_proposal_draft()/finalise_proposal() only; pence in domain/proposals.ts.
-- Workload forecast: workload_forecast() totals only; spread in domain/workload-forecast.ts.
+- Workload forecast: workload_forecast() totals; spread in domain.
 - Numbering: project_numbering_settings row = project_numbers register (function-only; numbering_issue() once confirmed); else the counter.
-- Signing: function-only; DocuSign demo never passes the appointment gate.
+- Signing: function-only; DocuSign demo never unlocks appointments.
 - Fees: function-only; approved variations only; guard_invoice_draft_fee(); fee_time_rule().
+- WIP: project_financials(); estimates by revision.

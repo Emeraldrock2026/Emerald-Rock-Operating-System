@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { friendlyError } from "@/lib/db-errors";
@@ -154,8 +154,9 @@ function Detail({ facts, p, onEstimate }: { facts: FinancialFacts; p: ProjectFac
 }
 
 function EstimateDialog({ tenantId, p, today, onClose }: { tenantId: string; p: ProjectFacts; today: string; onClose: () => void }) {
-  const [requestId] = useState(() => crypto.randomUUID());
   const [form, setForm] = useState<EstimateForm>({ progress: p.estimate?.progress_percent?.toString() ?? "", cost: p.estimate?.cost_to_complete?.toString() ?? "", asAt: today, note: "" });
+  // A new id whenever the figures change; a repeated save of the same figures reuses it, so it is recorded once.
+  const requestId = useMemo(() => crypto.randomUUID(), [form.progress, form.cost, form.asAt, form.note]); // eslint-disable-line react-hooks/exhaustive-deps
   const [errors, setErrors] = useState<Partial<Record<keyof EstimateForm, string>>>({});
   const set = (o: Partial<EstimateForm>) => setForm((c) => ({ ...c, ...o }));
   const save = useCashAction(tenantId, async () => {
