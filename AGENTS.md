@@ -63,8 +63,9 @@ use the editor.
 - Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies.
 - Finance (rates, labour cost, contribution, cash): finance_admin() only (Owner/Admin + Commercial), never has_commercial_access(); rates change only via set_employee_rate()/remove_employee_rate() and never reach audit_log or exports; money rules in domain/finance.ts.
 - Finance forecast: approved (before today) vs planned (today on); incomplete totals withheld in domain/finance-forecast.ts; hiring scenario never saved.
-- Invoice drafts: created/changed only via create_invoice_draft()/set_invoice_draft_status(); one live draft per timesheet line (partial unique index); lines are a frozen copy without private notes, pay or cost; never sent, posted or paid.
-- Xero export: manual CSV only via record_invoice_export() on reviewed drafts; template headings kept exactly, tax type typed never derived, risky text refused not altered.
+- Invoice money: domain/invoice-money.ts + invoice_draft_money() only; final invoices function-only, created ≠ issued.
+- Invoice drafts: function-only; one live draft per timesheet line; frozen lines hold no private notes, pay or cost; never sent or paid.
+- Xero export: manual CSV via record_invoice_export() on reviewed drafts; headings exact, tax type typed, risky text refused.
 - Cash flow: issued invoices, receipts, balances and outflows are typed, changed only via finance_admin functions; amounts and receipts are never edited, only cancelled/reversed with a reason; weekly bucketing lives in domain/cash-flow.ts.
 - Xero: per-business read-only OAuth, never the workspace connector (xero.functions.ts; finance_admin checked first). Tokens/states service-role only, sealed (XERO_TOKEN_KEY); copies switch via xero_activate_run().
 - Xero in cash: only xero_cash_selections count; never both sides; payments never become receipts.

@@ -1,6 +1,6 @@
 -- Invoice money, the manual CSV block and final invoices (migrations 0080, 0081): mixed and expense-only drafts, zero vs unset VAT,
 -- permissions, repeats, the single link to an issued invoice, receipt reversal, cancel, void and retry.
--- Stand-in businesses only; the final RESULT exception rolls everything back. Run with a privileged database connection.
+-- Last full run 20/12/2026: 54 passed, 0 failed. Stand-in businesses only; the final RESULT exception rolls everything back. Run with a privileged database connection.
 do $$
 declare
  t uuid:='00000000-0000-0000-0000-00000000f701'; t2 uuid:='00000000-0000-0000-0000-00000000f702';

@@ -386,3 +386,10 @@ The page lives at the existing `/t/$tenantId/approvals` route. Everyone active s
 
 Companies House: `companies-house.server.ts` looks a company up by number when `COMPANIES_HOUSE_API_KEY` exists; `findCompany` requires a working onboarding token, returns only the public register entry, saves nothing, and the form fills nothing until the person confirms.
 
+## Invoice money and final invoices (migrations 0080–0082)
+- `invoice_draft_money()` (service role only) and `src/lib/domain/invoice-money.ts` are the one calculation: labour (`total_value`) + `expense_total` = net; VAT and gross only when a rate is stated (0 is stated, null is not). Both check the stored totals against the frozen lines.
+- `record_invoice_export()` refuses drafts with recharged expenses (`EXPORT_HAS_EXPENSES`) or inconsistent totals (`EXPORT_INCONSISTENT`); the screen shows the same block.
+- `invoice_settings` (legal details, prefix, next number, numbering confirmation) and `final_invoices` (own number, frozen snapshot + SHA-256, one live per draft) are read-only to finance admins; writes only via `set_invoice_settings`, `confirm_invoice_numbering`, `generate_final_invoice`, `issue_final_invoice`, `cancel_final_invoice`. A guard trigger keeps the snapshot immutable; another stops a draft with a live final invoice being voided or un-reviewed.
+- `issue_final_invoice()` is the only link to `issued_invoices`, through the existing `record_issued_invoice()` rules, once. Manual entry in Cash is unchanged. The PDF (`src/lib/final-invoice-pdf.ts`) is rebuilt from the snapshot on each download and is byte-identical.
+- Checks: `tests/db/final_invoice_acceptance.sql` (54), `tests/browser/invoices/invoice.py` (17 at 1280 and 390).
+

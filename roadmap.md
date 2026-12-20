@@ -141,3 +141,10 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] S3 DocuSign adapter, demo environment only, off until its four settings exist and an Owner/Admin switches it on. Demo results are labelled DEMO and never open the appointment gate. Mock provider tests only; never run against DocuSign.
 - [ ] S4 Not built: live (production) DocuSign, automatic reminders or emails, signing links inside the proposal editor per copy, PO document upload on the signing record (PO readiness on the project is unchanged), Companies House lookup inside the internal client form.
 
+## Commercial stabilisation (20/12/2026)
+- [x] C1 One money calculation for invoice drafts (time + expenses = net, VAT, gross) across Billing, draft list and detail, Cash hints, evidence pack and manual export; itemised expenses; manual CSV refused for recharges or inconsistent totals (screen and database)
+- [x] C2 Appointment terms screen typed; 12 project module labels corrected with a parity test
+- [x] C3 Evidence pack on reviewed drafts: receipts ticked explicitly, skipped files listed
+- [x] C4 Final invoice: business invoice details, confirmed numbering, create once, branded PDF from the frozen copy, record as issued in Cash once, cancel with reason
+- [ ] C5 Not built: storing the final PDF file itself (it is rebuilt from the frozen copy each download), final invoices in the Cash list labelled as created here, an audit-log entry per final invoice action, direct Xero draft export (still off)
+
