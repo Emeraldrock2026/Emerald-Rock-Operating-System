@@ -65,8 +65,8 @@ const commercial = z.object({
 }).strict();
 const declaration = z.object({
   name: z.string().trim().min(2, "Enter your name.").max(120), role: z.string().trim().min(2, "Enter your role.").max(120), date,
-  accurate: z.literal(true, { message: "Confirm that the information is accurate." }), authorised: z.literal(true, { message: "Confirm that you are authorised to provide it." }),
-  privacy: z.literal(true, { message: "Confirm that you have read the privacy statement." }),
+  accurate: z.boolean().refine((v) => v, "Confirm that the information is accurate."), authorised: z.boolean().refine((v) => v, "Confirm that you are authorised to provide it."),
+  privacy: z.boolean().refine((v) => v, "Confirm that you have read the privacy statement."),
 }).strict();
 export const onboardingSchema = z.object({ entity, contacts: z.array(contact).min(1, "Add at least one contact.").max(12, "Add up to 12 contacts."), project, commercial, declaration }).strict();
 export type OnboardingForm = z.infer<typeof onboardingSchema>;
