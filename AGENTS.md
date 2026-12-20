@@ -73,4 +73,4 @@ use the editor.
 - Workload forecast: workload_forecast() totals only; spread in domain/workload-forecast.ts.
 - Numbering: project_numbering_settings row = project_numbers register (function-only; numbering_issue() once confirmed); else the counter.
 - Signing: function-only; DocuSign demo never passes the appointment gate.
-- Fees: opt-in, function-only; only approved variations change fees; cap: guard_invoice_draft_fee().
+- Fees: opt-in, function-only; approved variations only; cap guard_invoice_draft_fee(); time priced/blocked via fee_time_rule().

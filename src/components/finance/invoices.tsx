@@ -151,7 +151,7 @@ function Prepare() {
 
           {project.time_rule ? (
             <p role="status" data-testid="time-rule" className={`rounded-lg border px-4 py-3 text-sm ${timeCovered ? "border-warning/40 bg-warning-surface text-warning-foreground" : "border-border bg-muted text-foreground"}`}>
-              <span className="font-semibold">{timeCovered ? "These hours can't be drafted. " : "Agreed rate. "}</span>{timeRuleText(project.time_rule)}
+              <span className="font-semibold">{timeCovered ? "These hours can't be drafted. " : project.time_rule.mode === "employee" ? "" : "Agreed rate. "}</span>{timeRuleText(project.time_rule)}
               {timeCovered ? <>{" "}Draft the agreed charges in{" "}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className="font-semibold underline underline-offset-2">Fees and variations</Link>; rechargeable expenses are drafted from Billing.</> : null}
             </p>
           ) : null}

@@ -91,4 +91,12 @@ describe("Xero file", () => {
     expect(t.ok && xeroCsv(t.template, draft, form, []).startsWith("\ufeff*ContactName")).toBe(true);
     expect(xeroFileName("INV/00 42")).toBe("xero-invoice-INV-00-42.csv");
   });
+  it("agreed day rate that is not a whole penny an hour still reconciles: 650 for 7.5 h plus 86.67 for 1 h", () => {
+    const base = { employee_id: "e", employee_name: "Sam", rate: 86.67, rate_basis: "agreed_day", day_rate: 650, hours_per_day: 7.5 };
+    const r = buildXeroRows({ ...draft, total_hours: 8.5, total_value: 736.67 }, [{ ...base, id: "a", work_date: "2026-12-01", hours: 7.5, value: 650 }, { ...base, id: "b", work_date: "2026-12-02", hours: 1, value: 86.67 }]);
+    expect(r.reconciled).toBe(true);
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0]).toMatchObject({ quantity: "1.00", unitAmount: "736.67", amount: 736.67 });
+    expect(r.rows[0]?.description).toContain("8.5 hours at the agreed day rate of £650.00 for a day of 7.5 hours");
+  });
 });

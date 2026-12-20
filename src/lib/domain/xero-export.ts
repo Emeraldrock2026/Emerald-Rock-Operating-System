@@ -106,7 +106,9 @@ export function checkExportForm(f: ExportForm, draftReference: string): ExportEr
   return e;
 }
 
-export interface ExportLine { id: string; employee_id: string; employee_name: string; work_date: DateOnly; hours: number; rate: number; value: number }
+export interface ExportLine { id: string; employee_id: string; employee_name: string; work_date: DateOnly; hours: number; rate: number; value: number;
+  /** An agreed day rate is pro-rated from the day rate, so hours × the hourly figure need not equal the value. */
+  rate_basis?: string | undefined; day_rate?: number | null | undefined; hours_per_day?: number | null | undefined }
 export interface ExportDraft { project_reference: string; project_name: string; invoice_date: DateOnly; due_date: DateOnly; total_hours: number; total_value: number }
 export interface XeroRow { description: string; quantity: string; unitAmount: string; amount: number }
 export interface XeroRows {
@@ -132,7 +134,7 @@ const span = (a: DateOnly, b: DateOnly) => (a === b ? formatDateGB(a) : `${forma
 export function buildXeroRows(draft: ExportDraft, lines: readonly ExportLine[]): XeroRows {
   const groups = new Map<string, ExportLine[]>();
   for (const l of [...lines].sort((a, b) => a.employee_name.localeCompare(b.employee_name) || a.rate - b.rate || a.work_date.localeCompare(b.work_date) || a.id.localeCompare(b.id))) {
-    const k = `${l.employee_id}|${cents(l.rate)}`;
+    const k = `${l.employee_id}|${cents(l.rate)}|${l.rate_basis === "agreed_day" ? `${l.day_rate}/${l.hours_per_day}` : ""}`;
     const g = groups.get(k);
     if (g) g.push(l); else groups.set(k, [l]);
   }
@@ -149,6 +151,15 @@ export function buildXeroRows(draft: ExportDraft, lines: readonly ExportLine[]):
   };
   for (const g of groups.values()) {
     const first = g[0] as ExportLine;
+    if (first.rate_basis === "agreed_day" && first.day_rate != null && first.hours_per_day != null) {
+      // Day rate pro rata: one row per person at Quantity 1 and the stored amount, which always agrees with the draft.
+      const dates = g.map((l) => l.work_date).sort();
+      const h = g.reduce((a, l) => a + cents(l.hours), 0), amount = g.reduce((a, l) => a + cents(l.value), 0);
+      const desc = `${describe(first.employee_name, dates[0] as DateOnly, dates[dates.length - 1] as DateOnly)}, ${(h / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })} hours at the agreed day rate of £${first.day_rate.toFixed(2)} for a day of ${first.hours_per_day} hours`.slice(0, 1000);
+      rows.push({ description: desc, quantity: "1.00", unitAmount: (amount / 100).toFixed(2), amount: amount / 100 });
+      pence += amount; hundredths += h;
+      continue;
+    }
     const h = g.reduce((a, l) => a + cents(l.hours), 0);
     const stored = g.reduce((a, l) => a + cents(l.value), 0);
     if (Math.floor((h * cents(first.rate) + 50) / 100) === stored) {

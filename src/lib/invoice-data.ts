@@ -157,6 +157,6 @@ export async function recordInvoiceExport(tenantId: string, draft: Pick<InvoiceD
   return {
     repeat: obj(data)["repeat"] === true,
     draft: { project_reference: str(d["project_reference"]), project_name: str(d["project_name"]), invoice_date: str(d["invoice_date"]), due_date: str(d["due_date"]), total_hours: Number(d["total_hours"] ?? 0), total_value: Number(d["total_value"] ?? 0) },
-    lines: list(obj(data)["lines"]).map((l) => ({ id: str(l["id"]), employee_id: str(l["employee_id"]), employee_name: str(l["employee_name"]), work_date: str(l["work_date"]), hours: Number(l["hours"] ?? 0), rate: Number(l["rate"] ?? 0), value: Number(l["value"] ?? 0) })),
+    lines: list(obj(data)["lines"]).map((l) => ({ id: str(l["id"]), employee_id: str(l["employee_id"]), employee_name: str(l["employee_name"]), work_date: str(l["work_date"]), hours: Number(l["hours"] ?? 0), rate: Number(l["rate"] ?? 0), value: Number(l["value"] ?? 0), rate_basis: readRateBasis(l["rate_basis"]), day_rate: nn(l["day_rate"]), hours_per_day: nn(l["hours_per_day"]) })),
   };
 }

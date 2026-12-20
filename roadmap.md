@@ -153,4 +153,12 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] F1 Database: opt-in fee agreements, variations with approval evidence, agreed charges, cap guard on every draft, charges on drafts and final invoices (migration 0083); rolled-back checks in tests/db/fee_management_acceptance.sql
 - [x] F2 Screens: fee and variation management reachable from Finance and the project page (desktop and phone): basis and rates, original vs revised, warnings and cap status, quotation PDF, decision evidence, agreed charges to a reviewed invoice
 - [x] F3 Page checks with made-up data (tests/browser/fees/fees.py, 11 at 1280 and 390), tests, typecheck, build
-- [ ] F4 Later: agreed charges in Billing's bulk screen and the evidence pack; milestone charges linked to programme milestones; issued-by-hand invoices with no draft counted against the fee; two-session race test
+- [x] F5 Fee billing (brief 20/12/2026 21:23, migrations 0084-0085): agreed hourly and pro-rated day rates on single, bulk preview and creation, PDF and Xero file; no time on new drafts for fixed, retainer and milestone projects (expenses still recharge); earlier drafts kept; agreed charges in the evidence pack; totals name agreed charges. Checks: tests/db/fee_billing_acceptance.sql (30), fee_cap_guard_acceptance.sql (8), tests/browser/fees/fee_billing.py (10 at 1280 and 390)
+- [ ] F4 Later: agreed charges offered in Billing's bulk screen; milestone charges linked to programme milestones; issued-by-hand invoices with no draft counted against the fee; two-session race test; fee_management_acceptance.sql to be re-run in full after 0084 (its time-on-fixed case now expects FEE_TIME_COVERED)
+
+## Project financial dashboard, WIP and director overview (brief: 20/12/2026 22:11)
+- [ ] D1 Database: one finance_admin-only function giving per-project fee (original, approved, revised, pending), approved labour and expense cost, planned vs actual, remaining allocated cost, explicit cost-to-complete, earned value by fee basis, drafts, net issued, gross receipts (reversals and cancellations), WIP and overbilling, unlinked manual invoices flagged; rolled-back checks (missing rates, mixed fees, under/overbilling)
+- [ ] D2 Rules in src/lib/domain with tests: final cost, forecast profit and margin, risk indicators, basis/source/missing data
+- [ ] D3 Project financial screen in Finance and from the project page, desktop and phone
+- [ ] D4 Director portfolio roll-up with drill-down, weighted margin from totals, incomplete data warnings
+- [ ] D5 Mocked page checks, tests, typecheck
