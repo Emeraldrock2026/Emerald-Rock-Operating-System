@@ -133,3 +133,11 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [ ] B4 Full browser regression; signed-in check against real data.
 - [ ] Not built in B1: editing or deleting a recorded activity, changing a follow-up after recording, reopening a won opportunity, pipeline CSV export, linking an opportunity to an existing project.
 
+## Client onboarding, proposal signing and appointment (briefs 20/12/2026)
+- [x] O1 Client onboarding: invitation link, no-login client form, staged review, corrections, approve once into client, contacts and opportunity, form PDF.
+- [x] O2 Optional Companies House lookup on the client form (server-side, by number, confirm before filling, typing by hand always works). Off until COMPANIES_HOUSE_API_KEY is added; mock-tested only.
+- [x] S1 Proposal approval and signing tracker (Opportunities > Approval and signing): internal review, named signer from onboarding, manual issue, reminder, decline/withdraw, hand-archived signed PDF and certificate (private), PO status, history, dashboard figures. Migrations 0078, 0079; tests/db/signing_acceptance.sql (21 rolled-back checks); tests/browser/signing (15 mock checks at 1280 and 390 px).
+- [x] S2 Appointment gate: a tracked proposal holds the appointment until its newest copy is signed; the signed record opens the existing appointment form with signature and PO status shown; nothing is confirmed automatically.
+- [x] S3 DocuSign adapter, demo environment only, off until its four settings exist and an Owner/Admin switches it on. Demo results are labelled DEMO and never open the appointment gate. Mock provider tests only; never run against DocuSign.
+- [ ] S4 Not built: live (production) DocuSign, automatic reminders or emails, signing links inside the proposal editor per copy, PO document upload on the signing record (PO readiness on the project is unchanged), Companies House lookup inside the internal client form.
+

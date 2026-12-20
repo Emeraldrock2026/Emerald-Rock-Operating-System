@@ -554,6 +554,13 @@
       "when": 1797770063989,
       "tag": "0078_proposal_signing",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797770864070,
+      "tag": "0079_signing_demo_gate",
+      "breakpoints": true
     }
   ]
 }

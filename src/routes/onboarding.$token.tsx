@@ -16,7 +16,8 @@ import {
   type ContactRole, type FieldDef, type OnboardingContact, type OnboardingDraft,
 } from "@/lib/domain/onboarding";
 import { SECTORS, SERVICES } from "@/lib/domain/project-numbering";
-import { openOnboarding, submitOnboarding, type OnboardingView } from "@/lib/onboarding.functions";
+import { openOnboarding, submitOnboarding, type OnboardingView, findCompany } from "@/lib/onboarding.functions";
+import type { CompanyRecord } from "@/lib/companies-house.server";
 
 /** The client's onboarding form for one link. No sign-in: the link itself is the key. It shows only what the inviter typed and sends answers to a holding area for review. */
 export const Route = createFileRoute("/onboarding/$token")({
@@ -109,6 +110,38 @@ function Tick({ id, checked, onChange, children, error }: { id: string; checked:
   );
 }
 
+/** Optional Companies House check. Nothing is filled in until the person confirms the company shown is theirs; typing the details by hand always works. */
+function CompanyFinder({ token, number, onUse }: { token: string; number: string; onUse: (c: CompanyRecord) => void }) {
+  const find = useServerFn(findCompany);
+  const [found, setFound] = useState<CompanyRecord | null>(null);
+  const [note, setNote] = useState("");
+  const look = useMutation({
+    mutationFn: () => find({ data: { token, number } }),
+    onSuccess: (r) => { setFound(r.state === "found" ? r.company : null);
+      setNote(r.state === "found" ? "" : r.state === "invalid" ? "That doesn't look like a company registration number. Check it, or type the details yourself." : r.state === "none" ? "Companies House has no company with that number. Check it, or type the details yourself."
+        : "Companies House couldn't be checked just now. Please type the details yourself."); },
+    onError: () => { setFound(null); setNote("Companies House couldn't be checked just now. Please type the details yourself."); },
+  });
+  return (
+    <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" size="sm" variant="outline" disabled={!number.trim() || look.isPending} onClick={() => { setNote(""); look.mutate(); }}>{look.isPending ? "Checking…" : "Look up at Companies House"}</Button>
+        <span className="text-muted-foreground">Optional. Enter the registration number above first, or simply type the details yourself.</span>
+      </div>
+      {note ? <p role="status" className="mt-2 text-foreground">{note}</p> : null}
+      {found ? (
+        <div role="group" aria-label="Company found" className="mt-2 space-y-1.5">
+          <p className="font-semibold text-foreground">{found.name} <span className="font-normal text-muted-foreground">· {found.number}{found.status ? ` · ${found.status}` : ""}</span></p>
+          {found.address ? <p className="whitespace-pre-line text-foreground">{found.address}</p> : <p className="text-muted-foreground">No registered address was returned.</p>}
+          <p className="text-muted-foreground">Is this the company to be invoiced? Using these details replaces the registered name{found.address ? " and registered address" : ""} above.</p>
+          <div className="flex flex-wrap gap-2"><Button type="button" size="sm" onClick={() => { onUse(found); setFound(null); setNote("Details filled in from Companies House. Please check them."); }}>Use these details</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => { setFound(null); setNote("Nothing was changed."); }}>Not this company</Button></div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function OnboardingFormView({ token, view, onDone }: { token: string; view: OnboardingView; onDone: (r: "submitted" | "answered" | "unavailable") => void }) {
   const submit = useServerFn(submitOnboarding);
   const [form, setForm] = useState<OnboardingDraft>(() => (view.previous ? { ...view.previous, declaration: { ...view.previous.declaration, date: "", accurate: false, authorised: false, privacy: false } } : emptyOnboarding(view)));
@@ -152,6 +185,7 @@ function OnboardingFormView({ token, view, onDone }: { token: string; view: Onbo
         <form className="space-y-5" noValidate onSubmit={(e) => { e.preventDefault(); go(); }}>
           <Card n={1} title="Company to be invoiced" about="The legal entity our invoices will be addressed to.">
             <Defs section="entity" defs={ENTITY_FIELDS.slice(0, 6)} values={form.entity} errors={errors} set={set("entity")} />
+            {view.companyLookup ? <CompanyFinder token={token} number={form.entity.company_number} onUse={(c) => { set("entity")("company_number", c.number); set("entity")("invoiced_name", c.name); if (c.address) set("entity")("registered_address", c.address); }} /> : null}
             <Tick id="ob-trading-same" checked={form.entity.trading_same} onChange={(v) => set("entity")("trading_same", v)}>The trading address is the same as the registered address</Tick>
             <Defs section="entity" defs={ENTITY_FIELDS.slice(6)} values={form.entity} errors={errors} set={set("entity")} skip={form.entity.trading_same ? ["trading_address"] : []} />
           </Card>

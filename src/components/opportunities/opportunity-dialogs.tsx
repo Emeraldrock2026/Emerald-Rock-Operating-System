@@ -187,7 +187,7 @@ export function StageDialog({ tenantId, opportunity, onClose }: { tenantId: stri
 }
 
 /** The one step that marks an opportunity Won: the final fee and budget hours are typed, and one linked draft project is created with them. */
-export function AppointmentDialog({ tenantId, opportunity, clientName, onClose, onDone }: { tenantId: string; opportunity: Opportunity; clientName: string; onClose: () => void; onDone: (projectId: string) => void }) {
+export function AppointmentDialog({ tenantId, opportunity, clientName, notice, onClose, onDone }: { tenantId: string; opportunity: Opportunity; clientName: string; notice?: { hold: string | null; text: string } | null; onClose: () => void; onDone: (projectId: string) => void }) {
   const [requestId] = useState(() => crypto.randomUUID());
   const [f, setF] = useState<AppointmentForm>({ project_name: opportunity.title, start_date: opportunity.delivery_start ?? "", finish_date: opportunity.delivery_end ?? "", final_fee: "", budget_hours: "", confirmed: false });
   const [errors, setErrors] = useState<Partial<Record<keyof AppointmentForm, string>>>({});
@@ -213,6 +213,7 @@ export function AppointmentDialog({ tenantId, opportunity, clientName, onClose, 
   return (
     <FormDialog title="Confirm appointment" description={`Marks this opportunity won and creates one draft project for ${clientName} with the fee and hours below. This can't be undone here.`}
       submit="Confirm and create project" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      {notice ? <div role="status" aria-label="Proposal and purchase order" className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground"><p>{notice.text}</p>{notice.hold ? <p className="mt-1 font-medium text-destructive">{notice.hold} The appointment will be refused until then.</p> : null}</div> : null}
       <TextField id="app-name" label="Project name" value={f.project_name} onChange={set("project_name")} maxLength={200} error={errors.project_name} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField id="app-start" label="Project start" type="date" value={f.start_date} onChange={set("start_date")} error={errors.start_date} />

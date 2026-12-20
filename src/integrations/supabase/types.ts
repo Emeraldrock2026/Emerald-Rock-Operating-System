@@ -5143,6 +5143,7 @@ export type Database = {
           close_reason: string
           created_at: string
           created_by: string | null
+          demo: boolean
           envelope_id: string | null
           envelope_status: string | null
           envelope_synced_at: string | null
@@ -5188,6 +5189,7 @@ export type Database = {
           close_reason?: string
           created_at?: string
           created_by?: string | null
+          demo?: boolean
           envelope_id?: string | null
           envelope_status?: string | null
           envelope_synced_at?: string | null
@@ -5232,6 +5234,7 @@ export type Database = {
           close_reason?: string
           created_at?: string
           created_by?: string | null
+          demo?: boolean
           envelope_id?: string | null
           envelope_status?: string | null
           envelope_synced_at?: string | null
@@ -7986,6 +7989,7 @@ export type Database = {
           close_reason: string
           created_at: string
           created_by: string | null
+          demo: boolean
           envelope_id: string | null
           envelope_status: string | null
           envelope_synced_at: string | null

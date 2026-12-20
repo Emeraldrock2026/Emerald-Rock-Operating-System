@@ -12,7 +12,7 @@ const PRIVATE = { staleTime: 0, gcTime: 0 } as const;
 const PO: PoState[] = ["unknown", "not_required", "pending", "received"];
 const date = (v: string | null) => v;
 
-const COLS = "id, opportunity_id, revision_id, revision_code, reference, title, client_name, total_pence, valid_until, status, method, signer_name, signer_email, review_note, issued_on, issue_note, reminder_on, signed_on, signed_name, verified, signed_pdf_path, certificate_path, close_reason, po_state, po_number, envelope_status, envelope_synced_at, created_at, version, revision:opportunity_proposal_revisions(revision_no, storage_path)";
+const COLS = "id, opportunity_id, revision_id, revision_code, reference, title, client_name, total_pence, valid_until, status, method, signer_name, signer_email, review_note, issued_on, issue_note, reminder_on, signed_on, signed_name, verified, demo, signed_pdf_path, certificate_path, close_reason, po_state, po_number, envelope_status, envelope_synced_at, created_at, version, revision:opportunity_proposal_revisions(revision_no, storage_path)";
 export const signingsQuery = (tenantId: string) =>
   queryOptions({
     queryKey: [...signingKey(tenantId), "list"],

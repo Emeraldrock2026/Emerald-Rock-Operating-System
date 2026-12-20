@@ -14,7 +14,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/opportunities")({
   validateSearch: (search: Record<string, unknown>): PipelineSearch => {
-    const stage = search["stage"], client = search["client"], owner = search["owner"], due = search["due"], q = search["q"], open = search["open"];
+    const stage = search["stage"], client = search["client"], owner = search["owner"], due = search["due"], q = search["q"], open = search["open"], act = search["act"];
     return {
       ...(isStage(stage) || stage === "closed" || stage === "all" ? { stage } : {}),
       ...(typeof client === "string" && UUID.test(client) ? { client } : {}),
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/opportunities"
       ...(due === "overdue" || due === "week" || due === "undated" ? { due } : {}),
       ...(typeof q === "string" && q.trim() ? { q: q.trim().slice(0, 100) } : {}),
       ...(typeof open === "string" && UUID.test(open) ? { open } : {}),
+      ...(act === "appoint" ? { act } : {}),
     };
   },
   head: () => ({

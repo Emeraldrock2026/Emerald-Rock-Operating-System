@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { appointmentNotice } from "@/lib/domain/signing";
+import { signingsQuery } from "@/lib/signing-data";
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +20,7 @@ import { ActivityDialog, ActivityList, type Names } from "./activity";
 import { AppointmentDialog, OpportunityDetail, OpportunityFormDialog, ReserveNumberDialog, StageDialog, type Doing, type Lookups } from "./opportunity-dialogs";
 import { DueBadge, money, SELECT, StageBadge } from "./parts";
 
-export interface PipelineSearch { stage?: StageFilter; client?: string; owner?: string; due?: DueFilter; q?: string; open?: string }
+export interface PipelineSearch { stage?: StageFilter; client?: string; owner?: string; due?: DueFilter; q?: string; open?: string; act?: "appoint" }
 
 function Kpi({ label, value, note, muted }: { label: string; value: string; note: string; muted?: boolean }) {
   return (
@@ -59,6 +62,10 @@ export function Pipeline({ search }: { search: PipelineSearch }) {
     return Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined && v !== "")) as PipelineSearch;
   }, replace: true });
   const openOne = (id: string | undefined) => { setDoing(null); set({ open: id }); };
+  // A link from the signing tracker opens the appointment form for that opportunity; the person still has to confirm it there.
+  useEffect(() => { if (search.act === "appoint" && selected) { if (isOpenStage(selected.stage)) setDoing("appoint"); set({ act: undefined }); } }, [search.act, selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tracked = useQuery({ ...signingsQuery(tenantId), enabled: doing === "appoint" && !!selected });
+  const notice = selected && doing === "appoint" ? appointmentNotice((tracked.data ?? []).filter((x) => x.opportunity_id === selected.id)) : null;
   const filtered = !!(search.client || search.owner || search.due || search.q || (search.stage && search.stage !== "open"));
 
   if (opps.isPending) return <p className="text-sm text-muted-foreground">Loading opportunities…</p>;
@@ -159,7 +166,7 @@ export function Pipeline({ search }: { search: PipelineSearch }) {
       {selected && doing === "edit" ? <OpportunityFormDialog tenantId={tenantId} existing={selected} lookups={lookups} onClose={() => setDoing(null)} /> : null}
       {selected && doing === "stage" ? <StageDialog tenantId={tenantId} opportunity={selected} onClose={() => setDoing(null)} /> : null}
       {selected && doing === "number" ? <ReserveNumberDialog tenantId={tenantId} opportunity={selected} onClose={() => setDoing(null)} /> : null}
-      {selected && doing === "appoint" ? <AppointmentDialog tenantId={tenantId} opportunity={selected} clientName={lookups.clientName(selected.client_id)} onClose={() => setDoing(null)} onDone={() => setDoing(null)} /> : null}
+      {selected && doing === "appoint" ? <AppointmentDialog tenantId={tenantId} opportunity={selected} notice={notice} clientName={lookups.clientName(selected.client_id)} onClose={() => setDoing(null)} onDone={() => setDoing(null)} /> : null}
       {selected && doing === "activity" ? <ActivityDialog tenantId={tenantId} clientId={selected.client_id} clientName={lookups.clientName(selected.client_id)} opportunity={selected} opportunities={all} onClose={() => setDoing(null)} /> : null}
     </div>
   );

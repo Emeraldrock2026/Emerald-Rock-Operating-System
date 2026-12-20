@@ -79,7 +79,7 @@ function SigningPage() {
   const toggle = useMutation({ mutationFn: (on: boolean) => setDocusignEnabled(tenantId, on), onSuccess: () => void refresh(), onError: (e) => toast.error(friendlyError(e)) });
   const sync = useMutation({
     mutationFn: (s: Signing) => check({ data: { tenantId, signingId: s.id } }),
-    onSuccess: (r) => { if (r.ok) toast.success(r.status === "signed" ? "Signed. The signed PDF and certificate are stored." : r.status === "issued" ? "Still waiting for the signature." : "Status updated."); else toast.error(r.message); void refresh(); },
+    onSuccess: (r) => { if (r.ok) toast.success(r.status === "signed" ? "Signed in DocuSign DEMO. The files are stored, labelled as a test." : r.status === "issued" ? "Still waiting for the signature." : "Status updated."); else toast.error(r.message); void refresh(); },
     onError: () => toast.error("DocuSign couldn't be checked. Try again."),
   });
   const openFile = async (bucket: "proposals" | typeof SIGNED_BUCKET, path: string, name: string) => { try { window.location.assign(await signedFileUrl(bucket, path, name)); } catch (e) { toast.error(friendlyError(e)); } };
@@ -132,7 +132,7 @@ function SigningPage() {
               <li key={s.id} className="rounded-lg border bg-card p-4">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <div className="min-w-0"><p className="truncate font-semibold text-foreground">{s.reference ?? "No reference"} · Rev {s.revision_code}</p><p className="break-words text-sm text-muted-foreground">{s.client_name} · {s.title} · {formatPence(s.total_pence)}</p></div>
-                  <StatusBadge tone={TONE[s.status]}>{STATUS_LABEL[s.status]}</StatusBadge>
+                  <StatusBadge tone={s.demo && s.status === "signed" ? "paused" : TONE[s.status]}>{s.demo ? `DEMO · ${STATUS_LABEL[s.status]}` : STATUS_LABEL[s.status]}</StatusBadge>
                 </div>
                 <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                   <div><dt className="inline text-muted-foreground">Signature: </dt><dd className="inline text-foreground">{signatureLabel(s)}{s.signed_on ? `, ${day(s.signed_on)}${s.signed_name ? ` by ${s.signed_name}` : ""}` : ""}</dd></div>
@@ -143,19 +143,19 @@ function SigningPage() {
                   {s.envelope_status && s.method === "docusign" ? <div><dt className="inline text-muted-foreground">DocuSign: </dt><dd className="inline text-foreground">{s.envelope_status}{s.envelope_synced_at ? `, checked ${formatTimestamp(s.envelope_synced_at, timezone)}` : ""}</dd></div> : null}
                 </dl>
                 {(s.status === "revise" && s.review_note) || s.close_reason ? <p className="mt-1 text-sm text-foreground">{s.status === "revise" ? `To revise: ${s.review_note}` : `Reason: ${s.close_reason}`}</p> : null}
-                {s.status === "signed" ? <p className="mt-1 text-sm text-muted-foreground">{hold ?? `The appointment can now be confirmed on the opportunity.${s.po_state === "pending" || s.po_state === "unknown" ? " The purchase order is still outstanding and is needed before work starts." : ""}`}</p> : null}
+                {s.status === "signed" ? <p className="mt-1 text-sm text-muted-foreground">{hold ?? `The appointment can now be confirmed on the opportunity; nothing is confirmed automatically.${s.po_state === "pending" || s.po_state === "unknown" ? " The purchase order is still outstanding and is needed before work starts." : ""}`}</p> : null}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {s.status === "review" ? <><Button size="sm" onClick={() => act("approve")}>Approve to issue</Button><Button size="sm" variant="outline" onClick={() => act("revise")}>Needs a new revision</Button></> : null}
                   {s.status === "approved" && s.envelope_status !== "sending" ? <Button size="sm" onClick={() => act("issue")}>Record issue by hand</Button> : null}
-                  {s.status === "approved" && docusignOn ? <Button size="sm" variant="outline" onClick={() => act("send")}>{s.envelope_status === "sending" ? "Check or resend with DocuSign" : "Send with DocuSign"}</Button> : null}
+                  {s.status === "approved" && docusignOn ? <Button size="sm" variant="outline" onClick={() => act("send")}>{s.envelope_status === "sending" ? "Check or resend with DocuSign DEMO" : "Send with DocuSign DEMO"}</Button> : null}
                   {s.status === "issued" && s.method === "manual" ? <><Button size="sm" onClick={() => act("archive")}>Archive signed copy</Button><Button size="sm" variant="outline" onClick={() => act("reminder")}>Reminder date</Button><Button size="sm" variant="outline" onClick={() => act("declined")}>Record declined</Button></> : null}
                   {s.status === "issued" && s.method === "docusign" ? <><Button size="sm" disabled={sync.isPending} onClick={() => sync.mutate(s)}>Check DocuSign status</Button><Button size="sm" variant="outline" onClick={() => act("void")}>Void in DocuSign</Button></> : null}
                   {s.status !== "withdrawn" && s.status !== "superseded" ? <Button size="sm" variant="outline" onClick={() => act("po")}>Purchase order</Button> : null}
                   {s.revision_path ? <Button size="sm" variant="outline" onClick={() => void openFile("proposals", s.revision_path, `${name}.pdf`)}>Original PDF</Button> : null}
                   {s.signed_pdf_path ? <Button size="sm" variant="outline" onClick={() => void openFile(SIGNED_BUCKET, s.signed_pdf_path!, `${name} signed.pdf`)}>Signed PDF</Button> : null}
                   {s.certificate_path ? <Button size="sm" variant="outline" onClick={() => void openFile(SIGNED_BUCKET, s.certificate_path!, `${name} certificate.pdf`)}>Certificate</Button> : null}
-                  {s.status === "signed" && !hold && open.has(s.opportunity_id) ? <Button asChild size="sm"><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ open: s.opportunity_id }}>Go to appointment</Link></Button> : null}
-                  {["review", "revise", "approved", "declined"].includes(s.status) && s.envelope_status !== "sending" || (s.status === "issued" && s.method === "manual") ? <Button size="sm" variant="outline" onClick={() => act("withdrawn")}>Withdraw</Button> : null}
+                  {s.status === "signed" && !hold && open.has(s.opportunity_id) ? <Button asChild size="sm"><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ open: s.opportunity_id, act: "appoint" }}>Confirm appointment…</Link></Button> : null}
+                  {["review", "revise", "approved", "declined"].includes(s.status) && s.envelope_status !== "sending" || (s.status === "issued" && s.method === "manual") || (s.status === "signed" && s.demo) ? <Button size="sm" variant="outline" onClick={() => act("withdrawn")}>Withdraw</Button> : null}
                   <Button size="sm" variant="ghost" onClick={() => act("history")}>History</Button>
                 </div>
               </li>
@@ -165,7 +165,8 @@ function SigningPage() {
       </section>
 
       <section aria-labelledby="sg-docusign" className="mt-6 rounded-lg border bg-card p-4">
-        <h2 id="sg-docusign" className="text-base font-semibold text-foreground">DocuSign</h2>
+        <h2 id="sg-docusign" className="text-base font-semibold text-foreground">DocuSign (demo only)</h2>
+        <p className="mt-1 text-sm text-muted-foreground">This connects to DocuSign's demo (test) environment only. Anything signed there is labelled DEMO and never allows an appointment to be confirmed; for real work, issue by hand and archive the signed copy.</p>
         {ds.isPending ? <p className="mt-1 text-sm text-muted-foreground">Checking the DocuSign set-up…</p> : ds.isError || !ds.data ? <p className="mt-1 text-sm text-muted-foreground">The DocuSign set-up couldn't be checked. Recording by hand still works.</p> : ds.data.missing.length ? (
           <div className="mt-1 space-y-2 text-sm text-muted-foreground">
             <p><span className="font-medium text-foreground">Not set up.</span> Until it is, issue proposals yourself and use "Record issue by hand" and "Archive signed copy"; those are complete on their own.</p>
@@ -187,7 +188,7 @@ function SigningPage() {
 }
 
 const TITLE: Record<Mode | "start", string> = { start: "Start approval", approve: "Approve to issue", revise: "Needs a new revision", issue: "Record issue by hand", reminder: "Reminder date", po: "Purchase order", declined: "Record declined",
-  withdrawn: "Withdraw", archive: "Archive signed copy", send: "Send with DocuSign", void: "Void in DocuSign", history: "History" };
+  withdrawn: "Withdraw", archive: "Archive signed copy", send: "Send with DocuSign DEMO", void: "Void in DocuSign", history: "History" };
 const ABOUT: Record<Mode | "start", string> = {
   start: "Puts this final copy forward for internal review. Name the client's authorised signer. Nothing is sent.",
   approve: "Confirms this exact final copy may be issued for signature. Older copies still waiting are retired.",
@@ -197,7 +198,7 @@ const ABOUT: Record<Mode | "start", string> = {
   po: "The purchase order can stay pending after signature, but is needed before work starts.",
   declined: "Records that the client declined this copy.", withdrawn: "Stops tracking this copy. The record and its history are kept.",
   archive: "Stores the signed PDF you received privately against this exact final copy. It is recorded as archived by hand, not as a verified e-signature.",
-  send: "DocuSign will email this exact final copy to the signer below for signature. This is a live send to a real person.",
+  send: "DocuSign's demo (test) environment will email this exact final copy to the signer below. The email reaches a real person, but a demo signature is a test only and will not allow the appointment to be confirmed.",
   void: "Cancels the envelope in DocuSign so it can no longer be signed, then withdraws this record.", history: "Every step, as recorded.",
 };
 
@@ -294,7 +295,7 @@ function ActionDialog({ tenantId, doing, today, timezone, onClose, onDone }: { t
             {mode === "send" && s ? (
               <>
                 <p className="rounded-md border bg-muted/40 p-3 text-sm text-foreground">To: {s.signer_name} · {s.signer_email}</p>
-                <div className="flex items-start gap-2.5"><Checkbox id="sg-confirm" checked={confirmed} onCheckedChange={(c) => { setConfirmed(c === true); clear(); }} className="mt-0.5" /><Label htmlFor="sg-confirm" className="text-sm font-normal leading-snug">I confirm DocuSign should email this final copy to the signer now.</Label></div>
+                <div className="flex items-start gap-2.5"><Checkbox id="sg-confirm" checked={confirmed} onCheckedChange={(c) => { setConfirmed(c === true); clear(); }} className="mt-0.5" /><Label htmlFor="sg-confirm" className="text-sm font-normal leading-snug">I confirm DocuSign DEMO should email this final copy to the signer now, as a test.</Label></div>
               </>
             ) : null}
             {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}

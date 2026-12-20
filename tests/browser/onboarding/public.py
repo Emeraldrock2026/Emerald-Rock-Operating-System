@@ -6,17 +6,18 @@ B="http://localhost:8080"; TOK="b"*64
 ok=0; r_raw=[]
 def passed(m):
     global ok; ok+=1; print("PASS",m)
-VIEW={"state":"open","business":"ZZ Consultancy","colour":"#0f5c45","kind":"prospect","name":"Pat Lee","company":"ZZ Northgate Ltd","email":"pat@zz-northgate.test","expiresAt":"2027-01-03T12:00:00+00:00","correctionNote":"","previous":None}
+VIEW={"state":"open","business":"ZZ Consultancy","colour":"#0f5c45","kind":"prospect","name":"Pat Lee","company":"ZZ Northgate Ltd","email":"pat@zz-northgate.test","expiresAt":"2027-01-03T12:00:00+00:00","correctionNote":"","previous":None,"companyLookup":False}
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(headless=True); ctx=await b.new_context(viewport={"width":W,"height":1800 if W>500 else 900}); page=await ctx.new_page()
-        st={"view":VIEW,"submit":{"result":"submitted"},"sent":[],"db":[]}
+        st={"view":VIEW,"submit":{"result":"submitted"},"sent":[],"db":[],"looked":[],"company":{"state":"none"}}
         async def h(route):
             r=route.request
             if "supabase.co" in r.url and "/auth/" not in r.url: st["db"].append(r.url)
             if "/_serverFn/" not in r.url: return await route.continue_()
             d=dec(json.loads(r.post_data)["t"])["data"]; r_raw.append(r.post_data[r.post_data.find("trading_same")-200:][:600]) if "trading_same" in r.post_data else None
             if "form" in d: st["sent"].append(d); body=reply(st["submit"])
+            elif "number" in d: st["looked"].append(d["number"]); body=reply(st["company"])
             else: body=reply(st["view"])
             await route.fulfill(status=200, headers={"content-type":"application/json","x-tss-serialized":"true"}, body=body)
         await page.route("**/*", h)
@@ -26,6 +27,7 @@ async def main():
             await expect(page.get_by_role("heading",name="Client onboarding form")).to_be_visible(timeout=20000)
             await expect(page.get_by_text("ZZ Consultancy · New prospect")).to_be_visible()
             await expect(page.get_by_label("Registered name of the company to be invoiced")).to_have_value("ZZ Northgate Ltd")
+            await expect(page.get_by_role("button",name="Look up at Companies House")).to_have_count(0)
             c1=page.get_by_role("group",name="Contact 1")
             await expect(c1.get_by_label("Full name")).to_have_value("Pat Lee"); await expect(c1.get_by_label("Email")).to_have_value("pat@zz-northgate.test")
             await expect(c1.get_by_label("Primary / project contact")).to_be_checked()
@@ -85,6 +87,19 @@ async def main():
             await expect(page.get_by_text("Please add the VAT number.")).to_be_visible(timeout=20000)
             await expect(page.get_by_label("Project name")).to_have_value("ZZ Station tender"); await expect(page.get_by_role("group",name="Contact 2").get_by_label("Full name")).to_have_value("Sam Roe")
             await expect(page.locator("#ob-dec-accurate")).not_to_be_checked(); passed("a correction request shows the note, the earlier answers and asks for the declaration again")
+            # Companies House lookup: optional, confirmed before anything is filled, manual entry always possible
+            st["view"]={**VIEW,"companyLookup":True}; await page.goto(f"{B}/onboarding/{TOK}")
+            lk=page.get_by_role("button",name="Look up at Companies House"); await expect(lk).to_be_disabled(timeout=20000)
+            nm=page.get_by_label("Registered name of the company to be invoiced"); ad=page.get_by_label("Registered address",exact=True)
+            await page.get_by_label("Company registration number").fill("1234567")
+            st["company"]={"state":"found","company":{"number":"01234567","name":"ZZ NORTHGATE BUILD LTD","status":"active","address":"1 High Street\nLeeds\nLS1 1AA"}}
+            await lk.click(); g=page.get_by_role("group",name="Company found"); await expect(g).to_contain_text("ZZ NORTHGATE BUILD LTD",timeout=10000); await expect(g).to_contain_text("LS1 1AA")
+            await expect(nm).to_have_value("ZZ Northgate Ltd"); await expect(ad).to_have_value(""); assert st["looked"]==["1234567"]
+            await g.get_by_role("button",name="Not this company").click(); await expect(nm).to_have_value("ZZ Northgate Ltd"); await expect(page.get_by_text("Nothing was changed.")).to_be_visible()
+            await lk.click(); await page.get_by_role("group",name="Company found").get_by_role("button",name="Use these details").click()
+            await expect(nm).to_have_value("ZZ NORTHGATE BUILD LTD"); await expect(ad).to_have_value("1 High Street\nLeeds\nLS1 1AA"); await expect(page.get_by_label("Company registration number")).to_have_value("01234567")
+            st["company"]={"state":"unavailable"}; await lk.click(); await expect(page.get_by_text("Companies House couldn't be checked just now. Please type the details yourself.")).to_be_visible(timeout=10000)
+            await nm.fill("ZZ Typed Ltd"); await expect(nm).to_have_value("ZZ Typed Ltd"); assert not st["db"]; passed("Companies House lookup fills nothing until confirmed, and typing by hand still works when it fails or is off")
             # update kind needs no project
             st["view"]={**VIEW,"kind":"update"}
             await page.goto(f"{B}/onboarding/{TOK}")

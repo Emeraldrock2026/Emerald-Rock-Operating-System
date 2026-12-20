@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { appointmentHold, decidingSigning, formatPence, readyToStart, signatureLabel, signingFlags, signingSummary, type FinalCopy, type Signing } from "./signing";
+import { appointmentHold, decidingSigning, formatPence, readyToStart, signatureLabel, signingFlags, signingSummary, type FinalCopy, type Signing, appointmentNotice } from "./signing";
 
-const base: Signing = { id: "s", opportunity_id: "o1", revision_id: "r1", revision_no: 1, revision_code: "A", revision_path: "p", reference: "ERC-26-0556-BUI-TND", title: "Tender", client_name: "Acme", total_pence: 660000,
+const base: Signing = { demo: false, id: "s", opportunity_id: "o1", revision_id: "r1", revision_no: 1, revision_code: "A", revision_path: "p", reference: "ERC-26-0556-BUI-TND", title: "Tender", client_name: "Acme", total_pence: 660000,
   valid_until: "2027-01-03", status: "review", method: null, signer_name: "Pat Lee", signer_email: "pat@acme.test", review_note: "", issued_on: null, issue_note: "", reminder_on: null, signed_on: null, signed_name: null, verified: false,
   signed_pdf_path: null, certificate_path: null, close_reason: "", po_state: "unknown", po_number: "", envelope_status: null, envelope_synced_at: null, created_at: "2026-12-20T10:00:00Z", version: 1 };
 const s = (p: Partial<Signing>): Signing => ({ ...base, ...p });
@@ -43,5 +43,16 @@ describe("Proposal signing", () => {
     expect(readyToStart(copies, [], open).map((x) => x.id).sort()).toEqual(["r2", "r3"]);
     expect(readyToStart(copies, [{ revision_id: "r2", status: "review" }, { revision_id: "r3", status: "withdrawn" }], open).map((x) => x.id)).toEqual(["r3"]);
     expect(readyToStart(copies, [{ revision_id: "r1", status: "signed" }], open).map((x) => x.id).sort()).toEqual(["r2", "r3"]);
+  });
+  it("never lets a DocuSign demo signature count as a live one", () => {
+    const demo = s({ status: "signed", method: "docusign", verified: true, demo: true, po_state: "pending" });
+    expect(signatureLabel(demo)).toBe("Signed in DocuSign DEMO – test only, not a live signature");
+    expect(signatureLabel(s({ status: "issued", method: "docusign", demo: true }))).toContain("DEMO");
+    expect(appointmentHold([demo])).toContain("demo (test) environment only");
+    expect(signingSummary([demo], "2026-12-20").signed).toBe(0);
+    const manual = s({ status: "signed", method: "manual", po_state: "pending" });
+    expect(appointmentHold([manual])).toBeNull();
+    expect(appointmentNotice([manual])).toEqual({ hold: null, text: "Proposal Rev A: Signed copy archived by hand – not a verified e-signature. Purchase order awaited – needed before work starts." });
+    expect(appointmentNotice([])).toBeNull();
   });
 });

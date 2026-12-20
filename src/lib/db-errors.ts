@@ -6,6 +6,7 @@ const FRIENDLY: Record<string, string> = {
   LAST_OWNER: "A business must keep at least one active Owner/Admin.",
   ALREADY_MEMBER: "That person already has access to this business.",
   NOT_AUTHORISED: "You don't have permission to do that.",
+  SIGNING_VERSION: "Someone else changed this record. Refresh the page and try again.",
   RATE_INCOMPLETE: "Fill in the start date, every amount and the productive hours. Enter 0 where there is no cost.",
   RATE_NEGATIVE: "Amounts can't be negative.",
   RATE_HOURS: "Annual productive hours must be more than 0.",
