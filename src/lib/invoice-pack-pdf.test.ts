@@ -18,6 +18,15 @@ describe("invoice pack PDF", () => {
     expect(pack.pages).toBe(1);
     for (const want of ["DRAFT-0002 · ERC-26-0556-BUI-TND", "PO-9", "Acme Developments", "Survey of the programme", "Rail ticket (P4 Employee)", "Time", "Expenses", "Net amount", "Total including VAT", "£630.00", "£165.00", "£795.00", "VAT at 20%", "£159.00", "£954.00", "Not a tax invoice."]) expect(all).toContain(want);
   });
+  it("lists agreed fee charges and includes them in the totals: 600 fees, 120 VAT, 720 total", async () => {
+    const all = (await buildInvoicePack(input({ lines: [], expenses: [], charges: [{ label: "Stage 1 on appointment", amount: 600 }] }))).text.join("\n");
+    for (const want of ["Agreed fees", "Stage 1 on appointment", "Agreed fees total", "£600.00", "£120.00", "£720.00"]) expect(all).toContain(want);
+    expect(all).not.toContain("Approved time");
+  });
+  it("adds charges to time and says which agreed day rate the time is at", async () => {
+    const all = (await buildInvoicePack(input({ expenses: [], lines: [{ date: "2026-11-30", person: "P4 Employee", hours: 4, rate: 75, value: 300, narrative: "Half day", rate_basis: "agreed_day", day_rate: 600, hours_per_day: 8 }], charges: [{ label: "Extra survey", amount: 400 }] }))).text.join("\n");
+    for (const want of ["agreed day rate of £600.00 for a day of 8 hours", "£300.00", "£400.00", "£700.00", "£140.00", "£840.00"]) expect(all).toContain(want);
+  });
   it("shows no VAT or total when none was chosen", async () => {
     const all = (await buildInvoicePack(input({ vatRate: null }))).text.join("\n");
     expect(all).toContain("Not stated");

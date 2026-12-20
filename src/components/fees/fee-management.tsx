@@ -14,6 +14,7 @@ import {
   agreementForm, amountOf, basisLabel, CAP_LABEL, CHARGE_KIND, CHARGE_STATE, chargeKindFor, chargeState, checkAgreement, checkCharge, checkDecision, checkVariation, FEE_BASES, feeSummary,
   hasQuote, hoursAsDays, monthLabel, plannedTotal, VARIATION_STATUS, variationActions, variationForm,
   type AgreementForm, type ChargeKind, type DecisionForm, type FeeBasis, type FeeCharge, type FeePosition, type FormErrors, type Variation, type VariationAction, type VariationForm,
+  timeRuleFor, timeRuleText,
 } from "@/lib/domain/fees";
 import { draftMoneyAt, gbp, sumMoney } from "@/lib/domain/invoice-money";
 import { defaultDueDate } from "@/lib/domain/invoicing";
@@ -122,6 +123,9 @@ export function FeeManagement({ tenantId, projectId, canEdit, finance, bare = fa
             {a.basis === "hourly" && a.unit_rate != null ? <span className="text-muted-foreground">{gbp(a.unit_rate)} an hour agreed</span> : null}
             {a.basis === "retainer" && a.monthly_amount != null ? <span className="text-muted-foreground">{gbp(a.monthly_amount)} a month</span> : null}
           </div>
+
+          <p className="text-sm text-muted-foreground" data-testid="fee-time-rule"><span className="font-medium text-foreground">How time is invoiced: </span>{timeRuleText(timeRuleFor(a))}
+            {timeRuleFor(a)?.mode === "blocked" && p.billing && p.billing.time > 0 ? ` ${gbp(p.billing.time)} of time is already on invoice drafts made earlier; those drafts are kept as they are and count against the fee.` : ""}</p>
 
           {s.warnings.length ? (
             <ul className="space-y-2" aria-label="Fee warnings">

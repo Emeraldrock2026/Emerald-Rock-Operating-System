@@ -9,11 +9,11 @@ import { sumMoney, toPence } from "./invoice-money";
  */
 export type FeeBasis = "fixed" | "hourly" | "day" | "retainer" | "milestone" | "capped";
 export const FEE_BASES: readonly { id: FeeBasis; label: string; hint: string }[] = [
-  { id: "fixed", label: "Fixed fee", hint: "One agreed sum, invoiced in agreed instalments. Invoice drafts can't exceed it." },
-  { id: "hourly", label: "Hourly rate", hint: "Approved hours at each person's charge rate. Going over the fee is warned, not blocked." },
-  { id: "day", label: "Day rate", hint: "Charged by the day; say how many hours make a day. Going over the fee is warned, not blocked." },
-  { id: "retainer", label: "Monthly retainer", hint: "The same agreed amount each month, one charge per month." },
-  { id: "milestone", label: "Milestone payments", hint: "Agreed sums due when named milestones are reached. Invoice drafts can't exceed the fee." },
+  { id: "fixed", label: "Fixed fee", hint: "One agreed sum, invoiced in agreed instalments, not as time. Invoice drafts can't exceed it." },
+  { id: "hourly", label: "Hourly rate", hint: "Approved hours at the agreed hourly rate, or each person's charge rate if none is agreed. Going over the fee is warned, not blocked." },
+  { id: "day", label: "Day rate", hint: "Approved hours at the agreed day rate, pro rata to the hours you say make a day. Going over the fee is warned, not blocked." },
+  { id: "retainer", label: "Monthly retainer", hint: "The same agreed amount each month, one charge per month, not invoiced as time." },
+  { id: "milestone", label: "Milestone payments", hint: "Agreed sums due when named milestones are reached, not invoiced as time. Invoice drafts can't exceed the fee." },
   { id: "capped", label: "Capped fee", hint: "Time charged up to an agreed ceiling. Invoice drafts can't exceed it." },
 ];
 export const basisLabel = (b: string): string => FEE_BASES.find((x) => x.id === b)?.label ?? b;
@@ -195,3 +195,45 @@ export function checkCharge(kind: ChargeKind, f: { label: string; amount: string
   return e;
 }
 export const amountOf = (raw: string): number => Number(raw.replace(/[£,\s]/g, ""));
+
+/**
+ * How approved chargeable time on a project reaches an invoice draft. The database decides (fee_time_rule, migration 0084);
+ * this mirrors it for the screens. No rule = no fee agreement: each person's charge rate, as before.
+ * "blocked" = the fee is recovered through agreed charges, so time is never also put on a draft (expenses still recharge).
+ */
+export type TimeMode = "employee" | "agreed_hourly" | "agreed_day" | "blocked";
+export interface TimeRule { mode: TimeMode; basis: FeeBasis; unit_rate: number | null; hours_per_day: number | null }
+export function timeRuleFor(a: Pick<FeeAgreement, "basis" | "unit_rate" | "hours_per_day"> | null): TimeRule | null {
+  if (!a) return null;
+  const mode: TimeMode = a.basis === "fixed" || a.basis === "retainer" || a.basis === "milestone" ? "blocked"
+    : a.basis === "hourly" && a.unit_rate != null ? "agreed_hourly"
+    : a.basis === "day" && a.unit_rate != null && a.hours_per_day != null ? "agreed_day" : "employee";
+  return { mode, basis: a.basis, unit_rate: a.unit_rate, hours_per_day: a.hours_per_day };
+}
+/** Hours at the agreed rate to the penny, halves rounded up: a day rate is pro-rated from the day rate itself, never from a rounded hourly figure. Null when no rate is agreed. */
+export function agreedTimeValue(hours: number, rule: Pick<TimeRule, "mode" | "unit_rate" | "hours_per_day"> | null): number | null {
+  if (!rule || rule.unit_rate == null) return null;
+  const num = toPence(hours) * toPence(rule.unit_rate);
+  if (rule.mode === "agreed_hourly") return Math.floor((2 * num + 100) / 200) / 100;
+  if (rule.mode !== "agreed_day" || rule.hours_per_day == null || rule.hours_per_day <= 0) return null;
+  const den = toPence(rule.hours_per_day);
+  return Math.floor((2 * num + den) / (2 * den)) / 100;
+}
+/** One plain sentence on how the project's time is invoiced, for every screen that offers time for billing. */
+export function timeRuleText(rule: TimeRule | null): string {
+  if (!rule) return "Time is invoiced at each person's charge rate on the day worked.";
+  if (rule.mode === "blocked") return `${basisLabel(rule.basis)}: the fee is invoiced through its agreed charges, so time on this project is not put on invoice drafts. Hours are still recorded and expenses can still be recharged.`;
+  if (rule.mode === "agreed_hourly") return `Time is invoiced at the agreed rate of ${gbp(rule.unit_rate ?? 0)} an hour, whatever each person's own charge rate is.`;
+  if (rule.mode === "agreed_day") return `Time is invoiced at the agreed day rate of ${gbp(rule.unit_rate ?? 0)} for a day of ${hrs(rule.hours_per_day ?? 0).replace(" h", "")} hours, pro rata, whatever each person's own charge rate is.`;
+  return `${basisLabel(rule.basis)} with no agreed rate recorded: time is invoiced at each person's charge rate on the day worked.`;
+}
+
+/** Client-safe sentences saying which agreed rates the time lines were charged at. Empty when every line is at a person's rate. */
+export function agreedRateNotes(lines: readonly { rate: number; rate_basis?: string | undefined; day_rate?: number | null | undefined; hours_per_day?: number | null | undefined }[]): string[] {
+  const out = new Set<string>();
+  for (const l of lines) {
+    if (l.rate_basis === "agreed_day" && l.day_rate != null && l.hours_per_day != null) out.add(`Time is charged at the agreed day rate of ${gbp(l.day_rate)} for a day of ${hrs(l.hours_per_day).replace(" h", "")} hours, pro rata.`);
+    else if (l.rate_basis === "agreed_hourly") out.add(`Time is charged at the agreed rate of ${gbp(l.rate)} an hour.`);
+  }
+  return [...out];
+}

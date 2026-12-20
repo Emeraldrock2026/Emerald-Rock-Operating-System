@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { financeKey } from "@/lib/finance-data";
 import type { BatchItem, BillProject, ProfitRow } from "@/lib/domain/billing";
+import type { FeeBasis, TimeMode, TimeRule } from "@/lib/domain/fees";
 
 /** Billing reads and actions. The database refuses all of them unless the signed-in person is an Owner/Admin with Commercial on. Nothing is kept once the screen closes. */
 const PRIVATE = { staleTime: 0, gcTime: 0 } as const;
@@ -12,6 +13,12 @@ const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const nn = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 const n0 = (v: unknown): number => Number(v ?? 0) || 0;
+/** The project's time rule as the database states it; null when the project has no fee agreement. */
+export const readTimeRule = (v: unknown): TimeRule | null => {
+  const r = obj(v), mode = str(r["mode"]);
+  return mode === "employee" || mode === "agreed_hourly" || mode === "agreed_day" || mode === "blocked" ? { mode: mode as TimeMode, basis: str(r["basis"]) as FeeBasis, unit_rate: nn(r["unit_rate"]), hours_per_day: nn(r["hours_per_day"]) } : null;
+};
+export const readRateBasis = (v: unknown): "employee" | "agreed_hourly" | "agreed_day" => (v === "agreed_hourly" || v === "agreed_day" ? v : "employee");
 
 export const billingCandidatesQuery = (tenantId: string, from: string, to: string) =>
   queryOptions({
@@ -25,8 +32,8 @@ export const billingCandidatesQuery = (tenantId: string, from: string, to: strin
         timeEnabled: d["time_enabled"] === true,
         projects: list(d["projects"]).map((x) => ({
           project_id: str(x["project_id"]), reference: str(x["reference"]), name: str(x["name"]), client_id: typeof x["client_id"] === "string" ? x["client_id"] : null,
-          client_name: typeof x["client_name"] === "string" ? x["client_name"] : null, po_reference: str(x["po_reference"]),
-          time: list(x["time"]).map((l) => ({ id: str(l["id"]), employee_id: str(l["employee_id"]), person: str(l["person"]), date: str(l["date"]), hours: n0(l["hours"]), rate: nn(l["rate"]), narrative: str(l["narrative"]), activity: str(l["activity"]), held: l["held"] === true })),
+          client_name: typeof x["client_name"] === "string" ? x["client_name"] : null, po_reference: str(x["po_reference"]), time_rule: readTimeRule(x["time_rule"]),
+          time: list(x["time"]).map((l) => ({ id: str(l["id"]), employee_id: str(l["employee_id"]), person: str(l["person"]), date: str(l["date"]), hours: n0(l["hours"]), rate: nn(l["rate"]), narrative: str(l["narrative"]), activity: str(l["activity"]), held: l["held"] === true, rate_basis: readRateBasis(l["rate_basis"]), value: nn(l["value"]) })),
           expenses: list(x["expenses"]).map((e) => ({ id: str(e["id"]), person: str(e["person"]), date: str(e["date"]), category: str(e["category"]), details: str(e["details"]), amount: nn(e["amount"]), has_receipt: e["has_receipt"] === true, held: e["held"] === true })),
         })),
       };

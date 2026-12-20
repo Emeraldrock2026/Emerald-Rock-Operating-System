@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { chargeKindFor, chargeState, checkAgreement, checkDecision, checkVariation, agreementForm, feeSummary, hoursAsDays, isCeiling, plannedTotal, variationActions, variationForm, type FeeCharge, type FeePosition } from "./fees";
+import { agreedRateNotes, agreedTimeValue, timeRuleFor, timeRuleText } from "./fees";
+import { previewDraft } from "./invoicing";
+import { batchItems, billingTotals, projectBilling, timeBlock, timeValue, type BillProject } from "./billing";
 import { csvExportBlock, draftMoney, moneyProblems } from "./invoice-money";
 
 const pos = (o: Partial<FeePosition> = {}): FeePosition => ({
@@ -109,5 +112,68 @@ describe("agreed charges", () => {
     expect(moneyProblems(d, { lines: [], expenses: [], charges: [{ amount: 500 }] })).toHaveLength(1);
     expect(csvExportBlock(d, { lines: [], expenses: [], charges: [{ amount: 600 }] })).toContain("agreed fee charges");
     expect(draftMoney({ total_value: 630, expense_total: 165, vat_rate: 20 })).toMatchObject({ fees: 0, net: 795, vat: 159, gross: 954 });
+  });
+});
+
+describe("how time is invoiced under a fee agreement", () => {
+  const rule = (basis: "fixed" | "hourly" | "day" | "retainer" | "milestone" | "capped", unit_rate: number | null = null, hours_per_day: number | null = null) => timeRuleFor({ basis, unit_rate, hours_per_day });
+  it("600 a day with an 8 hour day: 4 hours is 300, whatever the person's own rate", () => {
+    const r = rule("day", 600, 8);
+    expect(r?.mode).toBe("agreed_day");
+    expect(agreedTimeValue(4, r)).toBe(300);
+    expect(agreedTimeValue(8, r)).toBe(600);
+  });
+  it("pro-rates from the day rate, not from a rounded hourly figure", () => {
+    const r = rule("day", 650, 7.5);
+    expect(agreedTimeValue(7.5, r)).toBe(650);
+    expect(agreedTimeValue(1, r)).toBe(86.67);
+  });
+  it("uses the agreed hourly rate, and the person's rate only when none is agreed", () => {
+    expect(agreedTimeValue(3, rule("hourly", 120))).toBe(360);
+    expect(rule("hourly")?.mode).toBe("employee");
+    expect(rule("day", 600, null)?.mode).toBe("employee");
+    expect(rule("capped")?.mode).toBe("employee");
+    expect(agreedTimeValue(3, rule("hourly"))).toBeNull();
+    expect(timeRuleFor(null)).toBeNull();
+  });
+  it("fixed, retainer and milestone fees are never also billed as time", () => {
+    for (const b of ["fixed", "retainer", "milestone"] as const) expect(rule(b)?.mode).toBe("blocked");
+    expect(timeRuleText(rule("fixed"))).toContain("not put on invoice drafts");
+    expect(timeRuleText(rule("day", 600, 8))).toContain("£600.00 for a day of 8 hours");
+  });
+  it("single draft preview takes the agreed value and offers no other rate", () => {
+    const lines = [{ line_id: "a", employee_id: "e", employee_name: "Sam", work_date: "2026-11-30", hours: 4, rate: 75, narrative: "", rate_basis: "agreed_day" as const, value: 300 },
+      { line_id: "b", employee_id: "e", employee_name: "Sam", work_date: "2026-12-01", hours: 1, rate: 75, narrative: "", rate_basis: "agreed_day" as const, value: 75 }];
+    const p = previewDraft(lines, { "e|75": "95" });
+    expect(p.value).toBe(375);
+    expect(p.overrides).toEqual([]);
+    expect(p.groups[0]?.agreed).toBe(true);
+    const odd = previewDraft([{ line_id: "c", employee_id: "e", employee_name: "Sam", work_date: "2026-12-01", hours: 7.5, rate: 86.67, narrative: "", rate_basis: "agreed_day" as const, value: 650 }]);
+    expect(odd.value).toBe(650);
+  });
+  const project = (over: Partial<BillProject>): BillProject => ({ project_id: "p", reference: "ERC-1", name: "Job", client_id: "c", client_name: "Acme", po_reference: "", expenses: [{ id: "x1", person: "Sam", date: "2026-11-30", category: "travel", details: "Rail", amount: 100, has_receipt: false, held: false }],
+    time: [{ id: "t1", employee_id: "e", person: "Sam", date: "2026-11-30", hours: 4, rate: 75, narrative: "", activity: "", held: false, rate_basis: "agreed_day", value: 300 }], ...over });
+  it("bulk billing values time at the agreed rate", () => {
+    const p = project({ time_rule: rule("day", 600, 8) });
+    expect(timeValue(p.time[0]!)).toBe(300);
+    expect(projectBilling(p).timeValue).toBe(300);
+    expect(batchItems([p], new Set(["t1", "x1"]), {})[0]).toMatchObject({ line_ids: ["t1"], expense_ids: ["x1"], expected_value: 400 });
+  });
+  it("bulk billing never offers time on a charge-based fee, but still offers its expenses", () => {
+    const p = project({ time_rule: rule("fixed"), time: [{ id: "t1", employee_id: "e", person: "Sam", date: "2026-11-30", hours: 5, rate: 90, narrative: "", activity: "", held: false, rate_basis: "employee", value: 450 }] });
+    expect(timeBlock(p.time[0]!, p)).toBe("fee_covered");
+    const b = projectBilling(p, new Set(["t1", "x1"]));
+    expect(b).toMatchObject({ timeValue: 0, hours: 0, coveredHours: 5, expenses: 100 });
+    expect(batchItems([p], new Set(["t1", "x1"]), {})[0]).toMatchObject({ line_ids: [], expense_ids: ["x1"], expected_value: 100 });
+    expect(billingTotals([p]).coveredHours).toBe(5);
+  });
+  it("a project with no fee agreement is billed as before", () => {
+    const p = project({ time: [{ id: "t1", employee_id: "e", person: "Sam", date: "2026-11-30", hours: 4, rate: 90, narrative: "", activity: "", held: false }] });
+    expect(timeBlock(p.time[0]!, p)).toBeNull();
+    expect(projectBilling(p).timeValue).toBe(360);
+  });
+  it("says on client documents which agreed rate was used", () => {
+    expect(agreedRateNotes([{ rate: 75, rate_basis: "agreed_day", day_rate: 600, hours_per_day: 8 }, { rate: 90, rate_basis: "employee" }])).toEqual(["Time is charged at the agreed day rate of £600.00 for a day of 8 hours, pro rata."]);
+    expect(agreedRateNotes([{ rate: 90 }])).toEqual([]);
   });
 });

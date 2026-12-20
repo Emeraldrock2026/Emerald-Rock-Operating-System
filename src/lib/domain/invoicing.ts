@@ -1,4 +1,5 @@
 import { addDays, isDateOnly, type DateOnly } from "./dates";
+import type { TimeRule } from "./fees";
 
 /**
  * Invoice preparation for hourly billing. The database (`invoice_eligible()`, `create_invoice_draft()`,
@@ -18,6 +19,10 @@ export interface EligibleLine {
   narrative: string;
   /** This entry was on a draft that was exported for Xero (since voided). Check Xero before billing it again. */
   exported_before?: boolean;
+  /** Where `rate` comes from. An agreed rate belongs to the project's fee agreement and can't be changed for a draft. */
+  rate_basis?: "employee" | "agreed_hourly" | "agreed_day";
+  /** The value the database will put on the draft for this entry. Used as given for agreed rates (a day rate is pro-rated from the day rate). */
+  value?: number | null;
 }
 
 export interface EligibleProject {
@@ -30,6 +35,8 @@ export interface EligibleProject {
   /** Value already on this project's live drafts, all dates. */
   drafted_value: number;
   lines: EligibleLine[];
+  /** How this project's time is invoiced under its fee agreement. null/absent = no agreement. */
+  time_rule?: TimeRule | null;
 }
 
 export interface RateGroup {
@@ -46,6 +53,8 @@ export interface RateGroup {
   from: DateOnly;
   to: DateOnly;
   error?: string;
+  /** The rate is the project's agreed rate: no other rate can be typed. */
+  agreed?: boolean;
 }
 
 export interface OverridePayload { employee_id: string; standard_rate: number | null; rate: number }
@@ -83,19 +92,20 @@ export function previewDraft(lines: readonly EligibleLine[], typed: Readonly<Rec
     const key = groupKey(l.employee_id, l.rate);
     let g = groups.get(key);
     if (!g) {
-      const t = typedRate(typed[key] ?? "");
+      const agreed = l.rate_basis === "agreed_hourly" || l.rate_basis === "agreed_day";
+      const t = agreed ? null : typedRate(typed[key] ?? "");
       const rate = t === "bad" ? null : (t ?? l.rate);
       g = {
         key, employee_id: l.employee_id, employee_name: l.employee_name, standardRate: l.rate, rate, overridden: t !== "bad" && t !== null && t !== l.rate,
         lines: 0, hours: 0, value: rate === null ? null : 0, from: l.work_date, to: l.work_date, items: [],
-        ...(t === "bad" ? { error: "Enter a rate of 0 or more, with up to 2 decimal places." } : {}),
+        ...(t === "bad" ? { error: "Enter a rate of 0 or more, with up to 2 decimal places." } : {}), ...(agreed ? { agreed: true } : {}),
       };
       groups.set(key, g);
     }
     g.items.push(l);
     g.lines += 1;
     g.hours = round2(g.hours + l.hours);
-    if (g.rate !== null && g.value !== null) g.value = round2(g.value + lineValue(l.hours, g.rate));
+    if (g.rate !== null && g.value !== null) g.value = round2(g.value + (g.agreed && l.value != null ? l.value : lineValue(l.hours, g.rate)));
     if (l.work_date < g.from) g.from = l.work_date;
     if (l.work_date > g.to) g.to = l.work_date;
   }

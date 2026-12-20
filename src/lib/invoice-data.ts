@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { readAllPages } from "@/lib/read-all-pages";
 import { financeKey } from "@/lib/finance-data";
+import { readRateBasis, readTimeRule } from "@/lib/billing-data";
 import type { DraftStatus, EligibleProject, OverridePayload } from "@/lib/domain/invoicing";
 import type { ExportDraft, ExportForm, ExportLine } from "@/lib/domain/xero-export";
 
@@ -33,10 +34,10 @@ export const invoiceEligibleQuery = (tenantId: string, from: string, to: string)
         projects: list(d["projects"]).map((p) => ({
           project_id: str(p["project_id"]), reference: str(p["reference"]), name: str(p["name"]),
           client_id: typeof p["client_id"] === "string" ? p["client_id"] : null, client_name: typeof p["client_name"] === "string" ? p["client_name"] : null,
-          agreed_fee: nn(p["agreed_fee"]), drafted_value: Number(p["drafted_value"] ?? 0),
+          agreed_fee: nn(p["agreed_fee"]), drafted_value: Number(p["drafted_value"] ?? 0), time_rule: readTimeRule(p["time_rule"]),
           lines: list(p["lines"]).map((l) => ({
             line_id: str(l["line_id"]), employee_id: str(l["employee_id"]), employee_name: str(l["employee_name"]), work_date: str(l["work_date"]),
-            hours: Number(l["hours"] ?? 0), rate: nn(l["rate"]), narrative: str(l["narrative"]), exported_before: l["exported_before"] === true,
+            hours: Number(l["hours"] ?? 0), rate: nn(l["rate"]), narrative: str(l["narrative"]), exported_before: l["exported_before"] === true, rate_basis: readRateBasis(l["rate_basis"]), value: nn(l["value"]),
           })),
         })),
       };
@@ -69,7 +70,9 @@ export const invoiceDraftsQuery = (tenantId: string) =>
     },
   });
 
-export interface DraftLine { id: string; employee_id: string; employee_name: string; work_date: string; hours: number; standard_rate: number | null; rate: number; rate_overridden: boolean; value: number; narrative: string }
+export interface DraftLine { id: string; employee_id: string; employee_name: string; work_date: string; hours: number; standard_rate: number | null; rate: number; rate_overridden: boolean; value: number; narrative: string;
+  /** Where the rate came from. For an agreed day rate, `day_rate` and `hours_per_day` are frozen with the line and `rate` is the hourly figure for display. */
+  rate_basis: "employee" | "agreed_hourly" | "agreed_day"; day_rate: number | null; hours_per_day: number | null }
 export interface DraftEvent { id: string; action: "created" | "reviewed" | "review_withdrawn" | "voided"; reason: string; occurred_at: string }
 /** One recorded Xero CSV export. The file itself is never stored. */
 export interface DraftExport { id: string; xero_invoice_number: string; xero_contact_name: string; account_code: string; tax_type: string; reference: string; row_count: number; total_value: number; repeat: boolean; exported_at: string }
@@ -89,7 +92,7 @@ export const invoiceDraftQuery = (tenantId: string, draftId: string) =>
       if (error) throw error;
       if (!data) return null;
       const lines = await readAllPages((a, b) => supabase.from("invoice_draft_lines")
-        .select("id, employee_id, employee_name, work_date, hours, standard_rate, rate, rate_overridden, value, narrative")
+        .select("id, employee_id, employee_name, work_date, hours, standard_rate, rate, rate_overridden, value, narrative, rate_basis, day_rate, hours_per_day")
         .eq("tenant_id", tenantId).eq("draft_id", draftId).order("work_date").order("employee_name").order("id").range(a, b));
       const expenses = await readAllPages((a, b) => supabase.from("invoice_draft_expenses").select("id, expense_date, category, details, person, amount, receipt_path, active")
         .eq("tenant_id", tenantId).eq("draft_id", draftId).order("expense_date").order("id").range(a, b));
@@ -105,7 +108,7 @@ export const invoiceDraftQuery = (tenantId: string, draftId: string) =>
       if (exports.error) throw exports.error;
       return {
         draft: toDraft(data),
-        lines: lines.map((l) => ({ ...l, hours: Number(l.hours), standard_rate: nn(l.standard_rate), rate: Number(l.rate), value: Number(l.value) })),
+        lines: lines.map((l) => ({ ...l, hours: Number(l.hours), standard_rate: nn(l.standard_rate), rate: Number(l.rate), value: Number(l.value), rate_basis: readRateBasis(l.rate_basis), day_rate: nn(l.day_rate), hours_per_day: nn(l.hours_per_day) })),
         expenses: expenses.map((x) => ({ ...x, amount: Number(x.amount) })),
         charges: (charges.data ?? []).map((x) => ({ ...x, amount: Number(x.amount) })),
         events: (events.data ?? []).map((e) => ({ ...e, action: e.action as DraftEvent["action"] })),

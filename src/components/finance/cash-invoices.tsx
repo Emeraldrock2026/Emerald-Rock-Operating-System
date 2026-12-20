@@ -144,7 +144,7 @@ export function RecordInvoiceDialog({ tenantId, today, invoices, onClose }: { te
         <TextField id="inv-due" label="Due date" type="date" value={form.dueDate} onChange={(v) => set({ dueDate: v })} error={errors.dueDate} />
       </div>
       <TextField id="inv-gross" label="Gross total, including VAT (£)" inputMode="decimal" value={form.gross} onChange={(v) => set({ gross: v })} error={errors.gross}
-        hint={draft ? `The linked draft is ${moneyLine(draftMoney(draft))} (time ${gbp(draft.total_value)}, expenses ${gbp(draft.expense_total)}). Type the gross total exactly as it appears on the issued invoice; nothing is filled in for you.` : "The full amount the client has to pay."} />
+        hint={draft ? `The linked draft is ${moneyLine(draftMoney(draft))} (time ${gbp(draft.total_value)}, agreed fee charges ${gbp(draft.fee_total)}, expenses ${gbp(draft.expense_total)}). Type the gross total exactly as it appears on the issued invoice; nothing is filled in for you.` : "The full amount the client has to pay."} />
       <div className="space-y-1.5">
         <Label htmlFor="inv-draft">Link to a reviewed draft (optional)</Label>
         <Select value={form.draftId || NO_DRAFT} onValueChange={(v) => set({ draftId: v === NO_DRAFT ? "" : v })} disabled={!form.clientId}>

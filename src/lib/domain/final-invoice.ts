@@ -16,7 +16,7 @@ export interface FinalSnapshot {
   bill_to: { client_name: string; address: string };
   project: { reference: string; name: string };
   po_reference: string; period_from: string; period_to: string;
-  lines: { date: string; person: string; hours: number; rate: number; value: number; narrative: string }[];
+  lines: { date: string; person: string; hours: number; rate: number; value: number; narrative: string; rate_basis?: string; day_rate?: number | null; hours_per_day?: number | null }[];
   expenses: { date: string; category: string; details: string; amount: number }[];
   /** Agreed fee charges (instalments, retainers, milestones). Empty on invoices made from time. */
   charges: { label: string; kind: string; amount: number }[];
@@ -38,7 +38,7 @@ export function readFinalSnapshot(json: unknown): FinalSnapshot {
     bill_to: { client_name: str(t["client_name"]), address: str(t["address"]) },
     project: { reference: str(p["reference"]), name: str(p["name"]) },
     po_reference: str(s["po_reference"]), period_from: str(s["period_from"]), period_to: str(s["period_to"]),
-    lines: (Array.isArray(s["lines"]) ? s["lines"] : []).map(obj).map((l) => ({ date: str(l["date"]), person: str(l["person"]), hours: num(l["hours"]), rate: num(l["rate"]), value: num(l["value"]), narrative: str(l["narrative"]) })),
+    lines: (Array.isArray(s["lines"]) ? s["lines"] : []).map(obj).map((l) => ({ date: str(l["date"]), person: str(l["person"]), hours: num(l["hours"]), rate: num(l["rate"]), value: num(l["value"]), narrative: str(l["narrative"]), rate_basis: str(l["rate_basis"]) || "employee", day_rate: l["day_rate"] == null ? null : num(l["day_rate"]), hours_per_day: l["hours_per_day"] == null ? null : num(l["hours_per_day"]) })),
     expenses: (Array.isArray(s["expenses"]) ? s["expenses"] : []).map(obj).map((e) => ({ date: str(e["date"]), category: str(e["category"]), details: str(e["details"]), amount: num(e["amount"]) })),
     charges: (Array.isArray(s["charges"]) ? s["charges"] : []).map(obj).map((c) => ({ label: str(c["label"]), kind: str(c["kind"]), amount: num(c["amount"]) })),
     money: { labour: num(m["labour"]), expenses: num(m["expenses"]), fees: num(m["fees"]), net: num(m["net"]), vatRate: rate, vat: rate === null ? null : num(m["vat"]), gross: rate === null ? null : num(m["gross"]) },

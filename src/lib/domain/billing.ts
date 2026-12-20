@@ -1,6 +1,7 @@
 import type { DateOnly } from "./dates";
 import type { FeePerformanceRow } from "./finance";
 import { moneyFrom } from "./invoice-money";
+import type { TimeRule } from "./fees";
 
 /**
  * Billing rules for the finance dashboard, bulk invoice drafts and project profitability. The database (migration 0075)
@@ -8,26 +9,37 @@ import { moneyFrom } from "./invoice-money";
  * held for client approval, has no charge rate or has no recharge amount is never counted as billable and never as zero:
  * it is listed as a blocker.
  */
-export interface BillTime { id: string; employee_id: string; person: string; date: DateOnly; hours: number; rate: number | null; narrative: string; activity: string; held: boolean }
+export interface BillTime { id: string; employee_id: string; person: string; date: DateOnly; hours: number; rate: number | null; narrative: string; activity: string; held: boolean;
+  /** Where the rate comes from, and the value the database will draft (an agreed day rate is pro-rated from the day rate). */
+  rate_basis?: "employee" | "agreed_hourly" | "agreed_day"; value?: number | null }
 export interface BillExpense { id: string; person: string; date: DateOnly; category: string; details: string; amount: number | null; has_receipt: boolean; held: boolean }
-export interface BillProject { project_id: string; reference: string; name: string; client_id: string | null; client_name: string | null; po_reference: string; time: BillTime[]; expenses: BillExpense[] }
+export interface BillProject { project_id: string; reference: string; name: string; client_id: string | null; client_name: string | null; po_reference: string; time: BillTime[]; expenses: BillExpense[];
+  /** How this project's time is invoiced under its fee agreement. null/absent = no agreement. */
+  time_rule?: TimeRule | null }
 
 const p = (n: number) => Math.round(n * 100);
-export type Block = "held" | "no_rate" | "no_amount" | "no_client" | null;
-export const BLOCK_LABEL: Record<Exclude<Block, null>, string> = { held: "Waiting for the client's approval", no_rate: "No charge rate on that day", no_amount: "Recharge amount not set", no_client: "The project has no client" };
-export const timeBlock = (t: Pick<BillTime, "held" | "rate">, project?: Pick<BillProject, "client_id">): Block => (project && !project.client_id ? "no_client" : t.held ? "held" : t.rate === null ? "no_rate" : null);
+export type Block = "held" | "no_rate" | "no_amount" | "no_client" | "fee_covered" | null;
+export const BLOCK_LABEL: Record<Exclude<Block, null>, string> = { held: "Waiting for the client's approval", no_rate: "No charge rate on that day", no_amount: "Recharge amount not set", no_client: "The project has no client", fee_covered: "Covered by the agreed fee: invoiced through agreed charges, not as time" };
+/** Time on a project whose fee is recovered through agreed charges is never billable, whatever else is true of it. */
+export const feeCovered = (project?: Pick<BillProject, "time_rule">): boolean => project?.time_rule?.mode === "blocked";
+export const timeBlock = (t: Pick<BillTime, "held" | "rate">, project?: Pick<BillProject, "client_id" | "time_rule">): Block =>
+  (feeCovered(project) ? "fee_covered" : project && !project.client_id ? "no_client" : t.held ? "held" : t.rate === null ? "no_rate" : null);
 export const expenseBlock = (e: Pick<BillExpense, "held" | "amount">, project?: Pick<BillProject, "client_id">): Block => (project && !project.client_id ? "no_client" : e.held ? "held" : e.amount === null ? "no_amount" : null);
 /** Hours × rate to the penny, as the database rounds it. */
-export const timeValue = (t: Pick<BillTime, "hours" | "rate">): number => (t.rate === null ? 0 : Math.round((p(t.hours) * p(t.rate)) / 100) / 100);
+export const timeValue = (t: Pick<BillTime, "hours" | "rate" | "value" | "rate_basis">): number =>
+  (t.rate === null ? 0 : t.rate_basis && t.rate_basis !== "employee" && t.value != null ? t.value : Math.round((p(t.hours) * p(t.rate)) / 100) / 100);
 
-export interface ProjectBilling { hours: number; timeValue: number; expenses: number; lines: number; expenseCount: number; heldHours: number; unratedHours: number; heldExpenses: number; unpricedExpenses: number; noClient: boolean }
+export interface ProjectBilling { hours: number; timeValue: number; expenses: number; lines: number; expenseCount: number; heldHours: number; unratedHours: number; heldExpenses: number; unpricedExpenses: number; noClient: boolean;
+  /** Approved hours not offered as time because the project's fee is invoiced through agreed charges. */
+  coveredHours: number }
 /** What is billable now, and what is blocked and why. `picked` narrows the billable part to the ticked items. */
 export function projectBilling(project: BillProject, picked?: ReadonlySet<string>): ProjectBilling {
-  const t: ProjectBilling = { hours: 0, timeValue: 0, expenses: 0, lines: 0, expenseCount: 0, heldHours: 0, unratedHours: 0, heldExpenses: 0, unpricedExpenses: 0, noClient: !project.client_id };
-  let hours = 0, value = 0, exp = 0, held = 0, unrated = 0;
+  const t: ProjectBilling = { hours: 0, timeValue: 0, expenses: 0, lines: 0, expenseCount: 0, heldHours: 0, unratedHours: 0, heldExpenses: 0, unpricedExpenses: 0, noClient: !project.client_id, coveredHours: 0 };
+  let hours = 0, value = 0, exp = 0, held = 0, unrated = 0, covered = 0;
   for (const l of project.time) {
-    const b = timeBlock(l);
-    if (b === "held") held += p(l.hours);
+    const b = timeBlock(l, { client_id: "any", time_rule: project.time_rule ?? null });
+    if (b === "fee_covered") covered += p(l.hours);
+    else if (b === "held") held += p(l.hours);
     else if (b === "no_rate") unrated += p(l.hours);
     else if (!project.client_id || (picked && !picked.has(l.id))) continue;
     else { hours += p(l.hours); value += p(timeValue(l)); t.lines++; }
@@ -39,12 +51,12 @@ export function projectBilling(project: BillProject, picked?: ReadonlySet<string
     else if (!project.client_id || (picked && !picked.has(e.id))) continue;
     else { exp += p(e.amount ?? 0); t.expenseCount++; }
   }
-  return { ...t, hours: hours / 100, timeValue: value / 100, expenses: exp / 100, heldHours: held / 100, unratedHours: unrated / 100 };
+  return { ...t, hours: hours / 100, timeValue: value / 100, expenses: exp / 100, heldHours: held / 100, unratedHours: unrated / 100, coveredHours: covered / 100 };
 }
 export function billingTotals(projects: readonly BillProject[], picked?: ReadonlySet<string>): ProjectBilling & { projects: number } {
   const all = projects.map((x) => projectBilling(x, picked));
   const sum = (k: keyof Omit<ProjectBilling, "noClient">) => Math.round(all.reduce((s, x) => s + p(x[k]), 0)) / 100;
-  return { hours: sum("hours"), timeValue: sum("timeValue"), expenses: sum("expenses"), lines: sum("lines"), expenseCount: sum("expenseCount"), heldHours: sum("heldHours"), unratedHours: sum("unratedHours"),
+  return { hours: sum("hours"), timeValue: sum("timeValue"), expenses: sum("expenses"), lines: sum("lines"), expenseCount: sum("expenseCount"), heldHours: sum("heldHours"), unratedHours: sum("unratedHours"), coveredHours: sum("coveredHours"),
     heldExpenses: sum("heldExpenses"), unpricedExpenses: sum("unpricedExpenses"), noClient: all.some((x) => x.noClient), projects: all.filter((x) => x.lines + x.expenseCount > 0).length };
 }
 export const filterBilling = (projects: readonly BillProject[], clientId: string, projectId: string) => projects.filter((x) => (!clientId || x.client_id === clientId) && (!projectId || x.project_id === projectId));
@@ -59,7 +71,7 @@ export interface BatchItem { project_id: string; po_reference: string; note: str
 export function batchItems(projects: readonly BillProject[], picked: ReadonlySet<string>, po: Readonly<Record<string, string>>): BatchItem[] {
   return projects.flatMap((x) => {
     if (!x.client_id) return [];
-    const lines = x.time.filter((l) => picked.has(l.id) && timeBlock(l) === null);
+    const lines = feeCovered(x) ? [] : x.time.filter((l) => picked.has(l.id) && timeBlock(l) === null);
     const exps = x.expenses.filter((e) => picked.has(e.id) && expenseBlock(e) === null);
     if (!lines.length && !exps.length) return [];
     const b = projectBilling(x, picked);

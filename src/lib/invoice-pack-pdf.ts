@@ -1,11 +1,12 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { moneyFrom, sumMoney } from "@/lib/domain/invoice-money";
+import { agreedRateNotes } from "@/lib/domain/fees";
 import { formatDateGB } from "@/lib/domain/dates";
 import { categoryLabel } from "@/lib/domain/expenses";
 import { wrapText } from "@/lib/domain/reports";
 
 /**
- * The backing pack for one invoice draft as a paginated A4 PDF: project reference, PO, the approved client worklog, recharged
+ * The backing pack for one invoice draft as a paginated A4 PDF: project reference, PO, the approved client worklog, agreed fee charges, recharged
  * expenses, totals with the VAT treatment chosen for the draft, and the receipts ticked for inclusion. Built only from the
  * draft's frozen copy, which never holds private notes, pay or costs. It is a supporting document, not a tax invoice.
  */
@@ -13,7 +14,9 @@ export interface PackInput {
   business: string; colour: string; logo: { bytes: ArrayBuffer; mime: string } | null;
   reference: string; status: string; projectReference: string; projectName: string; clientName: string; poReference: string;
   periodFrom: string; periodTo: string; invoiceDate: string; dueDate: string; vatRate: number | null;
-  lines: { date: string; person: string; hours: number; rate: number; value: number; narrative: string }[];
+  lines: { date: string; person: string; hours: number; rate: number; value: number; narrative: string; rate_basis?: string | undefined; day_rate?: number | null | undefined; hours_per_day?: number | null | undefined }[];
+  /** Agreed fee charges on the draft (instalments, retainers, milestones). Left out or empty on drafts made from time. */
+  charges?: { label: string; amount: number }[] | undefined;
   expenses: { date: string; category: string; details: string; person: string; amount: number }[];
   receipts: { label: string; bytes: ArrayBuffer; mime: string }[];
 }
@@ -84,6 +87,21 @@ export async function buildInvoicePack(input: PackInput): Promise<Pack> {
     }
     rule(y + 2); y -= 12;
     put("Time total", cols.note, y, 9, bold); right(sum(input.lines.map((l) => l.hours)).toLocaleString("en-GB", { maximumFractionDigits: 2 }), cols.hours, y, 9, bold); right(gbp(sum(input.lines.map((l) => l.value))), cols.value, y, 9, bold); y -= 10;
+    for (const n of agreedRateNotes(input.lines)) { need(14); y -= 4; put(one(n), M, y, 8, font, GREY); y -= 10; }
+  }
+  const charges = input.charges ?? [];
+  if (charges.length) {
+    heading("Agreed fees");
+    for (const c of charges) {
+      const note = wrapText(safe(c.label), 380, (t) => font.widthOfTextAtSize(t, 9));
+      const h = Math.max(1, note.length) * 11 + 5;
+      if (y - h < FOOT) newPage();
+      right(gbp(c.amount), W - M, y, 9);
+      note.forEach((n, i) => put(n, M, y - i * 11, 9));
+      y -= h;
+    }
+    rule(y + 2); y -= 12;
+    put("Agreed fees total", M + 150, y, 9, bold); right(gbp(sum(charges.map((c) => c.amount))), W - M, y, 9, bold); y -= 10;
   }
   if (input.expenses.length) {
     heading("Recharged expenses");
@@ -100,12 +118,14 @@ export async function buildInvoicePack(input: PackInput): Promise<Pack> {
     rule(y + 2); y -= 12;
     put("Expenses total", M + 150, y, 9, bold); right(gbp(sum(input.expenses.map((e) => e.amount))), W - M, y, 9, bold); y -= 10;
   }
-  const v = moneyFrom(sum(input.lines.map((l) => l.value)), sum(input.expenses.map((e) => e.amount)), input.vatRate);
+  const v = moneyFrom(sum(input.lines.map((l) => l.value)), sum(input.expenses.map((e) => e.amount)), input.vatRate, sum(charges.map((c) => c.amount)));
   const net = v.net;
-  need(126); y -= 14;
-  page.drawRectangle({ x: W - M - 230, y: y - 98, width: 230, height: 106, color: rgb(0.945, 0.941, 0.918) });
+  const fy = charges.length ? 18 : 0;
+  need(126 + fy); y -= 14;
+  page.drawRectangle({ x: W - M - 230, y: y - 98 - fy, width: 230, height: 106 + fy, color: rgb(0.945, 0.941, 0.918) });
   const row = (k: string, val: string, yy: number, f: PDFFont = font) => { put(k, W - M - 220, yy, 10, f); right(val, W - M - 10, yy, 10, f); };
   row("Time", gbp(v.labour), y - 10);
+  if (charges.length) { row("Agreed fees", gbp(v.fees), y - 28); y -= fy; }
   row("Expenses", gbp(v.expenses), y - 28);
   row("Net amount", gbp(net), y - 46, bold);
   row(input.vatRate === null ? "VAT" : `VAT at ${input.vatRate}%`, v.vat === null ? "Not stated" : gbp(v.vat), y - 64);

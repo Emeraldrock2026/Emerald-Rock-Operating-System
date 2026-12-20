@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { friendlyError } from "@/lib/db-errors";
 import { formatGBP } from "@/lib/domain/commercial";
 import { formatDateGB, formatTimestamp, todayIn } from "@/lib/domain/dates";
+import { agreedRateNotes, timeRuleText } from "@/lib/domain/fees";
 import { checkDraftDates, clientOptions, defaultDueDate, DRAFT_STATUS_LABEL, feeWarning, lastMonthRange, previewDraft, type DraftStatus, type EligibleProject } from "@/lib/domain/invoicing";
 import { categoryLabel } from "@/lib/domain/expenses";
 import { csvExportBlock, draftMoney, moneyProblems, vatLabel } from "@/lib/domain/invoice-money";
@@ -84,7 +85,8 @@ function Prepare() {
     },
     onError: (e) => { toast.error(friendlyError(e)); void queryClient.invalidateQueries({ queryKey: financeKey(tenantId) }); },
   });
-  const canCreate = !!project?.client_id && !!preview && preview.value !== null && preview.lineCount > 0 && !errors.invoiceDate && !errors.dueDate;
+  const timeCovered = project?.time_rule?.mode === "blocked";
+  const canCreate = !timeCovered && !!project?.client_id && !!preview && preview.value !== null && preview.lineCount > 0 && !errors.invoiceDate && !errors.dueDate;
 
   return (
     <div className="space-y-6">
@@ -147,6 +149,12 @@ function Prepare() {
             <p className="mt-1 break-words text-sm text-muted-foreground">{project.reference} {project.name} · {project.client_name ?? "No client"} · work {dateRange(range.from, range.to)}</p>
           </div>
 
+          {project.time_rule ? (
+            <p role="status" data-testid="time-rule" className={`rounded-lg border px-4 py-3 text-sm ${timeCovered ? "border-warning/40 bg-warning-surface text-warning-foreground" : "border-border bg-muted text-foreground"}`}>
+              <span className="font-semibold">{timeCovered ? "These hours can't be drafted. " : "Agreed rate. "}</span>{timeRuleText(project.time_rule)}
+              {timeCovered ? <>{" "}Draft the agreed charges in{" "}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className="font-semibold underline underline-offset-2">Fees and variations</Link>; rechargeable expenses are drafted from Billing.</> : null}
+            </p>
+          ) : null}
           {preview.missingHours > 0 ? (
             <p role="status" className="rounded-lg border border-warning/40 bg-warning-surface px-4 py-3 text-sm text-warning-foreground">
               {hrs(preview.missingHours)} have no charge rate for the day worked. Nothing is assumed: set the rate in{" "}
@@ -184,10 +192,11 @@ function Prepare() {
                     <td className="py-2 pr-3 text-right tabular-nums">{hrs(g.hours)}</td>
                     <td className={`py-2 pr-3 text-right tabular-nums ${g.standardRate === null ? "text-warning-foreground" : ""}`}>{perHour(g.standardRate)}</td>
                     <td className="py-2 pr-3">
+                      {g.agreed ? <p className="text-sm text-muted-foreground">Agreed rate, fixed by the fee agreement</p> : <>
                       <Input inputMode="decimal" autoComplete="off" className="h-9 w-28" value={typed[g.key] ?? ""} placeholder={g.standardRate === null ? "" : String(g.standardRate)}
                         aria-label={`Rate for this draft for ${g.employee_name}${g.standardRate === null ? ", no standard rate" : `, standard ${g.standardRate}`}`} aria-invalid={!!g.error}
                         onChange={(e) => setTyped({ ...typed, [g.key]: e.target.value })} />
-                      {g.error ? <p className="mt-1 text-xs text-destructive">{g.error}</p> : g.overridden ? <p className="mt-1 text-xs text-muted-foreground">Changed for this draft only</p> : null}
+                      {g.error ? <p className="mt-1 text-xs text-destructive">{g.error}</p> : g.overridden ? <p className="mt-1 text-xs text-muted-foreground">Changed for this draft only</p> : null}</>}
                     </td>
                     <td className={`py-2 text-right tabular-nums ${g.value === null ? "text-muted-foreground" : "font-medium"}`}>{g.value === null ? "Rate needed" : gbp(g.value)}</td>
                   </tr>
@@ -249,7 +258,7 @@ function Prepare() {
 
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" disabled={!canCreate || create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Creating…" : "Create draft"}</Button>
-            <p className="min-w-0 text-sm text-muted-foreground">{!project.client_id ? "This project has no client, so it can't be drafted." : preview.value === null ? "Every hour needs a rate before the draft can be created." : INTERNAL}</p>
+            <p className="min-w-0 text-sm text-muted-foreground">{timeCovered ? "This project's fee is invoiced through its agreed charges, not as time." : !project.client_id ? "This project has no client, so it can't be drafted." : preview.value === null ? "Every hour needs a rate before the draft can be created." : INTERNAL}</p>
           </div>
         </section>
       ) : null}
@@ -272,15 +281,18 @@ function ProjectRow({ p, selected, onPick }: { p: EligibleProject; selected: boo
             {p.lines.some((l) => l.exported_before) ? <StatusBadge tone="paused">Includes hours exported for Xero before</StatusBadge> : null}
             {pv.missingHours > 0 ? <StatusBadge tone="paused">{`${hrs(pv.missingHours)} with no charge rate`}</StatusBadge> : null}
             {p.agreed_fee !== null ? <StatusBadge tone="pending">{`Agreed fee ${gbp(p.agreed_fee)}`}</StatusBadge> : null}
+            {p.time_rule?.mode === "blocked" ? <StatusBadge tone="paused">Invoiced through agreed charges, not time</StatusBadge> : null}
+            {p.time_rule?.mode === "agreed_hourly" ? <StatusBadge tone="ok">{`Agreed rate ${gbp(p.time_rule.unit_rate ?? 0)}/h`}</StatusBadge> : null}
+            {p.time_rule?.mode === "agreed_day" ? <StatusBadge tone="ok">{`Agreed day rate ${gbp(p.time_rule.unit_rate ?? 0)}, ${p.time_rule.hours_per_day} h day`}</StatusBadge> : null}
           </div>
         </div>
         <Button type="button" size="sm" variant={selected ? "default" : "outline"} aria-pressed={selected} onClick={onPick} aria-label={`${selected ? "Close preview for" : "Preview draft for"} ${p.reference} ${p.name}`}>{selected ? "Close" : "Preview"}</Button>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
         <Field label="Approved chargeable hours" value={hrs(pv.hours)} strong />
-        <Field label="Value at standard rates, ex VAT" value={pv.value === null ? "Withheld: rate missing" : gbp(pv.value)} />
+        <Field label={p.time_rule?.mode === "agreed_hourly" || p.time_rule?.mode === "agreed_day" ? "Value at the agreed rate, ex VAT" : "Value at standard rates, ex VAT"} value={p.time_rule?.mode === "blocked" ? "Not invoiced as time" : pv.value === null ? "Withheld: rate missing" : gbp(pv.value)} />
         <Field label="Timesheet entries" value={String(pv.lineCount)} />
-        <Field label="Already on live drafts" value={gbp(p.drafted_value)} />
+        <Field label="Already on live drafts, time and agreed charges" value={gbp(p.drafted_value)} />
       </dl>
     </li>
   );
@@ -413,6 +425,7 @@ function DraftView({ draftId }: { draftId: string }) {
 
       <section aria-label="Draft lines by rate" className="rounded-lg border border-border bg-card p-4 sm:p-5">
         <h3 className={HEAD}>By person and rate</h3>
+        {agreedRateNotes(lines).map((n) => <p key={n} className="mt-2 text-sm text-muted-foreground">{n} It comes from the project's fee agreement, not from the person's own charge rate.</p>)}
         {lines.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No time on this draft. It bills expenses only.</p> : null}
         <div className={`mt-2 overflow-x-auto ${lines.length === 0 ? "hidden" : ""}`} tabIndex={0} role="region" aria-label="Hours by person and rate">
           <table className="w-full min-w-[32rem] text-left text-sm">
@@ -488,8 +501,7 @@ function DraftView({ draftId }: { draftId: string }) {
         )}
       </section>
 
-      {live && d.fee_total === 0 ? <EvidencePack tenantId={tenantId} draft={d} lines={lines} expenses={expenses} blocked={problems.length > 0} /> : null}
-      {live && d.fee_total > 0 ? <p className="text-sm text-muted-foreground">The evidence pack covers time and expenses only, so it isn't offered for a draft with agreed fee charges.</p> : null}
+      {live ? <EvidencePack tenantId={tenantId} draft={d} lines={lines} expenses={expenses} charges={charges} blocked={problems.length > 0} /> : null}
       <FinalInvoice tenantId={tenantId} draft={d} lines={lines} expenses={expenses} blocked={problems.length > 0} />
 
       {d.status === "reviewed" && csvBlock ? (

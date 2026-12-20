@@ -12,6 +12,7 @@ import { draftMoney, sumMoney } from "@/lib/domain/invoice-money";
 import { batchItems, billingClients, billingTotals, BLOCK_LABEL, expenseBlock, filterBilling, projectBilling, timeBlock, timeValue, VAT_CHOICES, vatOn, type BillProject } from "@/lib/domain/billing";
 import { formatDateGB, isDateOnly, todayIn } from "@/lib/domain/dates";
 import { categoryLabel } from "@/lib/domain/expenses";
+import { timeRuleText } from "@/lib/domain/fees";
 import { defaultDueDate, lastMonthRange } from "@/lib/domain/invoicing";
 import { financeKey } from "@/lib/finance-data";
 import { invoiceDraftsQuery } from "@/lib/invoice-data";
@@ -67,10 +68,10 @@ export function Billing() {
       {cand.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(cand.error)}</p> : null}
       {cand.data && !cand.data.timeEnabled ? <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">Timesheets is switched off for this business, so there is no approved time or expenses to bill.</p> : null}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Billing position">
-        <Stat label="Approved time not yet drafted" value={cand.data ? gbp(totals.timeValue) : "…"} note={cand.data ? `${hrs(totals.hours)} at the rate on the day worked, excl. VAT` : undefined} />
+        <Stat label="Approved time not yet drafted" value={cand.data ? gbp(totals.timeValue) : "…"} note={cand.data ? `${hrs(totals.hours)} at the project's agreed rate, or the person's rate on the day worked, excl. VAT` : undefined} />
         <Stat label="Rechargeable expenses not yet drafted" value={cand.data ? gbp(totals.expenses) : "…"} note={cand.data ? `${totals.expenseCount} approved ${totals.expenseCount === 1 ? "expense" : "expenses"}, excl. VAT` : undefined} />
-        <Stat label="Drafts in progress" value={drafts.data ? gbp(sumMoney(live.filter((d) => d.status === "draft").map((d) => draftMoney(d).net))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "draft").length} not yet reviewed, time and expenses, excl. VAT` : undefined} />
-        <Stat label="Reviewed drafts" value={drafts.data ? gbp(sumMoney(live.filter((d) => d.status === "reviewed").map((d) => draftMoney(d).net))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "reviewed").length} reviewed, time and expenses, excl. VAT` : undefined} />
+        <Stat label="Drafts in progress" value={drafts.data ? gbp(sumMoney(live.filter((d) => d.status === "draft").map((d) => draftMoney(d).net))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "draft").length} not yet reviewed, time, agreed fee charges and expenses, excl. VAT` : undefined} />
+        <Stat label="Reviewed drafts" value={drafts.data ? gbp(sumMoney(live.filter((d) => d.status === "reviewed").map((d) => draftMoney(d).net))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "reviewed").length} reviewed, time, agreed fee charges and expenses, excl. VAT` : undefined} />
         <Stat label="Issued and outstanding" value={cash.data ? gbp(sum(open.map((i) => i.outstanding))) : "…"} note={cash.data ? `${open.length} invoices recorded by hand, incl. VAT` : undefined} />
         <Stat label="Overdue" value={cash.data ? gbp(sum(overdue.map((i) => i.outstanding))) : "…"} note={cash.data ? `${overdue.length} past their due date` : undefined} />
       </section>
@@ -81,6 +82,7 @@ export function Billing() {
           const items = [
             totals.unratedHours ? `${hrs(totals.unratedHours)} of approved chargeable time has no charge rate for the day worked. Set the rate in Rates and costs.` : "",
             totals.heldHours || totals.heldExpenses ? `${hrs(totals.heldHours)} and ${totals.heldExpenses} ${totals.heldExpenses === 1 ? "expense is" : "expenses are"} waiting for the client's approval.` : "",
+            totals.coveredHours ? `${hrs(totals.coveredHours)} of approved time is on projects whose fee is invoiced through agreed charges (fixed fee, retainer or milestones). It is not billed as time; draft the agreed charges in Fees and variations.` : "",
             totals.unpricedExpenses ? `${totals.unpricedExpenses} rechargeable ${totals.unpricedExpenses === 1 ? "expense has" : "expenses have"} no recharge amount.` : "",
             totals.noClient ? "A project with billable work has no client." : "",
             b?.submittedTimesheets ? `${b.submittedTimesheets} ${b.submittedTimesheets === 1 ? "timesheet is" : "timesheets are"} awaiting approval in these dates.` : "",
@@ -131,6 +133,7 @@ function ProjectCard({ p, picked, po, onPo, onToggle, billable }: { p: BillProje
         <div className="min-w-0">
           <p className={HEAD}>{p.client_name ?? "No client"}</p>
           <h3 className="truncate font-semibold text-foreground">{p.reference} {p.name}</h3>
+          {p.time_rule && p.time_rule.mode !== "employee" ? <p className="mt-1 text-xs text-muted-foreground" data-testid={`time-rule-${p.project_id}`}>{timeRuleText(p.time_rule)}</p> : null}
           <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" disabled={!billable.length} checked={allOn} onChange={(e) => onToggle(billable, e.target.checked)} />All billable items on this project ({billable.length})</label>
         </div>
         <div className="grid gap-1"><Label htmlFor={`po-${p.project_id}`}>PO or client reference</Label><Input id={`po-${p.project_id}`} maxLength={120} value={po} onChange={(e) => onPo(e.target.value)} /></div>
@@ -140,7 +143,7 @@ function ProjectCard({ p, picked, po, onPo, onToggle, billable }: { p: BillProje
           <li key={l.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 px-4 py-2.5">
             <input type="checkbox" className="mt-1 size-4" aria-label={`Bill ${formatDateGB(l.date)} ${l.person}`} disabled={block !== null} checked={picked.has(l.id)} onChange={(e) => onToggle([l.id], e.target.checked)} />
             <div className="min-w-0"><p className="text-foreground">{formatDateGB(l.date)} · {l.person}{l.activity ? ` · ${l.activity}` : ""}</p><p className="break-words text-muted-foreground">{l.narrative || "No client note"}</p>{block ? <p className="text-xs font-medium text-warning-foreground">{BLOCK_LABEL[block]}</p> : null}</div>
-            <div className="text-right tabular-nums"><p>{hrs(l.hours)}{l.rate === null ? "" : ` × ${gbp(l.rate)}`}</p><p className="font-medium">{l.rate === null ? "No rate" : gbp(timeValue(l))}</p></div>
+            <div className="text-right tabular-nums"><p>{hrs(l.hours)}{l.rate === null ? "" : l.rate_basis === "agreed_day" ? " at the agreed day rate" : ` × ${gbp(l.rate)}${l.rate_basis === "agreed_hourly" ? " agreed" : ""}`}</p><p className="font-medium">{l.rate === null ? "No rate" : gbp(timeValue(l))}</p></div>
           </li>
         ); })}
         {p.expenses.map((e) => { const block = expenseBlock(e, p); return (

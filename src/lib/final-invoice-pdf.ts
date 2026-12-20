@@ -1,4 +1,5 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { agreedRateNotes } from "@/lib/domain/fees";
 import { formatDateGB } from "@/lib/domain/dates";
 import { categoryLabel } from "@/lib/domain/expenses";
 import { snapshotProblems, type FinalSnapshot } from "@/lib/domain/final-invoice";
@@ -99,6 +100,7 @@ export async function buildFinalInvoicePdf(s: FinalSnapshot, o: FinalPdfOptions)
     }
     rule(y + 2); y -= 12;
     put("Professional services total", cols.note, y, 9, bold); right(gbp(s.money.labour), cols.value, y, 9, bold); y -= 10;
+    for (const n of agreedRateNotes(s.lines)) { need(14); y -= 4; put(one(n), M, y, 8, font, GREY); y -= 10; }
   }
   if (s.charges.length) {
     heading("Agreed fees");

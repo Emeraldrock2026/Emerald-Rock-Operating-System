@@ -7,7 +7,7 @@ import { formatDateGB } from "@/lib/domain/dates";
 import { categoryLabel } from "@/lib/domain/expenses";
 import { gbp } from "@/lib/domain/invoice-money";
 import { receiptBytes } from "@/lib/expenses-data";
-import type { DraftExpense, DraftLine, InvoiceDraft } from "@/lib/invoice-data";
+import type { DraftCharge, DraftExpense, DraftLine, InvoiceDraft } from "@/lib/invoice-data";
 import { buildInvoicePack } from "@/lib/invoice-pack-pdf";
 import { loadPageLogo, savePdf } from "@/lib/pdf-brand";
 import { useTenant } from "@/lib/use-tenant";
@@ -21,7 +21,7 @@ const label = (x: DraftExpense) => `${categoryLabel(x.category)}, ${formatDateGB
  * time with its client narrative, and recharged expenses. A receipt goes in only if it is ticked here; nothing is ticked to
  * start with. Internal notes, pay and costs are not part of the frozen copy and never reach the pack. Nothing is sent or stored.
  */
-export function EvidencePack({ tenantId: _tenantId, draft: d, lines, expenses, blocked }: { tenantId: string; draft: InvoiceDraft; lines: readonly DraftLine[]; expenses: readonly DraftExpense[]; blocked: boolean }) {
+export function EvidencePack({ tenantId: _tenantId, draft: d, lines, expenses, charges = [], blocked }: { tenantId: string; draft: InvoiceDraft; lines: readonly DraftLine[]; expenses: readonly DraftExpense[]; charges?: readonly DraftCharge[]; blocked: boolean }) {
   const { ctx } = useTenant();
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [safe, setSafe] = useState(false);
@@ -41,7 +41,8 @@ export function EvidencePack({ tenantId: _tenantId, draft: d, lines, expenses, b
         business: ctx.tenant?.businessName ?? "", colour: ctx.tenant?.brandColour ?? "#2f8c6c", logo: await loadPageLogo(ctx.tenant?.logoPath),
         reference: d.reference, status: d.status, projectReference: d.project_reference, projectName: d.project_name, clientName: d.client_name, poReference: d.po_reference,
         periodFrom: d.period_from, periodTo: d.period_to, invoiceDate: d.invoice_date, dueDate: d.due_date, vatRate: d.vat_rate,
-        lines: lines.map((l) => ({ date: l.work_date, person: l.employee_name, hours: l.hours, rate: l.rate, value: l.value, narrative: l.narrative })),
+        lines: lines.map((l) => ({ date: l.work_date, person: l.employee_name, hours: l.hours, rate: l.rate, value: l.value, narrative: l.narrative, rate_basis: l.rate_basis, day_rate: l.day_rate, hours_per_day: l.hours_per_day })),
+        charges: charges.map((c) => ({ label: c.label, amount: c.amount })),
         expenses: expenses.map((x) => ({ date: x.expense_date, category: x.category, details: x.details, person: x.person, amount: x.amount })),
         receipts,
       });
@@ -57,7 +58,7 @@ export function EvidencePack({ tenantId: _tenantId, draft: d, lines, expenses, b
     <section aria-labelledby="evidence-pack" className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
       <div className="space-y-1">
         <h3 id="evidence-pack" className="font-display text-base font-bold text-foreground">Evidence pack (PDF)</h3>
-        <p className="text-sm text-muted-foreground">A supporting document for the client: the approved time with its client description, the recharged expenses, the totals, and only the receipts you tick. Internal notes, pay and costs are never included. It is built on this device and is not sent or stored.</p>
+        <p className="text-sm text-muted-foreground">A supporting document for the client: the approved time with its client description, any agreed fee charges, the recharged expenses, the totals, and only the receipts you tick. Internal notes, pay and costs are never included. It is built on this device and is not sent or stored.</p>
       </div>
       {blocked ? <p role="alert" className="text-sm text-destructive">This draft's amounts don't add up, so no pack can be built from it.</p> : (
         <>
