@@ -36,7 +36,7 @@ const fromOpp = (o: Opportunity): OpportunityForm => ({
 });
 
 /** Adds or changes an opportunity. Empty fee, hours and probability stay "not entered"; the stage of an existing one changes only through its own step. */
-export function OpportunityFormDialog({ tenantId, existing, defaultClient, lookups, onClose }: { tenantId: string; existing: Opportunity | null; defaultClient?: string; lookups: Lookups; onClose: () => void }) {
+export function OpportunityFormDialog({ tenantId, existing, defaultClient, lookups, onClose, onSaved, submitLabel }: { tenantId: string; existing: Opportunity | null; defaultClient?: string; lookups: Lookups; onClose: () => void; onSaved?: (id: string) => void; submitLabel?: string }) {
   const [requestId] = useState(() => crypto.randomUUID());
   // The version is fixed when the form opens: if someone else saves meanwhile, this save is refused instead of overwriting theirs.
   const [baseVersion] = useState(existing?.version);
@@ -48,11 +48,11 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
     const r = checkOpportunity(f);
     if (!r.ok) { setErrors(r.errors); throw new Error(CHECK_FORM); }
     setErrors({});
-    await saveOpportunity(tenantId, r.value, requestId, existing && baseVersion !== undefined ? { id: existing.id, version: baseVersion } : null);
-  }, existing ? "Opportunity saved." : "Opportunity added.", onClose);
+    return saveOpportunity(tenantId, r.value, requestId, existing && baseVersion !== undefined ? { id: existing.id, version: baseVersion } : null);
+  }, existing ? "Opportunity saved." : "Opportunity added.", (id) => (onSaved ? onSaved(id) : onClose()));
   return (
     <FormDialog title={existing ? "Change opportunity" : "Add opportunity"} description="Prospective work only. It never reaches the planner, finance or cash until an appointment is confirmed and a project exists."
-      submit={existing ? "Save changes" : "Add opportunity"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      submit={existing ? "Save changes" : submitLabel ?? "Add opportunity"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
       <TextField id="opp-title" label="Title" value={f.title} onChange={set("title")} maxLength={200} error={errors.title} />
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField id="opp-client" label="Client" value={f.client_id} onChange={set("client_id")} error={errors.client_id}>

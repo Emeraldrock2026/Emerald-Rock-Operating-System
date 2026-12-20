@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { NotPermitted } from "@/components/app/not-permitted";
 import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
+import { CreateProposalButton } from "@/components/opportunities/create-proposal";
 import { Pipeline, type PipelineSearch } from "@/components/opportunities/pipeline";
 import { canSeeOpportunities } from "@/lib/domain/navigation";
 import { isStage } from "@/lib/domain/opportunities";
@@ -51,7 +52,7 @@ function OpportunitiesPage() {
   return (
     <div className="max-w-5xl">
       <PageHeader title="Opportunities" description="Enquiries and tenders from first contact to appointment. Prospective work only: nothing here is planned, billed or counted as cash."
-        actions={<Button asChild variant="outline"><Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }}><CalendarRange className="size-4" aria-hidden />Workload forecast</Link></Button>} />
+        actions={<><CreateProposalButton /><Button asChild variant="outline"><Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }}><CalendarRange className="size-4" aria-hidden />Workload forecast</Link></Button></>} />
       <Pipeline search={search} />
     </div>
   );

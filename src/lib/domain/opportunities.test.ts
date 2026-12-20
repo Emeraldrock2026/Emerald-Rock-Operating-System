@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { proposalChoices, type Stage } from "./opportunities";
 import { checkActivity, checkAppointment, checkOpportunity, dueState, filterOpportunities, keyDates, missingInputs, myBdItems, outstandingFollowUps, pipelineOrder,
   pipelineSummary, weightedFee, type ClientActivity, type Opportunity, type OpportunityForm } from "./opportunities";
 
@@ -141,5 +142,19 @@ describe("form checks", () => {
     expect(checkActivity({ ...base, follow_up_on: "2026-12-17", follow_up_action: "Ring back" }, TODAY).ok).toBe(false);
     const withFollow = checkActivity({ ...base, follow_up_on: "2026-12-22", follow_up_action: " Ring back ", follow_up_owner_id: "e1" }, TODAY);
     expect(withFollow.ok && [withFollow.value.follow_up_action, withFollow.value.follow_up_owner_id]).toEqual(["Ring back", "e1"]);
+  });
+});
+
+describe("Create proposal shortcut choices", () => {
+  const mk = (id: string, stage: Stage, created_at: string): Opportunity => ({ id, client_id: "c", contact_id: null, owner_employee_id: null, title: id, scope: "", stage, submission_deadline: null, decision_date: null,
+    delivery_start: null, delivery_end: null, fee: null, estimated_hours: null, win_probability: null, next_action: "", next_action_date: null, close_reason: "", closed_on: null, project_id: null,
+    final_fee: null, final_budget_hours: null, version: 1, created_at, reference: null });
+  it("offers only open opportunities, saved drafts first, then newest", () => {
+    const list = [mk("old", "enquiry", "2026-01-01"), mk("new", "pricing", "2026-03-01"), mk("drafted", "submitted", "2026-02-01"), mk("won", "won", "2026-04-01"), mk("lost", "lost", "2026-04-02"), mk("nobid", "no_bid", "2026-04-03")];
+    expect(proposalChoices(list, new Set(["drafted", "won"])).map((c) => [c.opportunity.id, c.hasDraft])).toEqual([["drafted", true], ["new", false], ["old", false]]);
+  });
+  it("offers nothing when there are no open opportunities", () => {
+    expect(proposalChoices([], new Set())).toEqual([]);
+    expect(proposalChoices([mk("won", "won", "2026-04-01")], new Set(["won"]))).toEqual([]);
   });
 });

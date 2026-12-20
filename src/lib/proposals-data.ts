@@ -27,6 +27,22 @@ export const proposalDraftQuery = (tenantId: string, opportunityId: string) =>
     },
   });
 
+/** Which opportunities already have a saved working draft. Reading this never creates one. */
+export const proposalDraftIdsQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: [...bdKey(tenantId), "proposal", "draft-ids"],
+    ...PRIVATE,
+    queryFn: async (): Promise<Set<string>> => {
+      const ids = new Set<string>();
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from("opportunity_proposals").select("opportunity_id").eq("tenant_id", tenantId).order("opportunity_id").range(from, from + 999);
+        if (error) throw error;
+        for (const r of data ?? []) ids.add(r.opportunity_id);
+        if ((data?.length ?? 0) < 1000) return ids;
+      }
+    },
+  });
+
 export interface ProposalRevision { id: string; revision_no: number; revision_code: string; reference: string | null; snapshot: ProposalSnapshot | null; storage_path: string; size_bytes: number; finalised_at: string; finalised_by: string | null }
 /** Final copies, newest first. They never change. */
 export const proposalRevisionsQuery = (tenantId: string, opportunityId: string) =>

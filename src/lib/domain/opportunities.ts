@@ -250,3 +250,10 @@ export function checkActivity(f: ActivityForm, today: DateOnly): Checked<Activit
   return { ok: true, value: { kind, occurred_on: f.occurred_on, summary, opportunity_id: f.opportunity_id || null, contact_id: f.contact_id || null,
     follow_up_on: follow, follow_up_action: follow ? action : "", follow_up_owner_id: follow ? f.follow_up_owner_id || null : null } };
 }
+
+export interface ProposalChoice { opportunity: Opportunity; hasDraft: boolean }
+/** What the "Create proposal" shortcut offers: open opportunities only, saved drafts first, then the newest. Won, lost and no-bid work is never offered. */
+export function proposalChoices(opps: readonly Opportunity[], draftIds: ReadonlySet<string>): ProposalChoice[] {
+  return opps.filter((o) => isOpenStage(o.stage)).map((o) => ({ opportunity: o, hasDraft: draftIds.has(o.id) }))
+    .sort((a, b) => Number(b.hasDraft) - Number(a.hasDraft) || b.opportunity.created_at.localeCompare(a.opportunity.created_at) || a.opportunity.id.localeCompare(b.opportunity.id));
+}
