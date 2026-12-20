@@ -41,4 +41,11 @@ describe("final invoice PDF", () => {
     expect(pdf.pages).toBeGreaterThan(1);
     expect(pdf.text.join("\n")).toContain("£9,720.00");
   });
+  it("prints agreed fee charges with no timesheet lines: 600 net, 120 VAT, 720 gross", async () => {
+    const s = readFinalSnapshot({ ...SNAPSHOT, lines: [], expenses: [], charges: [{ label: "Stage 1 on appointment", kind: "instalment", amount: 600 }], money: { labour: 0, expenses: 0, fees: 600, net: 600, vat_rate: 20, vat: 120, gross: 720 } });
+    const all = (await buildFinalInvoicePdf(s, opts)).text.join("\n");
+    for (const t of ["Agreed fees", "Stage 1 on appointment", "£600.00", "£120.00", "£720.00"]) expect(all).toContain(t);
+    expect(all).not.toContain("Professional services total");
+    await expect(buildFinalInvoicePdf(readFinalSnapshot({ ...SNAPSHOT, lines: [], expenses: [], charges: [{ label: "Stage 1", kind: "instalment", amount: 500 }], money: { labour: 0, expenses: 0, fees: 600, net: 600, vat_rate: 20, vat: 120, gross: 720 } }), opts)).rejects.toThrow();
+  });
 });

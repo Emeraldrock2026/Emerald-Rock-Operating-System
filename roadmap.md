@@ -151,5 +151,6 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 
 ## Fee management and variation control (brief: 20/12/2026)
 - [x] F1 Database: opt-in fee agreements, variations with approval evidence, agreed charges, cap guard on every draft, charges on drafts and final invoices (migration 0083); rolled-back checks in tests/db/fee_management_acceptance.sql
-- [ ] F2 Screens: fee and variation management reachable from Finance and the project page (desktop and phone): basis and rates, original vs revised, warnings and cap status, quotation PDF, decision evidence, agreed charges to a reviewed invoice
-- [ ] F3 Page checks with made-up data, tests, typecheck, build
+- [x] F2 Screens: fee and variation management reachable from Finance and the project page (desktop and phone): basis and rates, original vs revised, warnings and cap status, quotation PDF, decision evidence, agreed charges to a reviewed invoice
+- [x] F3 Page checks with made-up data (tests/browser/fees/fees.py, 11 at 1280 and 390), tests, typecheck, build
+- [ ] F4 Later: agreed charges in Billing's bulk screen and the evidence pack; milestone charges linked to programme milestones; issued-by-hand invoices with no draft counted against the fee; two-session race test
