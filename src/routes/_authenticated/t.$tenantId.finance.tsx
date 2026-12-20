@@ -12,18 +12,21 @@ import { Invoices } from "@/components/finance/invoices";
 import { Utilisation } from "@/components/finance/utilisation";
 import { isMonthKey } from "@/lib/domain/finance-forecast";
 import { Billing } from "@/components/finance/billing";
+import { FinancialDashboard } from "@/components/finance/project-financials";
 import { Profitability } from "@/components/finance/profitability";
 import { Fees } from "@/components/finance/fees";
 import { canSeeFinance, financeNav, type FinanceView } from "@/lib/domain/navigation";
 import { useTenant } from "@/lib/use-tenant";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/finance")({
-  validateSearch: (search: Record<string, unknown>): { view?: FinanceView; month?: string; draft?: string } => {
+  validateSearch: (search: Record<string, unknown>): { view?: FinanceView; month?: string; draft?: string; project?: string } => {
     const view = search["view"];
     const month = search["month"];
     const draft = search["draft"];
+    const project = search["project"];
     return {
-      ...(view === "rates" || view === "utilisation" || view === "forecast" || view === "invoices" || view === "cash" || view === "xero" || view === "billing" || view === "profit" || view === "fees" ? { view } : {}),
+      ...(view === "rates" || view === "utilisation" || view === "forecast" || view === "invoices" || view === "cash" || view === "xero" || view === "billing" || view === "profit" || view === "fees" || view === "dashboard" ? { view } : {}),
+      ...(view === "dashboard" && typeof project === "string" && /^[0-9a-f-]{36}$/i.test(project) ? { project } : {}),
       ...(view === "utilisation" && isMonthKey(month) ? { month } : {}),
       ...(view === "invoices" && typeof draft === "string" && /^[0-9a-f-]{36}$/i.test(draft) ? { draft } : {}),
     };
@@ -54,6 +57,7 @@ const ABOUT: Record<FinanceView | "performance", string> = {
   cash: "Invoices you have issued, money received, and a 13-week view of the bank balance. Xero balances count only if you chose them; nothing is sent.",
   xero: "A read-only copy of sales invoices and payments from Xero, beside what you recorded by hand. Nothing is changed in Xero, and nothing reaches the cash forecast unless you tick it.",
   billing: "Approved time and rechargeable expenses not yet on a draft, what is holding billing up, and drafts for several projects at once. Nothing is sent or posted.",
+  dashboard: "Fee, cost, earned value, work in progress, forecast profit and cash for every project, with a roll-up for directors. Management figures only; nothing is sent or issued.",
   fees: "Each project's original agreement, approved variations, revised fee and hours, pending requests and agreed charges. Only an approval changes a fee. Nothing is sent or issued.",
   profit: "Agreed fee against hours used, labour cost, expenses and recharges for each project. Unknown figures are shown as unknown, never as zero.",
   invoices: "Turn approved chargeable hours into internal invoice drafts, project by project. Nothing is sent or posted.",
@@ -71,7 +75,7 @@ function FinancePage() {
     <div className="max-w-5xl">
       <PageHeader title={label} description={ABOUT[search.view ?? "performance"]} />
       <SectionHeading label={`Finance: ${label.toLowerCase()}`} />
-      {search.view === "rates" ? <Rates /> : search.view === "utilisation" ? <Utilisation month={search.month} /> : search.view === "forecast" ? <Forecast /> : search.view === "invoices" ? <Invoices draftId={search.draft} /> : search.view === "cash" ? <Cash /> : search.view === "xero" ? <XeroReconciliation /> : search.view === "billing" ? <Billing /> : search.view === "profit" ? <Profitability /> : search.view === "fees" ? <Fees /> : <Performance />}
+      {search.view === "dashboard" ? <FinancialDashboard projectId={search.project} /> : search.view === "rates" ? <Rates /> : search.view === "utilisation" ? <Utilisation month={search.month} /> : search.view === "forecast" ? <Forecast /> : search.view === "invoices" ? <Invoices draftId={search.draft} /> : search.view === "cash" ? <Cash /> : search.view === "xero" ? <XeroReconciliation /> : search.view === "billing" ? <Billing /> : search.view === "profit" ? <Profitability /> : search.view === "fees" ? <Fees /> : <Performance />}
     </div>
   );
 }

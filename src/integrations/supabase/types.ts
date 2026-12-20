@@ -4827,6 +4827,61 @@ export type Database = {
           },
         ]
       }
+      project_financial_estimates: {
+        Row: {
+          as_at: string
+          cost_to_complete: number | null
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string
+          progress_percent: number | null
+          project_id: string
+          request_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          as_at: string
+          cost_to_complete?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          progress_percent?: number | null
+          project_id: string
+          request_id: string
+          tenant_id: string
+        }
+        Update: {
+          as_at?: string
+          cost_to_complete?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          progress_percent?: number | null
+          project_id?: string
+          request_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_financial_estimates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_financial_estimates_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       project_folders: {
         Row: {
           created_at: string
@@ -8122,6 +8177,10 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      project_financials: {
+        Args: { _project?: string; _tenant: string }
+        Returns: Json
+      }
       project_hours_review: {
         Args: { _project?: string; _tenant: string }
         Returns: {
@@ -8610,6 +8669,15 @@ export type Database = {
           _tenant: string
         }
         Returns: number
+      }
+      set_project_estimate: {
+        Args: {
+          _data: Json
+          _project: string
+          _request_id: string
+          _tenant: string
+        }
+        Returns: string
       }
       set_signing_po: {
         Args: {

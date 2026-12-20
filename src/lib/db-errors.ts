@@ -46,6 +46,8 @@ const FRIENDLY: Record<string, string> = {
   FEE_CHARGE_CANCELLED: "This charge was cancelled.",
   FEE_REASON: "Say why the charge is being cancelled.",
   FEE_MILESTONE_NOT_REACHED: "Record the date the milestone was reached before invoicing it.",
+  ESTIMATE_INVALID: "Progress is 0 to 100, the cost is 0 or more, and the date can't be in the future.",
+  ESTIMATE_LOCKED: "Estimates are kept as history. Record a new one instead.",
   FEE_TIME_COVERED: "This project's fee is invoiced through its agreed charges, so its time can't also be put on an invoice draft. Draft the agreed charges in Fees and variations; expenses can still be recharged.",
   FEE_RATE_AGREED: "This project has an agreed rate, so a different rate can't be typed for a draft. Record a variation if the rate has changed.",
   FEE_CAP_EXCEEDED: "That would take invoice drafts for this project above its agreed fee. Get the extra work approved as a variation first, or draft less.",

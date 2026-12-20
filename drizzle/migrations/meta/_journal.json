@@ -603,6 +603,13 @@
       "when": 1797804765816,
       "tag": "0085_export_lines_rate_basis",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797805030922,
+      "tag": "0086_project_financials_wip",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,7 @@ import { clientsQuery, projectsQuery } from "@/lib/projects-data";
 import { employeesQuery } from "@/lib/people";
 import { ProjectCommercials } from "@/components/commercial/project-commercials";
 import { FeeManagement } from "@/components/fees/fee-management";
+import { ProjectFinancials } from "@/components/finance/project-financials";
 import { canSeeFinance } from "@/lib/domain/navigation";
 import { KeyDatesCard, OrganisationsCard, ProjectDashboard, ProjectDetailsCard, ProjectModulesCard, TeamCard } from "@/components/project-setup/project-workspace";
 import { projectDetailQuery, projectModulesQuery } from "@/lib/project-setup-data";
@@ -207,6 +208,7 @@ function ProjectPage() {
             <>
               <div className="p-5"><ProjectCommercials bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} /></div>
               <div className="p-5"><FeeManagement bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} finance={canSeeFinance(ctx.access)} /></div>
+              {canSeeFinance(ctx.access) ? <div className="p-5"><ProjectFinancials bare tenantId={tenantId} projectId={projectId} /></div> : null}
             </>
           ) : null}
         </section>
