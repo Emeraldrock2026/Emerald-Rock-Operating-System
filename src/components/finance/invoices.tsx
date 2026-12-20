@@ -15,9 +15,13 @@ import { friendlyError } from "@/lib/db-errors";
 import { formatGBP } from "@/lib/domain/commercial";
 import { formatDateGB, formatTimestamp, todayIn } from "@/lib/domain/dates";
 import { checkDraftDates, clientOptions, defaultDueDate, DRAFT_STATUS_LABEL, feeWarning, lastMonthRange, previewDraft, type DraftStatus, type EligibleProject } from "@/lib/domain/invoicing";
+import { categoryLabel } from "@/lib/domain/expenses";
+import { csvExportBlock, draftMoney, moneyProblems, vatLabel } from "@/lib/domain/invoice-money";
 import { financeKey } from "@/lib/finance-data";
 import { createInvoiceDraft, invoiceDraftQuery, invoiceDraftsQuery, invoiceEligibleQuery, setInvoiceDraftStatus, type DraftLine, type InvoiceDraft } from "@/lib/invoice-data";
 import { useTenant } from "@/lib/use-tenant";
+import { EvidencePack } from "./evidence-pack";
+import { FinalInvoice } from "./final-invoice";
 import { ExportHistory, XeroExport } from "./xero-export";
 
 const gbp = (n: number) => formatGBP(n).replace("-", "−");
@@ -308,7 +312,8 @@ function DraftList({ tenantId }: { tenantId: string }) {
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
                   <Field label="Work" value={dateRange(d.period_from, d.period_to)} />
                   <Field label="Hours" value={hrs(d.total_hours)} />
-                  <Field label="Value ex VAT" value={gbp(d.total_value)} strong={d.status !== "void"} />
+                  <Field label="Net, time and expenses, ex VAT" value={gbp(draftMoney(d).net)} strong={d.status !== "void"} />
+                  <Field label="Total including VAT" value={draftMoney(d).gross === null ? "VAT not stated" : gbp(draftMoney(d).gross ?? 0)} />
                   <Field label="Due" value={formatDateGB(d.due_date)} />
                 </dl>
               </li>
@@ -357,7 +362,10 @@ function DraftView({ draftId }: { draftId: string }) {
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (q.error) return <div className="space-y-3">{back}<p role="alert" className="text-sm text-destructive">{friendlyError(q.error)}</p></div>;
   if (!q.data) return <div className="space-y-3">{back}<p className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">That draft isn't in this business. It may belong to another business or the link may be wrong.</p></div>;
-  const { draft: d, lines, events, exports } = q.data;
+  const { draft: d, lines, expenses, events, exports } = q.data;
+  const money = draftMoney(d);
+  const problems = moneyProblems(d, { lines, expenses });
+  const csvBlock = csvExportBlock(d, { lines, expenses });
   const groups = byRate(lines);
   const live = d.status !== "void";
 
@@ -372,17 +380,26 @@ function DraftView({ draftId }: { draftId: string }) {
           </div>
           <StatusBadge tone={TONE[d.status]}>{DRAFT_STATUS_LABEL[d.status]}</StatusBadge>
         </div>
-        <p className="text-sm font-medium text-foreground">{live ? INTERNAL : `Voided: ${d.void_reason ?? ""}. Its hours were released and can be drafted again.`}</p>
+        <p className="text-sm font-medium text-foreground">{live ? INTERNAL : `Voided: ${d.void_reason ?? ""}. Its hours and expenses were released and can be drafted again.`}</p>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
           <Field label="Work" value={dateRange(d.period_from, d.period_to)} />
           <Field label="Invoice date" value={formatDateGB(d.invoice_date)} />
           <Field label="Due date" value={formatDateGB(d.due_date)} />
           <Field label="Purchase order or reference" value={d.po_reference || "None given"} />
           <Field label="Hours" value={hrs(d.total_hours)} strong />
-          <Field label="Value ex VAT" value={gbp(d.total_value)} strong />
           <Field label="Timesheet entries" value={String(d.line_count)} />
+          <Field label="Expense lines" value={String(expenses.length)} />
           <Field label="Created" value={formatTimestamp(d.created_at, timeZone)} />
         </dl>
+        <dl aria-label="Draft totals" className="grid max-w-md grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1.5 rounded-lg border border-border bg-background px-4 py-3 text-sm">
+          <dt className="text-muted-foreground">Time</dt><dd className="text-right tabular-nums">{gbp(money.labour)}</dd>
+          <dt className="text-muted-foreground">Recharged expenses</dt><dd className="text-right tabular-nums">{gbp(money.expenses)}</dd>
+          <dt className="font-semibold text-foreground">Net, excluding VAT</dt><dd className="text-right font-semibold tabular-nums">{gbp(money.net)}</dd>
+          <dt className="text-muted-foreground">{vatLabel(money)}</dt><dd className="text-right tabular-nums">{money.vat === null ? "Not stated" : gbp(money.vat)}</dd>
+          <dt className="font-semibold text-foreground">Total, including VAT</dt><dd className="text-right font-semibold tabular-nums">{money.gross === null ? "Not stated" : gbp(money.gross)}</dd>
+        </dl>
+        {money.vatRate === null ? <p className="text-xs text-muted-foreground">No VAT rate was chosen when this draft was made, so no VAT or gross total is shown. It is not treated as 0%.</p> : null}
+        {problems.length ? <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"><span className="font-semibold">These amounts don't add up.</span> {problems.join(" ")} Nothing can be exported or invoiced from this draft; void it and draft the work again.</p> : null}
         {d.note ? <p className="break-words text-sm text-muted-foreground">Note: {d.note}</p> : null}
         {live ? (
           <div className="flex flex-wrap gap-2">
@@ -395,7 +412,8 @@ function DraftView({ draftId }: { draftId: string }) {
 
       <section aria-label="Draft lines by rate" className="rounded-lg border border-border bg-card p-4 sm:p-5">
         <h3 className={HEAD}>By person and rate</h3>
-        <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Hours by person and rate">
+        {lines.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No time on this draft. It bills expenses only.</p> : null}
+        <div className={`mt-2 overflow-x-auto ${lines.length === 0 ? "hidden" : ""}`} tabIndex={0} role="region" aria-label="Hours by person and rate">
           <table className="w-full min-w-[32rem] text-left text-sm">
             <thead><tr className="border-b border-border text-xs text-muted-foreground">
               <th scope="col" className="py-2 pr-3 font-medium">Person</th><th scope="col" className="py-2 pr-3 text-right font-medium">Hours</th>
@@ -434,8 +452,40 @@ function DraftView({ draftId }: { draftId: string }) {
         </details>
       </section>
 
-      {d.status === "reviewed" ? <XeroExport key={`${tenantId}:${d.id}`} tenantId={tenantId} draft={d} lines={lines} exports={exports} />
-        : d.status === "draft" ? <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">Mark this draft as reviewed to prepare a Xero CSV file from it.</p> : null}
+      <section aria-label="Recharged expenses on this draft" className="rounded-lg border border-border bg-card p-4 sm:p-5">
+        <h3 className={HEAD}>Recharged expenses</h3>
+        {expenses.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No expenses on this draft.</p> : (
+          <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Expenses on this draft">
+            <table className="w-full min-w-[34rem] text-left text-sm">
+              <thead><tr className="border-b border-border text-xs text-muted-foreground">
+                <th scope="col" className="py-2 pr-3 font-medium">Date</th><th scope="col" className="py-2 pr-3 font-medium">Category</th><th scope="col" className="py-2 pr-3 font-medium">Details</th>
+                <th scope="col" className="py-2 pr-3 font-medium">Receipt</th><th scope="col" className="py-2 text-right font-medium">Recharge ex VAT</th>
+              </tr></thead>
+              <tbody>
+                {expenses.map((x) => (
+                  <tr key={x.id} className="border-b border-border last:border-0">
+                    <td className="py-2 pr-3 tabular-nums">{formatDateGB(x.expense_date)}</td><td className="py-2 pr-3">{categoryLabel(x.category)}</td>
+                    <td className="py-2 pr-3 break-words">{x.details}<span className="block text-xs text-muted-foreground">{x.person}</span></td>
+                    <td className="py-2 pr-3 text-muted-foreground">{x.receipt_path ? "On file" : "None"}</td><td className="py-2 text-right font-medium tabular-nums">{gbp(x.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot><tr><th scope="row" colSpan={4} className="py-2 pr-3 text-right font-medium">Expenses total</th><td className="py-2 text-right font-semibold tabular-nums">{gbp(money.expenses)}</td></tr></tfoot>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {live ? <EvidencePack tenantId={tenantId} draft={d} lines={lines} expenses={expenses} blocked={problems.length > 0} /> : null}
+      <FinalInvoice tenantId={tenantId} draft={d} lines={lines} expenses={expenses} blocked={problems.length > 0} />
+
+      {d.status === "reviewed" && csvBlock ? (
+        <section aria-label="Export for Xero" className="rounded-lg border border-border bg-card p-4 sm:p-5">
+          <h3 className="font-display text-base font-bold text-foreground">Export for Xero (CSV, manual import)</h3>
+          <p role="alert" className="mt-2 rounded-lg border border-warning/40 bg-warning-surface px-4 py-3 text-sm text-warning-foreground">{csvBlock}</p>
+        </section>
+      ) : d.status === "reviewed" ? <XeroExport key={`${tenantId}:${d.id}`} tenantId={tenantId} draft={d} lines={lines} exports={exports} />
+        : null}
       <ExportHistory exports={exports} timeZone={timeZone} />
 
       <section aria-label="Draft history" className="rounded-lg border border-border bg-card p-4 sm:p-5">

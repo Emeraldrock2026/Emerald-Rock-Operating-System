@@ -2,7 +2,6 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { financeKey } from "@/lib/finance-data";
-import { readAllPages } from "@/lib/read-all-pages";
 import type { BatchItem, BillProject, ProfitRow } from "@/lib/domain/billing";
 
 /** Billing reads and actions. The database refuses all of them unless the signed-in person is an Owner/Admin with Commercial on. Nothing is kept once the screen closes. */
@@ -72,20 +71,5 @@ export const profitabilityQuery = (tenantId: string) =>
         expense_count: n0(r["expense_count"]), expense_cost: n0(r["expense_cost"]), expense_vat_unknown: n0(r["expense_vat_unknown"]), expense_recharge: n0(r["expense_recharge"]),
         expense_unpriced: n0(r["expense_unpriced"]), drafted_time: n0(r["drafted_time"]), drafted_expenses: n0(r["drafted_expenses"]),
       }));
-    },
-  });
-
-export interface DraftExpense { id: string; expense_date: string; category: string; details: string; person: string; amount: number; receipt_path: string | null; active: boolean }
-/** The frozen expense lines of one draft, with the VAT rate chosen for it (null = not stated). */
-export const draftExtrasQuery = (tenantId: string, draftId: string) =>
-  queryOptions({
-    queryKey: [...financeKey(tenantId), "invoice-draft-extras", draftId],
-    ...PRIVATE,
-    queryFn: async (): Promise<{ expenses: DraftExpense[]; expenseTotal: number; vatRate: number | null }> => {
-      const head = await supabase.from("invoice_drafts").select("expense_total, vat_rate").eq("tenant_id", tenantId).eq("id", draftId).maybeSingle();
-      if (head.error) throw head.error;
-      const rows = await readAllPages((a, b) => supabase.from("invoice_draft_expenses").select("id, expense_date, category, details, person, amount, receipt_path, active")
-        .eq("tenant_id", tenantId).eq("draft_id", draftId).order("expense_date").order("id").range(a, b));
-      return { expenses: rows.map((r) => ({ ...r, amount: Number(r.amount) })), expenseTotal: Number(head.data?.expense_total ?? 0), vatRate: nn(head.data?.vat_rate) };
     },
   });

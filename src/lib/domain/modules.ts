@@ -2,28 +2,28 @@
 const CP = ["clients_projects"] as const;
 /**
  * kind "business" modules work across the business; kind "project" modules are chosen per project
- * from those the platform admin has switched on. built=false means its pages aren't built yet.
+ * from those the platform admin has switched on. built=false marks a module whose pages aren't built yet; every module listed today is built.
  */
 export const MODULES = {
   clients_projects: { name: "Clients & Projects", dependsOn: [], kind: "business", built: true },
   resource_planning: { name: "Resource Planning", dependsOn: CP, kind: "business", built: true },
   commercial: { name: "Commercial", dependsOn: CP, kind: "business", built: true },
   timesheets: { name: "Time", dependsOn: CP, kind: "business", built: true },
-  progress_reports: { name: "Progress reports", dependsOn: CP, kind: "project", built: false },
+  progress_reports: { name: "Progress reports", dependsOn: CP, kind: "project", built: true },
   photos: { name: "Photos", dependsOn: CP, kind: "project", built: true },
-  delay_reports: { name: "Delay reports", dependsOn: CP, kind: "project", built: false },
-  qa: { name: "QA", dependsOn: CP, kind: "project", built: false },
-  handover: { name: "Handover", dependsOn: CP, kind: "project", built: false },
-  rams: { name: "RAMS and risk assessments", dependsOn: CP, kind: "project", built: false },
-  deliveries: { name: "Deliveries", dependsOn: CP, kind: "project", built: false },
-  programmes: { name: "Programmes", dependsOn: CP, kind: "project", built: false },
+  delay_reports: { name: "Delay reports", dependsOn: CP, kind: "project", built: true },
+  qa: { name: "QA", dependsOn: CP, kind: "project", built: true },
+  handover: { name: "Handover", dependsOn: CP, kind: "project", built: true },
+  rams: { name: "RAMS and risk assessments", dependsOn: CP, kind: "project", built: true },
+  deliveries: { name: "Deliveries", dependsOn: CP, kind: "project", built: true },
+  programmes: { name: "Programmes", dependsOn: CP, kind: "project", built: true },
   documents: { name: "Documents", dependsOn: CP, kind: "project", built: true },
-  early_warnings: { name: "Early warnings", dependsOn: CP, kind: "project", built: false },
-  rfis: { name: "RFIs", dependsOn: CP, kind: "project", built: false },
-  procurement: { name: "Procurement", dependsOn: CP, kind: "project", built: false },
-  assets_plant: { name: "Assets and plant", dependsOn: CP, kind: "project", built: false },
+  early_warnings: { name: "Early warnings", dependsOn: CP, kind: "project", built: true },
+  rfis: { name: "RFIs", dependsOn: CP, kind: "project", built: true },
+  procurement: { name: "Procurement", dependsOn: CP, kind: "project", built: true },
+  assets_plant: { name: "Assets and plant", dependsOn: CP, kind: "project", built: true },
   drawings: { name: "Drawings", dependsOn: CP, kind: "project", built: true },
-  change_control: { name: "Change control", dependsOn: CP, kind: "project", built: false },
+  change_control: { name: "Change control", dependsOn: CP, kind: "project", built: true },
 } as const satisfies Record<string, { name: string; dependsOn: readonly string[]; kind: "business" | "project"; built: boolean }>;
 
 export type ModuleId = keyof typeof MODULES;

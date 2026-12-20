@@ -1,5 +1,6 @@
 import type { DateOnly } from "./dates";
 import type { FeePerformanceRow } from "./finance";
+import { moneyFrom } from "./invoice-money";
 
 /**
  * Billing rules for the finance dashboard, bulk invoice drafts and project profitability. The database (migration 0075)
@@ -68,9 +69,8 @@ export function batchItems(projects: readonly BillProject[], picked: ReadonlySet
 
 /** VAT on a net amount at an explicit rate. No rate chosen = not stated: nothing is added and nothing is implied. */
 export function vatOn(net: number, rate: number | null): { vat: number | null; gross: number | null } {
-  if (rate === null) return { vat: null, gross: null };
-  const v = Math.round((p(net) * Math.round(rate * 100)) / 10000);
-  return { vat: v / 100, gross: (p(net) + v) / 100 };
+  const m = moneyFrom(net, 0, rate);
+  return { vat: m.vat, gross: m.gross };
 }
 export const VAT_CHOICES = [{ value: "", label: "Not stated on these drafts" }, { value: "20", label: "20% (standard rate)" }, { value: "0", label: "0% (no VAT charged)" }] as const;
 

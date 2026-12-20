@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { draftMoney, moneyLine } from "@/lib/domain/invoice-money";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { StatusBadge } from "@/components/app/status-badge";
@@ -143,14 +144,14 @@ export function RecordInvoiceDialog({ tenantId, today, invoices, onClose }: { te
         <TextField id="inv-due" label="Due date" type="date" value={form.dueDate} onChange={(v) => set({ dueDate: v })} error={errors.dueDate} />
       </div>
       <TextField id="inv-gross" label="Gross total, including VAT (£)" inputMode="decimal" value={form.gross} onChange={(v) => set({ gross: v })} error={errors.gross}
-        hint={draft ? `The linked draft is ${gbp(draft.total_value)} excluding VAT. Type the gross total from the issued invoice; VAT is never worked out for you.` : "The full amount the client has to pay."} />
+        hint={draft ? `The linked draft is ${moneyLine(draftMoney(draft))} (time ${gbp(draft.total_value)}, expenses ${gbp(draft.expense_total)}). Type the gross total exactly as it appears on the issued invoice; nothing is filled in for you.` : "The full amount the client has to pay."} />
       <div className="space-y-1.5">
         <Label htmlFor="inv-draft">Link to a reviewed draft (optional)</Label>
         <Select value={form.draftId || NO_DRAFT} onValueChange={(v) => set({ draftId: v === NO_DRAFT ? "" : v })} disabled={!form.clientId}>
           <SelectTrigger id="inv-draft"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={NO_DRAFT}>No draft</SelectItem>
-            {linkable.map((d) => <SelectItem key={d.id} value={d.id}>{`${d.reference} · ${d.project_reference} · ${gbp(d.total_value)} ex VAT`}</SelectItem>)}
+            {linkable.map((d) => <SelectItem key={d.id} value={d.id}>{`${d.reference} · ${d.project_reference} · ${gbp(draftMoney(d).net)} ex VAT`}</SelectItem>)}
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">{!form.clientId ? "Choose the client first." : linkable.length ? "A linked draft can no longer be voided, so its hours can't be billed twice." : "This client has no reviewed draft waiting to be linked."}</p>

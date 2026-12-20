@@ -29,6 +29,8 @@ const FRIENDLY: Record<string, string> = {
   EXPORT_TEXT: "Check the Xero contact name, invoice number, account code and tax type. They can't contain line breaks or start with =, +, - or @.",
   EXPORT_NUMBER_INTERNAL: "Use the Xero invoice number, not the internal draft reference.",
   EXPORT_NUMBER_USED: "That Xero invoice number was already used for another draft. Use the next unused number from Xero.",
+  EXPORT_HAS_EXPENSES: "This draft includes recharged expenses. The manual Xero CSV carries time only, so no file was prepared.",
+  EXPORT_INCONSISTENT: "This draft's totals don't equal its lines, so no file was prepared. Void it and draft the work again.",
   EXPORT_MISMATCH: "The file didn't add up to the draft, so nothing was exported. Refresh the page and check it again.",
   EXPORT_REPEAT: "This draft has already been exported. Tick the box to confirm before exporting it again.",
   EXPORT_HISTORY_LOCKED: "Export records can't be changed.",

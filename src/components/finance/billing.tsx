@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { billingBlockersQuery, billingCandidatesQuery, createInvoiceBatch } from "@/lib/billing-data";
 import { cashPositionQuery } from "@/lib/cash-data";
 import { friendlyError } from "@/lib/db-errors";
+import { draftMoney, sumMoney } from "@/lib/domain/invoice-money";
 import { batchItems, billingClients, billingTotals, BLOCK_LABEL, expenseBlock, filterBilling, projectBilling, timeBlock, timeValue, VAT_CHOICES, vatOn, type BillProject } from "@/lib/domain/billing";
 import { formatDateGB, isDateOnly, todayIn } from "@/lib/domain/dates";
 import { categoryLabel } from "@/lib/domain/expenses";
@@ -68,8 +69,8 @@ export function Billing() {
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Billing position">
         <Stat label="Approved time not yet drafted" value={cand.data ? gbp(totals.timeValue) : "…"} note={cand.data ? `${hrs(totals.hours)} at the rate on the day worked, excl. VAT` : undefined} />
         <Stat label="Rechargeable expenses not yet drafted" value={cand.data ? gbp(totals.expenses) : "…"} note={cand.data ? `${totals.expenseCount} approved ${totals.expenseCount === 1 ? "expense" : "expenses"}, excl. VAT` : undefined} />
-        <Stat label="Drafts in progress" value={drafts.data ? gbp(sum(live.filter((d) => d.status === "draft").map((d) => d.total_value))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "draft").length} not yet reviewed (time only)` : undefined} />
-        <Stat label="Reviewed drafts" value={drafts.data ? gbp(sum(live.filter((d) => d.status === "reviewed").map((d) => d.total_value))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "reviewed").length} ready for Xero (time only)` : undefined} />
+        <Stat label="Drafts in progress" value={drafts.data ? gbp(sumMoney(live.filter((d) => d.status === "draft").map((d) => draftMoney(d).net))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "draft").length} not yet reviewed, time and expenses, excl. VAT` : undefined} />
+        <Stat label="Reviewed drafts" value={drafts.data ? gbp(sumMoney(live.filter((d) => d.status === "reviewed").map((d) => draftMoney(d).net))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "reviewed").length} reviewed, time and expenses, excl. VAT` : undefined} />
         <Stat label="Issued and outstanding" value={cash.data ? gbp(sum(open.map((i) => i.outstanding))) : "…"} note={cash.data ? `${open.length} invoices recorded by hand, incl. VAT` : undefined} />
         <Stat label="Overdue" value={cash.data ? gbp(sum(overdue.map((i) => i.outstanding))) : "…"} note={cash.data ? `${overdue.length} past their due date` : undefined} />
       </section>

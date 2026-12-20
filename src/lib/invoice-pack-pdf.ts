@@ -1,5 +1,5 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
-import { vatOn } from "@/lib/domain/billing";
+import { moneyFrom, sumMoney } from "@/lib/domain/invoice-money";
 import { formatDateGB } from "@/lib/domain/dates";
 import { categoryLabel } from "@/lib/domain/expenses";
 import { wrapText } from "@/lib/domain/reports";
@@ -23,7 +23,7 @@ const W = 595.28, H = 841.89, M = 48, FOOT = 56, CW = W - 2 * M;
 const INK = rgb(0.07, 0.09, 0.08), GREY = rgb(0.38, 0.41, 0.4), LINE = rgb(0.82, 0.84, 0.82), WHITE = rgb(1, 1, 1);
 const hex = (h: string): RGB => { const m = /^#?([0-9a-f]{6})$/i.exec(h); const n = m ? parseInt(m[1]!, 16) : 0x2f8c6c; return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const gbp = (n: number) => `£${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const sum = (ns: number[]) => Math.round(ns.reduce((s, n) => s + Math.round(n * 100), 0)) / 100;
+const sum = (ns: number[]) => sumMoney(ns);
 
 export async function buildInvoicePack(input: PackInput): Promise<Pack> {
   const doc = await PDFDocument.create();
@@ -100,15 +100,17 @@ export async function buildInvoicePack(input: PackInput): Promise<Pack> {
     rule(y + 2); y -= 12;
     put("Expenses total", M + 150, y, 9, bold); right(gbp(sum(input.expenses.map((e) => e.amount))), W - M, y, 9, bold); y -= 10;
   }
-  const net = sum([...input.lines.map((l) => l.value), ...input.expenses.map((e) => e.amount)]);
-  const v = vatOn(net, input.vatRate);
-  need(90); y -= 14;
-  page.drawRectangle({ x: W - M - 230, y: y - 62, width: 230, height: 70, color: rgb(0.945, 0.941, 0.918) });
+  const v = moneyFrom(sum(input.lines.map((l) => l.value)), sum(input.expenses.map((e) => e.amount)), input.vatRate);
+  const net = v.net;
+  need(126); y -= 14;
+  page.drawRectangle({ x: W - M - 230, y: y - 98, width: 230, height: 106, color: rgb(0.945, 0.941, 0.918) });
   const row = (k: string, val: string, yy: number, f: PDFFont = font) => { put(k, W - M - 220, yy, 10, f); right(val, W - M - 10, yy, 10, f); };
-  row("Net amount", gbp(net), y - 10);
-  row(input.vatRate === null ? "VAT" : `VAT at ${input.vatRate}%`, v.vat === null ? "Not stated" : gbp(v.vat), y - 28);
-  row("Total", v.gross === null ? "Not stated" : gbp(v.gross), y - 48, bold);
-  y -= 80;
+  row("Time", gbp(v.labour), y - 10);
+  row("Expenses", gbp(v.expenses), y - 28);
+  row("Net amount", gbp(net), y - 46, bold);
+  row(input.vatRate === null ? "VAT" : `VAT at ${input.vatRate}%`, v.vat === null ? "Not stated" : gbp(v.vat), y - 64);
+  row("Total including VAT", v.gross === null ? "Not stated" : gbp(v.gross), y - 84, bold);
+  y -= 116;
   if (input.vatRate === null) { need(14); put("No VAT treatment was chosen for this draft, so no VAT or total is shown.", M, y, 8, font, GREY); y -= 14; }
 
   const skipped: string[] = [];

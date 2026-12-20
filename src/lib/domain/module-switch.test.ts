@@ -19,3 +19,15 @@ describe("module switches", () => {
     expect(switchBlockedReason("commercial", set("clients_projects"))).toBeNull();
   });
 });
+
+describe("module catalogue matches what is built", () => {
+  it("marks every module that has working pages as built", async () => {
+    const { MODULES, PROJECT_MODULE_IDS } = await import("./modules");
+    const { REGISTER_MODULES } = await import("./registers");
+    const { REPORT_LABEL } = await import("./reports");
+    const withPages = [...REGISTER_MODULES, ...Object.keys(REPORT_LABEL), "change_control", "photos", "documents", "drawings"];
+    for (const id of withPages) expect(MODULES[id as keyof typeof MODULES].built, id).toBe(true);
+    // Every project module in the catalogue has pages today, so none may claim otherwise.
+    expect([...PROJECT_MODULE_IDS].sort()).toEqual([...new Set(withPages)].sort());
+  });
+});

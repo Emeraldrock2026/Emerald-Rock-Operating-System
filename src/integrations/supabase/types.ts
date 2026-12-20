@@ -7200,6 +7200,10 @@ export type Database = {
         Args: { _from: string; _to: string }
         Returns: undefined
       }
+      invoice_draft_money: {
+        Args: { _draft: string; _tenant: string; _vat_rate?: number }
+        Returns: Json
+      }
       invoice_eligible: {
         Args: { _from: string; _tenant: string; _to: string }
         Returns: Json

@@ -16,7 +16,7 @@ describe("invoice pack PDF", () => {
     const all = pack.text.join("\n");
     expect(new TextDecoder().decode(pack.bytes.slice(0, 5))).toBe("%PDF-");
     expect(pack.pages).toBe(1);
-    for (const want of ["DRAFT-0002 · ERC-26-0556-BUI-TND", "PO-9", "Acme Developments", "Survey of the programme", "Rail ticket (P4 Employee)", "£630.00", "£165.00", "£795.00", "VAT at 20%", "£159.00", "£954.00", "Not a tax invoice."]) expect(all).toContain(want);
+    for (const want of ["DRAFT-0002 · ERC-26-0556-BUI-TND", "PO-9", "Acme Developments", "Survey of the programme", "Rail ticket (P4 Employee)", "Time", "Expenses", "Net amount", "Total including VAT", "£630.00", "£165.00", "£795.00", "VAT at 20%", "£159.00", "£954.00", "Not a tax invoice."]) expect(all).toContain(want);
   });
   it("shows no VAT or total when none was chosen", async () => {
     const all = (await buildInvoicePack(input({ vatRate: null }))).text.join("\n");
@@ -34,5 +34,17 @@ describe("invoice pack PDF", () => {
     expect(pack.pages).toBeGreaterThan(2);
     expect(pack.text.filter((t) => /^Line \d+ of the work$/.test(t))).toHaveLength(120);
     expect(pack.text.join("\n")).toContain("£10,800.00");
+  });
+  it("handles an expense-only draft and a stated 0% rate", async () => {
+    const all = (await buildInvoicePack(input({ lines: [], vatRate: 0 }))).text.join("\n");
+    for (const want of ["Recharged expenses", "£165.00", "VAT at 0%", "£0.00"]) expect(all).toContain(want);
+    expect(all).not.toContain("Approved time");
+    expect(all).not.toContain("Not stated");
+  });
+  it("carries nothing but the client-safe fields it is given", async () => {
+    const keys = Object.keys(input()).sort();
+    expect(keys).not.toContain("note");
+    expect(Object.keys(input().lines[0]!).sort()).toEqual(["date", "hours", "narrative", "person", "rate", "value"]);
+    expect(Object.keys(input().expenses[0]!).sort()).toEqual(["amount", "category", "date", "details", "person"]);
   });
 });
