@@ -148,3 +148,8 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] C4 Final invoice: business invoice details, confirmed numbering, create once, branded PDF from the frozen copy, record as issued in Cash once, cancel with reason
 - [ ] C5 Not built: storing the final PDF file itself (it is rebuilt from the frozen copy each download), final invoices in the Cash list labelled as created here, an audit-log entry per final invoice action, direct Xero draft export (still off)
 
+
+## Fee management and variation control (brief: 20/12/2026)
+- [x] F1 Database: opt-in fee agreements, variations with approval evidence, agreed charges, cap guard on every draft, charges on drafts and final invoices (migration 0083); rolled-back checks in tests/db/fee_management_acceptance.sql
+- [ ] F2 Screens: fee and variation management reachable from Finance and the project page (desktop and phone): basis and rates, original vs revised, warnings and cap status, quotation PDF, decision evidence, agreed charges to a reviewed invoice
+- [ ] F3 Page checks with made-up data, tests, typecheck, build

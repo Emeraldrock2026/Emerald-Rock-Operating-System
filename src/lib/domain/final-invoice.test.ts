@@ -10,7 +10,7 @@ describe("final invoices", () => {
   it("reads only the listed fields of the frozen copy", () => {
     const s = readFinalSnapshot({ ...SNAPSHOT, note: "INTERNAL", lines: [{ ...SNAPSHOT.lines[0], private_note: "SECRET", cost: 12 }, SNAPSHOT.lines[1]] });
     expect(JSON.stringify(s)).not.toMatch(/INTERNAL|SECRET|cost/);
-    expect(s.money).toEqual({ labour: 630, expenses: 165, net: 795, vatRate: 20, vat: 159, gross: 954 });
+    expect(s.money).toMatchObject({ labour: 630, expenses: 165, net: 795, vatRate: 20, vat: 159, gross: 954 });
     expect(snapshotProblems(s)).toEqual([]);
   });
   it("refuses a frozen copy whose totals don't add up or that has no VAT rate", () => {

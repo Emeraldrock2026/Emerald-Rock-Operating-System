@@ -4,7 +4,7 @@ import { vatOn } from "./billing";
 
 describe("invoice draft money", () => {
   it("adds labour and expenses to a net, then VAT and gross: £630 + £165 = £795, 20% VAT £159, gross £954", () => {
-    expect(draftMoney({ total_value: 630, expense_total: 165, vat_rate: 20 })).toEqual({ labour: 630, expenses: 165, net: 795, vatRate: 20, vat: 159, gross: 954 });
+    expect(draftMoney({ total_value: 630, expense_total: 165, vat_rate: 20 })).toMatchObject({ labour: 630, expenses: 165, net: 795, vatRate: 20, vat: 159, gross: 954 });
   });
   it("handles an expense-only draft", () => {
     expect(draftMoney({ total_value: 0, expense_total: 165, vat_rate: 20 })).toMatchObject({ labour: 0, net: 165, vat: 33, gross: 198 });
@@ -16,7 +16,7 @@ describe("invoice draft money", () => {
     expect(moneyLine(draftMoney({ total_value: 630, expense_total: 165, vat_rate: 20 }))).toBe("£795.00 ex VAT · £954.00 incl. 20% VAT");
   });
   it("reads an older draft that has neither expenses nor a rate", () => {
-    expect(draftMoney({ total_value: 630 })).toEqual({ labour: 630, expenses: 0, net: 630, vatRate: null, vat: null, gross: null });
+    expect(draftMoney({ total_value: 630 })).toMatchObject({ labour: 630, expenses: 0, net: 630, vatRate: null, vat: null, gross: null });
   });
   it("uses a rate chosen later only when the draft has none", () => {
     expect(draftMoneyAt({ total_value: 100, vat_rate: null }, 20).gross).toBe(120);

@@ -36,6 +36,15 @@ export function ProjectCommercials({ tenantId, projectId, canEdit, bare = false 
       return (data ?? []) as unknown as Hist[];
     },
   });
+  // Under fee management the fee and hours change only through approved variations; the database refuses a direct edit.
+  const managed = useQuery({
+    queryKey: [...key, "managed"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("project_fee_agreements").select("project_id").eq("project_id", projectId).maybeSingle();
+      if (error) throw error;
+      return !!data;
+    },
+  });
   const [editing, setEditing] = useState(false);
   const [fee, setFee] = useState("");
   const [hours, setHours] = useState("");
@@ -69,9 +78,9 @@ export function ProjectCommercials({ tenantId, projectId, canEdit, bare = false 
     <section className={bare ? "" : "rounded-lg border bg-card p-5 md:col-span-2"} aria-labelledby="commercial-h">
       <div className="flex items-center justify-between gap-2">
         <h2 id="commercial-h" className="text-sm font-semibold">Fee and budget hours</h2>
-        {canEdit && !editing && !row.isLoading ? <Button size="sm" variant="outline" onClick={start}>{row.data ? "Edit" : "Add fee and budget"}</Button> : null}
+        {canEdit && !editing && !row.isLoading && managed.data === false ? <Button size="sm" variant="outline" onClick={start}>{row.data ? "Edit" : "Add fee and budget"}</Button> : null}
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">Visible only to people with commercial access.</p>
+      <p className="mt-1 text-xs text-muted-foreground">Visible only to people with commercial access.{managed.data ? " This project is under fee management: these are the revised figures, changed only by approved variations below." : ""}</p>
       {row.error ? <p className="mt-3 text-sm text-destructive">{friendlyError(row.error)}</p> : row.isLoading ? (
         <p className="mt-3 text-sm text-muted-foreground">Loading…</p>
       ) : editing ? (

@@ -16,6 +16,8 @@ import { friendlyError, StaleRecordError } from "@/lib/db-errors";
 import { clientsQuery, projectsQuery } from "@/lib/projects-data";
 import { employeesQuery } from "@/lib/people";
 import { ProjectCommercials } from "@/components/commercial/project-commercials";
+import { FeeManagement } from "@/components/fees/fee-management";
+import { canSeeFinance } from "@/lib/domain/navigation";
 import { KeyDatesCard, OrganisationsCard, ProjectDashboard, ProjectDetailsCard, ProjectModulesCard, TeamCard } from "@/components/project-setup/project-workspace";
 import { projectDetailQuery, projectModulesQuery } from "@/lib/project-setup-data";
 import { ReportsPanel } from "@/components/reports/reports-panel";
@@ -202,7 +204,10 @@ function ProjectPage() {
           </dl>
           <div className="p-5"><ProjectDetailsCard bare tenantId={tenantId} projectId={projectId} timezone={ctx.tenant!.timezone} businessModules={ctx.access?.enabledModules ?? new Set()} canManage={canManageProject} isManager={manage} /></div>
           {ctx.access && can(ctx.access, "commercial.view") ? (
-            <div className="p-5"><ProjectCommercials bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} /></div>
+            <>
+              <div className="p-5"><ProjectCommercials bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} /></div>
+              <div className="p-5"><FeeManagement bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} finance={canSeeFinance(ctx.access)} /></div>
+            </>
           ) : null}
         </section>
       )}
