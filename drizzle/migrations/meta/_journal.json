@@ -568,6 +568,20 @@
       "when": 1797776971049,
       "tag": "0080_invoice_draft_money_and_export_block",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797777183359,
+      "tag": "0081_final_invoices",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797777502734,
+      "tag": "0082_final_invoices_read_only_grants",
+      "breakpoints": true
     }
   ]
 }

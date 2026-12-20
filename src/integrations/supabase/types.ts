@@ -2429,6 +2429,124 @@ export type Database = {
           },
         ]
       }
+      final_invoices: {
+        Row: {
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          client_id: string
+          draft_id: string
+          due_date: string
+          generated_at: string
+          generated_by: string | null
+          gross: number
+          id: string
+          invoice_number: string
+          issue_date: string
+          issued_at: string | null
+          issued_by: string | null
+          issued_invoice_id: string | null
+          net: number
+          number_prefix: string
+          number_seq: number
+          request_id: string
+          snapshot: NonNullable<Json>
+          snapshot_sha256: string
+          tenant_id: string
+          vat: number
+          vat_rate: number
+        }
+        ComputedFields: never
+        Insert: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          client_id: string
+          draft_id: string
+          due_date: string
+          generated_at?: string
+          generated_by?: string | null
+          gross: number
+          id?: string
+          invoice_number: string
+          issue_date: string
+          issued_at?: string | null
+          issued_by?: string | null
+          issued_invoice_id?: string | null
+          net: number
+          number_prefix: string
+          number_seq: number
+          request_id: string
+          snapshot: NonNullable<Json>
+          snapshot_sha256: string
+          tenant_id: string
+          vat: number
+          vat_rate: number
+        }
+        Update: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          client_id?: string
+          draft_id?: string
+          due_date?: string
+          generated_at?: string
+          generated_by?: string | null
+          gross?: number
+          id?: string
+          invoice_number?: string
+          issue_date?: string
+          issued_at?: string | null
+          issued_by?: string | null
+          issued_invoice_id?: string | null
+          net?: number
+          number_prefix?: string
+          number_seq?: number
+          request_id?: string
+          snapshot?: NonNullable<Json>
+          snapshot_sha256?: string
+          tenant_id?: string
+          vat?: number
+          vat_rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "final_invoices_client_fk"
+            columns: ["tenant_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "final_invoices_draft_fk"
+            columns: ["tenant_id", "draft_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_drafts"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "final_invoices_issued_fk"
+            columns: ["tenant_id", "issued_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "issued_invoice_balances"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "final_invoices_issued_fk"
+            columns: ["tenant_id", "issued_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "issued_invoices"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "final_invoices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       finance_month_cost_changes: {
         Row: {
           action: string
@@ -3018,6 +3136,66 @@ export type Database = {
             foreignKeyName: "invoice_receipts_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_settings: {
+        Row: {
+          address: string
+          company_number: string
+          legal_name: string
+          next_number: number
+          number_prefix: string
+          numbering_confirmed_at: string | null
+          numbering_confirmed_by: string | null
+          payment_details: string
+          tenant_id: string
+          terms: string
+          updated_at: string
+          updated_by: string | null
+          vat_number: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string
+          company_number?: string
+          legal_name?: string
+          next_number?: number
+          number_prefix?: string
+          numbering_confirmed_at?: string | null
+          numbering_confirmed_by?: string | null
+          payment_details?: string
+          tenant_id: string
+          terms?: string
+          updated_at?: string
+          updated_by?: string | null
+          vat_number?: string
+          version?: number
+        }
+        Update: {
+          address?: string
+          company_number?: string
+          legal_name?: string
+          next_number?: number
+          number_prefix?: string
+          numbering_confirmed_at?: string | null
+          numbering_confirmed_by?: string | null
+          payment_details?: string
+          tenant_id?: string
+          terms?: string
+          updated_at?: string
+          updated_by?: string | null
+          vat_number?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -6888,6 +7066,10 @@ export type Database = {
         Args: { _name: string }
         Returns: boolean
       }
+      cancel_final_invoice: {
+        Args: { _final: string; _reason: string; _tenant: string }
+        Returns: undefined
+      }
       cancel_issued_invoice: {
         Args: {
           _expected_version: number
@@ -6989,6 +7171,15 @@ export type Database = {
           _to: string
         }
         Returns: string
+      }
+      confirm_invoice_numbering: {
+        Args: {
+          _expected_version: number
+          _next_number: number
+          _prefix: string
+          _tenant: string
+        }
+        Returns: number
       }
       confirm_next_project_number: {
         Args: {
@@ -7139,6 +7330,10 @@ export type Database = {
         Args: { _name: string; _write: boolean }
         Returns: boolean
       }
+      final_invoice_number: {
+        Args: { _prefix: string; _seq: number }
+        Returns: string
+      }
       finalise_proposal: {
         Args: {
           _confirmed: boolean
@@ -7171,6 +7366,19 @@ export type Database = {
       }
       finance_utilisation: {
         Args: { _month: string; _tenant: string }
+        Returns: Json
+      }
+      generate_final_invoice: {
+        Args: {
+          _bill_to: string
+          _confirm: boolean
+          _draft: string
+          _expected_gross: number
+          _expected_version: number
+          _request_id: string
+          _tenant: string
+          _vat_rate: number
+        }
         Returns: Json
       }
       has_commercial_access: { Args: { _tenant: string }; Returns: boolean }
@@ -7229,6 +7437,10 @@ export type Database = {
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_tenant_admin: { Args: { _tenant: string }; Returns: boolean }
       is_tenant_manager: { Args: { _tenant: string }; Returns: boolean }
+      issue_final_invoice: {
+        Args: { _final: string; _request_id: string; _tenant: string }
+        Returns: string
+      }
       issue_onboarding_link: {
         Args: { _days: number; _onboarding: string; _tenant: string }
         Returns: Json
@@ -7840,6 +8052,19 @@ export type Database = {
           _invoice: string
           _note: string
           _tenant: string
+        }
+        Returns: number
+      }
+      set_invoice_settings: {
+        Args: {
+          _address: string
+          _company_number: string
+          _expected_version: number
+          _legal_name: string
+          _payment_details: string
+          _tenant: string
+          _terms: string
+          _vat_number: string
         }
         Returns: number
       }
