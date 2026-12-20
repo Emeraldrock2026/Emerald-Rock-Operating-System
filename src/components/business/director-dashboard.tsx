@@ -93,7 +93,8 @@ export function DirectorDashboard() {
   const ahead = useMemo(() => {
     if (!work.data || !opps.data) return null;
     const periods = forecastPeriods(work.data.today);
-    return capacityAhead(monthViews(work.data, pipelineDemand(opps.data.filter((o) => o.project_id === null), periods), periods));
+    const demand = pipelineDemand(opps.data.filter((o) => o.project_id === null), periods);
+    return capacityAhead(monthViews(work.data, demand, periods), demand.total.weightedHours);
   }, [work.data, opps.data]);
   const team = util.data ? teamUtilisation(util.data.people) : null;
   const out = outstandingApprovals(appr.data ?? null, expensesOn && exp.data ? exp.data.length : null, rows);
@@ -161,7 +162,7 @@ export function DirectorDashboard() {
         </Card>
 
         <Card title="Invoices outstanding" basis={`Invoices recorded as issued, as at ${formatDateGB(asAt)}. Gross, incl. VAT. Drafts are not included.`} loads={[cash, fin]}
-          notes={[...(fin.data && fin.data.unlinked.count ? [`${fin.data.unlinked.count} of these ${fin.data.unlinked.count === 1 ? "invoice has" : "invoices have"} no draft behind ${fin.data.unlinked.count === 1 ? "it" : "them"} (${gbp(fin.data.unlinked.outstanding)} outstanding), so ${fin.data.unlinked.count === 1 ? "it belongs" : "they belong"} to no project.`] : []),
+          notes={[...(fin.data && fin.data.unlinked.count ? [`${fin.data.unlinked.count} ${fin.data.unlinked.count === 1 ? "invoice recorded by hand has" : "invoices recorded by hand have"} no draft behind ${fin.data.unlinked.count === 1 ? "it" : "them"} (${gbp(fin.data.unlinked.outstanding)} outstanding), so ${fin.data.unlinked.count === 1 ? "it belongs" : "they belong"} to no project.`] : []),
             ...(forecast && forecast.xeroOwed > 0 ? [`${gbp(forecast.xeroOwed)} of chosen Xero balances is followed in the cash forecast and is not part of these figures.`] : [])]}
           links={fl("cash", "Cash flow and payments")}>
           {forecast ? (

@@ -94,11 +94,12 @@ export interface CapacityAhead {
   /** Periods where more is booked than there is capacity. */
   short: string[];
 }
-export function capacityAhead(views: readonly MonthView[]): CapacityAhead | null {
+/** `weighted` is the pipeline's own total of weighted hours in the window; without it the periods are added up, which can drift by a rounding step. */
+export function capacityAhead(views: readonly MonthView[], weighted?: number): CapacityAhead | null {
   const first = views[0], last = views[views.length - 1];
   if (!first || !last) return null;
   const tot = (pick: (v: MonthView) => number | null) => (views.some((v) => pick(v) === null) ? null : Math.round(views.reduce((a, v) => a + (pick(v) ?? 0), 0) * 100) / 100);
-  const weightedHours = Math.round(views.reduce((a, v) => a + v.demand.weightedHours, 0) * 100) / 100;
+  const weightedHours = weighted ?? Math.round(views.reduce((a, v) => a + v.demand.weightedHours, 0) * 100) / 100;
   const remaining = tot((v) => v.remaining);
   return { from: first.period.from, to: last.period.to, capacity: tot((v) => v.capacity), booked: tot((v) => v.booked), remaining,
     afterWeighted: remaining === null ? null : Math.round((remaining - weightedHours) * 100) / 100, weightedHours,
