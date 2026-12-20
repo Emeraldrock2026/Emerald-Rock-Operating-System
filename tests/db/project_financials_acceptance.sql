@@ -1,5 +1,5 @@
 -- Project financial dashboard and WIP (migration 0086): finance-only reads, mixed fee bases, missing rates, under and overbilling inputs, approved variations once and pending apart,
--- planner cost to come, estimates kept as history, issued invoices net and gross, receipts with a reversal, a cancelled invoice, and a hand-recorded invoice with no project.
+-- planner cost to come, estimates kept as history and ordered by a per-project revision (migration 0087: same timestamp, same date, replay, backdated entry), issued invoices net and gross, receipts with a reversal, a cancelled invoice, and a hand-recorded invoice with no project.
 -- Stand-in businesses only; the final RESULT exception rolls everything back. Run with a privileged database connection.
 do $$
 declare
@@ -122,9 +122,25 @@ begin
    and r->'planned'->'cost'='null'::jsonb and (r->'planned'->>'unrated_hours')::numeric=2),false)) then passes:=passes+1;else fails:=fails||('missing rates: cost and value withheld, never zero: '||coalesce(r::text,'null')||';');end if;
  if (coalesce(((k->'unlinked'->>'count')::int=1 and (k->'unlinked'->>'gross')::numeric=500 and (k->'unlinked'->>'outstanding')::numeric=500 and k->'unlinked'->'items'->0->>'invoice_number'='ZZ-MAN-1'
    and (select sum((e->'issued'->>'gross')::numeric) from jsonb_array_elements(k->'projects') e)=1212),false)) then passes:=passes+1;else fails:=fails||('a hand-recorded invoice with no draft is flagged and in no project: '||coalesce(k->>'unlinked','null')||';');end if;
+ -- ===== Estimate order: revision decides, never the clock or a random id =====
+ if (coalesce(((select count(distinct created_at)=1 and array_agg(revision order by revision)=array[1,2] and array_agg(progress_percent order by revision)=array[25,40]::numeric[] from project_financial_estimates where project_id=pf)),false)) then passes:=passes+1;else fails:=fails||'two estimates with the same timestamp are numbered 1 and 2 in the order recorded;';end if;
+ perform set_project_estimate(t,pf,jsonb_build_object('progress_percent',55,'as_at',td),gen_random_uuid());
+ k:=project_financials(t,pf);
+ if (coalesce(((k->'projects'->0->'estimate'->>'progress_percent')::numeric=55 and (k->'projects'->0->'estimate'->>'revision')::int=3 and k->'projects'->0->'estimate'->'cost_to_complete'='null'::jsonb),false)) then passes:=passes+1;else fails:=fails||('same date as the last estimate: the later one recorded is current: '||coalesce(k->'projects'->0->>'estimate','null')||';');end if;
+ if (coalesce((set_project_estimate(t,pf,jsonb_build_object('progress_percent',40,'cost_to_complete',300,'as_at',td),q1)=(select id from project_financial_estimates where project_id=pf and revision=2) and (select count(*) from project_financial_estimates where project_id=pf)=3
+   and (project_financials(t,pf)->'projects'->0->'estimate'->>'revision')::int=3),false)) then passes:=passes+1;else fails:=fails||'replaying an earlier save returns it, adds nothing and does not make it current again;';end if;
+ perform set_project_estimate(t,pf,jsonb_build_object('progress_percent',10,'as_at',td-30,'note','Backdated correction'),gen_random_uuid());
+ k:=project_financials(t,pf);
+ if (coalesce(((k->'projects'->0->'estimate'->>'progress_percent')::numeric=10 and (k->'projects'->0->'estimate'->>'revision')::int=4 and (k->'projects'->0->'estimate'->>'as_at')::date=td-30),false)) then passes:=passes+1;else fails:=fails||('an estimate dated in the past but recorded last is current, shown with its own date: '||coalesce(k->'projects'->0->>'estimate','null')||';');end if;
+ if (coalesce(((select array_agg((h->>'revision')::int order by ord)=array[4,3,2,1] and array_agg((h->>'progress_percent')::numeric order by ord)=array[10,55,40,25]::numeric[] from jsonb_array_elements(k->'projects'->0->'estimate_history') with ordinality x(h,ord))
+   and project_financials(t)->'projects'->0->'estimate_history'='null'::jsonb),false)) then passes:=passes+1;else fails:=fails||('history lists every estimate newest first, for one project only: '||coalesce(k->'projects'->0->>'estimate_history','null')||';');end if;
+ if (coalesce(((select e->'estimate'->>'revision' from jsonb_array_elements(project_financials(t)->'projects') e where e->>'project_id'=pf::text)='4'),false)) then passes:=passes+1;else fails:=fails||'the all-projects view agrees on the current estimate;';end if;
  k:=project_financials(t,pm);
  if (coalesce((jsonb_array_length(k->'projects')=1 and (k->'unlinked'->>'count')::int=1 and (k->>'time_enabled')::boolean),false)) then passes:=passes+1;else fails:=fails||'one project is returned on its own with its client''s unlinked invoices;';end if;
  execute 'reset role';
+ insert into project_financial_estimates(tenant_id,project_id,request_id,as_at,progress_percent,revision,created_at) values(t,pf,gen_random_uuid(),td,70,1,now()-interval '1 year');
+ if (coalesce(((select revision=5 from project_financial_estimates where project_id=pf and progress_percent=70) and (select count(*) from project_financial_estimates where project_id=pm)=0),false)) then passes:=passes+1;else fails:=fails||'a row written by a privileged connection still gets the next revision, whatever number or time it supplies;';end if;
+ begin update project_financial_estimates set revision=9 where project_id=pf and revision=1;fails:=fails||'estimate revision edited;';exception when others then if sqlerrm like 'ESTIMATE_LOCKED%' then passes:=passes+1;else fails:=fails||('estimate revision edited: '||sqlerrm||';');end if;end;
  begin update project_financial_estimates set progress_percent=99 where project_id=pf;fails:=fails||'estimate history edited;';exception when others then if sqlerrm like 'ESTIMATE_LOCKED%' then passes:=passes+1;else fails:=fails||('estimate history edited: '||sqlerrm||';');end if;end;
  if (coalesce(((select count(*) from project_financial_estimates where tenant_id=t2)=0),false)) then passes:=passes+1;else fails:=fails||'the other business has no estimates;';end if;
  update tenant_modules set enabled=false where tenant_id=t and module_id='timesheets';

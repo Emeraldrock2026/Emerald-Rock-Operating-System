@@ -610,6 +610,13 @@
       "when": 1797805030922,
       "tag": "0086_project_financials_wip",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797805580853,
+      "tag": "0087_project_estimate_revision",
+      "breakpoints": true
     }
   ]
 }

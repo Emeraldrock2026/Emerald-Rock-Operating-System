@@ -4838,6 +4838,7 @@ export type Database = {
           progress_percent: number | null
           project_id: string
           request_id: string
+          revision: number | null
           tenant_id: string
         }
         ComputedFields: never
@@ -4851,6 +4852,7 @@ export type Database = {
           progress_percent?: number | null
           project_id: string
           request_id: string
+          revision?: number | null
           tenant_id: string
         }
         Update: {
@@ -4863,6 +4865,7 @@ export type Database = {
           progress_percent?: number | null
           project_id?: string
           request_id?: string
+          revision?: number | null
           tenant_id?: string
         }
         Relationships: [

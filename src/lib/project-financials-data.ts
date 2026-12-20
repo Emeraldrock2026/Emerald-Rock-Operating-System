@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { financeKey } from "@/lib/finance-data";
 import type { FeeBasis } from "@/lib/domain/fees";
-import type { FinancialFacts, ProjectFacts } from "@/lib/domain/project-financials";
+import type { FinancialFacts, ProjectEstimate, ProjectFacts } from "@/lib/domain/project-financials";
 
 /**
  * Project financial facts. The database refuses them unless the signed-in person is an Owner/Admin with Commercial on, for their
@@ -18,6 +18,7 @@ const sn = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const nn = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 const n0 = (v: unknown): number => Number(v ?? 0) || 0;
 
+const readEstimate = (es: Obj): ProjectEstimate => ({ as_at: str(es["as_at"]), progress_percent: nn(es["progress_percent"]), cost_to_complete: nn(es["cost_to_complete"]), note: str(es["note"]), recorded_at: str(es["recorded_at"]), revision: n0(es["revision"]) });
 function readProject(x: Obj): ProjectFacts {
   const f = obj(x["fee"]), a = obj(f["approved"]), pe = obj(f["pending"]), e = obj(x["expenses"]), b = obj(x["budget"]), pl = obj(x["planned"]), c = obj(x["charges"]), d = obj(x["drafts"]), i = obj(x["issued"]);
   const t = x["time"] ? obj(x["time"]) : null, es = x["estimate"] ? obj(x["estimate"]) : null;
@@ -31,7 +32,7 @@ function readProject(x: Obj): ProjectFacts {
     expenses: { count: n0(e["count"]), cost: n0(e["cost"]), vat_unknown: n0(e["vat_unknown"]), recharge: n0(e["recharge"]), unpriced: n0(e["unpriced"]) },
     budget: { basis: sn(b["basis"]), current: nn(b["current"]) },
     planned: { hours: n0(pl["hours"]), cost: nn(pl["cost"]), unrated_hours: n0(pl["unrated_hours"]) },
-    estimate: es ? { as_at: str(es["as_at"]), progress_percent: nn(es["progress_percent"]), cost_to_complete: nn(es["cost_to_complete"]), note: str(es["note"]), recorded_at: str(es["recorded_at"]) } : null,
+    estimate: es ? readEstimate(es) : null, ...(Array.isArray(x["estimate_history"]) ? { estimate_history: list(x["estimate_history"]).map(readEstimate) } : {}),
     charges: { milestone_reached: n0(c["milestone_reached"]), milestone_total: n0(c["milestone_total"]), milestone_open: n0(c["milestone_open"]), retainer_ended: n0(c["retainer_ended"]), retainer_total: n0(c["retainer_total"]),
       instalment_total: n0(c["instalment_total"]), instalment_count: n0(c["instalment_count"]) },
     drafts: { count: n0(d["count"]), time: n0(d["time"]), fees: n0(d["fees"]), expenses: n0(d["expenses"]), vat: n0(d["vat"]), vat_unstated: n0(d["vat_unstated"]) },

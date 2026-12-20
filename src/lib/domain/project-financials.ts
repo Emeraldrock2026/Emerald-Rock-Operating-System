@@ -19,12 +19,16 @@ export interface ProjectFacts {
   expenses: { count: number; cost: number; vat_unknown: number; recharge: number; unpriced: number };
   budget: { basis: string | null; current: number | null };
   planned: { hours: number; cost: number | null; unrated_hours: number };
-  estimate: { as_at: string; progress_percent: number | null; cost_to_complete: number | null; note: string; recorded_at: string } | null;
+  /** The current estimate: the one with the highest revision, i.e. the last one recorded, whatever date it is "as at". */
+  estimate: ProjectEstimate | null;
+  /** Every estimate, newest revision first. Only sent when one project is asked for. */
+  estimate_history?: ProjectEstimate[];
   charges: { milestone_reached: number; milestone_total: number; milestone_open: number; retainer_ended: number; retainer_total: number; instalment_total: number; instalment_count: number };
   drafts: { count: number; time: number; fees: number; expenses: number; vat: number; vat_unstated: number };
   issued: { count: number; gross: number; net_time: number; net_fees: number; net_expenses: number; mismatch: number; vat_unstated: number; received: number; outstanding: number; overdue: number;
     next_due: string | null; reversed_count: number; reversed: number; cancelled_count: number; cancelled_gross: number };
 }
+export interface ProjectEstimate { as_at: string; progress_percent: number | null; cost_to_complete: number | null; note: string; recorded_at: string; revision?: number }
 export interface UnlinkedInvoice { id: string; invoice_number: string; client_id: string | null; client_name: string; issue_date: string; due_date: string; gross: number; outstanding: number }
 export interface FinancialFacts { today: string; time_enabled: boolean; projects: ProjectFacts[]; unlinked: { count: number; gross: number; outstanding: number; items: UnlinkedInvoice[] } }
 

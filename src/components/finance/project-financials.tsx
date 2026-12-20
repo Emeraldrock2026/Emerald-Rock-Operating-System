@@ -110,8 +110,17 @@ function Detail({ facts, p, onEstimate }: { facts: FinancialFacts; p: ProjectFac
         </dl>
         <div className="flex flex-wrap items-center gap-3 border-t pt-3">
           <Button size="sm" variant="outline" onClick={onEstimate}>{e ? "Update estimate" : "Record an estimate"}</Button>
-          <p className="min-w-0 text-xs text-muted-foreground">{e ? `Last recorded as at ${formatDateGB(e.as_at)}: ${e.progress_percent === null ? "no progress stated" : `${e.progress_percent}% progress`}, ${e.cost_to_complete === null ? "no cost to complete" : `${gbp(e.cost_to_complete)} to complete`}${e.note ? `. ${e.note}` : ""}` : "No progress or cost-to-complete estimate has been recorded. Nothing is assumed in its place."}</p>
+          <p className="min-w-0 text-xs text-muted-foreground" data-testid="current-estimate">{e ? `Last recorded as at ${formatDateGB(e.as_at)}: ${e.progress_percent === null ? "no progress stated" : `${e.progress_percent}% progress`}, ${e.cost_to_complete === null ? "no cost to complete" : `${gbp(e.cost_to_complete)} to complete`}${e.note ? `. ${e.note}` : ""}` : "No progress or cost-to-complete estimate has been recorded. Nothing is assumed in its place."}</p>
         </div>
+        {(p.estimate_history?.length ?? 0) > 1 ? (
+          <details className="text-sm">
+            <summary className="cursor-pointer font-medium text-foreground">{`Estimate history (${p.estimate_history?.length})`}</summary>
+            <ol aria-label="Estimate history" className="mt-2 space-y-1 text-xs text-muted-foreground">
+              {p.estimate_history?.map((h, i) => <li key={h.revision ?? i}>{i === 0 ? "Current: " : ""}No. {h.revision}, as at {formatDateGB(h.as_at)}: {h.progress_percent === null ? "no progress stated" : `${h.progress_percent}% progress`}, {h.cost_to_complete === null ? "no cost to complete" : `${gbp(h.cost_to_complete)} to complete`}{h.note ? `. ${h.note}` : ""}</li>)}
+            </ol>
+            <p className="mt-1 text-xs text-muted-foreground">The last estimate recorded is the one used, whatever date it is as at.</p>
+          </details>
+        ) : null}
       </Block>
 
       <Block title="Invoices and cash" about="Drafts are internal and not yet issued. Issued figures come from invoices recorded in Cash that have a draft behind them; receipts are gross, as banked.">
