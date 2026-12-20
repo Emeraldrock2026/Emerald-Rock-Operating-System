@@ -71,4 +71,4 @@ use the editor.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment(). Proposals: save_proposal_draft()/finalise_proposal() only (no numbers issued; PDF from the frozen snapshot); pence in domain/proposals.ts. Templates: content.tender via tenant_proposal_templates; stages are the only fee lines.
 - Workload forecast: workload_forecast() totals only; spread in domain/workload-forecast.ts.
 - Numbering: project_numbering_settings row = project_numbers register (function-only; numbering_issue() once confirmed); else the counter. Old refs: project_reference_aliases.
-- Signing: proposal_signings is function-only; DocuSign is server-only and demo=true, which the appointment gate never accepts. Companies House is optional and token-gated.
+- Signing: function-only; DocuSign demo never passes the appointment gate (docs/architecture.md).
