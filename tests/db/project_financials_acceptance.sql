@@ -148,5 +148,23 @@ begin
  k:=project_financials(t,pd);
  if (coalesce((k->'projects'->0->'time'='null'::jsonb and not (k->>'time_enabled')::boolean and (k->'projects'->0->'issued'->>'gross')::numeric=492),false)) then passes:=passes+1;else fails:=fails||'with Timesheets off, time figures are absent and invoices remain;';end if;
  execute 'reset role';
+ -- ===== Migration 0088: bookings on a closure day or on approved leave are reported apart, and stay inside booked hours and cost =====
+ update tenant_modules set enabled=true where tenant_id=t and module_id='timesheets'; -- a project is listed for its fee, time, expenses or invoices, so the unrated job needs its approved time back
+ ld:=gen_random_uuid();
+ insert into allocations(tenant_id,employee_id,project_id,allocation_date,hours) values(t,ew,pd,td+5,2),(t,ex,pu,td+5,1),(t,ew,pd,td+9,5);
+ insert into calendar_closures(tenant_id,kind,name,starts_on,ends_on) values(t,'shutdown','ZZ shutdown',td+5,td+5),(t2,'shutdown','ZZ other shutdown',td+9,td+9);
+ insert into leave_periods(id,tenant_id,employee_id,starts_on,ends_on,entitlement_hours) values(ld,t,ew,td-100,td+200,100);
+ insert into leave_requests(tenant_id,employee_id,period_id,starts_on,ends_on,hours,day_hours,status) values(t,ew,ld,td+3,td+3,8,'[]','approved'),(t,ew,ld,td+9,td+9,8,'[]','pending');
+ perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true); execute 'set local role authenticated';
+ k:=project_financials(t);
+ select e into r from jsonb_array_elements(k->'projects') e where e->>'project_id'=pd::text;
+ if (coalesce(((r->'planned'->>'hours')::numeric=11 and (r->'planned'->>'cost')::numeric=316.25 and (r->'planned'->>'blocked_hours')::numeric=6 and (r->'planned'->>'blocked_cost')::numeric=172.5),false)) then passes:=passes+1;else fails:=fails||('4 h on approved leave and 2 h on a closure day are 6 h blocked (172.50), still inside 11 h (316.25); pending leave and another business''s closure block nothing: '||coalesce(r->>'planned','null')||';');end if;
+ select e into r from jsonb_array_elements(k->'projects') e where e->>'project_id'=pu::text;
+ if (coalesce(((r->'planned'->>'hours')::numeric=3 and (r->'planned'->>'blocked_hours')::numeric=1 and r->'planned'->'blocked_cost'='null'::jsonb and r->'planned'->'cost'='null'::jsonb),false)) then passes:=passes+1;else fails:=fails||('blocked hours with no cost rate: hours shown, cost withheld, never zero: '||coalesce(r->>'planned','null')||';');end if;
+ select e into r from jsonb_array_elements(k->'projects') e where e->>'project_id'=pf::text;
+ if (coalesce(((r->'planned'->>'blocked_hours')::numeric=0 and (r->'planned'->>'blocked_cost')::numeric=0),false)) then passes:=passes+1;else fails:=fails||('a project with no blocked booking reports none: '||coalesce(r->>'planned','null')||';');end if;
+ k:=project_financials(t,pd);
+ if (coalesce(((k->'projects'->0->'planned'->>'blocked_hours')::numeric=6),false)) then passes:=passes+1;else fails:=fails||'one project and all projects agree on blocked hours;';end if;
+ execute 'reset role';
  raise exception 'RESULT passes=% fails=[%]',passes,fails;
 end $$;
