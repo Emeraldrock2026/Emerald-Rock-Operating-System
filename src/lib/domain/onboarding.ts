@@ -102,17 +102,17 @@ export function checkOnboarding(kind: OnboardingKind, raw: unknown): OnboardingC
   const add = (k: string, m: string) => { if (!errors[k]) errors[k] = m; };
   const s = (x: unknown) => (typeof x === "string" ? x.trim() : "");
   const contacts = Array.isArray(v.contacts) ? v.contacts : [];
-  if (contacts.length && !contacts.some((c) => Array.isArray(c?.roles) && c.roles.includes("primary"))) add("contacts", "Mark one person as the primary / project contact.");
-  if (v.entity?.trading_same === false && !s(v.entity.trading_address)) add("entity.trading_address", "Enter the trading address, or tick that it is the same as the registered address.");
-  for (const e of splitEmails(s(v.commercial?.invoice_emails))) if (!EMAIL.test(e)) add("commercial.invoice_emails", `"${e}" is not a complete email address.`);
-  const p = v.project;
-  if (s(p?.start_date) && s(p?.finish_date) && !p?.start_tbc && !p?.finish_tbc && s(p?.finish_date) < s(p?.start_date)) add("project.finish_date", "The finish date can't be before the start date.");
+  const e = v.entity ?? {}, p = v.project ?? {}, c = v.commercial ?? {};
+  if (contacts.length && !contacts.some((k) => Array.isArray(k?.roles) && k.roles.includes("primary"))) add("contacts", "Mark one person as the primary / project contact.");
+  if (e["trading_same"] === false && !s(e["trading_address"])) add("entity.trading_address", "Enter the trading address, or tick that it is the same as the registered address.");
+  for (const m of splitEmails(s(c["invoice_emails"]))) if (!EMAIL.test(m)) add("commercial.invoice_emails", `"${m}" is not a complete email address.`);
+  if (s(p["start_date"]) && s(p["finish_date"]) && !p["start_tbc"] && !p["finish_tbc"] && s(p["finish_date"]) < s(p["start_date"])) add("project.finish_date", "The finish date can't be before the start date.");
   if (kind !== "update") {
-    if (!s(p?.name)) add("project.name", "Enter the project name.");
-    if (!s(v.commercial?.po_required)) add("commercial.po_required", "Say whether a purchase order is required.");
+    if (!s(p["name"])) add("project.name", "Enter the project name.");
+    if (!s(c["po_required"])) add("commercial.po_required", "Say whether a purchase order is required.");
   }
   // A purchase order that is required but not yet raised is allowed: it is chased before work starts, not here.
-  if (v.commercial?.po_required === "yes" && !s(v.commercial.po_number)) add("commercial.po_number", "Enter the purchase order number, or choose \"Required, but not raised yet\".");
+  if (c["po_required"] === "yes" && !s(c["po_number"])) add("commercial.po_number", "Enter the purchase order number, or choose \"Required, but not raised yet\".");
   return parsed.success && Object.keys(errors).length === 0 ? { ok: true, value: parsed.data } : { ok: false, errors };
 }
 type Loose = { entity?: Record<string, unknown>; contacts?: ({ roles?: unknown[] } | null)[]; project?: Record<string, unknown>; commercial?: Record<string, unknown> };

@@ -547,6 +547,13 @@
       "when": 1797768820037,
       "tag": "0077_client_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797770063989,
+      "tag": "0078_proposal_signing",
+      "breakpoints": true
     }
   ]
 }

@@ -5096,6 +5096,203 @@ export type Database = {
           },
         ]
       }
+      proposal_signing_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          detail: NonNullable<Json>
+          id: string
+          occurred_at: string
+          signing_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          occurred_at?: string
+          signing_id: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          occurred_at?: string
+          signing_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_signing_events_tenant_id_signing_id_fkey"
+            columns: ["tenant_id", "signing_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_signings"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      proposal_signings: {
+        Row: {
+          certificate_path: string | null
+          certificate_sha256: string | null
+          client_name: string
+          close_reason: string
+          created_at: string
+          created_by: string | null
+          envelope_id: string | null
+          envelope_status: string | null
+          envelope_synced_at: string | null
+          id: string
+          issue_note: string
+          issued_by: string | null
+          issued_on: string | null
+          method: string | null
+          opportunity_id: string
+          po_number: string
+          po_state: string
+          reference: string | null
+          reminder_on: string | null
+          request_id: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision_code: string
+          revision_id: string
+          send_request_id: string | null
+          signed_name: string | null
+          signed_on: string | null
+          signed_pdf_path: string | null
+          signed_pdf_sha256: string | null
+          signed_recorded_at: string | null
+          signed_recorded_by: string | null
+          signer_email: string
+          signer_name: string
+          status: string
+          tenant_id: string
+          title: string
+          total_pence: number | null
+          updated_at: string
+          valid_until: string | null
+          verified: boolean
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          certificate_path?: string | null
+          certificate_sha256?: string | null
+          client_name?: string
+          close_reason?: string
+          created_at?: string
+          created_by?: string | null
+          envelope_id?: string | null
+          envelope_status?: string | null
+          envelope_synced_at?: string | null
+          id?: string
+          issue_note?: string
+          issued_by?: string | null
+          issued_on?: string | null
+          method?: string | null
+          opportunity_id: string
+          po_number?: string
+          po_state?: string
+          reference?: string | null
+          reminder_on?: string | null
+          request_id: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision_code: string
+          revision_id: string
+          send_request_id?: string | null
+          signed_name?: string | null
+          signed_on?: string | null
+          signed_pdf_path?: string | null
+          signed_pdf_sha256?: string | null
+          signed_recorded_at?: string | null
+          signed_recorded_by?: string | null
+          signer_email: string
+          signer_name: string
+          status?: string
+          tenant_id: string
+          title?: string
+          total_pence?: number | null
+          updated_at?: string
+          valid_until?: string | null
+          verified?: boolean
+          version?: number
+        }
+        Update: {
+          certificate_path?: string | null
+          certificate_sha256?: string | null
+          client_name?: string
+          close_reason?: string
+          created_at?: string
+          created_by?: string | null
+          envelope_id?: string | null
+          envelope_status?: string | null
+          envelope_synced_at?: string | null
+          id?: string
+          issue_note?: string
+          issued_by?: string | null
+          issued_on?: string | null
+          method?: string | null
+          opportunity_id?: string
+          po_number?: string
+          po_state?: string
+          reference?: string | null
+          reminder_on?: string | null
+          request_id?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision_code?: string
+          revision_id?: string
+          send_request_id?: string | null
+          signed_name?: string | null
+          signed_on?: string | null
+          signed_pdf_path?: string | null
+          signed_pdf_sha256?: string | null
+          signed_recorded_at?: string | null
+          signed_recorded_by?: string | null
+          signer_email?: string
+          signer_name?: string
+          status?: string
+          tenant_id?: string
+          title?: string
+          total_pence?: number | null
+          updated_at?: string
+          valid_until?: string | null
+          verified?: boolean
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_signings_revision_id_fkey"
+            columns: ["revision_id"]
+            isOneToOne: false
+            referencedRelation: "opportunity_proposal_revisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_signings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_signings_tenant_id_opportunity_id_fkey"
+            columns: ["tenant_id", "opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       record_comments: {
         Row: {
           author_id: string
@@ -5486,6 +5683,36 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "tenant_readiness_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_signing_settings: {
+        Row: {
+          docusign_enabled: boolean
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          docusign_enabled?: boolean
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          docusign_enabled?: boolean
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_signing_settings_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: true
             referencedRelation: "tenants"
@@ -6727,6 +6954,16 @@ export type Database = {
           work_date: string
         }[]
       }
+      close_proposal_signing: {
+        Args: {
+          _expected_version: number
+          _outcome: string
+          _reason: string
+          _signing: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
       complete_client_follow_up: {
         Args: { _activity: string; _expected_version: number; _tenant: string }
         Returns: number
@@ -6850,6 +7087,16 @@ export type Database = {
           _request: string
           _tenant: string
           _version: number
+        }
+        Returns: undefined
+      }
+      decide_proposal_signing: {
+        Args: {
+          _approve: boolean
+          _expected_version: number
+          _note: string
+          _signing: string
+          _tenant: string
         }
         Returns: undefined
       }
@@ -7275,6 +7522,31 @@ export type Database = {
         Returns: number
       }
       record_reference_code: { Args: { _module: string }; Returns: string }
+      record_signed_copy: {
+        Args: {
+          _cert_path: string
+          _cert_sha: string
+          _expected_version: number
+          _signed_name: string
+          _signed_on: string
+          _signed_path: string
+          _signed_sha: string
+          _signing: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      record_signing_issue: {
+        Args: {
+          _expected_version: number
+          _issued_on: string
+          _note: string
+          _reminder_on: string
+          _signing: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
       register_employee_document: {
         Args: {
           _document: string
@@ -7489,6 +7761,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_docusign_enabled: {
+        Args: { _enabled: boolean; _tenant: string }
+        Returns: undefined
+      }
       set_drawing_authorised: {
         Args: { _authorised: boolean; _revision: string }
         Returns: undefined
@@ -7590,6 +7866,25 @@ export type Database = {
         }
         Returns: number
       }
+      set_signing_po: {
+        Args: {
+          _expected_version: number
+          _number: string
+          _signing: string
+          _state: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      set_signing_reminder: {
+        Args: {
+          _expected_version: number
+          _reminder_on: string
+          _signing: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
       set_xero_cash_expected_date: {
         Args: {
           _expected_date: string
@@ -7622,6 +7917,133 @@ export type Database = {
           _version: number
         }
         Returns: number
+      }
+      signing_docusign_abort: {
+        Args: { _actor: string; _signing: string; _tenant: string }
+        Returns: undefined
+      }
+      signing_docusign_apply: {
+        Args: {
+          _actor: string
+          _cert_path: string
+          _cert_sha: string
+          _reason: string
+          _signed_on: string
+          _signed_path: string
+          _signed_sha: string
+          _signing: string
+          _status: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      signing_docusign_begin: {
+        Args: {
+          _actor: string
+          _request_id: string
+          _signing: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      signing_docusign_sent: {
+        Args: {
+          _actor: string
+          _envelope_id: string
+          _signing: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      signing_event: {
+        Args: {
+          _action: string
+          _actor: string
+          _detail: Json
+          _signing: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      signing_file_ok: {
+        Args: {
+          _path: string
+          _s: Omit<
+            Database["public"]["Tables"]["proposal_signings"]["Row"],
+            Database["public"]["Tables"]["proposal_signings"]["ComputedFields"]
+          >
+          _sha: string
+          _tenant: string
+        }
+        Returns: boolean
+      }
+      signing_for_update: {
+        Args: { _expected_version: number; _signing: string; _tenant: string }
+        Returns: {
+          certificate_path: string | null
+          certificate_sha256: string | null
+          client_name: string
+          close_reason: string
+          created_at: string
+          created_by: string | null
+          envelope_id: string | null
+          envelope_status: string | null
+          envelope_synced_at: string | null
+          id: string
+          issue_note: string
+          issued_by: string | null
+          issued_on: string | null
+          method: string | null
+          opportunity_id: string
+          po_number: string
+          po_state: string
+          reference: string | null
+          reminder_on: string | null
+          request_id: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision_code: string
+          revision_id: string
+          send_request_id: string | null
+          signed_name: string | null
+          signed_on: string | null
+          signed_pdf_path: string | null
+          signed_pdf_sha256: string | null
+          signed_recorded_at: string | null
+          signed_recorded_by: string | null
+          signer_email: string
+          signer_name: string
+          status: string
+          tenant_id: string
+          title: string
+          total_pence: number | null
+          updated_at: string
+          valid_until: string | null
+          verified: boolean
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "proposal_signings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      signing_is_newest: {
+        Args: { _revision: string; _tenant: string }
+        Returns: boolean
+      }
+      signing_object_ok: { Args: { _name: string }; Returns: boolean }
+      start_proposal_signing: {
+        Args: {
+          _request_id: string
+          _revision: string
+          _signer_email: string
+          _signer_name: string
+          _tenant: string
+        }
+        Returns: string
       }
       submit_client_profile_change: {
         Args: {

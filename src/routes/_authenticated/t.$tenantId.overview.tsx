@@ -56,6 +56,7 @@ function BusinessPage() {
         actions={canSeeFinance(ctx.access) || canSeeOpportunities(ctx.access) ? <>
           {canSeeOpportunities(ctx.access) ? <CreateProposalButton /> : null}
           {canSeeOpportunities(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}>Client onboarding</Link></Button> : null}
+          {canSeeOpportunities(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }}>Proposal signing</Link></Button> : null}
           {canSeeFinance(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/finance" params={{ tenantId }}>Finance</Link></Button> : null}
         </> : undefined} />
 

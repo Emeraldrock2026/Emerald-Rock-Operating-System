@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -307,6 +308,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
                 ))}
               </ul>
             ) : <p className="mt-2 text-sm text-muted-foreground">None yet. Final copies are kept here as Rev A, Rev B and so on.</p>}
+            {revisions.length ? <p className="mt-3 text-sm text-muted-foreground">To approve the newest copy internally, record its issue and keep the signed copy, use <Link to="/t/$tenantId/signing" params={{ tenantId }} className="font-medium text-foreground underline">Approval and signing</Link>.</p> : null}
           </section>
         </div>
       </div>

@@ -28,6 +28,7 @@ import { Route as AuthenticatedTTenantIdOnboardingRouteImport } from './routes/_
 import { Route as AuthenticatedTTenantIdOpportunitiesRouteImport } from './routes/_authenticated/t.$tenantId.opportunities'
 import { Route as AuthenticatedTTenantIdOverviewRouteImport } from './routes/_authenticated/t.$tenantId.overview'
 import { Route as AuthenticatedTTenantIdPlannerRouteImport } from './routes/_authenticated/t.$tenantId.planner'
+import { Route as AuthenticatedTTenantIdSigningRouteImport } from './routes/_authenticated/t.$tenantId.signing'
 import { Route as AuthenticatedTTenantIdTeamRouteImport } from './routes/_authenticated/t.$tenantId.team'
 import { Route as AuthenticatedTTenantIdTimeRouteImport } from './routes/_authenticated/t.$tenantId.time'
 import { Route as AuthenticatedTTenantIdClientsIndexRouteImport } from './routes/_authenticated/t.$tenantId.clients.index'
@@ -153,6 +154,12 @@ const AuthenticatedTTenantIdPlannerRoute =
   AuthenticatedTTenantIdPlannerRouteImport.update({
     id: '/planner',
     path: '/planner',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
+const AuthenticatedTTenantIdSigningRoute =
+  AuthenticatedTTenantIdSigningRouteImport.update({
+    id: '/signing',
+    path: '/signing',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
 const AuthenticatedTTenantIdTeamRoute =
@@ -300,6 +307,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
   '/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
+  '/t/$tenantId/signing': typeof AuthenticatedTTenantIdSigningRoute
   '/t/$tenantId/team': typeof AuthenticatedTTenantIdTeamRoute
   '/t/$tenantId/time': typeof AuthenticatedTTenantIdTimeRoute
   '/t/$tenantId/': typeof AuthenticatedTTenantIdIndexRoute
@@ -340,6 +348,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
   '/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
+  '/t/$tenantId/signing': typeof AuthenticatedTTenantIdSigningRoute
   '/t/$tenantId/team': typeof AuthenticatedTTenantIdTeamRoute
   '/t/$tenantId/time': typeof AuthenticatedTTenantIdTimeRoute
   '/t/$tenantId': typeof AuthenticatedTTenantIdIndexRoute
@@ -383,6 +392,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
   '/_authenticated/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
   '/_authenticated/t/$tenantId/planner': typeof AuthenticatedTTenantIdPlannerRoute
+  '/_authenticated/t/$tenantId/signing': typeof AuthenticatedTTenantIdSigningRoute
   '/_authenticated/t/$tenantId/team': typeof AuthenticatedTTenantIdTeamRoute
   '/_authenticated/t/$tenantId/time': typeof AuthenticatedTTenantIdTimeRoute
   '/_authenticated/t/$tenantId/': typeof AuthenticatedTTenantIdIndexRoute
@@ -426,6 +436,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/opportunities'
     | '/t/$tenantId/overview'
     | '/t/$tenantId/planner'
+    | '/t/$tenantId/signing'
     | '/t/$tenantId/team'
     | '/t/$tenantId/time'
     | '/t/$tenantId/'
@@ -466,6 +477,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/opportunities'
     | '/t/$tenantId/overview'
     | '/t/$tenantId/planner'
+    | '/t/$tenantId/signing'
     | '/t/$tenantId/team'
     | '/t/$tenantId/time'
     | '/t/$tenantId'
@@ -508,6 +520,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/opportunities'
     | '/_authenticated/t/$tenantId/overview'
     | '/_authenticated/t/$tenantId/planner'
+    | '/_authenticated/t/$tenantId/signing'
     | '/_authenticated/t/$tenantId/team'
     | '/_authenticated/t/$tenantId/time'
     | '/_authenticated/t/$tenantId/'
@@ -676,6 +689,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTTenantIdPlannerRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
+    '/_authenticated/t/$tenantId/signing': {
+      id: '/_authenticated/t/$tenantId/signing'
+      path: '/signing'
+      fullPath: '/t/$tenantId/signing'
+      preLoaderRoute: typeof AuthenticatedTTenantIdSigningRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
     '/_authenticated/t/$tenantId/team': {
       id: '/_authenticated/t/$tenantId/team'
       path: '/team'
@@ -834,6 +854,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdOpportunitiesRoute: typeof AuthenticatedTTenantIdOpportunitiesRoute
   AuthenticatedTTenantIdOverviewRoute: typeof AuthenticatedTTenantIdOverviewRoute
   AuthenticatedTTenantIdPlannerRoute: typeof AuthenticatedTTenantIdPlannerRoute
+  AuthenticatedTTenantIdSigningRoute: typeof AuthenticatedTTenantIdSigningRoute
   AuthenticatedTTenantIdTeamRoute: typeof AuthenticatedTTenantIdTeamRoute
   AuthenticatedTTenantIdTimeRoute: typeof AuthenticatedTTenantIdTimeRoute
   AuthenticatedTTenantIdIndexRoute: typeof AuthenticatedTTenantIdIndexRoute
@@ -869,6 +890,7 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
       AuthenticatedTTenantIdOpportunitiesRoute,
     AuthenticatedTTenantIdOverviewRoute: AuthenticatedTTenantIdOverviewRoute,
     AuthenticatedTTenantIdPlannerRoute: AuthenticatedTTenantIdPlannerRoute,
+    AuthenticatedTTenantIdSigningRoute: AuthenticatedTTenantIdSigningRoute,
     AuthenticatedTTenantIdTeamRoute: AuthenticatedTTenantIdTeamRoute,
     AuthenticatedTTenantIdTimeRoute: AuthenticatedTTenantIdTimeRoute,
     AuthenticatedTTenantIdIndexRoute: AuthenticatedTTenantIdIndexRoute,
