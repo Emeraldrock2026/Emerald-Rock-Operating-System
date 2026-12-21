@@ -1700,6 +1700,61 @@ export type Database = {
           },
         ]
       }
+      diary_whereabouts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day: string
+          detail: string
+          employee_id: string
+          place: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day: string
+          detail?: string
+          employee_id: string
+          place: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day?: string
+          detail?: string
+          employee_id?: string
+          place?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diary_whereabouts_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "diary_whereabouts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       drawing_comparisons: {
         Row: {
           error: string | null
@@ -3966,6 +4021,80 @@ export type Database = {
           },
           {
             foreignKeyName: "line_managers_tenant_id_manager_employee_id_fkey"
+            columns: ["tenant_id", "manager_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      manager_flags: {
+        Row: {
+          employee_id: string
+          flag_date: string
+          id: string
+          manager_employee_id: string
+          message: string
+          raised_at: string
+          raised_by: string
+          request_id: string
+          resolution_note: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          employee_id: string
+          flag_date: string
+          id?: string
+          manager_employee_id: string
+          message: string
+          raised_at?: string
+          raised_by: string
+          request_id: string
+          resolution_note?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          tenant_id: string
+          version?: number
+        }
+        Update: {
+          employee_id?: string
+          flag_date?: string
+          id?: string
+          manager_employee_id?: string
+          message?: string
+          raised_at?: string
+          raised_by?: string
+          request_id?: string
+          resolution_note?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manager_flags_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "manager_flags_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manager_flags_tenant_id_manager_employee_id_fkey"
             columns: ["tenant_id", "manager_employee_id"]
             isOneToOne: false
             referencedRelation: "employees"
@@ -7948,6 +8077,7 @@ export type Database = {
         Args: { _month: string; _tenant: string }
         Returns: Json
       }
+      flag_me: { Args: { _tenant: string }; Returns: string }
       generate_final_invoice: {
         Args: {
           _bill_to: string
@@ -8127,6 +8257,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      manager_flag_inbox: { Args: { _tenant: string }; Returns: Json }
       module_enabled: {
         Args: { _module: string; _tenant: string }
         Returns: boolean
@@ -8152,6 +8283,7 @@ export type Database = {
         Returns: Json
       }
       my_line_manager: { Args: { _tenant: string }; Returns: Json }
+      my_manager_flags: { Args: { _tenant: string }; Returns: Json }
       my_project_client_names: {
         Args: { _tenant: string }
         Returns: {
@@ -8286,6 +8418,15 @@ export type Database = {
       proposal_tender_clean: { Args: { _t: Json }; Returns: Json }
       proposal_tender_lines: { Args: { _t: Json }; Returns: Json }
       proposal_totals: { Args: { _c: Json }; Returns: Json }
+      raise_manager_flag: {
+        Args: {
+          _date: string
+          _message: string
+          _request_id: string
+          _tenant: string
+        }
+        Returns: string
+      }
       recall_timesheet: {
         Args: { _timesheet: string; _version: number }
         Returns: number
@@ -8438,6 +8579,15 @@ export type Database = {
           _tenant: string
         }
         Returns: string
+      }
+      resolve_manager_flag: {
+        Args: {
+          _expected_version: number
+          _flag: string
+          _note: string
+          _tenant: string
+        }
+        Returns: number
       }
       return_client_onboarding: {
         Args: {
