@@ -55,10 +55,10 @@ function ReviewCard({ r, p, w }: { r: Review; p: PersonPerformance; w: Who }) {
         <p className={HINT}>{recordSharingText(r, name, p.viewer)}</p>
       </div>
       <form aria-label={`Reflection ${label}`} className="space-y-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); reflect.mutate({ reflection: String(f.get("reflection") ?? "").trim(), upward: String(f.get("upward") ?? "").trim() }); }}>
-        <Field id={`rf-${r.id}`} label={self ? "My reflection" : `${name}'s reflection`} hint={rights.reflection ? "How the quarter went in your own words, and what you are proud of." : undefined}>
+        <Field id={`rf-${r.id}`} label={self ? "My reflection" : `${name}'s reflection`} {...(rights.reflection ? { hint: "How the quarter went in your own words, and what you are proud of." } : {})}>
           <Textarea id={`rf-${r.id}`} name="reflection" rows={4} maxLength={10000} defaultValue={r.employee_reflection} readOnly={!rights.reflection} placeholder={rights.reflection ? "" : none} />
         </Field>
-        <Field id={`up-${r.id}`} label={self ? "Feedback for my manager (optional)" : `${name}'s feedback for their manager`} hint={rights.reflection ? "What should they keep doing, and what could they do differently?" : undefined}>
+        <Field id={`up-${r.id}`} label={self ? "Feedback for my manager (optional)" : `${name}'s feedback for their manager`} {...(rights.reflection ? { hint: "What should they keep doing, and what could they do differently?" } : {})}>
           <Textarea id={`up-${r.id}`} name="upward" rows={2} maxLength={5000} defaultValue={r.upward_feedback} readOnly={!rights.reflection} placeholder={rights.reflection ? "" : none} />
         </Field>
         {rights.reflection ? <Button type="submit" variant="outline" size="sm" disabled={reflect.isPending}>Save reflection</Button> : self ? <p className={HINT}>This review is completed. Ask for it to be reopened to change your reflection.</p> : null}
@@ -67,10 +67,10 @@ function ReviewCard({ r, p, w }: { r: Review; p: PersonPerformance; w: Who }) {
         e.preventDefault(); const f = new FormData(e.currentTarget); const how = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
         feedback.mutate({ feedback: String(f.get("feedback") ?? "").trim(), goals: String(f.get("goals") ?? "").trim(), status: how === "complete" ? "completed" : how === "reopen" ? "open" : r.status });
       }}>
-        <Field id={`fb-${r.id}`} label="Manager feedback" hint={rights.feedback ? "Recognise impact with examples: which work made a difference, and to whom." : undefined}>
+        <Field id={`fb-${r.id}`} label="Manager feedback" {...(rights.feedback ? { hint: "Recognise impact with examples: which work made a difference, and to whom." } : {})}>
           <Textarea id={`fb-${r.id}`} name="feedback" rows={4} maxLength={10000} defaultValue={r.manager_feedback} readOnly={!rights.feedback} placeholder={rights.feedback ? "" : none} />
         </Field>
-        <Field id={`gl-${r.id}`} label="Growth and commitments" hint={rights.feedback ? "What each of you will do next quarter, including the support you will give." : undefined}>
+        <Field id={`gl-${r.id}`} label="Growth and commitments" {...(rights.feedback ? { hint: "What each of you will do next quarter, including the support you will give." } : {})}>
           <Textarea id={`gl-${r.id}`} name="goals" rows={3} maxLength={10000} defaultValue={r.agreed_goals} readOnly={!rights.feedback} placeholder={rights.feedback ? "" : none} />
         </Field>
         {rights.feedback ? (
