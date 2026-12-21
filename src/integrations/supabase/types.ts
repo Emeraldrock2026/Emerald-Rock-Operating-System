@@ -664,8 +664,10 @@ export type Database = {
           employee_id: string
           held_on: string | null
           id: string
+          meeting_type: string
           notes: string
           scheduled_for: string
+          shared_manager_id: string | null
           status: string
           tenant_id: string
           updated_at: string
@@ -679,8 +681,10 @@ export type Database = {
           employee_id: string
           held_on?: string | null
           id?: string
+          meeting_type?: string
           notes?: string
           scheduled_for: string
+          shared_manager_id?: string | null
           status?: string
           tenant_id: string
           updated_at?: string
@@ -693,8 +697,10 @@ export type Database = {
           employee_id?: string
           held_on?: string | null
           id?: string
+          meeting_type?: string
           notes?: string
           scheduled_for?: string
+          shared_manager_id?: string | null
           status?: string
           tenant_id?: string
           updated_at?: string
@@ -1636,6 +1642,129 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "project_records"
             referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      development_goals: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          id: string
+          objective: string
+          progress_note: string
+          status: string
+          success_measure: string
+          support_needed: string
+          target_on: string | null
+          tenant_id: string
+          training_record_id: string | null
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          id: string
+          objective: string
+          progress_note?: string
+          status?: string
+          success_measure?: string
+          support_needed?: string
+          target_on?: string | null
+          tenant_id: string
+          training_record_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          id?: string
+          objective?: string
+          progress_note?: string
+          status?: string
+          success_measure?: string
+          support_needed?: string
+          target_on?: string | null
+          tenant_id?: string
+          training_record_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "development_goals_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "development_goals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "development_goals_training_record_id_fkey"
+            columns: ["training_record_id"]
+            isOneToOne: false
+            referencedRelation: "training_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      development_plans: {
+        Row: {
+          direction: string
+          employee_id: string
+          next_steps: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          direction?: string
+          employee_id: string
+          next_steps?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          direction?: string
+          employee_id?: string
+          next_steps?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "development_plans_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "development_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4968,10 +5097,13 @@ export type Database = {
           reflection_by: string | null
           review_quarter: number
           review_year: number
+          shared_manager_id: string | null
           status: string
           tenant_id: string
           updated_at: string
           updated_by: string | null
+          upward_at: string | null
+          upward_feedback: string
           version: number
         }
         ComputedFields: never
@@ -4990,10 +5122,13 @@ export type Database = {
           reflection_by?: string | null
           review_quarter: number
           review_year: number
+          shared_manager_id?: string | null
           status?: string
           tenant_id: string
           updated_at?: string
           updated_by?: string | null
+          upward_at?: string | null
+          upward_feedback?: string
           version?: number
         }
         Update: {
@@ -5011,10 +5146,13 @@ export type Database = {
           reflection_by?: string | null
           review_quarter?: number
           review_year?: number
+          shared_manager_id?: string | null
           status?: string
           tenant_id?: string
           updated_at?: string
           updated_by?: string | null
+          upward_at?: string | null
+          upward_feedback?: string
           version?: number
         }
         Relationships: [
@@ -8999,6 +9137,27 @@ export type Database = {
         Returns: string
       }
       other_active_admins: { Args: { _tenant: string }; Returns: number }
+      perf_current_manager: {
+        Args: { _employee: string; _tenant: string }
+        Returns: string
+      }
+      perf_is_manager: {
+        Args: { _employee: string; _tenant: string }
+        Returns: boolean
+      }
+      perf_role: {
+        Args: { _employee: string; _tenant: string }
+        Returns: string
+      }
+      perf_shared_with_me: {
+        Args: { _employee: string; _shared: string; _tenant: string }
+        Returns: boolean
+      }
+      performance_overview: { Args: { _tenant: string }; Returns: Json }
+      performance_person: {
+        Args: { _employee: string; _tenant: string }
+        Returns: Json
+      }
       platform_tenant_overview: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -9350,6 +9509,32 @@ export type Database = {
         }
         Returns: string
       }
+      save_development_goal: {
+        Args: {
+          _employee: string
+          _goal: string
+          _measure: string
+          _objective: string
+          _progress: string
+          _status: string
+          _support: string
+          _target_on: string
+          _tenant: string
+          _training: string
+          _version: number
+        }
+        Returns: string
+      }
+      save_development_plan: {
+        Args: {
+          _direction: string
+          _employee: string
+          _next_steps: string
+          _tenant: string
+          _version: number
+        }
+        Returns: undefined
+      }
       save_drawing_comparison: {
         Args: {
           _actor: string
@@ -9396,6 +9581,33 @@ export type Database = {
         }
         Returns: Json
       }
+      save_meeting: {
+        Args: {
+          _employee: string
+          _held_on: string
+          _meeting: string
+          _notes: string
+          _scheduled_for: string
+          _status: string
+          _tenant: string
+          _type: string
+          _version: number
+        }
+        Returns: string
+      }
+      save_meeting_action: {
+        Args: {
+          _action: string
+          _description: string
+          _done: boolean
+          _due_on: string
+          _meeting: string
+          _owner: string
+          _tenant: string
+          _version: number
+        }
+        Returns: string
+      }
       save_onboarding_task: {
         Args: {
           _category: string
@@ -9440,6 +9652,27 @@ export type Database = {
           _tenant: string
         }
         Returns: number
+      }
+      save_review_feedback: {
+        Args: {
+          _feedback: string
+          _goals: string
+          _review: string
+          _status: string
+          _tenant: string
+          _version: number
+        }
+        Returns: undefined
+      }
+      save_review_reflection: {
+        Args: {
+          _reflection: string
+          _review: string
+          _tenant: string
+          _upward: string
+          _version: number
+        }
+        Returns: undefined
       }
       save_timesheet: {
         Args: { _lines: Json; _timesheet: string; _version: number }
@@ -9865,6 +10098,15 @@ export type Database = {
           _signer_email: string
           _signer_name: string
           _tenant: string
+        }
+        Returns: string
+      }
+      start_review: {
+        Args: {
+          _employee: string
+          _quarter: number
+          _tenant: string
+          _year: number
         }
         Returns: string
       }
