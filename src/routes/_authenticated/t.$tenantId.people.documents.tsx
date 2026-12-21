@@ -27,9 +27,7 @@ function DocumentsPage() {
   const admin = ctx.access ? can(ctx.access, "hr.admin") : false;
   if (!admin) {
     return (
-      <NotPermitted title="Documents & policies is for Owner/Admins">
-        Documents issued to you are in <Link to="/t/$tenantId/people/me" params={{ tenantId }} search={{ section: "documents" }} className="font-semibold underline underline-offset-4">My Space</Link>, where you can open and acknowledge them.
-      </NotPermitted>
+      <NotPermitted title="Documents & policies is for Owner/Admins">Documents issued to you are in My Space, under Documents & policies, where you can open and acknowledge them.</NotPermitted>
     );
   }
   return (
