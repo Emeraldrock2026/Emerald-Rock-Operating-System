@@ -76,6 +76,7 @@ async def handle(route):
     if name in("my_manager_flags","manager_flag_inbox","availability_blocks","my_project_client_names","leave_calendar_conflicts"): return await js([])
     if name=="employee_onboarding": return await js({"role":"none","me":E1,"plans":[],"mine":None})
     if name=="training_matrix": return await js({"scope":"none","can_edit":False,"me":E1,"people":[],"records":[]})
+    if name=="employee_hr_documents": return await js({"items":[]})
     if name=="my_line_manager": return await js(None)
     if m in("PATCH","DELETE","PUT") or (m=="POST" and (not tail.startswith("rpc/") or re.match(r"(set|record|create|confirm|generate|issue|cancel|save|reverse|update|delete|remove|add|move|decide|request|raise|resolve|start|change|withdraw)_",name))): S.blocked.append((m,tail)); return await route.abort()
     return await route.continue_()

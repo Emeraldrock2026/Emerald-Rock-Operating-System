@@ -201,3 +201,7 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 ## Employee onboarding & probation (21/12/2026)
 - [x] E1 Plan on adding a person (opt-out), explicit start for existing people, checklist by stage with responsible party, review dates, Owner/Admin-only outcomes; manager and My Space views; database, rule and desktop/phone page checks
 - [ ] E2 Later: starter actions are not in Notifications; a plan's start date cannot be changed; "before start" tasks are overdue at once when someone is added on or after their start date
+
+## Employment documents & policy acknowledgements (Phase 4, 21/12/2026)
+- [x] D1 People > Documents & policies for Owner/Admins: versioned private PDF policies and handbooks issued to chosen active people after a review step; a contract goes to one person and reuses their stored contract; My Space section where the person opens the PDF and acknowledges that exact version; register with pending, overdue, acknowledged, expired and due in 30 days; database (125, rolled back), rule (15) and desktop/phone page checks (10 each)
+- [ ] D2 Later: no withdrawal of a version issued by mistake (issue a new version instead); reminders are on the register and My Space only, not in Notifications; a contract cannot be uploaded from this page (add it under the person's Employment contracts first); recipients are not carried to a new version unless chosen; nothing confirms the PDF was opened before acknowledging

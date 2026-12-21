@@ -56,6 +56,7 @@ async def handle(route):
     if name=="approval_inbox": return await js({"admin":S.role!="employee","time_on":True,"leave":[],"timesheets":[]})
     if name in("my_manager_flags","manager_flag_inbox","availability_blocks","my_project_client_names"): return await js([])
     if name=="employee_onboarding": return await js({"role":"none","me":E1,"plans":[],"mine":None})
+    if name=="employee_hr_documents": return await js({"items":[]})
     if name=="my_line_manager": return await js(None)
     if tail=="training_records" and m=="PATCH":
         hit=[t for t in S.training if t["id"]==eq("id") and str(t["version"])==eq("version")]

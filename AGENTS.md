@@ -75,3 +75,4 @@ use the editor.
 - Signing: function-only; demo never unlocks appointments.
 - Fees: function-only; approved variations; guard_invoice_draft_fee(); fee_time_rule().
 - WIP: project_financials(); revision; director.ts arranges.
+- HR documents: function-only; self-only acknowledgement; history fixed; DB tests never touch a whole bucket.

@@ -135,6 +135,7 @@ async def handle(route):
     if name=="approval_summary": return await js({"approver":False,"admin":S.role!="employee","time_on":True,"timesheets":0,"leave":0})
     if name=="approval_inbox": return await js({"admin":S.role!="employee","time_on":True,"leave":[],"timesheets":[]})
     if name in("my_manager_flags","manager_flag_inbox","availability_blocks","my_project_client_names"): return await js([])
+    if name=="employee_hr_documents": return await js({"items":[]})
     if name=="my_line_manager": return await js(None)
     if tail=="employees" and m=="POST":
         S.inserts.append(body); S.people.append(PERSON(str(uuid.uuid4()),body["full_name"],body["job_title"])); return await route.fulfill(status=201, content_type="application/json", body="")

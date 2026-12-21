@@ -72,6 +72,7 @@ async def handle(route):
     if name=="approval_inbox": return await js({"admin":S.role!="employee","time_on":True,"leave":[],"timesheets":[]})
     if name=="training_matrix": return await js({"scope":"all" if S.role!="employee" else "reports","can_edit":S.role!="employee","me":E1,"people":[{"id":E2,"full_name":"ZZ Bea Parttime","job_title":""}],"records":[]})
     if name=="employee_onboarding": return await js({"role":"none","me":E1,"plans":[],"mine":None})
+    if name=="employee_hr_documents": return await js({"items":[]})
     if name=="my_line_manager": return await js(S.manager)
     if name=="my_manager_flags": return await js(S.myflags)
     if name=="manager_flag_inbox": return await js(S.inbox)
