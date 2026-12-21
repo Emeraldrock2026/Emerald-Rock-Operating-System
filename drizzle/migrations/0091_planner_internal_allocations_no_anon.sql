@@ -1,0 +1,1 @@
+revoke all on public.internal_allocations from anon, public;

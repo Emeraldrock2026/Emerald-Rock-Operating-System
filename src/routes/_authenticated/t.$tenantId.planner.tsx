@@ -81,11 +81,12 @@ function Planner() {
   const [armed, setArmed] = useState<Pick | null>(null);
   const [cell, setCell] = useState<{ employeeId: string; date: DateOnly; preset?: Pick } | null>(null);
   useEffect(() => {
-    if (!armed) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setArmed(null); };
+    // While a day is open, Escape closes that day; the selection is cleared by the next press.
+    if (!armed || cell) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) setArmed(null); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [armed]);
+  }, [armed, cell]);
 
   const people = useQuery(employeesQuery(tenantId));
   const patterns = useQuery(patternsQuery(tenantId));
