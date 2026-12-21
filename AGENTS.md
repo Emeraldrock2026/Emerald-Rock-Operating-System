@@ -36,7 +36,7 @@ use the editor.
 - Architecture and the permission matrix are documented in `docs/architecture.md`; keep it in step with schema changes.
 - Database access rules are verified by `tests/db/access_acceptance.sql` (one rolled-back transaction); extend and re-run it whenever policies, guards or tables change.
 - Business-scoped pages live under `src/routes/_authenticated/t.$tenantId.*` and their query keys start with `["tenant", tenantId, …]`, so switching business can drop other tenants' cache and direct links always name the business.
-- Navigation comes from `mainNav`/`settingsNav` in domain/navigation.ts (via `can()`); add an item only when its page exists, its module is on and the role permits it. AppShell draws one rail (fixed right on desktop, right drawer on phones) and the masthead; a page's masthead title and drawing come from `mastheadFor` in masthead.tsx, so pages never draw their own banner.
+- Navigation: domain/navigation.ts via `can()` — `mainNav` (short menu), `areaTabs` (tabs AppShell draws), `backLink`; a tab only when its page exists, module is on and role permits. Masthead from `mastheadFor`, page sections via `useSectionNav`; pages never draw their own banner or tabs.
 - Every module page wraps its content in `RequireModule` (src/components/app/require-module.tsx) and is listed in navigation only when its module is on, so direct links to switched-off modules show a clear message while the database still refuses the data.
 - AI rebalancing suggestions are re-checked by validateProposals in src/lib/domain/rebalance.ts before display; never show or save raw model output, since it can break capacity rules.
 - Business branding is applied as CSS variables on <html> by AppShell (brandStyle in src/lib/branding.ts, .brand-scope in styles.css) and only overrides primary/ring/navigation tokens, so status colours never follow branding and portals match.
@@ -72,6 +72,7 @@ use the editor.
 - Xero in cash: only xero_cash_selections count; never both sides; payments never become receipts.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment(). Proposals: save_proposal_draft()/finalise_proposal() only; pence in domain/proposals.ts.
 - Workload: workload_forecast().
+- Project Register: domain/project-register.ts, a view joined by opportunity.project_id only; opportunities fetched only if canSeeOpportunities.
 - Numbering: project_numbering_settings row = project_numbers register (function-only; numbering_issue() once confirmed); else the counter.
 - Signing: function-only; demo never unlocks.
 - Fees: function-only; approved variations; guard_invoice_draft_fee(); fee_time_rule().

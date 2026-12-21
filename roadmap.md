@@ -212,3 +212,15 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] P3 Development plan in My Space: career direction, next steps, objectives with success measure, target date, support, progress, status and an optional link to an existing course or certificate (never awarded by the link)
 - [x] P4 People > Performance & development: overview of next meetings and outstanding commitments for current direct reports (line managers) or everyone (Owner/Admins), with a person page; database (129, rolled back), rule (24) and desktop/phone page checks (9 each)
 - [ ] P5 Later: a new line manager does not inherit earlier shared conversations or reviews; earlier records can never be shared with a manager; no calendar invitations or reminders in Notifications for conversations; a conversation's kind and planned date cannot be changed on screen after scheduling (cancel and plan again); the plan is read by the current line manager, whoever that is; one objective links to at most one course
+
+## Navigation and project-first CRM (brief: 21/12/2026)
+- [x] V1 Short role-aware primary menu (Home / Projects / Resources / People / My Space / Business; employees Home / My Projects / My Work / My Space, My Team for line managers), area tabs under the masthead on desktop and phone, back links from records, bell for notifications and approvals, Settings in the account menu. Rules and tests in domain/navigation.ts.
+- [x] V2 Project Register as the Projects home: one row per enquiry or project joined by the real link, lost/no-bid/archived kept, stage, owner and next step, search and stage/client filters in the address, New enquiry primary. Rules and tests in domain/project-register.ts; page check tests/browser/nav/register.py (11 at 1280, 11 at 390).
+- [x] V3 People opens on a searchable directory with team tabs; My Space sections clustered.
+- [ ] V4 Later: shortcut buttons on People, Pipeline and My Business still repeat some tabs; enquiry "received" date and declined-by-client are not separate fields (only Lost / No bid exist); the register reads all rows then filters in the browser; client portal remains token-only links.
+
+## HR programme — paused (21/12/2026), order kept
+- [ ] Phase 6 Role competencies
+- [ ] Phase 7 Recruitment
+- [ ] Phase 8 Offboarding
+- [ ] Phase 9 Director HR analytics

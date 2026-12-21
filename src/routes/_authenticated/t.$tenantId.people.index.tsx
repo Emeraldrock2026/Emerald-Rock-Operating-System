@@ -50,7 +50,9 @@ function PeoplePage() {
   const today = todayIn(ctx.tenant!.timezone);
   const week = weekDates(today);
 
-  const rows = (employees.data ?? []).filter((e) => showInactive || e.active);
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const rows = (employees.data ?? []).filter((e) => (showInactive || e.active) && (!needle || [e.full_name, e.job_title ?? "", e.email ?? ""].some((t) => t.toLowerCase().includes(needle))));
   const inactiveCount = (employees.data ?? []).filter((e) => !e.active).length;
 
   return (
@@ -60,11 +62,12 @@ function PeoplePage() {
         description={viewAll ? "Everyone who can be planned, with this week's working hours." : "Your record and working hours."}
         actions={<><AbsenceCalendarLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /><TrainingMatrixLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /><StartersLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /><PerformanceLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" />{hrAdmin ? <HrDocumentsLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /> : null}{manage ? <AddEmployee tenantId={tenantId} today={today} onboarding={hrAdmin} /> : null}</>}
       />
+      {viewAll ? <Input aria-label="Search people" placeholder="Search name, job title or email" className="mb-4 w-full sm:max-w-xs" value={q} onChange={(e) => setQ(e.target.value)} /> : null}
       {employees.error ? <p className="text-sm text-destructive">{friendlyError(employees.error)}</p> : null}
       {employees.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
       {employees.data && rows.length === 0 ? (
         <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
-          {viewAll ? "No people yet." : "You aren't linked to an employee record yet. Ask your Owner/Admin."}
+          {needle ? "Nobody matches that search." : viewAll ? "No people yet." : "You aren't linked to an employee record yet. Ask your Owner/Admin."}
         </p>
       ) : null}
       {rows.length > 0 ? (
