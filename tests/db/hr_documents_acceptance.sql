@@ -23,7 +23,7 @@ declare
  ['setup members','',$q$insert into tenant_memberships(tenant_id,user_id,email,role,status,commercial_access) values('{t}','{u}','owner@hdq.test','owner_admin','active',true),('{t}','{w}','emp@hdq.test','employee','active',false),('{t}','{w2}','emp2@hdq.test','employee','active',false),('{t}','{r}','rm@hdq.test','resource_manager','active',false),('{t}','{m}','lm@hdq.test','employee','active',false),('{t2}','{o}','owner@hdo.test','owner_admin','active',true)$q$,'ok'],
  ['setup people','',$q$insert into employees(id,tenant_id,full_name,user_id) values('{eo}','{t}','Doc Owner','{u}'),('{ew}','{t}','Doc Employee','{w}'),('{ew2}','{t}','Doc Employee Two','{w2}'),('{er}','{t}','Doc Planner','{r}'),('{em}','{t}','Doc Manager','{m}'),('{ei}','{t}','Doc Leaver',null),('{ex}','{t2}','Other Owner','{o}')$q$,'ok'],
  ['setup line manager','',$q$insert into line_managers(tenant_id,employee_id,manager_employee_id,approve_leave,approve_timesheets) values('{t}','{ew2}','{em}',true,true)$q$,'ok'],
- ['the leaver is inactive','',$q$update employees set active=false where id='{ei}'$q$,'ok'],
+ ['the leaver is inactive','',$q$update employees set active=false where id='{ei}' and tenant_id='{t}'$q$,'ok'],
  ['setup stored contracts and a payslip','',$q$insert into employee_documents(id,tenant_id,employee_id,kind,effective_on,period_start,period_end,storage_path,file_name,size_bytes) values('{f1}','{t}','{ew}','contract','2026-01-01',null,null,'{t}/{ew}/contract/{f1}.pdf','c1.pdf',2048),('{f2}','{t}','{er}','contract','2026-01-01',null,null,'{t}/{er}/contract/{f2}.pdf','c2.pdf',2048),('{f3}','{t}','{ew}','payslip',null,'2026-11-01','2026-11-30','{t}/{ew}/payslip/{f3}.pdf','p.pdf',2048),('{f4}','{t}','{ew}','contract','2026-06-01',null,null,'{t}/{ew}/contract/{f4}.pdf','c4.pdf',2048)$q$,'ok'],
 
  -- ===== private storage: only an Owner/Admin of that business uploads =====
@@ -98,12 +98,12 @@ declare
  ['the other person is still pending','',$q$select count(*) from hr_document_assignments where employee_id='{ew2}' and acknowledged_at is null$q$,'n=1'],
 
  -- ===== history is fixed, even for privileged edits =====
- ['a version cannot be edited','',$q$update hr_document_versions set version_label='x' where tenant_id='{t}'$q$,'err:HRDOC_HISTORY_FIXED'],
- ['a version cannot be removed','',$q$delete from hr_document_versions where tenant_id='{t}'$q$,'err:HRDOC_HISTORY_FIXED'],
- ['a document cannot be renamed','',$q$update hr_documents set title='x' where tenant_id='{t}'$q$,'err:HRDOC_HISTORY_FIXED'],
- ['an acknowledgement cannot be cleared','',$q$update hr_document_assignments set acknowledged_at=null, acknowledged_by=null where employee_id='{ew}'$q$,'err:HRDOC_HISTORY_FIXED'],
- ['an acknowledgement cannot be re-dated','',$q$update hr_document_assignments set acknowledged_at=now() where employee_id='{ew}'$q$,'err:HRDOC_HISTORY_FIXED'],
- ['an assignment cannot be removed','',$q$delete from hr_document_assignments where tenant_id='{t}'$q$,'err:HRDOC_HISTORY_FIXED'],
+ ['a version cannot be edited','',$q$update hr_document_versions set version_label='x' where id='{v1}' and tenant_id='{t}'$q$,'err:HRDOC_HISTORY_FIXED'],
+ ['a version cannot be removed','',$q$delete from hr_document_versions where id='{v1}' and tenant_id='{t}'$q$,'err:HRDOC_HISTORY_FIXED'],
+ ['a document cannot be renamed','',$q$update hr_documents set title='x' where id='{d1}' and tenant_id='{t}'$q$,'err:HRDOC_HISTORY_FIXED'],
+ ['an acknowledgement cannot be cleared','',$q$update hr_document_assignments set acknowledged_at=null, acknowledged_by=null where version_id='{v1}' and employee_id='{ew}' and tenant_id='{t}'$q$,'err:HRDOC_HISTORY_FIXED'],
+ ['an acknowledgement cannot be re-dated','',$q$update hr_document_assignments set acknowledged_at=now() where version_id='{v1}' and employee_id='{ew}' and tenant_id='{t}'$q$,'err:HRDOC_HISTORY_FIXED'],
+ ['an assignment cannot be removed','',$q$delete from hr_document_assignments where version_id='{v1}' and tenant_id='{t}'$q$,'err:HRDOC_HISTORY_FIXED'],
 
  -- ===== a new version: stale and duplicate refused, fresh acknowledgement needed =====
  ['a stale new version is refused','u',$q$select issue_hr_document('{t}','{q2}','{d1}','{v2}','policy','Doc policy','v2.0','p.pdf',null,null,null,array['{ew}']::uuid[],0)$q$,'err:STALE_RECORD'],
@@ -129,7 +129,7 @@ declare
  ['the existing acknowledgement was untouched','',$q$select count(*) from hr_document_assignments where version_id='{v2}' and employee_id='{ew}' and acknowledged_at is not null$q$,'n=1'],
 
  -- ===== inactive people and suspended members lose access =====
- ['an assigned person becomes inactive','',$q$update employees set active=false where id='{ew2}'$q$,'ok'],
+ ['an assigned person becomes inactive','',$q$update employees set active=false where id='{ew2}' and tenant_id='{t}'$q$,'ok'],
  ['inactive person cannot list documents','w2',$q$select employee_hr_documents('{t}','{ew2}')$q$,'err:NOT_AUTHORISED'],
  ['inactive person cannot open files','w2',$q$select count(*) from storage.objects where bucket_id='hr-documents'$q$,'n=0'],
  ['inactive person cannot acknowledge','w2',$q$select acknowledge_hr_document('{t}','{a:{v2}:{ew2}}','{v2}')$q$,'err:NOT_AUTHORISED'],
