@@ -1,5 +1,6 @@
 -- Employment documents and policy acknowledgements (migration 0097): who may issue, read, open the file and acknowledge; versions, retries and fixed history.
 -- Isolated fixtures only; the final RESULT exception rolls everything back, so no real data or files change. Expect fails={}.
+-- Storage writes name only this script's own made-up file (bucket, exact name and fixture object id), never a whole bucket.
 -- Run through the privileged database query tool; sandbox psql cannot execute these helpers.
 -- Each check: label | user (blank = privileged) | SQL | ok, n=<count>, rows=<affected> or err:<text>. {a:<version>:<person>} becomes that assignment's id.
 -- People: u owner, w and w2 employees, r resource manager, m employee-role line manager of ew2, ei inactive with no login, o owner of another business.
@@ -13,7 +14,7 @@ declare
   "d1":"50000000-0000-0000-0000-00000000c501","d2":"50000000-0000-0000-0000-00000000c502","d3":"50000000-0000-0000-0000-00000000c503","d4":"50000000-0000-0000-0000-00000000c504","d5":"50000000-0000-0000-0000-00000000c505",
   "v1":"60000000-0000-0000-0000-00000000c501","v2":"60000000-0000-0000-0000-00000000c502","v3":"60000000-0000-0000-0000-00000000c503","v4":"60000000-0000-0000-0000-00000000c504","v5":"60000000-0000-0000-0000-00000000c505","v6":"60000000-0000-0000-0000-00000000c506",
   "q1":"70000000-0000-0000-0000-00000000c501","q2":"70000000-0000-0000-0000-00000000c502","q3":"70000000-0000-0000-0000-00000000c503","q4":"70000000-0000-0000-0000-00000000c504","q5":"70000000-0000-0000-0000-00000000c505","q9":"70000000-0000-0000-0000-00000000c509",
-  "f1":"80000000-0000-0000-0000-00000000c501","f2":"80000000-0000-0000-0000-00000000c502","f3":"80000000-0000-0000-0000-00000000c503","f4":"80000000-0000-0000-0000-00000000c504"}';
+  "f1":"80000000-0000-0000-0000-00000000c501","f2":"80000000-0000-0000-0000-00000000c502","f3":"80000000-0000-0000-0000-00000000c503","f4":"80000000-0000-0000-0000-00000000c504","ob1":"90000000-0000-0000-0000-00000000c501"}';
  pdf text := $j$'{"mimetype":"application/pdf","size":2048}'$j$;
  spec text[]; k text; q text; n bigint; passes int := 0; fails text[] := '{}'; sr record;
  specs text[] := array[
@@ -32,7 +33,7 @@ declare
  ['other business owner cannot upload here','o',$q$insert into storage.objects(bucket_id,name,metadata) values('hr-documents','{t}/{d1}/{v1}.pdf',{pdf})$q$,'err:row-level security'],
  ['owner cannot upload into another business','u',$q$insert into storage.objects(bucket_id,name,metadata) values('hr-documents','{t2}/{d1}/{v1}.pdf',{pdf})$q$,'err:row-level security'],
  ['owner cannot upload to a made-up path','u',$q$insert into storage.objects(bucket_id,name,metadata) values('hr-documents','{t}/{d1}/{v1}.exe',{pdf})$q$,'err:row-level security'],
- ['owner uploads the policy file','u',$q$insert into storage.objects(bucket_id,name,metadata) values('hr-documents','{t}/{d1}/{v1}.pdf',{pdf})$q$,'ok'],
+ ['owner uploads the policy file','u',$q$insert into storage.objects(id,bucket_id,name,metadata) values('{ob1}','hr-documents','{t}/{d1}/{v1}.pdf',{pdf})$q$,'ok'],
  ['nobody else can read the unissued file','w',$q$select count(*) from storage.objects where bucket_id='hr-documents'$q$,'n=0'],
 
  -- ===== issuing: Owner/Admin only, chosen active people only =====
@@ -56,8 +57,8 @@ declare
  ['nobody is acknowledged automatically','',$q$select count(*) from hr_document_assignments where acknowledged_at is not null$q$,'n=0'],
  ['a request cannot be reused for another version','u',$q$select issue_hr_document('{t}','{q1}','{d1}','{v2}','policy','Doc policy','v2.0','p.pdf',null,null,null,array['{ew}']::uuid[],1)$q$,'err:HRDOC_INVALID'],
  ['an issued file cannot be uploaded again','u',$q$insert into storage.objects(bucket_id,name,metadata) values('hr-documents','{t}/{d1}/{v1}.pdf',{pdf})$q$,'err:'],
- ['an issued file cannot be overwritten','u',$q$update storage.objects set metadata='{}' where bucket_id='hr-documents'$q$,'rows=0'],
- ['an issued file cannot be removed directly (and there is no delete rule for the storage service)','u',$q$delete from storage.objects where bucket_id='hr-documents'$q$,'err:Direct deletion'],
+ ['an issued file cannot be overwritten','u',$q$update storage.objects set metadata='{}' where bucket_id='hr-documents' and name='{t}/{d1}/{v1}.pdf' and id='{ob1}'$q$,'rows=0'],
+ ['an issued file cannot be removed directly (and there is no delete rule for the storage service)','u',$q$delete from storage.objects where bucket_id='hr-documents' and name='{t}/{d1}/{v1}.pdf' and id='{ob1}'$q$,'err:Direct deletion'],
 
  -- ===== reading: the register for Owner/Admins, own documents for the person =====
  ['tables are not readable directly by staff','w',$q$select count(*) from hr_document_assignments$q$,'err:permission denied'],
