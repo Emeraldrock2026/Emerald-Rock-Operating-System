@@ -631,6 +631,13 @@
       "when": 1797838949573,
       "tag": "0089_project_financials_line_rounding_listing",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797856627905,
+      "tag": "0090_planner_internal_allocations",
+      "breakpoints": true
     }
   ]
 }

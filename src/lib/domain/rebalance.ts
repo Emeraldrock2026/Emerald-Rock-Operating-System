@@ -19,6 +19,8 @@ export interface RbInput {
   today: DateOnly;
   /** Closure days and days people are unavailable; these have no hours, so nothing can be moved onto them. */
   availability?: Availability;
+  /** Internal time already planned per person and day (key `employee|date`): it uses up hours and is never moved. */
+  reserved?: ReadonlyMap<string, number>;
 }
 
 const key = (e: string, d: DateOnly) => `${e}|${d}`;
@@ -35,7 +37,7 @@ export function overCapacityDays(inp: RbInput) {
   const out: { employee_id: string; date: DateOnly; allocated: number; capacity: number; over: number }[] = [];
   for (const e of inp.employees) for (const d of inp.days) {
     if (d < inp.today) continue;
-    const cap = availableHours(inp.patterns.get(e.id) ?? [], inp.availability ?? NO_AVAILABILITY, e.id, d);
+    const cap = Math.max(0, roundHours(availableHours(inp.patterns.get(e.id) ?? [], inp.availability ?? NO_AVAILABILITY, e.id, d) - (inp.reserved?.get(key(e.id, d)) ?? 0)));
     const f = dayFigures([t.get(key(e.id, d)) ?? 0], cap);
     if (f.overAllocation > 0) out.push({ employee_id: e.id, date: d, allocated: f.allocated, capacity: cap, over: f.overAllocation });
   }
@@ -52,7 +54,7 @@ export function validateProposals(inp: RbInput, proposals: Proposal[]): { accept
   const allocs = inp.allocations.map((a) => ({ ...a }));
   const emp = new Map(inp.employees.map((e) => [e.id, e]));
   const proj = new Map(inp.projects.map((p) => [p.id, p]));
-  const cap = (e: string, d: DateOnly) => availableHours(inp.patterns.get(e) ?? [], inp.availability ?? NO_AVAILABILITY, e, d);
+  const cap = (e: string, d: DateOnly) => Math.max(0, roundHours(availableHours(inp.patterns.get(e) ?? [], inp.availability ?? NO_AVAILABILITY, e, d) - (inp.reserved?.get(key(e, d)) ?? 0)));
   const accepted: Proposal[] = [];
   const rejected: { proposal: Proposal; why: string }[] = [];
   for (const p of proposals) {

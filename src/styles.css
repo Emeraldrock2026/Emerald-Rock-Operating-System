@@ -75,6 +75,9 @@
   --color-chip-violet: var(--chip-violet);
   --color-chip-rose: var(--chip-rose);
   --color-chip-fg: var(--chip-fg);
+  --color-plan-fg: var(--plan-fg);
+  --color-plan-leave: var(--plan-leave);
+  --color-plan-leave-fg: var(--plan-leave-fg);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -139,6 +142,29 @@
   --chip-violet: oklch(0.93 0.04 300);
   --chip-rose: oklch(0.94 0.035 15);
   --chip-fg: oklch(0.24 0.02 250);
+  /* Resource Planner: twelve project hues, fixed internal activity colours and one leave colour; never from branding. */
+  --plan-1: oklch(0.87 0.085 0);
+  --plan-2: oklch(0.87 0.085 25);
+  --plan-3: oklch(0.87 0.085 50);
+  --plan-4: oklch(0.87 0.085 140);
+  --plan-5: oklch(0.87 0.085 165);
+  --plan-6: oklch(0.87 0.085 190);
+  --plan-7: oklch(0.87 0.085 215);
+  --plan-8: oklch(0.87 0.085 240);
+  --plan-9: oklch(0.87 0.085 265);
+  --plan-10: oklch(0.87 0.085 290);
+  --plan-11: oklch(0.87 0.085 315);
+  --plan-12: oklch(0.87 0.085 340);
+  --plan-fg: oklch(0.22 0.02 250);
+  --plan-bd: oklch(0.42 0.16 280);
+  --plan-admin: oklch(0.47 0.02 250);
+  --plan-training: oklch(0.47 0.09 200);
+  --plan-management: oklch(0.42 0.13 345);
+  --plan-other: oklch(0.46 0.07 60);
+  --plan-internal-fg: oklch(0.99 0 0);
+  --plan-leave: oklch(0.9 0.15 100);
+  --plan-leave-fg: oklch(0.28 0.06 100);
+  --plan-closed: oklch(0.8 0.006 110);
 }
 
 .dark {
@@ -177,6 +203,22 @@
   --chip-violet: oklch(0.32 0.06 300);
   --chip-rose: oklch(0.32 0.06 15);
   --chip-fg: oklch(0.94 0.01 250);
+  --plan-1: oklch(0.42 0.085 0);
+  --plan-2: oklch(0.42 0.085 25);
+  --plan-3: oklch(0.42 0.085 50);
+  --plan-4: oklch(0.42 0.085 140);
+  --plan-5: oklch(0.42 0.085 165);
+  --plan-6: oklch(0.42 0.085 190);
+  --plan-7: oklch(0.42 0.085 215);
+  --plan-8: oklch(0.42 0.085 240);
+  --plan-9: oklch(0.42 0.085 265);
+  --plan-10: oklch(0.42 0.085 290);
+  --plan-11: oklch(0.42 0.085 315);
+  --plan-12: oklch(0.42 0.085 340);
+  --plan-fg: oklch(0.96 0.01 250);
+  --plan-leave: oklch(0.78 0.14 100);
+  --plan-leave-fg: oklch(0.2 0.05 100);
+  --plan-closed: oklch(0.42 0.006 165);
   --shadow-card: 0 1px 2px oklch(0 0 0 / 30%);
 }
 
@@ -246,4 +288,9 @@
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
+}
+
+/* Resource Planner: closure days are hatched so they never read as a project colour. */
+@utility plan-closed {
+  background-image: repeating-linear-gradient(135deg, var(--plan-closed) 0 3px, transparent 3px 7px);
 }

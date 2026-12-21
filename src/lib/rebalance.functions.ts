@@ -22,7 +22,7 @@ export const suggestRebalance = createServerFn({ method: "POST" })
     if (!mgr || !on) throw new Error("NOT_AUTHORISED: only Resource Managers and Owner/Admins can do that");
 
     const days = weekDates(data.monday);
-    const [t, e, w, p, a, cl, bl] = await Promise.all([
+    const [t, e, w, p, a, cl, bl, it] = await Promise.all([
       sb.from("tenants").select("timezone").eq("id", data.tenantId).single(),
       sb.from("employees").select("id, full_name, job_title, active").eq("tenant_id", data.tenantId),
       sb.from("working_patterns").select("employee_id, effective_from, mon_hours, tue_hours, wed_hours, thu_hours, fri_hours, sat_hours, sun_hours").eq("tenant_id", data.tenantId),
@@ -30,8 +30,9 @@ export const suggestRebalance = createServerFn({ method: "POST" })
       sb.from("allocations").select("id, employee_id, project_id, allocation_date, hours").eq("tenant_id", data.tenantId).gte("allocation_date", days[0]!).lte("allocation_date", days[6]!),
       sb.from("calendar_closures").select("name, starts_on, ends_on").eq("tenant_id", data.tenantId).lte("starts_on", days[6]!).gte("ends_on", days[0]!),
       sb.rpc("availability_blocks", { _tenant: data.tenantId, _from: days[0]!, _to: days[6]! }),
+      sb.from("internal_allocations").select("employee_id, allocation_date, hours").eq("tenant_id", data.tenantId).gte("allocation_date", days[0]!).lte("allocation_date", days[6]!).limit(1000),
     ]);
-    const err = t.error || e.error || w.error || p.error || a.error || cl.error || bl.error;
+    const err = t.error || e.error || w.error || p.error || a.error || cl.error || bl.error || it.error;
     if (err) throw new Error(err.message);
 
     const patterns = new Map<string, WorkingPattern[]>();
@@ -39,7 +40,11 @@ export const suggestRebalance = createServerFn({ method: "POST" })
       const hours = [r.mon_hours, r.tue_hours, r.wed_hours, r.thu_hours, r.fri_hours, r.sat_hours, r.sun_hours].map(Number) as unknown as WeeklyHours;
       patterns.set(r.employee_id, [...(patterns.get(r.employee_id) ?? []), { effectiveFrom: r.effective_from, hours }]);
     }
+    // Internal time already planned uses up hours and is never moved; only how many hours are left is sent on.
+    const reserved = new Map<string, number>();
+    for (const r of it.data ?? []) { const k = `${r.employee_id}|${r.allocation_date}`; reserved.set(k, (reserved.get(k) ?? 0) + Number(r.hours)); }
     const inp = {
+      reserved,
       allocations: a.data!.map((x) => ({ ...x, hours: Number(x.hours) })),
       employees: e.data!, projects: p.data!, patterns, days,
       // Closure days and unavailable days have no hours; the reason is never sent to the model.
@@ -54,7 +59,7 @@ export const suggestRebalance = createServerFn({ method: "POST" })
       today: inp.today,
       week: days,
       people: e.data!.map((x) => ({ id: x.id, name: x.full_name, role: x.job_title, active: x.active,
-        hours_by_day: Object.fromEntries(days.map((d) => [d, availableHours(patterns.get(x.id) ?? [], inp.availability, x.id, d)])) })),
+        hours_by_day: Object.fromEntries(days.map((d) => [d, Math.max(0, availableHours(patterns.get(x.id) ?? [], inp.availability, x.id, d) - (reserved.get(`${x.id}|${d}`) ?? 0))])) })),
       projects: p.data!.map((x) => ({ id: x.id, ref: x.reference, name: x.name, status: x.status })),
       allocations: inp.allocations,
       over_capacity_days: over,

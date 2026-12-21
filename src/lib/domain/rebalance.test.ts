@@ -21,6 +21,14 @@ describe("rebalancing suggestions", () => {
   it("finds over-capacity days", () => {
     expect(overCapacityDays(base())).toEqual([{ employee_id: "e1", date: "2026-11-10", allocated: 10, capacity: 7.5, over: 2.5 }]);
   });
+  it("counts internal time as hours already used: it makes a day over and blocks moves onto a full day", () => {
+    const inp = { ...base(), allocations: [{ id: "a1", employee_id: "e1", project_id: "p1", allocation_date: "2026-11-10", hours: 6 }, { id: "a3", employee_id: "e2", project_id: "p1", allocation_date: "2026-11-10", hours: 2 }],
+      reserved: new Map([["e1|2026-11-10", 3], ["e2|2026-11-10", 5]]) };
+    expect(overCapacityDays(inp)).toEqual([{ employee_id: "e1", date: "2026-11-10", allocated: 6, capacity: 4.5, over: 1.5 }]);
+    const r = validateProposals(inp, [mv({ allocation_id: "a1", hours: 1.5 }), mv({ allocation_id: "a1", hours: 1.5, to_employee_id: "e1", to_date: "2026-11-11" })]);
+    expect(r.rejected.map((x) => x.why)).toEqual(["Target day would be over capacity"]);
+    expect(r.accepted).toHaveLength(1);
+  });
   it("accepts a move that fits the target's hours", () => {
     expect(validateProposals(base(), [mv({})]).accepted).toHaveLength(1);
   });

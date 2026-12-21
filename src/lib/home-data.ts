@@ -29,7 +29,7 @@ export const myOpenSheetsQuery = (tenantId: string, employeeId: string) =>
     },
   });
 
-/** Everyone's planned hours for one week. Row-level rules return the whole team only to people allowed to see it. */
+/** Everyone's planned hours for one week, project work and internal time together. Row-level rules return the whole team only to people allowed to see it. */
 export const teamWeekAllocationsQuery = (tenantId: string, from: string, to: string) =>
   queryOptions({
     queryKey: ["tenant", tenantId, "allocations", "team-week", from, to],
@@ -38,6 +38,11 @@ export const teamWeekAllocationsQuery = (tenantId: string, from: string, to: str
         supabase.from("allocations").select("id, employee_id, allocation_date, hours")
           .eq("tenant_id", tenantId).gte("allocation_date", from).lte("allocation_date", to)
           .order("allocation_date").order("id").range(a, b));
-      return rows.map((r) => ({ employee_id: r.employee_id, allocation_date: r.allocation_date, hours: Number(r.hours) }));
+      // Internal time planned in the Resource Planner uses up the same hours, so it counts as planned time here too.
+      const internal = await readAllPages<{ employee_id: string; allocation_date: string; hours: number | string }>((a, b) =>
+        supabase.from("internal_allocations").select("id, employee_id, allocation_date, hours")
+          .eq("tenant_id", tenantId).gte("allocation_date", from).lte("allocation_date", to)
+          .order("allocation_date").order("id").range(a, b));
+      return [...rows, ...internal].map((r) => ({ employee_id: r.employee_id, allocation_date: r.allocation_date, hours: Number(r.hours) }));
     },
   });

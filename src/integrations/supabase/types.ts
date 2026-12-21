@@ -2906,6 +2906,73 @@ export type Database = {
           },
         ]
       }
+      internal_allocations: {
+        Row: {
+          activity: string
+          allocation_date: string
+          client_request_id: string | null
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          hours: number
+          id: string
+          needs_review: boolean
+          note: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          activity: string
+          allocation_date: string
+          client_request_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          hours: number
+          id?: string
+          needs_review?: boolean
+          note?: string | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          activity?: string
+          allocation_date?: string
+          client_request_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          hours?: number
+          id?: string
+          needs_review?: boolean
+          note?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "internal_allocations_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "internal_allocations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_batches: {
         Row: {
           created_at: string
