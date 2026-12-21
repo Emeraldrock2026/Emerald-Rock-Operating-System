@@ -66,8 +66,8 @@ export const documentsQuery = (tenantId: string, employeeId: string, kind: Docum
 });
 
 /** Fetches the file with the signed-in session and hands it to the browser; no link to the file is ever created. */
-export async function downloadEmployeeDocument(path: string, fileName: string) {
-  const { data, error } = await supabase.storage.from(DOCUMENT_BUCKET).download(path);
+export async function downloadEmployeeDocument(path: string, fileName: string, bucket: string = DOCUMENT_BUCKET) {
+  const { data, error } = await supabase.storage.from(bucket).download(path);
   if (error || !data) throw new Error("That document couldn't be opened. You may no longer have access to it.");
   const url = URL.createObjectURL(new Blob([data], { type: "application/pdf" }));
   const a = document.createElement("a");

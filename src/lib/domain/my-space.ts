@@ -5,7 +5,7 @@ import { addDays, isDateOnly, type DateOnly } from "./dates";
  * My space: the eight personal sections. These rules mirror the database, which is the source of truth
  * (row rules, guards and the leave functions in migration 0041). Nothing here assumes an allowance or working hours.
  */
-export type SpaceSection = "summary" | "diary" | "check-ins" | "reviews" | "training" | "leave" | "profile" | "payslips" | "contracts" | "cv";
+export type SpaceSection = "summary" | "diary" | "check-ins" | "reviews" | "training" | "leave" | "profile" | "payslips" | "contracts" | "documents" | "cv";
 
 const SECTIONS: { value: SpaceSection; label: string }[] = [
   { value: "summary", label: "Summary" },
@@ -17,6 +17,7 @@ const SECTIONS: { value: SpaceSection; label: string }[] = [
   { value: "profile", label: "Personal profile" },
   { value: "payslips", label: "Payslips" },
   { value: "contracts", label: "Employment contracts" },
+  { value: "documents", label: "Documents & policies" },
   { value: "cv", label: "CV" },
 ];
 

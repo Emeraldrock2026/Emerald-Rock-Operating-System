@@ -7,6 +7,7 @@ import { leaveBalance, quarterOf, type SpaceSection } from "@/lib/domain/my-spac
 import { checkInsQuery, leaveQuery, reviewsQuery, trainingQuery } from "@/lib/my-space-data";
 import { CvSection } from "./cv";
 import { DocumentsSection } from "./documents";
+import { DocumentActionsCard, IssuedDocumentsSection } from "./issued-documents";
 import { LeaveSection } from "./leave";
 import { CheckInsSection, DiarySection, ProfileSection, ReviewsSection, TrainingSection } from "./sections";
 import { CARD, type Viewer } from "./shared";
@@ -23,6 +24,7 @@ export function EmployeeSpace({ v, section, onSelect }: { v: Viewer; section: Sp
     case "profile": return <ProfileSection v={v} />;
     case "payslips": return <DocumentsSection v={v} kind="payslip" />;
     case "contracts": return <DocumentsSection v={v} kind="contract" />;
+    case "documents": return <IssuedDocumentsSection v={v} />;
     case "cv": return <CvSection v={v} />;
     default: return <Summary v={v} onSelect={onSelect} />;
   }
@@ -61,6 +63,7 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
   const shortcuts: { section: SpaceSection; icon: typeof CalendarDays; label: string }[] = [
     { section: "payslips", icon: FileText, label: "Payslips" },
     { section: "contracts", icon: FileSignature, label: v.isSelf ? "My contract" : "Contracts" },
+    { section: "documents", icon: FileText, label: "Documents & policies" },
     { section: "profile", icon: UserRound, label: "Personal details" },
     ...(v.isSelf ? [{ section: "diary" as const, icon: NotebookPen, label: "My diary" }] : []),
     { section: "cv", icon: ScrollText, label: "CV" },
@@ -71,6 +74,7 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
         <p className="text-[15px] text-muted-foreground">{v.isSelf ? "Your dashboard: today, the week ahead, what needs you, then your records." : "Shared records for this person. Their diary stays private to them."}</p>
         <Button type="button" className="h-11 px-5 text-[15px]" onClick={() => onSelect("leave")}><CalendarDays aria-hidden /> {v.isSelf ? "Book leave" : "Leave"}</Button>
       </div>
+      {v.isSelf ? <DocumentActionsCard v={v} onSelect={onSelect} /> : null}
       {v.isSelf ? <EmployeeDashboard v={v} onSelect={onSelect} /> : null}
       <div className="grid gap-5 lg:grid-cols-2">
         <section aria-label="Profile and annual leave" className={CARD}>
