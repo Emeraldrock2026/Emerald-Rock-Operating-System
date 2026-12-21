@@ -6583,6 +6583,135 @@ export type Database = {
           },
         ]
       }
+      sickness_absence_events: {
+        Row: {
+          absence_id: string
+          action: string
+          actor_name: string
+          by_self: boolean
+          created_at: string
+          employee_id: string
+          ends_on: string
+          id: string
+          previous_ends_on: string | null
+          previous_starts_on: string | null
+          starts_on: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          absence_id: string
+          action: string
+          actor_name?: string
+          by_self: boolean
+          created_at?: string
+          employee_id: string
+          ends_on: string
+          id?: string
+          previous_ends_on?: string | null
+          previous_starts_on?: string | null
+          starts_on: string
+          tenant_id: string
+        }
+        Update: {
+          absence_id?: string
+          action?: string
+          actor_name?: string
+          by_self?: boolean
+          created_at?: string
+          employee_id?: string
+          ends_on?: string
+          id?: string
+          previous_ends_on?: string | null
+          previous_starts_on?: string | null
+          starts_on?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sickness_absence_events_tenant_id_absence_id_fkey"
+            columns: ["tenant_id", "absence_id"]
+            isOneToOne: false
+            referencedRelation: "sickness_absences"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "sickness_absence_events_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "sickness_absence_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sickness_absences: {
+        Row: {
+          created_at: string
+          employee_id: string
+          ends_on: string
+          id: string
+          recorded_by: string | null
+          recorded_for_self: boolean
+          request_id: string
+          starts_on: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          employee_id: string
+          ends_on: string
+          id?: string
+          recorded_by?: string | null
+          recorded_for_self: boolean
+          request_id: string
+          starts_on: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          employee_id?: string
+          ends_on?: string
+          id?: string
+          recorded_by?: string | null
+          recorded_for_self?: boolean
+          request_id?: string
+          starts_on?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sickness_absences_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "sickness_absences_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_calendar_settings: {
         Row: {
           holiday_region: string | null
@@ -7860,6 +7989,10 @@ export type Database = {
       }
     }
     Functions: {
+      absence_calendar: {
+        Args: { _from: string; _tenant: string; _to: string }
+        Returns: Json
+      }
       activate_my_memberships: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -8060,10 +8193,24 @@ export type Database = {
         }
         Returns: undefined
       }
+      cancel_sickness: {
+        Args: { _absence: string; _tenant: string; _version: number }
+        Returns: undefined
+      }
       cash_guard: { Args: { _tenant: string }; Returns: undefined }
       cash_money_ok: { Args: { _amount: number }; Returns: boolean }
       cash_position: { Args: { _tenant: string }; Returns: Json }
       cash_today: { Args: { _tenant: string }; Returns: string }
+      change_sickness: {
+        Args: {
+          _absence: string
+          _from: string
+          _tenant: string
+          _to: string
+          _version: number
+        }
+        Returns: undefined
+      }
       claim_platform_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -8294,6 +8441,10 @@ export type Database = {
       drawing_revision_rank: {
         Args: { _code: string; _digits: number; _series: string[] }
         Returns: number
+      }
+      employee_absent: {
+        Args: { _day: string; _employee: string; _tenant: string }
+        Returns: boolean
       }
       employee_allocated_to: {
         Args: { _project: string; _tenant: string }
@@ -8817,6 +8968,16 @@ export type Database = {
         Returns: number
       }
       record_reference_code: { Args: { _module: string }; Returns: string }
+      record_sickness: {
+        Args: {
+          _employee: string
+          _from: string
+          _request: string
+          _tenant: string
+          _to: string
+        }
+        Returns: string
+      }
       record_signed_copy: {
         Args: {
           _cert_path: string
@@ -9332,6 +9493,21 @@ export type Database = {
           _version: number
         }
         Returns: number
+      }
+      sickness_actor_name: { Args: { _tenant: string }; Returns: string }
+      sickness_check: {
+        Args: {
+          _employee: string
+          _except: string
+          _from: string
+          _tenant: string
+          _to: string
+        }
+        Returns: undefined
+      }
+      sickness_records: {
+        Args: { _employee: string; _tenant: string }
+        Returns: Json
       }
       signing_docusign_abort: {
         Args: { _actor: string; _signing: string; _tenant: string }

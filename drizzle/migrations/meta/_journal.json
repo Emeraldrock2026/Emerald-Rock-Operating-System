@@ -673,6 +673,13 @@
       "when": 1797863822685,
       "tag": "0095_employee_onboarding_probation",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797885696312,
+      "tag": "0096_sickness_absence_calendar",
+      "breakpoints": true
     }
   ]
 }
