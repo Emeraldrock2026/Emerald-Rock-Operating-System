@@ -172,7 +172,9 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [ ] M5 Later: partial-day leave counts the whole day as blocked; deadlines cover opportunities, invoices due and project key dates only (not programme milestones or register items); approvals count timesheets, leave, expenses and unapproved scope requests only; no trend over time or export; a project with planner bookings but no fee, time, expenses or invoices is not listed
 
 ## Four finance fixes (brief: 21/12/2026 07:38)
-- [ ] X1 Withhold unknown figures rather than £0 in project and director/portfolio views, partial totals included; true zeros kept
-- [ ] X2 Strict UK estimate input: £12.50 and £1,250 accepted; misplaced symbols, bad grouping and bad precision refused; blanks optional; units per field
-- [ ] X3 Budget-only and resource-only projects listed in the portfolio
-- [ ] X4 Earned value follows per-line invoice rounding, day rates included
+- [x] X1 Unknown figures withheld, not £0: a portfolio or secured-work total with any project unknown reads "Withheld" with the known part named beside it; pending requests not all priced are not totalled; a forecast over no complete project is withheld; true noughts stay £0.00
+- [x] X2 Estimate input: £12.50, £1,250 and 45.5% accepted; misplaced or repeated symbols, bad comma grouping, one or three decimal places on money, the other field's unit and inner spaces refused; blanks stay optional
+- [x] X3 Projects with only a budget, a budget adjustment or planner bookings are listed (migration 0089); permissions and business boundary unchanged
+- [x] X4 Time at a person's rate is valued line by line like invoice drafts (migration 0089); agreed hourly and day rates already were; a genuine penny difference still shows
+- [x] Checks: tests/db/project_financials_fixes_acceptance.sql (15) and project_financials_acceptance.sql (38), rolled back; rule tests; tests/browser/finance/director.py (10) and project_financials.py (8) at 1280 and 390
+- [ ] X5 Later: a draft made at a typed per-draft rate still differs from earned value by design; an empty project (nothing on it at all) is still not listed
