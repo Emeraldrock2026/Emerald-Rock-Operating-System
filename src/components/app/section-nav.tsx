@@ -1,12 +1,10 @@
 import { createContext, useContext, useEffect, useRef } from "react";
-import { PanelRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
-/** Sections of the page being viewed, shown as a submenu under their area in the navigation. */
+/** Sections of the page being viewed, shown as a row of tabs under the page heading. `group` clusters a long run. */
 export interface SectionGroup {
   parent: "projects" | "clients" | "people";
   title: string;
-  items: { value: string; label: string }[];
+  items: { value: string; label: string; group?: string }[];
   active: string;
   onSelect: (value: string) => void;
 }
@@ -27,15 +25,11 @@ export function useSectionNav(group: SectionGroup) {
   useEffect(() => () => set(null), [set]);
 }
 
-/** Names the section on show; on small screens it also opens the navigation, where the sections live. */
+/** Names the section on show. The sections themselves are the tabs under the page heading. */
 export function SectionHeading({ label, id }: { label: string; id?: string }) {
-  const { openMenu } = useContext(SectionNavContext);
   return (
-    <div id={id} className="mb-4 flex scroll-mt-20 items-center justify-between gap-3 border-b border-border pb-2">
+    <div id={id} className="mb-4 scroll-mt-20 border-b border-border pb-2">
       <h2 className="min-w-0 truncate font-display text-base font-semibold text-foreground">{label}</h2>
-      <Button type="button" variant="outline" size="sm" className="shrink-0 lg:hidden" onClick={openMenu}>
-        <PanelRight className="size-4" aria-hidden /> Sections
-      </Button>
     </div>
   );
 }

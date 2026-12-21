@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/opportunities"
       ...(due === "overdue" || due === "week" || due === "undated" ? { due } : {}),
       ...(typeof q === "string" && q.trim() ? { q: q.trim().slice(0, 100) } : {}),
       ...(typeof open === "string" && UUID.test(open) ? { open } : {}),
-      ...(act === "appoint" ? { act } : {}),
+      ...(act === "appoint" || act === "new" ? { act } : {}),
     };
   },
   head: () => ({

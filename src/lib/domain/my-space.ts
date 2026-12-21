@@ -7,23 +7,24 @@ import { addDays, isDateOnly, type DateOnly } from "./dates";
  */
 export type SpaceSection = "summary" | "diary" | "check-ins" | "reviews" | "training" | "development" | "leave" | "profile" | "payslips" | "contracts" | "documents" | "cv";
 
-const SECTIONS: { value: SpaceSection; label: string }[] = [
-  { value: "summary", label: "Summary" },
-  { value: "diary", label: "My diary" },
-  { value: "check-ins", label: "Check-ins" },
-  { value: "reviews", label: "Quarterly reviews" },
-  { value: "training", label: "Training & development" },
-  { value: "development", label: "Development plan" },
-  { value: "leave", label: "Annual leave" },
-  { value: "profile", label: "Personal profile" },
-  { value: "payslips", label: "Payslips" },
-  { value: "contracts", label: "Employment contracts" },
-  { value: "documents", label: "Documents & policies" },
-  { value: "cv", label: "CV" },
+/** `group` clusters the tabs: everyday things first, then development, then records. */
+const SECTIONS: { value: SpaceSection; label: string; group: string }[] = [
+  { value: "summary", label: "Summary", group: "Day to day" },
+  { value: "diary", label: "My diary", group: "Day to day" },
+  { value: "check-ins", label: "Check-ins", group: "Development" },
+  { value: "reviews", label: "Quarterly reviews", group: "Development" },
+  { value: "training", label: "Training & development", group: "Development" },
+  { value: "development", label: "Development plan", group: "Development" },
+  { value: "leave", label: "Annual leave", group: "Day to day" },
+  { value: "profile", label: "Personal profile", group: "Records" },
+  { value: "payslips", label: "Payslips", group: "Records" },
+  { value: "contracts", label: "Employment contracts", group: "Records" },
+  { value: "documents", label: "Documents & policies", group: "Records" },
+  { value: "cv", label: "CV", group: "Records" },
 ];
 
 /** The diary belongs to its author only, so it is never offered when looking at someone else. */
-export function spaceSections(isSelf: boolean): { value: SpaceSection; label: string }[] {
+export function spaceSections(isSelf: boolean): { value: SpaceSection; label: string; group: string }[] {
   return SECTIONS.filter((s) => isSelf || s.value !== "diary");
 }
 

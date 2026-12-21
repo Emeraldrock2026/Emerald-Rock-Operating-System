@@ -4,12 +4,11 @@ import { can, type MembershipContext } from "./permissions";
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
  * the database remains the source of truth for the data behind each one.
  */
-export type NavKey = "home" | "approvals" | "team" | "overview" | "space" | "diary" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
+export type NavKey = "home" | "projects" | "resources" | "people" | "space" | "business";
 export type NavPath =
   | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
   | "/t/$tenantId/time" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
-/** `section` opens one section of a page that keeps its sections in the address. */
-export interface NavEntry { key: NavKey; label: string; to: NavPath; section?: string }
+export interface NavEntry { key: NavKey; label: string; to: NavPath }
 
 /** My Business is for Owner/Admins and managers: the people who can see everyone in the business. */
 export function canSeeBusiness(access: MembershipContext | null): boolean {
@@ -29,30 +28,104 @@ export function canSeeApprovals(access: MembershipContext | null, approver: bool
   return !!access && access.status === "active" && access.tenantActive && (can(access, "hr.admin") || approver);
 }
 
-/** Home (My Day) is always first, then Notifications (named Approvals for people who decide them); My Team and My Business follow only for people allowed to open them. */
-export function mainNav(access: MembershipContext | null, hasExports: boolean, approver = false): NavEntry[] {
+/**
+ * The short primary menu. Home is always first; each further area appears only when the person may open something in it.
+ * Notifications and approvals live behind the bell, Settings in the account menu, and everything else is a tab inside its area.
+ * `approver` comes from the database: being a line manager is not a role.
+ */
+export function mainNav(access: MembershipContext | null, approver = false): NavEntry[] {
   const items: NavEntry[] = [{ key: "home", label: "Home", to: "/t/$tenantId" }];
-  // One destination for everyone: their own notifications, plus approvals for the people allowed to decide them.
-  if (access && access.status === "active" && access.tenantActive) {
-    items.push({ key: "approvals", label: canSeeApprovals(access, approver) ? "Approvals" : "Notifications", to: "/t/$tenantId/approvals" });
-  }
-  if (canSeeTeam(access)) items.push({ key: "team", label: "My Team", to: "/t/$tenantId/team" });
-  if (canSeeBusiness(access)) items.push({ key: "overview", label: "My Business", to: "/t/$tenantId/overview" });
-  // The employee dashboard: today, the week ahead, action items and the person's own records.
-  if (access && can(access, "hr.own")) items.push({ key: "space", label: "My Space", to: "/t/$tenantId/people/me" });
   if (!access) return items;
+  const everyone = can(access, "employees.view_all");
+  if (can(access, "projects.view_allocated")) items.push({ key: "projects", label: can(access, "projects.view_all") ? "Projects" : "My Projects", to: "/t/$tenantId/projects" });
+  if (can(access, "allocations.view_own")) items.push({ key: "resources", label: can(access, "allocations.view_all") ? "Resources" : "My Work", to: "/t/$tenantId/planner" });
+  else if (can(access, "time.own")) items.push({ key: "resources", label: everyone ? "Resources" : "My Work", to: "/t/$tenantId/time" });
   const active = access.status === "active" && access.tenantActive;
-  // Day-to-day work, in the order people reach for it: own diary, projects, plan, time, then people and clients.
-  if (can(access, "hr.own")) items.push({ key: "diary", label: "Diary", to: "/t/$tenantId/people/me", section: "diary" });
-  if (can(access, "projects.view_allocated")) items.push({ key: "projects", label: "Projects", to: "/t/$tenantId/projects" });
-  if (can(access, "allocations.view_own")) items.push({ key: "planner", label: can(access, "allocations.view_all") ? "Planner" : "My work", to: "/t/$tenantId/planner" });
-  if (can(access, "time.own")) items.push({ key: "time", label: "Timesheets", to: "/t/$tenantId/time" });
-  if (active) items.push({ key: "people", label: can(access, "employees.view_all") ? "People" : "My hours", to: "/t/$tenantId/people" });
-  if (can(access, "clients.view")) items.push({ key: "clients", label: "Clients", to: "/t/$tenantId/clients" });
-  if (hasExports) items.push({ key: "exports", label: "Exports", to: "/t/$tenantId/exports" });
-  // Settings opens its own hub, which lists only the settings pages this person may use.
-  if (active) items.push({ key: "settings", label: "Settings", to: "/t/$tenantId/settings" });
+  if (active && (everyone || approver)) items.push({ key: "people", label: everyone ? "People" : "My Team", to: "/t/$tenantId/people" });
+  if (can(access, "hr.own")) items.push({ key: "space", label: "My Space", to: "/t/$tenantId/people/me" });
+  if (canSeeBusiness(access)) items.push({ key: "business", label: "Business", to: "/t/$tenantId/overview" });
   return items;
+}
+
+/** The part of the app a page belongs to; it decides the highlighted menu item and the tabs above the page. */
+export type Area = NavKey | "settings" | "notifications";
+/** `path` is the address after the business, e.g. "/projects/123". */
+export function areaOf(path: string, access: MembershipContext | null): Area {
+  const first = path.split("/").filter(Boolean)[0] ?? "";
+  const second = path.split("/").filter(Boolean)[1] ?? "";
+  switch (first) {
+    case "": return "home";
+    case "projects": case "opportunities": case "clients": case "onboarding": case "signing": return "projects";
+    case "planner": case "team": case "time": return "resources";
+    case "people": return second === "me" ? "space" : "people";
+    case "overview": case "finance": return "business";
+    // Exports follow whoever may use them: a business tool for managers, part of their own work for everyone else.
+    case "exports": return canSeeBusiness(access) ? "business" : "resources";
+    case "settings": return "settings";
+    case "approvals": return "notifications";
+    default: return "home";
+  }
+}
+
+export type TabPath = NavPath | SettingsPath | "/t/$tenantId/onboarding" | "/t/$tenantId/signing" | "/t/$tenantId/opportunities/forecast"
+  | "/t/$tenantId/people/absence" | "/t/$tenantId/people/training" | "/t/$tenantId/people/onboarding" | "/t/$tenantId/people/performance" | "/t/$tenantId/people/documents";
+export interface TabEntry { label: string; to: TabPath }
+/** What only the database knows about this person: line-manager duties and which team pages have anything for them. */
+export interface TabFlags { hasExports?: boolean; approver?: boolean; training?: boolean; starters?: boolean }
+
+/** The tabs of an area: only pages that exist, are switched on and are permitted. Never a placeholder. */
+export function areaTabs(area: Area, access: MembershipContext | null, flags: TabFlags = {}): TabEntry[] {
+  if (!access) return [];
+  const active = access.status === "active" && access.tenantActive;
+  const everyone = can(access, "employees.view_all");
+  const out: TabEntry[] = [];
+  if (area === "projects") {
+    const bd = canSeeOpportunities(access);
+    if (can(access, "projects.view_allocated")) out.push({ label: "Project Register", to: "/t/$tenantId/projects" });
+    if (bd) out.push({ label: "Pipeline", to: "/t/$tenantId/opportunities" });
+    if (can(access, "clients.view")) out.push({ label: "Clients", to: "/t/$tenantId/clients" });
+    if (bd) out.push({ label: "Client onboarding", to: "/t/$tenantId/onboarding" }, { label: "Approval & signing", to: "/t/$tenantId/signing" }, { label: "Workload forecast", to: "/t/$tenantId/opportunities/forecast" });
+  } else if (area === "resources") {
+    if (can(access, "allocations.view_own")) out.push({ label: can(access, "allocations.view_all") ? "Planner" : "My plan", to: "/t/$tenantId/planner" });
+    if (canSeeTeam(access)) out.push({ label: "Team workload", to: "/t/$tenantId/team" });
+    if (can(access, "time.own")) out.push({ label: "Timesheets", to: "/t/$tenantId/time" });
+    if (flags.hasExports && !canSeeBusiness(access)) out.push({ label: "Exports", to: "/t/$tenantId/exports" });
+  } else if (area === "people" && active) {
+    out.push({ label: everyone ? "Directory" : "My record", to: "/t/$tenantId/people" });
+    if (can(access, "hr.own") || can(access, "hr.admin")) out.push({ label: "Leave & absence", to: "/t/$tenantId/people/absence" });
+    if (flags.training) out.push({ label: "Training", to: "/t/$tenantId/people/training" });
+    if (flags.starters) out.push({ label: "Onboarding", to: "/t/$tenantId/people/onboarding" });
+    if (can(access, "hr.admin") || flags.approver) out.push({ label: "Performance", to: "/t/$tenantId/people/performance" });
+    if (can(access, "hr.admin")) out.push({ label: "Documents", to: "/t/$tenantId/people/documents" });
+  } else if (area === "business" && canSeeBusiness(access)) {
+    out.push({ label: "Overview", to: "/t/$tenantId/overview" });
+    if (canSeeFinance(access)) out.push({ label: "Finance", to: "/t/$tenantId/finance" });
+    if (flags.hasExports) out.push({ label: "Exports", to: "/t/$tenantId/exports" });
+  } else if (area === "settings" && active) {
+    out.push({ label: "All settings", to: "/t/$tenantId/settings" }, ...settingsNav(access).map((s) => ({ label: s.label, to: s.to })));
+  }
+  return out;
+}
+
+const suffix = (to: string) => to.replace("/t/$tenantId", "");
+/** The tab a page sits under: the longest tab address the page address starts with, so a project stays under the register. */
+export function activeTab(tabs: readonly TabEntry[], path: string): TabEntry | null {
+  let best: TabEntry | null = null;
+  for (const t of tabs) {
+    const s = suffix(t.to);
+    if ((path === s || path.startsWith(`${s}/`)) && (!best || s.length > suffix(best.to).length)) best = t;
+  }
+  return best;
+}
+
+/** Where "back" goes from a page opened out of a list. Null on the list pages themselves. */
+export function backLink(path: string): TabEntry | null {
+  const [first, second, third] = path.split("/").filter(Boolean);
+  if (first === "projects" && second) return { label: "Project Register", to: "/t/$tenantId/projects" };
+  if (first === "clients" && second) return { label: "Clients", to: "/t/$tenantId/clients" };
+  if (first === "opportunities" && second && third === "proposal") return { label: "Pipeline", to: "/t/$tenantId/opportunities" };
+  if (first === "people" && second && !["me", "absence", "training", "onboarding", "performance", "documents"].includes(second)) return { label: "People", to: "/t/$tenantId/people" };
+  return null;
 }
 
 export type SettingsPath = "/t/$tenantId/settings/users" | "/t/$tenantId/settings/modules" | "/t/$tenantId/settings/calendar" | "/t/$tenantId/settings/branding" | "/t/$tenantId/settings/templates" | "/t/$tenantId/settings/dashboard" | "/t/$tenantId/settings/numbering" | "/t/$tenantId/settings/xero" | "/t/$tenantId/settings/appearance";

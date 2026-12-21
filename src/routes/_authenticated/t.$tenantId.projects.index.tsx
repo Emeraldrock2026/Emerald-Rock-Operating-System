@@ -1,21 +1,22 @@
 import { Plus } from "lucide-react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
 import { ProjectForm, SubmitButton, type ProjectFormValues } from "@/components/projects/project-form";
-import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useTenant } from "@/lib/use-tenant";
 import { can } from "@/lib/domain/permissions";
-import { filterProjects, PROJECT_STATUS_LABEL, type ProjectFilter, type ProjectStatus } from "@/lib/domain/projects";
+import { buildRegister, filterRegister, isRegisterGroup, registerCounts, REGISTER_GROUPS, REGISTER_GROUP_LABEL, type RegisterGroup } from "@/lib/domain/project-register";
+import { canSeeOpportunities } from "@/lib/domain/navigation";
+import { opportunitiesQuery } from "@/lib/opportunities-data";
+import { cn } from "@/lib/utils";
 import { addDays, formatDateGB, todayIn } from "@/lib/domain/dates";
 import { friendlyError } from "@/lib/db-errors";
 import { clientsQuery, projectsQuery } from "@/lib/projects-data";
@@ -25,15 +26,27 @@ import { CodeFields, ReferencePreview } from "@/components/numbering/code-fields
 import { numberingState, previewNextReference } from "@/lib/domain/project-numbering";
 import { numberingQuery, registerQuery } from "@/lib/numbering-data";
 
+const UUID = /^[0-9a-f-]{36}$/i;
+interface RegisterSearch { show?: RegisterGroup | "all"; client?: string; q?: string }
+
 export const Route = createFileRoute("/_authenticated/t/$tenantId/projects/")({
+  validateSearch: (search: Record<string, unknown>): RegisterSearch => {
+    const show = search["show"], client = search["client"], q = search["q"];
+    return {
+      ...(isRegisterGroup(show) ? { show } : {}),
+      ...(typeof client === "string" && UUID.test(client) ? { client } : {}),
+      ...(typeof q === "string" && q.trim() ? { q: q.slice(0, 100) } : {}),
+    };
+  },
   head: () => ({
     meta: [
-      { title: "Projects — Emerald Rock OS" },
-      { name: "description", content: "Projects, their clients, status and planned dates." },
-      { property: "og:title", content: "Projects — Emerald Rock OS" },
-      { property: "og:description", content: "Projects, their clients, status and planned dates." },
+      { title: "Project Register — Emerald Rock OS" },
+      { name: "description", content: "Every enquiry and project in one register, from receipt to archive, with its stage, owner and next step." },
+      { property: "og:title", content: "Project Register — Emerald Rock OS" },
+      { property: "og:description", content: "Every enquiry and project in one register, from receipt to archive, with its stage, owner and next step." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
     ],
   }),
   component: () => (
@@ -45,37 +58,62 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/projects/")({
 
 const ALL = "__all__";
 const NONE = "__none__";
+const PILL: Record<RegisterGroup, string> = {
+  enquiry: "border-primary/40 bg-primary/10 text-foreground", won: "border-warning/50 bg-warning/15 text-foreground", live: "border-success/40 bg-success/15 text-foreground",
+  closed: "border-border bg-muted text-muted-foreground", unsuccessful: "border-border bg-muted text-muted-foreground",
+};
 
 function ProjectsPage() {
   const { ctx, tenantId } = useTenant();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const viewAll = ctx.access ? can(ctx.access, "projects.view_all") : false;
   const manage = ctx.access ? can(ctx.access, "projects.manage") : false;
+  // Mirrors the database gate. Enquiries, their clients and the people list are never requested for anyone without pipeline access.
+  const pipeline = canSeeOpportunities(ctx.access);
   const projects = useQuery(projectsQuery(tenantId));
-  const clients = useQuery({ ...clientsQuery(tenantId), enabled: viewAll });
-  const [filter, setFilter] = useState<ProjectFilter>({ status: "open" });
+  const opps = useQuery({ ...opportunitiesQuery(tenantId), enabled: pipeline });
+  const clients = useQuery({ ...clientsQuery(tenantId), enabled: viewAll || pipeline });
+  const people = useQuery({ ...employeesQuery(tenantId), enabled: viewAll || pipeline });
   const [creating, setCreating] = useState(false);
-  const rows = filterProjects(projects.data ?? [], filter);
+  const today = todayIn(ctx.tenant?.timezone ?? "Europe/London");
+  const loading = projects.isPending || (pipeline && opps.isPending);
+  const error = projects.error ?? (pipeline ? opps.error : null);
+  const all = useMemo(() => buildRegister(projects.data ?? [], pipeline ? opps.data ?? [] : null, today, (id) => clients.data?.find((c) => c.id === id)?.name ?? null),
+    [projects.data, opps.data, pipeline, today, clients.data]);
+  const counts = registerCounts(all);
+  const show = search.show ?? "all";
+  const rows = filterRegister(all, { show, ...(search.client ? { client: search.client } : {}), ...(search.q ? { q: search.q } : {}) });
+  const set = (patch: Partial<Record<keyof RegisterSearch, string | undefined>>) => void navigate({ to: ".", replace: true, search: (prev) => {
+    const next = { ...prev, ...patch };
+    return Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined && v !== "" && v !== "all")) as RegisterSearch;
+  } });
+  const owner = (id: string | null) => (id ? people.data?.find((e) => e.id === id)?.full_name ?? null : null);
+  const groups = REGISTER_GROUPS.filter((g) => counts[g] > 0 || g === show);
 
   return (
     <>
       <PageHeader
-        title={(filter.status ?? "open") === "open" ? "Open projects" : "Projects"}
-        description={viewAll ? "Every project in this business. References are given automatically and never reused." : "Projects you're allocated to."}
-        actions={manage ? <Button onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button> : null}
+        title={viewAll ? "Project Register" : "My projects"}
+        description={pipeline ? "Every enquiry and project in one place, from the day it arrives to the day it is archived. Unsuccessful enquiries stay on the register."
+          : viewAll ? "Every project in this business. References are given automatically and never reused." : "Projects you're allocated to."}
+        actions={<>
+          {pipeline ? <Button asChild><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ act: "new" }}><Plus aria-hidden /> New enquiry</Link></Button> : null}
+          {manage ? <Button variant={pipeline ? "outline" : "default"} onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button> : null}
+        </>}
       />
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Input aria-label="Search projects" placeholder="Search reference, former reference or name" className="max-w-xs" value={filter.search ?? ""} onChange={(e) => setFilter((f) => ({ ...f, search: e.target.value }))} />
-        <Select value={filter.status ?? "open"} onValueChange={(v) => setFilter((f) => ({ ...f, status: v as ProjectFilter["status"] }))}>
-          <SelectTrigger aria-label="Status" className="w-44"><SelectValue /></SelectTrigger>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <Input aria-label="Search the register" placeholder="Search reference, name, client or next step" className="w-full sm:max-w-xs" value={search.q ?? ""} onChange={(e) => set({ q: e.target.value })} />
+        <Select value={show} onValueChange={(v) => set({ show: v })}>
+          <SelectTrigger aria-label="Stage" className="w-full sm:w-60"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="open">Open (not closed)</SelectItem>
-            <SelectItem value="all">All statuses</SelectItem>
-            {(Object.keys(PROJECT_STATUS_LABEL) as ProjectStatus[]).map((s) => <SelectItem key={s} value={s}>{PROJECT_STATUS_LABEL[s]}</SelectItem>)}
+            <SelectItem value="all">All records ({all.length})</SelectItem>
+            {groups.map((g) => <SelectItem key={g} value={g}>{REGISTER_GROUP_LABEL[g]} ({counts[g]})</SelectItem>)}
           </SelectContent>
         </Select>
-        {viewAll ? (
-          <Select value={filter.clientId ?? ALL} onValueChange={(v) => setFilter((f) => ({ ...f, clientId: v === ALL ? undefined : v }))}>
-            <SelectTrigger aria-label="Client" className="w-52"><SelectValue /></SelectTrigger>
+        {viewAll || pipeline ? (
+          <Select value={search.client ?? ALL} onValueChange={(v) => set({ client: v === ALL ? undefined : v })}>
+            <SelectTrigger aria-label="Client" className="w-full sm:w-52"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>All clients</SelectItem>
               {(clients.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
@@ -83,36 +121,50 @@ function ProjectsPage() {
           </Select>
         ) : null}
       </div>
-      {projects.error ? <p className="text-sm text-destructive">{friendlyError(projects.error)}</p> : null}
-      {projects.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
-      {projects.data && rows.length === 0 ? <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">No projects to show.</p> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{friendlyError(error)}</p> : null}
+      {loading && !error ? <p className="text-sm text-muted-foreground">Loading the register…</p> : null}
+      {!loading && !error ? (
+        <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
+          Showing {rows.length} of {all.length} {all.length === 1 ? "record" : "records"}.
+          {search.show || search.client || search.q ? <button type="button" className="ml-2 font-medium text-foreground underline underline-offset-4" onClick={() => void navigate({ to: ".", search: {}, replace: true })}>Clear filters</button> : null}
+        </p>
+      ) : null}
+      {!loading && !error && rows.length === 0 ? <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">{all.length === 0 ? "Nothing on the register yet." : "Nothing matches these filters."}</p> : null}
       {rows.length > 0 ? (
-        <div className="rounded-lg border bg-card shadow-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Reference</TableHead>
-                <TableHead>Project</TableHead>
-                <TableHead className="hidden md:table-cell">Client</TableHead>
-                <TableHead className="hidden sm:table-cell">Dates</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell className="font-mono text-sm">{p.reference}{p.aliases.length ? <span className="block font-sans text-xs text-muted-foreground">Formerly {p.aliases.join(", ")}</span> : null}</TableCell>
-                  <TableCell>
-                    <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: p.id }} className="font-medium text-primary underline-offset-4 hover:underline">{p.name}</Link>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">{p.client_name ?? "—"}</TableCell>
-                  <TableCell className="hidden sm:table-cell whitespace-nowrap text-sm">{formatDateGB(p.start_date)} – {formatDateGB(p.planned_finish_date)}</TableCell>
-                  <TableCell><ProjectStatusBadge status={p.status} /></TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <ul aria-label="Project Register" className="overflow-hidden rounded-lg border bg-card shadow-card">
+          <li aria-hidden className="hidden grid-cols-[9rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.6fr)_auto] gap-4 border-b bg-muted/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:grid">
+            <span>Reference</span><span>Record and client</span><span>Stage and owner</span><span>Next step</span><span className="w-32 text-right">Open</span>
+          </li>
+          {rows.map((r) => {
+            const who = owner(r.ownerId);
+            const title = r.projectId
+              ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} className="font-medium text-primary underline-offset-4 hover:underline">{r.title}</Link>
+              : <Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ open: r.opportunityId!, stage: "all" }} className="font-medium text-primary underline-offset-4 hover:underline">{r.title}</Link>;
+            return (
+              <li key={r.key} className="grid gap-x-4 gap-y-1.5 border-b px-4 py-3 last:border-b-0 lg:grid-cols-[9rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.6fr)_auto] lg:items-start">
+                <p className="font-mono text-sm">{r.reference ?? <span className="font-sans text-muted-foreground">No reference yet</span>}
+                  {r.aliases.length ? <span className="block font-sans text-xs text-muted-foreground">Formerly {r.aliases.join(", ")}</span> : null}</p>
+                <div className="min-w-0">
+                  <p className="break-words">{title}</p>
+                  <p className="text-sm text-muted-foreground">{r.clientName ?? "Client not shown"}</p>
+                </div>
+                <div className="min-w-0 text-sm">
+                  <span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold", PILL[r.group])}>{r.stage}</span>
+                  {r.origin ? <span className="mt-0.5 block text-xs text-muted-foreground">{r.origin}</span> : null}
+                  <span className="mt-0.5 block text-muted-foreground">{viewAll || pipeline ? <>Owner: {who ?? (r.ownerId ? "Not shown" : "Not assigned")}</> : null}</span>
+                </div>
+                <p className="min-w-0 break-words text-sm">
+                  {r.nextStep}
+                  {r.nextDate ? <span className={cn("block text-xs", r.overdue ? "font-semibold text-destructive" : "text-muted-foreground")}>{r.overdue ? "Overdue: " : ""}{formatDateGB(r.nextDate)}</span> : null}
+                </p>
+                <div className="flex flex-wrap gap-2 lg:w-32 lg:justify-end">
+                  {r.projectId ? <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} aria-label={`Open project ${r.title}`}>Project</Link></Button> : null}
+                  {r.opportunityId && pipeline ? <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ open: r.opportunityId, stage: "all" }} aria-label={`Open enquiry ${r.title}`}>Enquiry</Link></Button> : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       ) : null}
       {manage ? <NewProject open={creating} onOpenChange={setCreating} /> : null}
     </>

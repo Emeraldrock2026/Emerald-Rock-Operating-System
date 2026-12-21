@@ -20,7 +20,7 @@ import { ActivityDialog, ActivityList, type Names } from "./activity";
 import { AppointmentDialog, OpportunityDetail, OpportunityFormDialog, ReserveNumberDialog, StageDialog, type Doing, type Lookups } from "./opportunity-dialogs";
 import { DueBadge, money, SELECT, StageBadge } from "./parts";
 
-export interface PipelineSearch { stage?: StageFilter; client?: string; owner?: string; due?: DueFilter; q?: string; open?: string; act?: "appoint" }
+export interface PipelineSearch { stage?: StageFilter; client?: string; owner?: string; due?: DueFilter; q?: string; open?: string; act?: "appoint" | "new" }
 
 function Kpi({ label, value, note, muted }: { label: string; value: string; note: string; muted?: boolean }) {
   return (
@@ -64,6 +64,8 @@ export function Pipeline({ search }: { search: PipelineSearch }) {
   const openOne = (id: string | undefined) => { setDoing(null); set({ open: id }); };
   // A link from the signing tracker opens the appointment form for that opportunity; the person still has to confirm it there.
   useEffect(() => { if (search.act === "appoint" && selected) { if (isOpenStage(selected.stage)) setDoing("appoint"); set({ act: undefined }); } }, [search.act, selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "New enquiry" on the Project Register opens the form here; nothing is saved until the person fills it in.
+  useEffect(() => { if (search.act === "new") { setAdding(true); set({ act: undefined }); } }, [search.act]); // eslint-disable-line react-hooks/exhaustive-deps
   const tracked = useQuery({ ...signingsQuery(tenantId), enabled: doing === "appoint" && !!selected });
   const notice = selected && doing === "appoint" ? appointmentNotice((tracked.data ?? []).filter((x) => x.opportunity_id === selected.id)) : null;
   const filtered = !!(search.client || search.owner || search.due || search.q || (search.stage && search.stage !== "open"));
