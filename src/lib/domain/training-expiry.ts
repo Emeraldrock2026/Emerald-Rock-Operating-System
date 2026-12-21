@@ -17,10 +17,10 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 export function trainingExpiry(rows: readonly ExpiryRow[], today: DateOnly): ExpirySummary {
   const live = rows.filter((r) => r.status !== "cancelled");
   const limit = addDays(today, TRAINING_WARNING_DAYS);
-  // Renewed: the same person holds a completed record of the same title that runs later or never expires.
-  const renewed = (t: ExpiryRow) => live.some((o) => o.id !== t.id && o.status === "completed" && same(o, t) && (o.expires_on === null || o.expires_on > t.expires_on!));
-  // A dated record of the same title makes an undated one a duplicate rather than a gap.
-  const dated = (t: ExpiryRow) => live.some((o) => o.id !== t.id && o.status === "completed" && same(o, t) && o.expires_on !== null);
+  // Renewed: the same person holds a completed record of the same title with a later known expiry. An undated one proves nothing.
+  const renewed = (t: ExpiryRow) => live.some((o) => o.id !== t.id && o.status === "completed" && same(o, t) && o.expires_on !== null && o.expires_on > t.expires_on!);
+  // A same-title record still valid beyond the warning window makes an undated one a duplicate rather than a gap.
+  const dated = (t: ExpiryRow) => live.some((o) => o.id !== t.id && o.status === "completed" && same(o, t) && o.expires_on !== null && o.expires_on > limit);
   const all: ExpiryItem[] = [];
   for (const t of live) {
     if (t.expires_on) {

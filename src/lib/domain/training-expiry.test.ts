@@ -45,3 +45,19 @@ describe("training expiry reminders", () => {
     expect(expiryHeadline(trainingExpiry([r("1", { expires_on: "2028-01-01" })], today))).toBe("Nothing expired or due within 30 days");
   });
 });
+
+describe("an undated certificate is never a renewal", () => {
+  it("keeps the expired warning when a same-title record has no expiry date, and lists the undated one too", () => {
+    const s = trainingExpiry([r("1", { title: "Site card", expires_on: "2026-12-20" }), r("2", { title: "Site card" })], today);
+    expect(s.expired.map((i) => i.id)).toEqual(["1"]);
+    expect(s.noDate.map((i) => i.id)).toEqual(["2"]);
+  });
+  it("keeps a due-soon warning beside an undated record", () => {
+    const s = trainingExpiry([r("1", { title: "Site card", expires_on: "2026-12-30" }), r("2", { title: "Site card" })], today);
+    expect(s.dueSoon.map((i) => i.id)).toEqual(["1"]);
+  });
+  it("only a later known expiry supersedes a dated warning", () => {
+    expect(trainingExpiry([r("1", { title: "Site card", expires_on: "2026-12-20" }), r("2", { title: "Site card", expires_on: "2029-12-20" })], today).all).toEqual([]);
+    expect(trainingExpiry([r("1", { title: "Site card", expires_on: "2026-12-20" }), r("2", { title: "Site card", expires_on: "2026-12-10" })], today).expired.map((i) => i.id)).toEqual(["1"]);
+  });
+});

@@ -42,7 +42,7 @@ describe("training expiry reminders", () => {
   it("drops an expired record once a later completed record of the same title exists, and keeps it otherwise", () => {
     const old = { id: "o", title: "First Aid", status: "completed", expires_on: "2026-11-01" };
     expect(trainingNotifications([old, { id: "r", title: " first aid ", status: "completed", expires_on: "2029-11-01" }], TODAY)).toEqual([]);
-    expect(trainingNotifications([old, { id: "r", title: "First Aid", status: "completed", expires_on: null }], TODAY)).toEqual([]);
+    expect(trainingNotifications([old, { id: "r", title: "First Aid", status: "completed", expires_on: null }], TODAY).map((n) => n.key)).toEqual(["training:o"]);
     expect(trainingNotifications([old, { id: "p", title: "First Aid", status: "planned", expires_on: null }], TODAY).map((n) => n.key)).toEqual(["training:o"]);
     expect(trainingNotifications([old, { id: "c", title: "First Aid", status: "cancelled", expires_on: "2029-11-01" }], TODAY).map((n) => n.key)).toEqual(["training:o"]);
     expect(trainingNotifications([old, { id: "d", title: "Fire Marshal", status: "completed", expires_on: "2029-11-01" }], TODAY).map((n) => n.key)).toEqual(["training:o"]);
@@ -114,5 +114,24 @@ describe("flags raised to a line manager", () => {
     expect(notificationCount(list, null, 2)).toBe(2);
     expect(buildNotifications({ today: "2026-12-21", flagsOpen: 0 })).toEqual([]);
     expect(notificationCount([], null)).toBe(0);
+  });
+});
+
+describe("an undated certificate is never a renewal", () => {
+  const rows = (other: string | null) => [
+    { id: "1", title: "Site card", status: "completed", expires_on: "2026-12-18" },
+    { id: "2", title: "Site card", status: "completed", expires_on: other },
+  ];
+  it("keeps the expired reminder when the same-title record has no expiry date", () => {
+    const list = trainingNotifications(rows(null), TODAY);
+    expect(list.map((n) => n.key)).toEqual(["training:1"]);
+    expect(list[0]!.urgency).toBe("overdue");
+    expect(reminderRows(list)[0]!.text).toMatch(/1 training record has expired/);
+  });
+  it("keeps a due-soon reminder beside an undated record", () => {
+    expect(trainingNotifications([{ id: "1", title: "Site card", status: "completed", expires_on: "2026-12-30" }, { id: "2", title: "Site card", status: "completed", expires_on: null }], TODAY).map((n) => n.urgency)).toEqual(["soon"]);
+  });
+  it("drops it only for a later known expiry", () => {
+    expect(trainingNotifications(rows("2029-01-01"), TODAY)).toEqual([]);
   });
 });

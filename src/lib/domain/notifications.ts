@@ -52,11 +52,12 @@ const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().
 
 /**
  * Training that has expired or expires within 30 days. Cancelled records and records with no expiry are left out,
- * and so is a record that has been renewed: a completed record of the same title that runs later or never expires.
+ * and so is a record that has been renewed: a completed record of the same title with a later known expiry date.
+ * A same-title record with no expiry date is not a renewal, because nothing shows it is still valid.
  */
 export function trainingNotifications(rows: readonly TrainingRow[], today: DateOnly): Notification[] {
   const limit = addDays(today, TRAINING_WARNING_DAYS);
-  const renewed = (t: TrainingRow) => rows.some((o) => o.id !== t.id && o.status === "completed" && sameTitle(o.title, t.title) && (o.expires_on === null || o.expires_on > t.expires_on!));
+  const renewed = (t: TrainingRow) => rows.some((o) => o.id !== t.id && o.status === "completed" && sameTitle(o.title, t.title) && o.expires_on !== null && o.expires_on > t.expires_on!);
   return rows.filter((t) => t.expires_on && t.status !== "cancelled" && t.expires_on <= limit && !renewed(t)).map((t): Notification => {
     const left = daysBetween(today, t.expires_on!);
     const detail = left < 0 ? `Expired ${days(-left)} ago · ${formatDateGB(t.expires_on!)}`
