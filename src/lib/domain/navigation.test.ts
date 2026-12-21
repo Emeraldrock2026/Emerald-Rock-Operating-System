@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { activeTab, areaOf, areaTabs, backLink, canSeeApprovals, canSeeBusiness, canSeeTeam, mainNav, settingsNav, timeNav, type Area, type TabFlags } from "./navigation";
-import type { MembershipContext, TenantRole } from "./permissions";
+import { activeTab, areaOf, areaTabs, backLink, canSeeApprovals, canSeeBusiness, canSeeOpportunities, canSeeTeam, mainNav, settingsNav, timeNav, type Area, type TabFlags } from "./navigation";
+import { can, type MembershipContext, type TenantRole } from "./permissions";
 import type { ModuleId } from "./modules";
 
 const ALL: ModuleId[] = ["clients_projects", "resource_planning", "commercial", "timesheets"];
@@ -20,8 +20,8 @@ describe("Primary menu", () => {
   it("gives a director six areas and nothing else", () => {
     expect(labels(ctx("owner_admin"))).toEqual(["Home", "Projects", "Resources", "People", "My Space", "Business"]);
   });
-  it("gives managers the same areas; Business stays because My Business is already theirs", () => {
-    expect(labels(ctx("resource_manager"))).toEqual(["Home", "Projects", "Resources", "People", "My Space", "Business"]);
+  it("gives managers the same areas, with only their assigned projects; Business stays because My Business is already theirs", () => {
+    expect(labels(ctx("resource_manager"))).toEqual(["Home", "My Projects", "Resources", "People", "My Space", "Business"]);
   });
   it("gives an employee only their own areas", () => {
     expect(labels(ctx("employee"))).toEqual(["Home", "My Projects", "My Work", "My Space"]);
@@ -48,7 +48,10 @@ describe("Area tabs", () => {
   it("puts the register first, then pipeline and clients, only for people with pipeline access", () => {
     expect(tabs("projects", ctx("owner_admin"))).toEqual(["Project Register", "Pipeline", "Clients", "Client onboarding", "Approval & signing", "Workload forecast"]);
     expect(tabs("projects", ctx("resource_manager"))).toEqual(["Project Register", "Clients"]);
-    expect(tabs("projects", ctx("resource_manager", ALL, true))).toContain("Pipeline");
+    // The pipeline is for Owner/Admins only, even when a manager has commercial access.
+    expect(tabs("projects", ctx("resource_manager", ALL, true))).toEqual(["Project Register", "Clients"]);
+    expect(canSeeOpportunities(ctx("resource_manager", ALL, true))).toBe(false);
+    expect(canSeeOpportunities(ctx("owner_admin"))).toBe(true);
     expect(tabs("projects", ctx("employee"))).toEqual(["Project Register"]);
     expect(tabs("projects", ctx("owner_admin", ["clients_projects"]))).toEqual(["Project Register", "Clients"]);
   });
@@ -91,6 +94,19 @@ describe("Area tabs", () => {
     expect(backLink("/opportunities/abc/proposal")?.label).toBe("Pipeline");
     expect(backLink("/people/abc")?.label).toBe("People");
     expect(["/projects", "/people/me", "/people/absence", "/opportunities/forecast", ""].map(backLink)).toEqual([null, null, null, null, null]);
+  });
+});
+
+describe("Director-controlled project access", () => {
+  it("lets only an Owner/Admin see every project, create projects and decide project teams", () => {
+    for (const p of ["projects.view_all", "projects.assign"] as const) {
+      expect(can(ctx("owner_admin"), p)).toBe(true);
+      expect(can(ctx("resource_manager", ALL, true), p)).toBe(false);
+      expect(can(ctx("employee"), p)).toBe(false);
+    }
+    // A manager keeps their duties on the projects they are given.
+    expect(can(ctx("resource_manager"), "projects.manage")).toBe(true);
+    expect(can({ ...ctx("owner_admin"), status: "suspended" }, "projects.assign")).toBe(false);
   });
 });
 

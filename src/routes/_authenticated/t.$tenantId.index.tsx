@@ -123,7 +123,7 @@ function MyDayCard({ today, me }: { today: string; me: Me }) {
 
   const project = (projectId: string) => {
     const p = label(projectId);
-    if (!p) return <span className="text-muted-foreground">{projects.isPending && canProjects ? "Loading project…" : "Project"}</span>;
+    if (!p) return <span className="text-muted-foreground">{projects.isPending && canProjects ? "Loading project…" : "Project not shared with you"}</span>;
     return (
       <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId }} className="min-w-0 truncate underline-offset-4 hover:underline">
         <span className="font-mono text-xs text-muted-foreground">{p.reference}</span> <span className="text-foreground">{p.name}</span>

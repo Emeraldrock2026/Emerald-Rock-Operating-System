@@ -23,6 +23,8 @@ export type Permission =
   | "projects.view_all"
   | "projects.view_allocated"
   | "projects.manage"
+  /** Owner/Admin only: create projects and decide who is on each project team. */
+  | "projects.assign"
   | "allocations.view_all"
   | "allocations.view_own"
   | "allocations.manage"
@@ -45,6 +47,7 @@ const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
   "projects.view_all": "clients_projects",
   "projects.view_allocated": "clients_projects",
   "projects.manage": "clients_projects",
+  "projects.assign": "clients_projects",
   "allocations.view_all": "resource_planning",
   "allocations.view_own": "resource_planning",
   "allocations.manage": "resource_planning",
@@ -68,6 +71,7 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "projects.view_all",
     "projects.view_allocated",
     "projects.manage",
+    "projects.assign",
     "allocations.view_all",
     "allocations.view_own",
     "allocations.manage",
@@ -85,7 +89,6 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "employees.manage",
     "clients.view",
     "clients.manage",
-    "projects.view_all",
     "projects.view_allocated",
     "projects.manage",
     "allocations.view_all",

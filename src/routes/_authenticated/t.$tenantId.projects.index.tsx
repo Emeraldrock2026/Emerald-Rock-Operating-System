@@ -68,7 +68,7 @@ function ProjectsPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const viewAll = ctx.access ? can(ctx.access, "projects.view_all") : false;
-  const manage = ctx.access ? can(ctx.access, "projects.manage") : false;
+  const manage = ctx.access ? can(ctx.access, "projects.assign") : false;
   // Mirrors the database gate. Enquiries, their clients and the people list are never requested for anyone without pipeline access.
   const pipeline = canSeeOpportunities(ctx.access);
   const projects = useQuery(projectsQuery(tenantId));
@@ -96,7 +96,7 @@ function ProjectsPage() {
       <PageHeader
         title={viewAll ? "Project Register" : "My projects"}
         description={pipeline ? "Every enquiry and project in one place, from the day it arrives to the day it is archived. Unsuccessful enquiries stay on the register."
-          : viewAll ? "Every project in this business. References are given automatically and never reused." : "Projects you're allocated to."}
+          : viewAll ? "Every project in this business. References are given automatically and never reused." : "Projects an Owner/Admin has added you to. Being booked on a project does not show it here."}
         actions={<>
           {pipeline ? <Button asChild><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ act: "new" }}><Plus aria-hidden /> New enquiry</Link></Button> : null}
           {manage ? <Button variant={pipeline ? "outline" : "default"} onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button> : null}

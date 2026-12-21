@@ -11,6 +11,9 @@ import { cn } from "@/lib/utils";
 export interface Look { code: string; name: string; full: string; colour: string; style: CSSProperties }
 export type LookOf = (kind: PlanEntry["kind"], ref: string) => Look;
 
+/** Shown instead of a project the viewer has not been given access to: hours only, never its name. */
+export const NOT_SHARED = "Project not shared with you";
+
 export function makeLook(projectById: ReadonlyMap<string, { reference: string; name: string }>): LookOf {
   return (kind, ref) => {
     if (kind === "internal") {
@@ -22,7 +25,7 @@ export function makeLook(projectById: ReadonlyMap<string, { reference: string; n
     const c = projectColour(ref);
     const colour = `var(--plan-${c.index})`;
     return {
-      code: p ? shortCode(p.reference) : "Project", name: p?.name ?? "Project", full: p ? `${p.reference} · ${p.name}` : "Project", colour,
+      code: p ? shortCode(p.reference) : "Other", name: p?.name ?? NOT_SHARED, full: p ? `${p.reference} · ${p.name}` : NOT_SHARED, colour,
       style: c.outlined
         ? { backgroundColor: `color-mix(in oklch, ${colour} 22%, transparent)`, boxShadow: `inset 4px 0 0 ${colour}, inset 0 0 0 1px ${colour}`, paddingLeft: "0.45rem" }
         : { backgroundColor: colour, color: "var(--plan-fg)" },

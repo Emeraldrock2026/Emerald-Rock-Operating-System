@@ -191,16 +191,16 @@ export function OrganisationsCard({ tenantId, projectId, canManage }: Props) {
 }
 
 /* ---------------- Team ---------------- */
-export function TeamCard({ tenantId, projectId, canManage, isManager }: Props) {
+export function TeamCard({ tenantId, projectId, canAssign }: Props & { canAssign: boolean }) {
   const q = useQuery(projectTeamQuery(tenantId, projectId));
-  const people = useQuery({ ...employeesQuery(tenantId), enabled: canManage && isManager });
+  const people = useQuery({ ...employeesQuery(tenantId), enabled: canAssign });
   const invalidate = useInvalidate(tenantId, projectId);
   const [emp, setEmp] = useState<string>("");
   const [role, setRole] = useState<ProjectRole>("member");
   const onTeam = new Set((q.data ?? []).map((t) => t.employee_id));
   const add = useMutation({
     mutationFn: async () => { const { error } = await supabase.from("project_team").insert({ tenant_id: tenantId, project_id: projectId, employee_id: emp, project_role: role }); if (error) throw error; },
-    onSuccess: () => { toast.success("Added to the project team."); setEmp(""); },
+    onSuccess: () => { toast.success("Added to the project team. They can now see this project."); setEmp(""); },
     onError: (e) => toast.error(friendlyError(e)),
     onSettled: () => void invalidate(),
   });
@@ -217,35 +217,36 @@ export function TeamCard({ tenantId, projectId, canManage, isManager }: Props) {
     onError: (e) => toast.error(friendlyError(e)),
     onSettled: () => void invalidate(),
   });
-  const candidates = (people.data ?? []).filter((p) => p.active && !onTeam.has(p.id));
+  // Access needs a login: people without one, and inactive people, are not offered.
+  const candidates = (people.data ?? []).filter((p) => p.active && !!p.user_id && !onTeam.has(p.id));
   return (
-    <Card title="Project team">
-      <p className="mb-3 text-xs text-muted-foreground">Project admins can change this project's details, team and modules. Team members can add records. Viewers can only look. Owner/Admins and Resource Managers can always manage every project.</p>
-      {(q.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No one on the team yet.</p> : (
+    <Card title="Project team and access">
+      <p className="mb-3 text-xs text-muted-foreground">Everyone listed here can see this project; nobody else can, apart from Owner/Admins, who see every project. Being booked on the project in the planner does not give access. Project admins can change its details and modules, team members can add records and viewers can only look. Only an Owner/Admin can add or remove people.</p>
+      {(q.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No one has been given access yet. Only Owner/Admins can see this project.</p> : (
         <ul className="divide-y text-sm">
           {q.data!.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span><span className="font-medium">{t.employees?.full_name ?? "Unknown"}</span> <span className="text-muted-foreground">· {t.employees?.job_title}</span></span>
-              {canManage ? (
+              {canAssign ? (
                 <span className="flex items-center gap-2">
                   <Select value={t.project_role} onValueChange={(v) => change.mutate({ id: t.id, version: t.version, project_role: v as ProjectRole })}>
                     <SelectTrigger aria-label={`Project role for ${t.employees?.full_name}`} className="h-8 w-36"><SelectValue /></SelectTrigger>
                     <SelectContent>{(Object.keys(PROJECT_ROLE_LABEL) as ProjectRole[]).map((r) => <SelectItem key={r} value={r}>{PROJECT_ROLE_LABEL[r]}</SelectItem>)}</SelectContent>
                   </Select>
-                  <Button size="sm" variant="ghost" onClick={() => window.confirm(`Remove ${t.employees?.full_name} from the team?`) && remove.mutate(t.id)}>Remove</Button>
+                  <Button size="sm" variant="ghost" onClick={() => window.confirm(`Remove ${t.employees?.full_name} from the team? They will no longer see this project. Their bookings and timesheets are kept.`) && remove.mutate(t.id)}>Remove</Button>
                 </span>
               ) : <span className="text-muted-foreground">{PROJECT_ROLE_LABEL[t.project_role as ProjectRole]}</span>}
             </li>
           ))}
         </ul>
       )}
-      {canManage && isManager ? (
+      {canAssign ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <Select value={emp} onValueChange={setEmp}><SelectTrigger aria-label="Person to add" className="w-56"><SelectValue placeholder="Choose a person" /></SelectTrigger>
             <SelectContent>{candidates.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}</SelectContent></Select>
           <Select value={role} onValueChange={(v) => setRole(v as ProjectRole)}><SelectTrigger aria-label="Role" className="w-36"><SelectValue /></SelectTrigger>
             <SelectContent>{(Object.keys(PROJECT_ROLE_LABEL) as ProjectRole[]).map((r) => <SelectItem key={r} value={r}>{PROJECT_ROLE_LABEL[r]}</SelectItem>)}</SelectContent></Select>
-          <Button size="sm" disabled={!emp || add.isPending} onClick={() => add.mutate()}>Add to team</Button>
+          <Button size="sm" disabled={!emp || add.isPending} onClick={() => add.mutate()}>Give access</Button>
         </div>
       ) : null}
     </Card>

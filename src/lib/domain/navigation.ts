@@ -188,9 +188,9 @@ export function financeNav(access: MembershipContext | null): { view: FinanceVie
 }
 
 /**
- * Opportunities sit under My Business. Mirrors the database gate `bd_access()`: an active Owner/Admin, or a Resource
- * Manager granted commercial access, with both Clients & Projects and Commercial switched on.
+ * The pipeline, proposals, signing and workload forecast. Mirrors the database gate `bd_access()`: an active Owner/Admin
+ * with both Clients & Projects and Commercial switched on. Never a manager, even with commercial access.
  */
 export function canSeeOpportunities(access: MembershipContext | null): boolean {
-  return !!access && can(access, "commercial.edit") && can(access, "clients.view");
+  return !!access && access.role === "owner_admin" && can(access, "commercial.edit") && can(access, "clients.view");
 }

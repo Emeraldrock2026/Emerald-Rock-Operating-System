@@ -55,6 +55,8 @@ export function shortCode(reference: string): string {
 export interface PlanEntry {
   id: string; kind: "project" | "internal"; ref: string; employee_id: string; date: DateOnly;
   hours: number; note: string | null; needs_review: boolean; version: number;
+  /** Hours on projects the viewer cannot see, as a total for the day: counted for capacity, never editable. */
+  locked?: boolean;
 }
 export const dayKey = (employeeId: string, date: DateOnly) => `${employeeId}|${date}`;
 export function indexEntries(entries: readonly PlanEntry[]): Map<string, PlanEntry[]> {

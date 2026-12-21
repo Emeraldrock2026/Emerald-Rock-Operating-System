@@ -68,6 +68,8 @@ function ProjectPage() {
   const { ctx, tenantId } = useTenant();
   const qc = useQueryClient();
   const manage = ctx.access ? can(ctx.access, "projects.manage") : false;
+  // Only Owner/Admins decide who is on a project team; the database refuses everyone else.
+  const assign = ctx.access ? can(ctx.access, "projects.assign") : false;
   const projects = useQuery(projectsQuery(tenantId));
   const clients = useQuery({ ...clientsQuery(tenantId), enabled: manage });
   const people = useQuery({ ...employeesQuery(tenantId), enabled: manage });
@@ -114,13 +116,14 @@ function ProjectPage() {
   })).filter((t) => t.access.visible);
   const tabItems = [
     { value: "dashboard", label: "Dashboard" },
+    { value: "team", label: "Project team" },
     { value: "appointments", label: "Appointments" },
     ...fileTabs.map((t) => ({ value: t.id as string, label: t.label })),
     ...(drawingsAccess.visible ? [{ value: "drawings", label: "Drawings" }] : []),
     ...reportTabs.map((t) => ({ value: t.id as string, label: t.label })),
     ...registerTabs.map((t) => ({ value: t.id as string, label: t.label })),
     ...(changeAccess.visible ? [{ value: "changes", label: "Change register" }] : []),
-    { value: "setup", label: "Team and setup" },
+    { value: "setup", label: "Setup" },
   ];
   useSectionNav({
     parent: "projects", title: p ? p.reference : "Project", items: p ? tabItems : [], active: tab,
@@ -260,8 +263,8 @@ function ProjectPage() {
                   <ChangeRegister tenantId={tenantId} projectId={projectId} timezone={ctx.tenant!.timezone} canEdit={canManageProject} historicOnly={changeAccess.historicOnly} focus={focus} />
                 </TabsContent>
               ) : null}
+              <TabsContent value="team" className="mt-4 max-w-3xl"><TeamCard {...props} canAssign={assign} /></TabsContent>
               <TabsContent value="setup" className="mt-4 grid gap-4 lg:grid-cols-2">
-                <TeamCard {...props} />
                 <OrganisationsCard {...props} />
                 <KeyDatesCard {...props} />
                 <div className="lg:col-span-2"><ProjectModulesCard {...props} /></div>

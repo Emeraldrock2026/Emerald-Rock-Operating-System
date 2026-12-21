@@ -124,7 +124,7 @@ export function DayDialog(props: {
                   {e.note ? <div className="mt-0.5 text-xs text-muted-foreground">{e.note}</div> : null}
                   {e.needs_review ? <div className="text-xs text-destructive">Needs review: this person is now inactive.</div> : null}
                 </div>
-                {manage ? <div className="flex gap-1">
+                {manage && !e.locked ? <div className="flex gap-1">
                   <Button size="sm" variant="ghost" aria-label={`Edit ${l.code}, ${formatPlanHours(e.hours)}`} onClick={() => start(e)}>Edit</Button>
                   <Button size="sm" variant="ghost" aria-label={`Remove ${l.code}, ${formatPlanHours(e.hours)}`} disabled={remove.isPending} onClick={() => window.confirm("Remove this work?") && remove.mutate(e)}>Remove</Button>
                 </div> : null}
