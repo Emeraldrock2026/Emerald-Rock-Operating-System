@@ -9,7 +9,11 @@ import { CvSection } from "./cv";
 import { DocumentsSection } from "./documents";
 import { DocumentActionsCard, IssuedDocumentsSection } from "./issued-documents";
 import { LeaveSection } from "./leave";
-import { CheckInsSection, DiarySection, ProfileSection, ReviewsSection, TrainingSection } from "./sections";
+import { ConversationsSection } from "@/components/performance/conversations";
+import { DevelopmentPlanSection } from "@/components/performance/development-plan";
+import { PerformanceLink } from "@/components/performance/overview";
+import { ReviewsSection } from "@/components/performance/reviews";
+import { DiarySection, ProfileSection, TrainingSection } from "./sections";
 import { CARD, type Viewer } from "./shared";
 import { EmployeeDashboard } from "./dashboard";
 
@@ -17,8 +21,9 @@ import { EmployeeDashboard } from "./dashboard";
 export function EmployeeSpace({ v, section, onSelect }: { v: Viewer; section: SpaceSection; onSelect: (s: SpaceSection) => void }) {
   switch (section) {
     case "diary": return v.isSelf ? <DiarySection v={v} /> : null;
-    case "check-ins": return <CheckInsSection v={v} />;
-    case "reviews": return <ReviewsSection v={v} />;
+    case "check-ins": return <ConversationsSection tenantId={v.tenantId} employeeId={v.employee.id} today={v.today} />;
+    case "reviews": return <ReviewsSection tenantId={v.tenantId} employeeId={v.employee.id} today={v.today} />;
+    case "development": return <DevelopmentPlanSection tenantId={v.tenantId} employeeId={v.employee.id} today={v.today} />;
     case "training": return <TrainingSection v={v} />;
     case "leave": return <LeaveSection v={v} />;
     case "profile": return <ProfileSection v={v} />;
@@ -63,6 +68,7 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
   const shortcuts: { section: SpaceSection; icon: typeof CalendarDays; label: string }[] = [
     { section: "payslips", icon: FileText, label: "Payslips" },
     { section: "contracts", icon: FileSignature, label: v.isSelf ? "My contract" : "Contracts" },
+    { section: "development", icon: BarChart3, label: "Development plan" },
     { section: "documents", icon: FileText, label: "Documents & policies" },
     { section: "profile", icon: UserRound, label: "Personal details" },
     ...(v.isSelf ? [{ section: "diary" as const, icon: NotebookPen, label: "My diary" }] : []),
@@ -118,6 +124,7 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
           </ul>
         </section>
       </div>
+      {v.isSelf ? <p><PerformanceLink tenantId={v.tenantId} /></p> : null}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Documents and details">
         {shortcuts.map((s) => (
           <li key={s.section}><button type="button" onClick={() => onSelect(s.section)} className={TILE}><s.icon className="size-7 shrink-0 text-primary" strokeWidth={1.6} aria-hidden /> {s.label}</button></li>

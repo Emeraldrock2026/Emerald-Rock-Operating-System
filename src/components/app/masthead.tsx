@@ -45,6 +45,7 @@ export function mastheadFor(path: string, section: string | undefined, labels: P
       if (section === "diary") return { title: "Diary", art: "diary" };
       if (section === "training") return { title: "Training & development", art: "training" };
       if (path.split("/").filter(Boolean)[1] === "training") return { title: "Training & competence", art: "training" };
+      if (path.split("/").filter(Boolean)[1] === "performance") return { title: "Performance & development", art: "people" };
       if (path.split("/").filter(Boolean)[1] === "documents") return { title: "Documents & policies", art: "people" };
       if (path.split("/").filter(Boolean)[1] === "absence") return { title: "Leave & absence", art: "people" };
       if (path.split("/").filter(Boolean)[1] === "onboarding") return { title: "Employee onboarding", art: "people" };
