@@ -59,7 +59,7 @@ async def main():
             # --- director overview
             await page.goto(f"{B}/t/{T}/finance?view=dashboard"); ov=page.get_by_role("region",name="Director overview"); await expect(ov).to_be_visible(timeout=30000)
             # day rate: earned 3000, WIP 1000; fixed with no progress and unrated: earned unknown. Forecast: day rate 6120 income / 1900 cost, fixed 10120 / 1900; unrated left out. 12440 / 16240 = 76.6%.
-            for x in ["£3,000.00","2 unknown, not included","£1,000.00","£16,240.00","2 of 3 with complete inputs","£3,800.00","£12,440.00","76.6%","Total profit over total income, not an average","£7,344.00","£5,800.00","£1,544.00","£544.00 overdue"]: await expect(ov).to_contain_text(x)
+            for x in ["£3,000.00","2 unknown, not included","£1,000.00","£16,240.00 known for 2 of 3 projects; 1 unknown, not included","£3,800.00 known for 2 of 3","£12,440.00 known for 2 of 3","Margin, complete projects only","76.6%","2 of 3 projects; total profit over total income","£7,344.00","£5,800.00","£1,544.00","£544.00 overdue"]: await expect(ov).to_contain_text(x)
             wn=page.get_by_role("region",name="Incomplete information")
             for x in ["1 of 3 projects is left out of forecast profit and margin","Earned value and WIP are unknown for 2 projects","Cost so far is unknown for 1 project","1 invoice recorded by hand (£1,200.00 incl. VAT, £1,200.00 outstanding) has no draft behind it"]: await expect(wn).to_contain_text(x)
             passed("director overview: totals only from known figures, weighted margin 76.6% from totals, incomplete projects and the unlinked invoice called out")

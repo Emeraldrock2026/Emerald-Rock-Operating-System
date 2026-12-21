@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkEstimate, percent, portfolio, projectFinancials, shownTotal, type ProjectFacts } from "./project-financials";
+import { checkEstimate, forecastKnown, percent, portfolio, projectFinancials, shownTotal, type ProjectFacts } from "./project-financials";
 
 const facts = (o: Partial<ProjectFacts> = {}): ProjectFacts => ({
   project_id: "p", reference: "ZZ-1", name: "Job", status: "active", client_id: "c", client_name: "Acme",
@@ -156,6 +156,13 @@ describe("unknown figures are withheld, true noughts are kept", () => {
     expect(shownTotal(t.earned)).toEqual({ value: "Withheld", complete: false, note: "Unknown for all 2 projects" });
     expect(shownTotal(portfolio([unrated("u")], none).wip).note).toBe("Unknown for the one project");
     expect(t.forecast).toMatchObject({ projects: 0, income: null, finalCost: null, profit: null, margin: null, excluded: 2 });
+    expect(shownTotal(forecastKnown(t.forecast, "profit")).value).toBe("Withheld");
+  });
+  it("a forecast over some projects is withheld with the known part named; over all of them it is shown", () => {
+    const part = portfolio([row(), unrated("u")], none);
+    expect(shownTotal(forecastKnown(part.forecast, "profit"))).toMatchObject({ value: "Withheld", note: "£4,220.00 known for 1 of 2 projects; 1 unknown, not included" });
+    expect(shownTotal(forecastKnown(portfolio([row()], none).forecast, "profit"))).toEqual({ value: "£4,220.00", note: null, complete: true });
+    expect(shownTotal(forecastKnown(portfolio([], none).forecast, "income")).value).toBe("£0.00");
   });
   it("a budget-only or resource-only project has true nought time and cost, and no invented fee, earned value or profit", () => {
     const f = projectFinancials(facts({ fee: fee({ basis: null, original_fee: null, original_hours: null, agreed_fee: null, budget_hours: null, unit_rate: null, hours_per_day: null }),
@@ -196,7 +203,7 @@ describe("estimate input, UK money and percentages", () => {
     const c = check("", raw);
     expect(c.errors).toEqual({}); expect(c.data?.cost_to_complete).toBe(want); expect(c.data?.progress_percent).toBeNull();
   });
-  it.each(["12.50£", "£ 12.50", "££12", "1,25", "12,50", "1,2500", ",250", "1,250,", "1250,000.5", "12.5", "12.505", "12.", ".50", "-5", "+5", "1 250", "12%", "1e3", "twelve", "£"])("cost %s is refused", (raw) => {
+  it.each(["12.50£", "£ 12.50", "££12", "1,25", "12,50", "1,2500", ",250", "1,250,", "1250,000.5", "0,250", "£00,000", "012,500", "12.5", "12.505", "12.", ".50", "-5", "+5", "1 250", "12%", "1e3", "twelve", "£"])("cost %s is refused", (raw) => {
     const c = check("", raw);
     expect(c.data).toBeNull(); expect(c.errors.cost).toContain("such as 1,250 or 12.50"); expect(c.errors.progress).toBeUndefined();
   });

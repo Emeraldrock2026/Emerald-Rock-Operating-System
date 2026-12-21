@@ -14,7 +14,7 @@ import { monthKey, monthLabel, teamUtilisation } from "@/lib/domain/finance-fore
 import { gbp } from "@/lib/domain/invoice-money";
 import { canSeeApprovals, canSeeOpportunities } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
-import { percent, portfolio, projectFinancials, shownTotal } from "@/lib/domain/project-financials";
+import { forecastKnown, percent, portfolio, projectFinancials, shownTotal } from "@/lib/domain/project-financials";
 import { forecastPeriods, formatHours, monthViews, pipelineDemand } from "@/lib/domain/workload-forecast";
 import { expenseInboxQuery } from "@/lib/expenses-data";
 import { utilisationQuery } from "@/lib/finance-data";
@@ -134,8 +134,8 @@ export function DirectorDashboard() {
             <dl className={GRID}>
               <Fig label="Work in progress" value={shownTotal(total.wip).value} strong note={shownTotal(total.wip).note ?? "Earned, not yet invoiced"} />
               <Fig label="Overbilling" value={shownTotal(total.overbilled).value} strong tone={total.overbilled.total > 0 ? "bad" : undefined} note={shownTotal(total.overbilled).note ?? "Invoiced ahead of earned; not netted off WIP"} />
-              <Fig label="Forecast profit" value={money(total.forecast.profit)} tone={total.forecast.profit !== null && total.forecast.profit < 0 ? "bad" : undefined} note={`${total.forecast.projects} of ${total.projects} projects with complete inputs`} />
-              <Fig label="Weighted margin" value={percent(total.forecast.margin)} note="Total profit over total income, not an average" />
+              <Fig label="Forecast profit" value={shownTotal(forecastKnown(total.forecast, "profit")).value} tone={total.forecast.excluded === 0 && total.forecast.profit !== null && total.forecast.profit < 0 ? "bad" : undefined} note={shownTotal(forecastKnown(total.forecast, "profit")).note ?? "Every project has complete inputs"} />
+              <Fig label={total.forecast.excluded ? "Margin, complete projects only" : "Weighted margin"} value={percent(total.forecast.margin)} note={total.forecast.excluded ? `${total.forecast.projects} of ${total.projects} projects; total profit over total income` : "Total profit over total income, not an average"} />
               <Fig label="Earned to date" value={shownTotal(total.earned).value} note={shownTotal(total.earned).note ?? undefined} />
               <Fig label="Projects at risk" value={`${total.highRisk} of ${total.projects}`} tone={total.highRisk ? "bad" : undefined} />
             </dl>

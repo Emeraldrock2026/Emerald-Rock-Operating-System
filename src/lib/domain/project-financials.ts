@@ -162,6 +162,8 @@ export function shownTotal(k: Known, things = "projects"): { value: string; note
   const all = k.known + k.unknown;
   return { value: "Withheld", complete: false, note: k.known === 0 ? `Unknown for ${all === 1 ? `the one ${things.replace(/s$/, "")}` : `all ${all} ${things}`}` : `${gbp(k.total)} known for ${k.known} of ${all} ${things}; ${k.unknown} unknown, not included` };
 }
+/** A forecast figure as a total: complete only when no project was left out for a missing input. */
+export const forecastKnown = (f: Portfolio["forecast"], pick: "income" | "finalCost" | "profit"): Known => ({ total: f[pick] ?? 0, known: f.projects, unknown: f.excluded });
 export interface Portfolio {
   projects: number;
   earned: Known; wip: Known; overbilled: Known; actualCost: Known;
@@ -201,7 +203,7 @@ export const percent = (v: number | null): string => (v === null ? "Withheld" : 
 /** 45, 45.5, 45.25 or 45%: digits, up to two decimals, one optional % at the end. */
 const PERCENT_INPUT = /^\d{1,3}(\.\d{1,2})?%?$/;
 /** 1250, 1,250, 12.50 or £1,250.00: one optional £ at the start, commas only every three digits, pence as exactly two digits. */
-const POUNDS_INPUT = /^£?(\d{1,3}(,\d{3})+|\d+)(\.\d{2})?$/;
+const POUNDS_INPUT = /^£?([1-9]\d{0,2}(,\d{3})+|\d+)(\.\d{2})?$/;
 export interface EstimateForm { progress: string; cost: string; asAt: string; note: string }
 /** Checks the two figures only a person can state. Either may be left empty; an empty box clears that figure. */
 export function checkEstimate(f: EstimateForm, today: string): { errors: Partial<Record<keyof EstimateForm, string>>; data: { progress_percent: number | null; cost_to_complete: number | null; as_at: string; note: string } | null } {

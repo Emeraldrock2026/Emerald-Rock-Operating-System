@@ -93,11 +93,11 @@ async def main():
         try:
             await page.goto(f"{B}/t/{T}/overview"); await expect(page.get_by_role("heading",name="Director overview")).to_be_visible(timeout=40000)
             top=page.get_by_role("region",name="Director overview"); await expect(top).to_contain_text(f"As at {uk(0)}, in pounds sterling"); await expect(top).to_contain_text("invoiced amounts are not income received")
-            pr=R("Projects, WIP and margin"); await expect(pr).to_contain_text("£3,540.00",timeout=30000)
+            pr=R("Projects, WIP and margin"); await expect(pr).to_contain_text("£3,540.00 known for 2 of 3 projects; 1 unknown, not included",timeout=30000)
             # WIP 1000 (one unknown), overbilling 1000 apart, forecast over the two complete projects: 16240 income, 12700 cost, 3540 profit, 21.8%
-            for x in ["£1,000.00 known for 2 of 3 projects; 1 unknown, not included","£6,000.00 known for 2 of 3 projects; 1 unknown, not included","2 of 3 projects with complete inputs","21.8%","Total profit over total income, not an average","£6,000.00","1 of 3","Excl. VAT"]: await expect(pr).to_contain_text(x)
+            for x in ["£1,000.00 known for 2 of 3 projects; 1 unknown, not included","£6,000.00 known for 2 of 3 projects; 1 unknown, not included","Margin, complete projects only","21.8%","2 of 3 projects; total profit over total income","1 of 3","Excl. VAT"]: await expect(pr).to_contain_text(x)
             fig=lambda reg,lab: reg.locator("div").filter(has=page.get_by_text(lab,exact=True)).last
-            for lab in ["Work in progress","Overbilling","Earned to date"]: await expect(fig(pr,lab).locator("dd").first).to_have_text("Withheld")
+            for lab in ["Work in progress","Overbilling","Earned to date","Forecast profit"]: await expect(fig(pr,lab).locator("dd").first).to_have_text("Withheld")
             notes=pr.get_by_role("list",name="Projects, WIP and margin: missing or left out")
             for x in ["1 of 3 projects is left out of forecast profit and margin","6 h of planner bookings on 1 project fall on closure days or approved leave","£500.00 of agreed charges for approved extra work on 1 project is in no earned or WIP figure","1 invoice recorded by hand"]: await expect(notes).to_contain_text(x)
             passed("projects: WIP and overbilling apart, weighted margin 21.8% from totals over complete projects only, non-working-day bookings and uncounted extra work flagged")
@@ -140,7 +140,7 @@ async def main():
             # --- mixed missing data
             S.mode="missing"; await page.goto(f"{B}/t/{T}/overview"); await expect(R("Cash forecast")).to_contain_text("No opening balance entered",timeout=40000)
             for x in ["Withheld","No reserve set","No opening bank balance is entered, so the forecast balance and its lowest point are withheld","No cash reserve is set"]: await expect(R("Cash forecast")).to_contain_text(x)
-            pr=R("Projects, WIP and margin"); await expect(pr).to_contain_text("0 of 1 projects with complete inputs"); await expect(pr).not_to_contain_text("£0.00")
+            pr=R("Projects, WIP and margin"); await expect(pr).to_contain_text("Unknown for the one project"); await expect(pr).not_to_contain_text("£0.00")
             sec=R("Secured work and open opportunities"); await expect(sec).to_contain_text("Unknown for the one live project"); await expect(sec.locator("div").filter(has=page.get_by_text("Remaining secured work",exact=True)).last).to_contain_text("Withheld")
             ut=R("Utilisation and forward capacity"); await expect(ut).to_contain_text("Not available"); await expect(ut).to_contain_text("Timesheets is switched off, so chargeable utilisation is not available"); await expect(ut).not_to_contain_text("0%")
             await expect(R("Approvals waiting").get_by_role("alert")).to_contain_text("This didn't load, so no figure is shown",timeout=30000); await expect(R("Needs attention")).not_to_contain_text("at risk")
@@ -148,7 +148,7 @@ async def main():
             # --- every project known: totals are shown, and a true nought stays £0.00; a budget-only project is listed with nothing invented
             S.mode="known"; await page.goto(f"{B}/t/{T}/overview"); pr=R("Projects, WIP and margin"); await expect(R("Projects ranked by risk")).to_contain_text("ZZ Budget only job",timeout=40000)
             await expect(fig(pr,"Work in progress").locator("dd").first).to_have_text("£1,000.00"); await expect(fig(pr,"Work in progress")).to_contain_text("Earned, not yet invoiced"); await expect(fig(pr,"Overbilling").locator("dd").first).to_have_text("£1,000.00"); await expect(fig(pr,"Earned to date").locator("dd").first).to_have_text("£6,000.00")
-            await expect(pr).to_contain_text("2 of 3 projects with complete inputs"); await expect(fig(R("Secured work and open opportunities"),"Remaining secured work")).to_contain_text("£10,000.00 known for 2 of 3 live projects")
+            await expect(fig(pr,"Forecast profit")).to_contain_text("£3,540.00 known for 2 of 3 projects"); await expect(fig(R("Secured work and open opportunities"),"Remaining secured work")).to_contain_text("£10,000.00 known for 2 of 3 live projects")
             bo=R("Projects ranked by risk").get_by_role("listitem").filter(has_text="ZZ Budget only job"); await expect(bo).to_contain_text("No fee set"); await expect(fig(bo,"WIP").locator("dd").first).to_have_text("£0.00"); await expect(fig(bo,"Forecast margin").locator("dd").first).to_have_text("Withheld"); await expect(bo).to_contain_text("£0.00")
             passed("all known: WIP and overbilling shown as totals; a budget-only project is listed with true £0.00 WIP and no invented fee or margin")
             # --- role restriction: a Resource Manager with commercial access keeps My Business but gets no director overview and no finance read

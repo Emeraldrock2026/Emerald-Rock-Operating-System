@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { friendlyError } from "@/lib/db-errors";
 import { formatDateGB, todayIn } from "@/lib/domain/dates";
-import { checkEstimate, percent, portfolio, projectFinancials, shownTotal, type EstimateForm, type FinancialFacts, type ProjectFacts, type ProjectFinancials as Fin } from "@/lib/domain/project-financials";
+import { checkEstimate, percent, forecastKnown, portfolio, projectFinancials, shownTotal, type EstimateForm, type FinancialFacts, type ProjectFacts, type ProjectFinancials as Fin } from "@/lib/domain/project-financials";
 import { projectFinancialsQuery, setProjectEstimate } from "@/lib/project-financials-data";
 import { useTenant } from "@/lib/use-tenant";
 import { CHECK_FORM, FormDialog, gbp, HEAD, TextField, useCashAction } from "./cash-parts";
@@ -199,7 +199,8 @@ export function FinancialDashboard({ projectId }: { projectId?: string | undefin
   const rows = facts.projects.map((p) => ({ facts: p, fin: projectFinancials(p) }));
   const t = portfolio(rows, facts.unlinked);
   const earned = shownTotal(t.earned), wip = shownTotal(t.wip), over = shownTotal(t.overbilled), cost = shownTotal(t.actualCost);
-  const complete = `${t.forecast.projects} of ${t.projects} with complete inputs`;
+  const fInc = shownTotal(forecastKnown(t.forecast, "income")), fCost = shownTotal(forecastKnown(t.forecast, "finalCost")), fProfit = shownTotal(forecastKnown(t.forecast, "profit"));
+  const whole = t.forecast.excluded === 0;
   return (
     <div className="space-y-5">
       <p className="max-w-3xl text-sm text-muted-foreground">As at {formatDateGB(facts.today || todayIn(ctx.tenant?.timezone ?? "Europe/London"))}. Management figures for {t.projects} {t.projects === 1 ? "project" : "projects"}. A total only includes projects where the figure is known; the rest are counted beside it, never added as zero.</p>
@@ -209,10 +210,10 @@ export function FinancialDashboard({ projectId }: { projectId?: string | undefin
           <Fig label="Work in progress" value={wip.value} strong note={wip.note ?? "Earned, not yet invoiced"} />
           <Fig label="Overbilling" value={over.value} tone={t.overbilled.total > 0 ? "bad" : undefined} note={over.note ?? "Invoiced ahead of earned; not netted off WIP"} />
           <Fig label="Actual cost so far" value={cost.value} note={cost.note ?? undefined} />
-          <Fig label="Forecast income" value={money(t.forecast.income)} note={complete} />
-          <Fig label="Forecast final cost" value={money(t.forecast.finalCost)} note="Same projects" />
-          <Fig label="Forecast profit" value={money(t.forecast.profit)} strong note={t.forecast.excluded ? complete : undefined} tone={t.forecast.profit !== null && t.forecast.profit < 0 ? "bad" : undefined} />
-          <Fig label="Weighted margin" value={percent(t.forecast.margin)} strong note="Total profit over total income, not an average" />
+          <Fig label="Forecast income" value={fInc.value} note={fInc.note ?? undefined} />
+          <Fig label="Forecast final cost" value={fCost.value} note={fCost.note ?? undefined} />
+          <Fig label="Forecast profit" value={fProfit.value} strong note={fProfit.note ?? undefined} tone={whole && t.forecast.profit !== null && t.forecast.profit < 0 ? "bad" : undefined} />
+          <Fig label={whole ? "Weighted margin" : "Margin, complete projects only"} value={percent(t.forecast.margin)} strong={whole} note={whole ? "Total profit over total income, not an average" : `${t.forecast.projects} of ${t.projects} projects; total profit over total income`} />
           <Fig label="On drafts, not issued" value={gbp(t.draftsNet)} note="Excl. VAT" />
           <Fig label="Gross issued" value={gbp(t.grossIssued)} note="Incl. VAT" />
           <Fig label="Received" value={gbp(t.received)} />
