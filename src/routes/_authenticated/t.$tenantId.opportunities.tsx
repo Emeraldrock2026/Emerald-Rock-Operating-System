@@ -48,7 +48,7 @@ function OpportunitiesPage() {
   const search = Route.useSearch();
   // Mirrors the database gate: commercial access with Clients & Projects and Commercial on. Nothing is requested for anyone else.
   if (!canSeeOpportunities(ctx.access)) {
-    return <NotPermitted title="Opportunities need commercial access">The pipeline shows fees, so it is only available to an Owner/Admin, or a Resource Manager who has been given commercial access, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="The pipeline is for Owner/Admins">The pipeline shows fees, so it is only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   return (
     <div className="max-w-5xl">

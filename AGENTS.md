@@ -36,7 +36,7 @@ use the editor.
 - Architecture and the permission matrix are documented in `docs/architecture.md`; keep it in step with schema changes.
 - Database access rules are verified by `tests/db/access_acceptance.sql` (one rolled-back transaction); extend and re-run it whenever policies, guards or tables change.
 - Business-scoped pages live under `src/routes/_authenticated/t.$tenantId.*` and their query keys start with `["tenant", tenantId, …]`, so switching business can drop other tenants' cache and direct links always name the business.
-- Navigation: domain/navigation.ts via `can()` — `mainNav` (menu), `areaTabs` (tabs AppShell draws), `backLink`; a tab only when its page exists, module is on and role permits. Masthead: `mastheadFor`; sections: `useSectionNav`; pages draw no banner or tabs.
+- Navigation: domain/navigation.ts (`mainNav`, `areaTabs`, `backLink`) via `can()`; AppShell draws menu, tabs, masthead; sections via `useSectionNav`.
 - Every module page wraps its content in `RequireModule` (src/components/app/require-module.tsx) and is listed in navigation only when its module is on, so direct links to switched-off modules show a clear message while the database still refuses the data.
 - AI rebalancing suggestions are re-checked by validateProposals in src/lib/domain/rebalance.ts before display; never show or save raw model output, since it can break capacity rules.
 - Business branding is applied as CSS variables on <html> by AppShell (brandStyle in src/lib/branding.ts, .brand-scope in styles.css) and only overrides primary/ring/navigation tokens, so status colours never follow branding and portals match.
@@ -72,7 +72,8 @@ use the editor.
 - Xero in cash: only xero_cash_selections count; never both sides; payments never become receipts.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment(). Proposals: save_proposal_draft()/finalise_proposal() only; pence in domain/proposals.ts.
 - Workload: workload_forecast().
-- Project Register: domain/project-register.ts, a view joined by opportunity.project_id; opportunities only if canSeeOpportunities.
+- Project Register: domain/project-register.ts, joined by opportunity.project_id.
+- Project access: Owner/Admin or project_team only (can_*_project, project_scope_manager); team writes and bd_access Owner/Admin only; bookings never grant; unseen bookings via planner_hidden_bookings().
 - Numbering: project_numbering_settings row = project_numbers register (function-only; numbering_issue() once confirmed); else the counter.
 - Signing: function-only; demo never unlocks.
 - Fees: function-only; approved variations; guard_invoice_draft_fee(); fee_time_rule().

@@ -224,3 +224,8 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [ ] Phase 7 Recruitment
 - [ ] Phase 8 Offboarding
 - [ ] Phase 9 Director HR analytics
+
+## Director-controlled project access (brief: 21/12/2026)
+- [x] A1 Database (migration 0100): Owner/Admin or project team only; team changes, project creation, number register, commercial history and pipeline Owner/Admin only; bookings never grant; fees, hours review, worklog, client names, planner bookings, timesheets and expenses follow project access. tests/db/project_access_acceptance.sql: 94 rolled-back checks.
+- [x] A2 Screens: Project team tab, Owner/Admin-only New project and pipeline, "Project not shared with you" for unshared bookings, manager totals for unseen bookings. Page check tests/browser/nav/register.py (13 at 1280 and 390).
+- [ ] A3 Not yet closed or checked: a person's own CV history still names projects they worked on; approvers see hours but not names of unshared projects (not page-checked); planner display of unshared hours not page-checked; older database check files not re-run against the new rules; managers still read every client record.

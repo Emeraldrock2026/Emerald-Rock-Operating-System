@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/opportunities_
 function ProposalPage() {
   const { ctx } = useTenant();
   if (!canSeeOpportunities(ctx.access)) {
-    return <NotPermitted title="Proposals need commercial access">Proposals show fees, so they are only available to an Owner/Admin, or a Resource Manager who has been given commercial access, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="Proposals are for Owner/Admins">Proposals show fees, so they are only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   return <Loaded />;
 }

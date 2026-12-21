@@ -41,7 +41,7 @@ function ForecastPage() {
   const { ctx } = useTenant();
   // Mirrors the database gate. Nothing is requested for anyone else.
   if (!canSeeOpportunities(ctx.access)) {
-    return <NotPermitted title="The workload forecast needs commercial access">It shows fees, so it is only available to an Owner/Admin, or a Resource Manager who has been given commercial access, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="The workload forecast is for Owner/Admins">It shows fees, so it is only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   return <Loaded />;
 }

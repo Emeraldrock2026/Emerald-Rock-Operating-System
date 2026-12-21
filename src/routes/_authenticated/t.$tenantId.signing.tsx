@@ -85,7 +85,7 @@ function SigningPage() {
   const openFile = async (bucket: "proposals" | typeof SIGNED_BUCKET, path: string, name: string) => { try { window.location.assign(await signedFileUrl(bucket, path, name)); } catch (e) { toast.error(friendlyError(e)); } };
 
   if (!allowed) {
-    return <NotPermitted title="Proposal signing needs commercial access">Proposals show fees, so approval and signing are only available to an Owner/Admin, or a Resource Manager who has been given commercial access, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="Proposal signing is for Owner/Admins">Proposals show fees, so approval and signing are only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   const error = signings.error ?? copies.error ?? opps.error;
   const stats: [string, string, string][] = [

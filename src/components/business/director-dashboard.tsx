@@ -8,7 +8,7 @@ import { cashPositionQuery } from "@/lib/cash-data";
 import { friendlyError } from "@/lib/db-errors";
 import { keyDatesDueQuery } from "@/lib/director-data";
 import { buildCashForecast, WEEKS } from "@/lib/domain/cash-flow";
-import { addDays, formatDateGB, todayIn } from "@/lib/domain/dates";
+import { addDays, formatDateGB, todayIn, isDateOnly } from "@/lib/domain/dates";
 import { capacityAhead, cashHeadline, DEADLINE_DAYS, DEADLINE_LABEL, openPipeline, outstandingApprovals, periodText, rankProjects, SECURED_DEFINITION, securedWork, upcomingDeadlines, type RiskState } from "@/lib/domain/director";
 import { monthKey, monthLabel, teamUtilisation } from "@/lib/domain/finance-forecast";
 import { gbp } from "@/lib/domain/invoice-money";
@@ -86,7 +86,8 @@ export function DirectorDashboard() {
   const secured = rows ? securedWork(rows) : null;
   const securedShown = shownTotal({ total: secured?.remaining ?? 0, known: secured?.counted ?? 0, unknown: (secured?.live ?? 0) - (secured?.counted ?? 0) }, "live projects");
   const ranked = rows ? rankProjects(rows) : [];
-  const forecast = cash.data ? buildCashForecast(cash.data) : null;
+  // A cash reply without its date cannot be laid out in weeks; show cash as unavailable rather than failing the whole page.
+  const forecast = cash.data && isDateOnly(cash.data.today) ? buildCashForecast(cash.data) : null;
   const ch = forecast ? cashHeadline(forecast) : null;
   const pipe = opps.data ? openPipeline(opps.data, asAt) : null;
   const ahead = useMemo(() => {

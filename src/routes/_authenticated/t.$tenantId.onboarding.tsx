@@ -72,7 +72,7 @@ function OnboardingPage() {
   const reviewing = list.data?.find((o) => o.id === review) ?? null;
 
   if (!allowed) {
-    return <NotPermitted title="Client onboarding needs commercial access">Onboarding creates clients and opportunities, so it is only available to an Owner/Admin, or a Resource Manager who has been given commercial access, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="Client onboarding is for Owner/Admins">Onboarding creates clients and opportunities, so it is only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   const rows = list.data ?? [];
   const waiting = rows.filter((o) => o.status === "submitted").length;
