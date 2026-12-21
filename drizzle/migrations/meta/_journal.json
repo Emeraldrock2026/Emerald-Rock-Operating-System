@@ -701,6 +701,13 @@
       "when": 1797889908076,
       "tag": "0099_performance_development",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1797893693962,
+      "tag": "0100_director_project_access",
+      "breakpoints": true
     }
   ]
 }

@@ -9158,6 +9158,14 @@ export type Database = {
         Args: { _employee: string; _tenant: string }
         Returns: Json
       }
+      planner_hidden_bookings: {
+        Args: { _from: string; _tenant: string; _to: string }
+        Returns: {
+          day: string
+          employee_id: string
+          hours: number
+        }[]
+      }
       platform_tenant_overview: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -9250,6 +9258,10 @@ export type Database = {
       project_role_of: {
         Args: { _project: string; _tenant: string }
         Returns: string
+      }
+      project_scope_manager: {
+        Args: { _project: string; _tenant: string }
+        Returns: boolean
       }
       proposal_clean: { Args: { _c: Json }; Returns: Json }
       proposal_object_ok: { Args: { _name: string }; Returns: boolean }
