@@ -57,7 +57,7 @@ declare
  ['a request cannot be reused for another version','u',$q$select issue_hr_document('{t}','{q1}','{d1}','{v2}','policy','Doc policy','v2.0','p.pdf',null,null,null,array['{ew}']::uuid[],1)$q$,'err:HRDOC_INVALID'],
  ['an issued file cannot be uploaded again','u',$q$insert into storage.objects(bucket_id,name,metadata) values('hr-documents','{t}/{d1}/{v1}.pdf',{pdf})$q$,'err:'],
  ['an issued file cannot be overwritten','u',$q$update storage.objects set metadata='{}' where bucket_id='hr-documents'$q$,'rows=0'],
- ['an issued file cannot be removed','u',$q$delete from storage.objects where bucket_id='hr-documents'$q$,'rows=0'],
+ ['an issued file cannot be removed directly (and there is no delete rule for the storage service)','u',$q$delete from storage.objects where bucket_id='hr-documents'$q$,'err:Direct deletion'],
 
  -- ===== reading: the register for Owner/Admins, own documents for the person =====
  ['tables are not readable directly by staff','w',$q$select count(*) from hr_document_assignments$q$,'err:permission denied'],
