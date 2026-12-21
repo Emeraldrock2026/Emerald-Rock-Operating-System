@@ -121,6 +121,12 @@ export function checkStart(f: StartForm, today: DateOnly): { start: DateOnly; pr
   return "problem" in w ? w : { start: f.start, probation: true, weeks: w.weeks };
 }
 
+/** "started 01/12/2026" once the day has come, "starts 01/12/2026" before it, so a plan made ahead never reads as if the person is already here. */
+export const startText = (start: DateOnly, today: DateOnly, capital = false): string => {
+  const w = start > today ? "starts" : "started";
+  return `${capital ? w[0]!.toUpperCase() + w.slice(1) : w} ${formatDateGB(start)}`;
+};
+
 export type TaskState = "done" | "overdue" | "open";
 export const taskState = (t: StarterTask, today: DateOnly): TaskState => (t.completed_at ? "done" : t.due_on < today ? "overdue" : "open");
 export type ReviewState = "held" | "overdue" | "upcoming";

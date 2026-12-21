@@ -14,7 +14,7 @@ import { formatDateGB, formatTimestamp, isDateOnly, type DateOnly } from "@/lib/
 import {
   byStage, canTick, CATEGORIES, CATEGORY_LABEL, checkDecision, checkHeld, checkReview, checkStart, checkTask, DEFAULT_WEEKS_TEXT, dueText, eventText, nextReview,
   OUTCOME_LABEL, OUTCOMES, OWNER_LABEL, OWNERS, parseReviewWeeks, planProgress, planStatus, probationSummary, reviewState, sortPlans, STAGE_LABEL, STAGES, STATUS_LABEL,
-  suggestReviewDates, taskState, type PlanStatus, type StarterPlan, type StarterReview, type StarterTask, type StartForm,
+  startText, suggestReviewDates, taskState, type PlanStatus, type StarterPlan, type StarterReview, type StarterTask, type StartForm,
 } from "@/lib/domain/starters";
 import { employeesQuery } from "@/lib/people";
 import { recordDecision, removeReview, removeTask, saveReview, saveTask, setProbation, setReviewHeld, setTaskDone, startersKey, startersQuery, startOnboarding } from "@/lib/starters-data";
@@ -157,7 +157,7 @@ function ReviewDialog({ tenantId, plan, review, children }: { tenantId: string; 
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setF(blank()); }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>{review ? "Change review date" : "Add review date"}</DialogTitle><DialogDescription>For {plan.full_name}, who started on {formatDateGB(plan.start_date)}.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{review ? "Change review date" : "Add review date"}</DialogTitle><DialogDescription>For {plan.full_name}, start date {formatDateGB(plan.start_date)}.</DialogDescription></DialogHeader>
         <form id={fid} onSubmit={submit} className="space-y-3">
           <div className="space-y-1.5"><Label htmlFor={`${fid}-label`}>Review</Label><Input id={`${fid}-label`} value={f.label} maxLength={80} onChange={(e) => setF({ ...f, label: e.target.value })} /></div>
           <div className="space-y-1.5"><Label htmlFor={`${fid}-due`}>Review date</Label><Input id={`${fid}-due`} type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} className="w-44" /></div>
@@ -285,7 +285,7 @@ function PlanDetail({ tenantId, plan, role, today, tz }: { tenantId: string; pla
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="truncate font-display text-2xl font-bold text-foreground">{plan.full_name}</h2>
-            <p className="text-sm text-muted-foreground">{plan.job_title || "No job title set"} · started {formatDateGB(plan.start_date)}{plan.active ? "" : " · marked inactive"}</p>
+            <p className="text-sm text-muted-foreground">{plan.job_title || "No job title set"} · {startText(plan.start_date, today)}{plan.active ? "" : " · marked inactive"}</p>
           </div>
           <span className={`${PILL} ${TONE[STATUS_TONE[planStatus(plan, today)]]}`}>{STATUS_LABEL[planStatus(plan, today)]}</span>
         </div>
@@ -473,7 +473,7 @@ export function StartersOverview({ tenantId, today, tz, person, onPerson }: { te
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <button type="button" onClick={() => onPerson(p.employee_id)} className="max-w-full truncate rounded text-left font-display text-lg font-bold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Open ${p.full_name}'s plan`}>{p.full_name}</button>
-                  <p className="text-sm text-muted-foreground">{p.job_title || "No job title set"} · started {formatDateGB(p.start_date)}{p.active ? "" : " · marked inactive"}</p>
+                  <p className="text-sm text-muted-foreground">{p.job_title || "No job title set"} · {startText(p.start_date, today)}{p.active ? "" : " · marked inactive"}</p>
                 </div>
                 <span className={`${PILL} ${TONE[STATUS_TONE[st]]}`}>{STATUS_LABEL[st]}</span>
               </div>
@@ -499,7 +499,7 @@ export function MyStarterCard({ tenantId, today, tz }: { tenantId: string; today
   return (
     <section aria-labelledby="my-onboarding" className={CARD}>
       <h3 id="my-onboarding" className="font-display text-xl font-bold text-foreground">My onboarding</h3>
-      <p className="text-sm text-muted-foreground">Started {formatDateGB(mine.start_date)}. These are the actions for you; your manager and HR/admin have their own.</p>
+      <p className="text-sm text-muted-foreground">{startText(mine.start_date, today, true)}. These are the actions for you; your manager and HR/admin have their own.</p>
       {mine.tasks.length ? <>
         <div className="mt-3"><Progress tasks={mine.tasks} today={today} /></div>
         <ul className="mt-2 divide-y divide-border" aria-label="My starter actions">{mine.tasks.map((t) => <TaskRow key={t.id} tenantId={tenantId} t={t} as="starter" today={today} tz={tz} />)}</ul>
@@ -524,7 +524,7 @@ export function PersonOnboardingCard({ tenantId, employee, today }: { tenantId: 
       <h3 className="text-sm font-semibold text-foreground">Onboarding &amp; probation</h3>
       {q.error ? <p role="alert" className="text-sm text-destructive">Onboarding didn't load.</p> : !q.data ? <p className="text-sm text-muted-foreground">Loading…</p> : plan ? (
         <>
-          <p className="text-sm text-muted-foreground">Started {formatDateGB(plan.start_date)} · {planProgress(plan.tasks, today).done} of {plan.tasks.length} tasks done · {probationSummary(plan)}</p>
+          <p className="text-sm text-muted-foreground">{startText(plan.start_date, today, true)} · {planProgress(plan.tasks, today).done} of {plan.tasks.length} tasks done · {probationSummary(plan)}</p>
           <Link to="/t/$tenantId/people/onboarding" params={{ tenantId }} search={{ person: employee.id }} className={LINK}>Open onboarding plan <ArrowRight className="size-4" aria-hidden /></Link>
         </>
       ) : (

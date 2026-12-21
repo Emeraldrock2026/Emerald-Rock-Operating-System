@@ -1,3 +1,4 @@
+import { startText } from "./starters";
 import { describe, expect, it } from "vitest";
 import {
   byStage, canTick, checkDecision, checkHeld, checkReview, checkStart, checkTask, daysBetween, dueText, eventText, nextReview, parseReviewWeeks, parseStarters,
@@ -163,5 +164,14 @@ describe("reading what the database returned", () => {
     expect(eventText({ action: "task_completed", detail: "Laptop", actor_name: "A", created_at: "" })).toBe("Task completed: Laptop");
     expect(eventText({ action: "decision_recorded", detail: "extended", actor_name: "A", created_at: "" })).toBe("Probation outcome recorded: Extended");
     expect(eventText({ action: "plan_started", detail: "", actor_name: "A", created_at: "" })).toBe("Plan started");
+  });
+});
+
+describe("start date wording", () => {
+  it("says starts before the day and started from the day itself", () => {
+    expect(startText("2026-12-28", "2026-12-21")).toBe("starts 28/12/2026");
+    expect(startText("2026-12-21", "2026-12-21")).toBe("started 21/12/2026");
+    expect(startText("2026-12-01", "2026-12-21", true)).toBe("Started 01/12/2026");
+    expect(startText("2027-01-04", "2026-12-21", true)).toBe("Starts 04/01/2027");
   });
 });
