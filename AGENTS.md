@@ -72,8 +72,8 @@ use the editor.
 - Xero in cash: only xero_cash_selections count; never both sides; payments never become receipts.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment(). Proposals: save_proposal_draft()/finalise_proposal() only; pence in domain/proposals.ts.
 - Workload: workload_forecast().
-- Project Register: domain/project-register.ts, joined by opportunity.project_id.
-- Project access: Owner/Admin or project_team only (can_*_project, project_scope_manager); team writes and bd_access Owner/Admin only; bookings never grant; unseen bookings via planner_hidden_bookings().
+- Project Register: domain/project-register.ts.
+- Project access: Owner/Admin or project_team only (can_*_project); team writes and bd_access Owner/Admin only; bookings never grant; planner_hidden_bookings().
 - Numbering: project_numbering_settings row = project_numbers register (function-only; numbering_issue() once confirmed); else the counter.
 - Signing: function-only; demo never unlocks.
 - Fees: function-only; approved variations; guard_invoice_draft_fee(); fee_time_rule().
