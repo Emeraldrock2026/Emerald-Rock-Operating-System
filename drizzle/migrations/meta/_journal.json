@@ -708,6 +708,13 @@
       "when": 1797893693962,
       "tag": "0100_director_project_access",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797894598038,
+      "tag": "0101_project_access_existing_lines",
+      "breakpoints": true
     }
   ]
 }

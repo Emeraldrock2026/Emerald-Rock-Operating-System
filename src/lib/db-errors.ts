@@ -257,7 +257,7 @@ const FRIENDLY: Record<string, string> = {
   BAD_LINE: "Choose a type, and a project or category, for every line.",
   BAD_LINES: "That timesheet has too many lines to save.",
   PROJECT_NOT_BOOKABLE: "Time can't be recorded on Draft or Archived projects.",
-  PROJECT_NOT_YOURS: "You can only record time and expenses on projects you have been given access to. Ask an Owner/Admin to add you to the project team, or remove that line.",
+  PROJECT_NOT_YOURS: "You can only record time and expenses on projects you have been given access to. Ask an Owner/Admin to add you to the project team, or set those hours to 0 (for an expense, take the project off it).",
   PROJECT_ACCESS_PERSON: "Only active people with an active login can be given project access.",
   EMPTY_TIMESHEET: "Record some hours before submitting.",
   NARRATIVE_REQUIRED: "Add a client narrative to every chargeable line with hours.",
