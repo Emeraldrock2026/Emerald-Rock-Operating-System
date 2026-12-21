@@ -124,7 +124,8 @@ export function outstandingApprovals(summary: ApprovalSummary | null, expenses: 
 
 /* ---------- Upcoming deadlines ---------- */
 export const DEADLINE_DAYS = 14;
-export interface ProjectKeyDate { id: string; project_id: string; label: string; due_on: DateOnly; project: string }
+/** `status` is the project's status; a date on a project that is not draft, active or on hold (or that can't be identified) is not a live deadline. */
+export interface ProjectKeyDate { id: string; project_id: string; label: string; due_on: DateOnly; project: string; status: string | null }
 export type DeadlineKind = "tender" | "action" | "invoice" | "project";
 export const DEADLINE_LABEL: Record<DeadlineKind, string> = { tender: "Tender deadline", action: "Opportunity action", invoice: "Invoice due", project: "Project key date" };
 export interface Deadline { key: string; kind: DeadlineKind; date: DateOnly; overdue: boolean; text: string; projectId?: string }
@@ -142,7 +143,7 @@ export function upcomingDeadlines(today: DateOnly, opps: readonly Opportunity[] 
   }
   for (const i of invoices ?? []) if (i.outstanding > 0 && i.due_date >= today && i.due_date <= to)
     items.push({ key: `inv:${i.id}`, kind: "invoice", date: i.due_date, overdue: false, text: `${i.invoice_number} · ${i.client_name}: ${gbp(i.outstanding)} outstanding incl. VAT` });
-  for (const d of dates ?? []) if (d.due_on <= to)
+  for (const d of dates ?? []) if (d.due_on <= to && d.status !== null && LIVE.has(d.status))
     items.push({ key: `kd:${d.id}`, kind: "project", date: d.due_on, overdue: d.due_on < today, text: `${d.project ? `${d.project}: ` : ""}${d.label}`, projectId: d.project_id });
   items.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind) || a.text.localeCompare(b.text));
   return { items, overdue: items.filter((i) => i.overdue).length, to };

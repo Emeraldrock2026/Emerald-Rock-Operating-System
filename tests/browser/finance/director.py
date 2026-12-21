@@ -69,7 +69,8 @@ async def handle(route):
     js=lambda body,status=200: route.fulfill(status=status, content_type="application/json", body=json.dumps(body))
     if m in("GET","HEAD"):
         if tail=="opportunities": return await js(OPPS)
-        if tail=="project_key_dates": return await js([{"id":str(uuid.UUID(int=300)),"project_id":PD,"label":"ZZ Planning submission","due_on":d(3)}])
+        if tail=="project_key_dates": return await js([{"id":str(uuid.UUID(int=300)),"project_id":PD,"label":"ZZ Planning submission","due_on":d(3)},{"id":str(uuid.UUID(int=301)),"project_id":PF,"label":"ZZ Closed job date","due_on":d(-40)}])
+        if tail=="projects" and "number_id" in u: return await js([{"id":i,"reference":ref,"name":nm,"client_id":C,"project_manager_id":None,"status":st,"start_date":d(-60),"planned_finish_date":d(200),"scope":"","version":1,"number_id":None,"sector_code":None,"service_code":None} for i,ref,nm,st in [(PD,"ZZ-26-0001","ZZ Day rate job","active"),(PF,"ZZ-26-0002","ZZ Fixed job","completed")]])
         if tail=="tenant_memberships" and S.role and "commercial_access" in u and "role" in u and "email" not in u: return await js({"id":str(uuid.UUID(int=400)),"role":S.role,"status":"active","commercial_access":True})
         return await route.continue_()
     if name in FINANCE or name in("approval_summary","expense_inbox"): S.calls.append(name)
@@ -113,7 +114,7 @@ async def main():
             for lab,val in [("Timesheets","3"),("Leave requests","1"),("Expenses","2"),("Additional scope requests","1")]: await expect(ap.locator("div").filter(has=page.get_by_text(lab,exact=True)).last).to_contain_text(val)
             dl=R("Upcoming deadlines").get_by_role("list",name="Deadlines").get_by_role("listitem")
             await expect(dl).to_have_count(4); await expect(dl.nth(0)).to_contain_text(uk(-2)); await expect(dl.nth(0)).to_contain_text("Opportunity action · overdue"); await expect(dl.nth(0)).to_contain_text("ZZ Tender B"); await expect(dl.nth(0)).to_contain_text("Chase the client")
-            await expect(dl.nth(1)).to_contain_text("ZZ Planning submission"); await expect(dl.nth(2)).to_contain_text("Tender deadline"); await expect(dl.nth(2)).to_contain_text(uk(5)); await expect(dl.nth(3)).to_contain_text("ZZ-INV-2"); await expect(dl.nth(3)).to_contain_text("£1,200.00 outstanding incl. VAT")
+            await expect(dl.nth(1)).to_contain_text("ZZ-26-0001 ZZ Day rate job: ZZ Planning submission"); await expect(R("Upcoming deadlines")).not_to_contain_text("ZZ Closed job date"); await expect(dl.nth(2)).to_contain_text("Tender deadline"); await expect(dl.nth(2)).to_contain_text(uk(5)); await expect(dl.nth(3)).to_contain_text("ZZ-INV-2"); await expect(dl.nth(3)).to_contain_text("£1,200.00 outstanding incl. VAT")
             await expect(R("Upcoming deadlines")).not_to_contain_text("ZZ-INV-1"); await expect(R("Upcoming deadlines")).not_to_contain_text("ZZ Won job")
             passed("utilisation 60% chargeable, 980 h capacity ahead and 930 h after weighted opportunities; approvals counted; deadlines in date order with the missed one first")
             at=R("Needs attention")

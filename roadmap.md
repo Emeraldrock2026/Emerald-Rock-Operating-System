@@ -170,3 +170,9 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] M3 WIP gaps: planner bookings on closure days or approved leave reported per project (migration 0088) and flagged, still counted; agreed charges for extra work that no earned figure includes are named with their amount
 - [x] M4 Checks: tests/db/project_financials_acceptance.sql (38, rolled back); tests/browser/finance/director.py (9 at 1280 and 390: mixed missing data, role restriction, drill-through); rule tests, typecheck
 - [ ] M5 Later: partial-day leave counts the whole day as blocked; deadlines cover opportunities, invoices due and project key dates only (not programme milestones or register items); approvals count timesheets, leave, expenses and unapproved scope requests only; no trend over time or export; a project with planner bookings but no fee, time, expenses or invoices is not listed
+
+## Four finance fixes (brief: 21/12/2026 07:38)
+- [ ] X1 Withhold unknown figures rather than £0 in project and director/portfolio views, partial totals included; true zeros kept
+- [ ] X2 Strict UK estimate input: £12.50 and £1,250 accepted; misplaced symbols, bad grouping and bad precision refused; blanks optional; units per field
+- [ ] X3 Budget-only and resource-only projects listed in the portfolio
+- [ ] X4 Earned value follows per-line invoice rounding, day rates included

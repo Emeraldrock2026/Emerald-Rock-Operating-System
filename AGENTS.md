@@ -74,4 +74,4 @@ use the editor.
 - Numbering: project_numbering_settings row = project_numbers register (function-only; numbering_issue() once confirmed); else the counter.
 - Signing: function-only; DocuSign demo never unlocks appointments.
 - Fees: function-only; approved variations only; guard_invoice_draft_fee(); fee_time_rule().
-- WIP: project_financials(); estimates by revision. Director overview: domain/director.ts arranges existing results, never recalculates.
+- WIP: project_financials(); revision; director.ts arranges.

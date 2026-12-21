@@ -98,9 +98,9 @@ export function DirectorDashboard() {
   }, [work.data, opps.data]);
   const team = util.data ? teamUtilisation(util.data.people) : null;
   const out = outstandingApprovals(appr.data ?? null, expensesOn && exp.data ? exp.data.length : null, rows);
-  const names = new Map((projects.data ?? []).map((p) => [p.id, `${p.reference} ${p.name}`]));
+  const names = new Map((projects.data ?? []).map((p) => [p.id, { label: `${p.reference} ${p.name}`, status: p.status as string }]));
   const clientName = (id: string) => clients.data?.find((c) => c.id === id)?.name ?? "";
-  const due = upcomingDeadlines(asAt, opps.data ?? null, cash.data?.open_invoices ?? null, dates.data ? dates.data.map((d) => ({ ...d, project: names.get(d.project_id) ?? "" })) : null, clientName);
+  const due = upcomingDeadlines(asAt, opps.data ?? null, cash.data?.open_invoices ?? null, dates.data ? dates.data.map((d) => ({ ...d, project: names.get(d.project_id)?.label ?? "", status: names.get(d.project_id)?.status ?? null })) : null, clientName);
 
   const attention: { text: string; link: ReactNode }[] = [];
   const fl = (view: "dashboard" | "cash" | "utilisation" | "forecast", text: string) => <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view }} className={LINK}>{text}</Link>;
@@ -217,7 +217,7 @@ export function DirectorDashboard() {
           </dl>
         </Card>
 
-        <Card wide title="Upcoming deadlines" basis={`Due ${periodText(asAt, due.to)}, and earlier dates still open. Overdue invoices are in Invoices outstanding.`} loads={[dates]}
+        <Card wide title="Upcoming deadlines" basis={`Due ${periodText(asAt, due.to)}, and earlier dates still open. Overdue invoices are in Invoices outstanding.`} loads={[dates, projects]}
           notes={[...(bd && opps.error ? ["Opportunity dates didn't load and are not listed."] : []), ...(cash.error ? ["Invoice due dates didn't load and are not listed."] : [])]}
           links={<>{bd ? <Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ due: "week" }} className={LINK}>Opportunities due this week</Link> : null}<Link to="/t/$tenantId/projects" params={{ tenantId }} className={LINK}>Projects</Link></>}>
           <div id="director-deadlines">

@@ -128,7 +128,8 @@ describe("upcoming deadlines", () => {
     const d = upcomingDeadlines("2026-12-21",
       [opp({ submission_deadline: "2026-12-30", next_action: "Call the client", next_action_date: "2026-12-18" }), opp({ id: "o2", title: "Far tender", submission_deadline: "2027-02-01" }), opp({ id: "o3", stage: "won", submission_deadline: "2026-12-22" })],
       [inv({ due_date: "2026-12-28" }), inv({ id: "late", due_date: "2026-12-01" }), inv({ id: "paid", outstanding: 0, due_date: "2026-12-23" }), inv({ id: "far", due_date: "2027-01-20" })],
-      [{ id: "k1", project_id: "p", label: "Planning submission", due_on: "2027-01-04", project: "ZZ-1 Job" }, { id: "k2", project_id: "p", label: "Old date", due_on: "2026-12-10", project: "" }], () => "Acme");
+      [{ id: "k1", project_id: "p", label: "Planning submission", due_on: "2027-01-04", project: "ZZ-1 Job", status: "active" }, { id: "k2", project_id: "p", label: "Old date", due_on: "2026-12-10", project: "", status: "on_hold" },
+        { id: "k3", project_id: "x", label: "Closed job date", due_on: "2026-12-05", project: "ZZ-9 Done", status: "completed" }, { id: "k4", project_id: "y", label: "Archived", due_on: "2026-12-22", project: "", status: "archived" }, { id: "k5", project_id: "z", label: "Unknown project", due_on: "2026-12-22", project: "", status: null }], () => "Acme");
     expect(d.to).toBe("2027-01-04");
     expect(d.items.map((i) => [i.date, i.kind, i.overdue])).toEqual([["2026-12-10", "project", true], ["2026-12-18", "action", true], ["2026-12-28", "invoice", false], ["2026-12-30", "tender", false], ["2027-01-04", "project", false]]);
     expect(d.overdue).toBe(2);
