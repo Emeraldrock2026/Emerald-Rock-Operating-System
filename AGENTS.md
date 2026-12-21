@@ -59,6 +59,7 @@ use the editor.
 - Client identity, groups, contacts and appointments use tenant-composite links. Verified identity changes require reviewed proposals; appointment identity snapshots never auto-sync. Defaults and appointment terms stay separately commercial-protected, never in profile JSON.
 - HR data: only hr_self/hr_admin; never logged.
 - Availability: dayBlock; planners read availability_blocks(), never leave.
+- Planner: gaps, colours, lookahead in domain/planner-view.ts; internal time only in internal_allocations, never a project or billable.
 - CV: only employee_cv_source() plus unsaved typed text.
 - Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies.
 - Finance (rates, labour cost, contribution, cash): finance_admin() only (Owner/Admin + Commercial), never has_commercial_access(); rates change only via set_employee_rate()/remove_employee_rate() and never reach audit_log or exports; money rules in domain/finance.ts.

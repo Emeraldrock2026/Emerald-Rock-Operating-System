@@ -178,3 +178,9 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] X4 Time at a person's rate is valued line by line like invoice drafts (migration 0089); agreed hourly and day rates already were; a genuine penny difference still shows
 - [x] Checks: tests/db/project_financials_fixes_acceptance.sql (15) and project_financials_acceptance.sql (38), rolled back; rule tests; tests/browser/finance/director.py (10) and project_financials.py (8) at 1280 and 390
 - [ ] X5 Later: a draft made at a typed per-draft rate still differs from earned value by design; an empty project (nothing on it at all) is still not listed
+
+## Resource Planner lookahead (21/12/2026)
+- [x] R1 Stable project colours with codes and a searchable colour key; 1, 4 and 8 week lookahead from a chosen Monday; red daily gaps with separate clash and over-booking warnings; Gaps only; fill remaining hours
+- [x] R2 Internal activities (business development, administration, training, management, other) stored in internal_allocations (migrations 0090, 0091); approved leave and closures shown in set colours with no reasons
+- [x] R3 Drag a chip onto a day, or select then tap or press Enter; always confirmed before saving
+- [ ] R4 Later: internal planned time is not yet in Finance utilisation, the finance forecast, the workload forecast, My Day or the draft timesheet; partial-day leave still blocks the whole day; internal activities are a fixed list; no drag to move an existing booking; colours can repeat beyond 24 projects (the code tells them apart)
