@@ -139,13 +139,14 @@ async def main():
             async def diary(n=0):
                 await page.goto(f"{B}/t/{T}/people/me?section=diary"); await expect(wsum).to_contain_text("planned",timeout=40000)
                 if mon(n)!=mon(0): await page.get_by_label("Start from (Monday of)").fill(d(n)); await expect(wsum).to_contain_text(f"{muk(n)} to {muk(n,6)}")
-            await diary(); await shot("diary")
+            lr=len([x for x in S.reads if x[0]=="leave_requests"]); await diary(); await shot("diary")
             for t in ["26-0001","TRAIN","6 of 8 h planned","2 h free","ZZ Tower Wharf","Training"]: await expect(dday(0)).to_contain_text(t)
             await expect(dday(0)).to_have_attribute("aria-current","date")
             await expect(page.get_by_label(f"Planned work on {lab(0)}").get_by_role("button")).to_have_count(0); await expect(main_.locator("[draggable=true]")).to_have_count(0)
             await diary(1); await expect(dday(1)).to_contain_text("Over 2 h"); await expect(dday(1)).to_contain_text("26-0002")
             await diary(2); await expect(dday(2)).to_contain_text("Leave"); await expect(dday(2)).to_contain_text("Clash"); await expect(main_).not_to_contain_text("ZZ private reason")
             await diary(3); await expect(dday(3)).to_contain_text("Closed"); await expect(dday(3)).not_to_contain_text("free")
+            assert len([x for x in S.reads if x[0]=="leave_requests"])==lr, "the Diary week must use availability, not leave records"
             await diary(); await expect(where(0)).to_contain_text("Not set"); await where(0).click(); await page.get_by_role("option",name="On site",exact=True).click()
             await expect(where(0)).to_contain_text("On site"); assert {"employee_id":E1,"day":d(0),"place":"on_site","detail":""} in S.where, S.where
             await page.reload(); await expect(wsum).to_contain_text("planned",timeout=40000); await expect(where(0)).to_contain_text("On site")

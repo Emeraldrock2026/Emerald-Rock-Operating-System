@@ -184,3 +184,10 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] R2 Internal activities (business development, administration, training, management, other) stored in internal_allocations (migrations 0090, 0091); approved leave and closures shown in set colours with no reasons
 - [x] R3 Drag a chip onto a day, or select then tap or press Enter; always confirmed before saving
 - [ ] R4 Later: internal planned time is not yet in Finance utilisation, the finance forecast, the workload forecast, My Day or the draft timesheet; partial-day leave still blocks the whole day; internal activities are a fixed list; no drag to move an existing booking; colours can repeat beyond 24 projects (the code tells them apart)
+
+## Diary, My Team and My Space on one plan (21/12/2026)
+- [x] T1 Diary: weekly personal planner from the Planner's own bookings (read-only), whereabouts per day, private notes kept private, flags to the current line manager with open/resolved
+- [x] T2 My Team: read-only 1, 4 or 8 week workload with weekly summaries, daily gaps, clash totals, colour mix, day drill-in and whereabouts
+- [x] T3 My Space: employee dashboard (today, week ahead, action items, training expiry, quick links) with its own menu entry; training expiry for Owner/Admins on My Team
+- [ ] T4 Later: My Day still lists project work only (no internal time); whereabouts are not shown to line managers without planning rights; flags have no reply thread; training reminders for managers are Owner/Admin only
+

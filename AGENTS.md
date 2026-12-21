@@ -58,7 +58,7 @@ use the editor.
 - Dashboard and linked lists use readAllPages with unique ordering.
 - Client identity, groups, contacts and appointments use tenant-composite links. Verified identity changes require reviewed proposals; appointment identity snapshots never auto-sync. Defaults and appointment terms stay separately commercial-protected, never in profile JSON.
 - HR data: only hr_self/hr_admin; never logged.
-- Availability: dayBlock; availability_blocks(), never leave. Planner: domain/planner-view.ts; internal time only in internal_allocations.
+- Availability: dayBlock; availability_blocks(), never leave. Plan views reuse planner-view.ts; only Planner edits; internal_allocations. manager_flags: function-only, unaudited.
 - CV: only employee_cv_source() plus unsaved typed text.
 - Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies.
 - Finance (rates, labour cost, contribution, cash): finance_admin() only (Owner/Admin + Commercial), never has_commercial_access(); rates change only via set_employee_rate()/remove_employee_rate() and never reach audit_log or exports; money rules in domain/finance.ts.
@@ -66,7 +66,7 @@ use the editor.
 - Invoice money: domain/invoice-money.ts + invoice_draft_money() only; final invoices function-only, created ≠ issued.
 - Invoice drafts: function-only; one live draft per timesheet line; frozen lines hold no private notes, pay or cost; never sent or paid.
 - Xero export: manual CSV via record_invoice_export() on reviewed drafts; headings exact, tax type typed, risky text refused.
-- Cash flow: issued invoices, receipts, balances and outflows are typed, changed only via finance_admin functions; amounts and receipts are never edited, only cancelled/reversed with a reason; weekly bucketing lives in domain/cash-flow.ts.
+- Cash flow: typed records changed only via finance_admin functions; amounts never edited, only cancelled/reversed with a reason; weeks in domain/cash-flow.ts.
 - Xero: per-business read-only OAuth, never the workspace connector (xero.functions.ts; finance_admin checked first). Tokens/states service-role only, sealed (XERO_TOKEN_KEY); copies switch via xero_activate_run().
 - Xero in cash: only xero_cash_selections count; never both sides; payments never become receipts.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment(). Proposals: save_proposal_draft()/finalise_proposal() only; pence in domain/proposals.ts.
