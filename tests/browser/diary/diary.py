@@ -30,7 +30,7 @@ def seed():
     S.where=[{"employee_id":E2,"day":d(0),"place":"office","detail":""},{"employee_id":E4,"day":d(1),"place":"on_site","detail":""}]
     S.inbox=[{"id":str(uuid.uuid4()),"from":"ZZ Bea Parttime","flag_date":d(0),"message":"ZZ lift is out of order","status":"open","raised_at":datetime.now().isoformat()+"Z","resolved_at":None,"resolved_by_me":False,"resolution_note":"","version":1}]
 TR=lambda i,e,title,kind,status,exp:{"id":str(uuid.UUID(int=0xC10+i)),"employee_id":e,"kind":kind,"title":title,"provider":"","status":status,"target_on":None,"completed_on":d(-200) if status=="completed" else None,"expires_on":exp,"notes":"","version":1}
-TRAINING=[TR(1,E1,"ZZ First aid","certification","completed",d(-20)),TR(2,E1,"ZZ SMSTS","certification","completed",d(10)),TR(3,E1,"ZZ CSCS card","certification","completed",None),TR(4,E1,"ZZ Excel","course","planned",None),TR(5,E4,"ZZ IPAF","certification","completed",d(-3))]
+TRAINING=[TR(1,E1,"ZZ First aid","certification","completed",d(-20)),TR(2,E1,"ZZ SMSTS","certification","completed",d(10)),TR(3,E1,"ZZ CSCS card","certification","completed",None),TR(4,E1,"ZZ Excel","course","planned",None),TR(5,E4,"ZZ IPAF","certification","completed",d(-3)),TR(6,E1,"ZZ First aid","certification","completed",None)]
 def ranged(rows,q,col):
     lo=hi=None
     for v in q.get(col,[]):
@@ -127,7 +127,7 @@ async def main():
             await dlg.get_by_role("button",name="Close").first.click(); await expect(dlg).to_have_count(0)
             await page.get_by_label("Start from (Monday of)").fill(d(3)); await expect(tday("ZZ Dee Full",3)).to_have_accessible_name(re.compile("closed: ZZ Shutdown, 0 of 0 hours booked$"))
             await page.get_by_role("button",name="Gaps only").click(); await expect(rows.filter(has_text="ZZ Cy Nopattern")).to_have_count(0); await expect(alex).to_have_count(1); await page.reload(); await expect(tsum).to_contain_text("h booked",timeout=40000); await expect(page.get_by_role("button",name="Gaps only")).to_have_attribute("aria-pressed","true"); await expect(rows.filter(has_text="ZZ Cy Nopattern")).to_have_count(0)
-            tr=page.get_by_role("region",name="Training and qualifications"); await expect(tr).to_contain_text("2 expired · 1 due within 30 days · 1 with no expiry date")
+            tr=page.get_by_role("region",name="Training and qualifications"); await expect(tr).to_contain_text("2 expired · 1 due within 30 days · 2 with no expiry date")
             for t in ["ZZ Dee Full · ZZ IPAF","ZZ Alex Planner · ZZ First aid","Expired 3 days ago","Due soon",f"Expires in 10 days · {uk(10)}","ZZ Alex Planner · ZZ CSCS card","No expiry date recorded"]: await expect(tr).to_contain_text(t)
             await expect(tr).not_to_contain_text("ZZ Excel"); await expect(page.get_by_role("region",name="Needs attention")).to_contain_text("ZZ Alex Planner")
             assert not S.writes, S.writes
@@ -181,7 +181,7 @@ async def main():
             await expect(wk.get_by_role("listitem",name=lab(2),exact=True)).to_contain_text("Leave"); await expect(wk.get_by_role("listitem",name=lab(3),exact=True)).to_contain_text("Closed"); await expect(wk.get_by_role("listitem",name=lab(4),exact=True)).to_contain_text("8 h free")
             act=dash.get_by_role("region",name="Action items")
             for t in ["1 issue flagged to you by your team","ZZ First aid","Expired 20 days ago","ZZ SMSTS","1 open flag with your line manager"]: await expect(act).to_contain_text(t)
-            tr=dash.get_by_role("region",name="Training and qualifications"); await expect(tr).to_contain_text("1 expired · 1 due within 30 days · 1 with no expiry date")
+            tr=dash.get_by_role("region",name="Training and qualifications"); await expect(tr).to_contain_text("1 expired · 1 due within 30 days · 2 with no expiry date")
             for t in ["ZZ First aid","Expired","ZZ SMSTS","Due soon","ZZ CSCS card","No expiry date"]: await expect(tr).to_contain_text(t)
             await expect(tr).not_to_contain_text("ZZ IPAF"); await expect(main_.get_by_role("region",name="Profile and annual leave")).to_be_visible(); await expect(main_.get_by_role("button",name="Payslips")).to_be_visible()
             ql=dash.get_by_role("region",name="Quick links"); await expect(ql.get_by_role("link",name="Timesheet")).to_be_visible(); await expect(ql.get_by_role("link",name="Notifications")).to_be_visible(); await expect(ql.get_by_role("button",name="Book leave")).to_be_visible()
