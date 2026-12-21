@@ -44,7 +44,7 @@ use the editor.
 - Project-level modules live in the same `modules` catalogue (kind='project'); a project module is usable only when on for the business (platform admin) AND chosen for the project (`project_module_active()`), so one switch path enforces both. Project access goes through `can_view_project` / `can_contribute_project` / `can_manage_project` helpers.
 - Register-style items in every project module share `project_records` (auto references PROJECT-MOD-0001, links, comments, audit); add module-specific columns via `fields` or a side table rather than a new parallel record system.
 - Project files are stored once in the private project-files bucket and registered only via record_project_file_version(); storage policies parse the path, so access follows project roles and module switches without copying files.
-- Database permission helpers must return true/false, never null (wrap in coalesce), because plpgsql 'if not helper()' silently passes on null.
+- Database permission helpers return true/false, never null (coalesce): plpgsql 'if not helper()' passes on null.
 - AI comparison findings are saved only by the server via save_drawing_comparison() (service role) after can_compare_drawing() passes as the user, so users cannot insert fabricated findings directly.
 - Issued reports are built in the browser (src/lib/report-pdf.ts) only from a frozen snapshot, stored as a project file version and registered via issue_project_report(), which checks project admin, module, stale version and duplicate content hash; report_issues has no write policies, so issued copies never change.
 - Register status rules for every register-style project module are enforced by guard_register_record() and mirrored in REGISTERS in src/lib/domain/registers.ts (add a module to both); record reference codes come from record_reference_code() so modules with similar names never share a code.
@@ -60,7 +60,7 @@ use the editor.
 - HR data: only hr_self/hr_admin; never logged.
 - Availability: dayBlock; availability_blocks(), never leave. Plan views reuse planner-view.ts; only Planner edits; internal_allocations. manager_flags: function-only, unaudited.
 - CV: only employee_cv_source() plus unsaved typed text.
-- Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies.
+- Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies. Team training: training_matrix() only.
 - Finance (rates, labour cost, contribution, cash): finance_admin() only (Owner/Admin + Commercial), never has_commercial_access(); rates change only via set_employee_rate()/remove_employee_rate() and never reach audit_log or exports; money rules in domain/finance.ts.
 - Finance forecast: approved (before today) vs planned (today on); incomplete totals withheld in domain/finance-forecast.ts; hiring scenario never saved.
 - Invoice money: domain/invoice-money.ts + invoice_draft_money() only; final invoices function-only, created ≠ issued.

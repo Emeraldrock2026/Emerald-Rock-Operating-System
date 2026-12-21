@@ -70,6 +70,7 @@ async def handle(route):
     if name=="availability_blocks": return await js([{"employee_id":E1,"day":d(2)}] if body["_from"]<=d(2)<=body["_to"] else [])
     if name=="approval_summary": return await js({"approver":False,"admin":S.role!="employee","time_on":True,"timesheets":0,"leave":0})
     if name=="approval_inbox": return await js({"admin":S.role!="employee","time_on":True,"leave":[],"timesheets":[]})
+    if name=="training_matrix": return await js({"scope":"all" if S.role!="employee" else "reports","can_edit":S.role!="employee","me":E1,"people":[{"id":E2,"full_name":"ZZ Bea Parttime","job_title":""}],"records":[]})
     if name=="my_line_manager": return await js(S.manager)
     if name=="my_manager_flags": return await js(S.myflags)
     if name=="manager_flag_inbox": return await js(S.inbox)
@@ -128,6 +129,7 @@ async def main():
             await page.get_by_label("Start from (Monday of)").fill(d(3)); await expect(tday("ZZ Dee Full",3)).to_have_accessible_name(re.compile("closed: ZZ Shutdown, 0 of 0 hours booked$"))
             await page.get_by_role("button",name="Gaps only").click(); await expect(rows.filter(has_text="ZZ Cy Nopattern")).to_have_count(0); await expect(alex).to_have_count(1); await page.reload(); await expect(tsum).to_contain_text("h booked",timeout=40000); await expect(page.get_by_role("button",name="Gaps only")).to_have_attribute("aria-pressed","true"); await expect(rows.filter(has_text="ZZ Cy Nopattern")).to_have_count(0)
             tr=page.get_by_role("region",name="Training and qualifications"); await expect(tr).to_contain_text("2 expired · 1 due within 30 days · 2 with no expiry date")
+            await expect(tr.get_by_role("link",name="Open training matrix")).to_have_attribute("href",re.compile("/people/training$"))
             for t in ["ZZ Dee Full · ZZ IPAF","ZZ Alex Planner · ZZ First aid","Expired 3 days ago","Due soon",f"Expires in 10 days · {uk(10)}","ZZ Alex Planner · ZZ CSCS card","No expiry date recorded"]: await expect(tr).to_contain_text(t)
             await expect(tr).not_to_contain_text("ZZ Excel"); await expect(page.get_by_role("region",name="Needs attention")).to_contain_text("ZZ Alex Planner")
             assert not S.writes, S.writes
@@ -183,6 +185,7 @@ async def main():
             for t in ["1 issue flagged to you by your team","ZZ First aid","Expired 20 days ago","ZZ SMSTS","1 open flag with your line manager"]: await expect(act).to_contain_text(t)
             tr=dash.get_by_role("region",name="Training and qualifications"); await expect(tr).to_contain_text("1 expired · 1 due within 30 days · 2 with no expiry date")
             for t in ["ZZ First aid","Expired","ZZ SMSTS","Due soon","ZZ CSCS card","No expiry date"]: await expect(tr).to_contain_text(t)
+            await expect(tr.get_by_role("link",name="Training & competence matrix")).to_have_attribute("href",re.compile("/people/training$"))
             await expect(tr).not_to_contain_text("ZZ IPAF"); await expect(main_.get_by_role("region",name="Profile and annual leave")).to_be_visible(); await expect(main_.get_by_role("button",name="Payslips")).to_be_visible()
             ql=dash.get_by_role("region",name="Quick links"); await expect(ql.get_by_role("link",name="Timesheet")).to_be_visible(); await expect(ql.get_by_role("link",name="Notifications")).to_be_visible(); await expect(ql.get_by_role("button",name="Book leave")).to_be_visible()
             if PHONE: await page.get_by_role("button",name=re.compile("menu",re.I)).first.click()

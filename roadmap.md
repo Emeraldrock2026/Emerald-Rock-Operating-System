@@ -191,3 +191,7 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] T3 My Space: employee dashboard (today, week ahead, action items, training expiry, quick links) with its own menu entry; training expiry for Owner/Admins on My Team
 - [ ] T4 Later: My Day still lists project work only (no internal time); whereabouts are not shown to line managers without planning rights; flags have no reply thread; training reminders for managers are Owner/Admin only
 
+## Training & Competence matrix (21/12/2026)
+- [x] H1 Undated certificate no longer hides an expired or due one of the same title (reminders and notifications)
+- [x] H2 People > Training & competence: person by qualification grid (cards on phones), search, status filter, counts, expiry priorities; Owner/Admins see everyone, line managers their current direct reports read-only
+- [ ] H3 Later: no list of required qualifications per role, so "No record" is never a gap; titles match only when typed the same; no export; line managers cannot record on a report's behalf
