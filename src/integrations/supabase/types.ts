@@ -3257,6 +3257,171 @@ export type Database = {
           },
         ]
       }
+      hr_document_assignments: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          assigned_at: string
+          assigned_by: string | null
+          employee_id: string
+          id: string
+          tenant_id: string
+          version_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          assigned_at?: string
+          assigned_by?: string | null
+          employee_id: string
+          id?: string
+          tenant_id: string
+          version_id: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          assigned_at?: string
+          assigned_by?: string | null
+          employee_id?: string
+          id?: string
+          tenant_id?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_document_assignments_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "hr_document_assignments_tenant_id_version_id_fkey"
+            columns: ["tenant_id", "version_id"]
+            isOneToOne: false
+            referencedRelation: "hr_document_versions"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      hr_document_versions: {
+        Row: {
+          acknowledge_by: string | null
+          document_id: string
+          employee_document_id: string | null
+          file_name: string
+          id: string
+          issued_at: string
+          issued_by: string | null
+          issued_by_name: string
+          request_id: string
+          review_on: string | null
+          size_bytes: number
+          storage_path: string | null
+          tenant_id: string
+          version_label: string
+          version_no: number
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledge_by?: string | null
+          document_id: string
+          employee_document_id?: string | null
+          file_name: string
+          id: string
+          issued_at?: string
+          issued_by?: string | null
+          issued_by_name?: string
+          request_id: string
+          review_on?: string | null
+          size_bytes: number
+          storage_path?: string | null
+          tenant_id: string
+          version_label: string
+          version_no: number
+        }
+        Update: {
+          acknowledge_by?: string | null
+          document_id?: string
+          employee_document_id?: string | null
+          file_name?: string
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          issued_by_name?: string
+          request_id?: string
+          review_on?: string | null
+          size_bytes?: number
+          storage_path?: string | null
+          tenant_id?: string
+          version_label?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_document_versions_employee_document_id_fkey"
+            columns: ["employee_document_id"]
+            isOneToOne: true
+            referencedRelation: "employee_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_document_versions_tenant_id_document_id_fkey"
+            columns: ["tenant_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "hr_documents"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      hr_documents: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          employee_id: string | null
+          id: string
+          kind: string
+          tenant_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string | null
+          id: string
+          kind: string
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string | null
+          id?: string
+          kind?: string
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_documents_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "hr_documents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       internal_allocations: {
         Row: {
           activity: string
@@ -7993,6 +8158,10 @@ export type Database = {
         Args: { _from: string; _tenant: string; _to: string }
         Returns: Json
       }
+      acknowledge_hr_document: {
+        Args: { _assignment: string; _tenant: string; _version: string }
+        Returns: undefined
+      }
       activate_my_memberships: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -8021,6 +8190,10 @@ export type Database = {
           _weeks: number[]
         }
         Returns: Json
+      }
+      add_hr_document_recipients: {
+        Args: { _recipients: string[]; _tenant: string; _version: string }
+        Returns: number
       }
       add_member_invitation: {
         Args: {
@@ -8155,6 +8328,7 @@ export type Database = {
         Args: { _name: string }
         Returns: boolean
       }
+      can_read_hr_document_object: { Args: { _name: string }; Returns: boolean }
       can_read_project_file_object: {
         Args: { _name: string }
         Returns: boolean
@@ -8164,6 +8338,10 @@ export type Database = {
         Returns: boolean
       }
       can_write_employee_document_object: {
+        Args: { _name: string }
+        Returns: boolean
+      }
+      can_write_hr_document_object: {
         Args: { _name: string }
         Returns: boolean
       }
@@ -8463,6 +8641,10 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      employee_hr_documents: {
+        Args: { _employee: string; _tenant: string }
+        Returns: Json
+      }
       employee_onboarding: { Args: { _tenant: string }; Returns: Json }
       expense_inbox: { Args: { _tenant: string }; Returns: Json }
       expense_receipt_access: {
@@ -8566,6 +8748,26 @@ export type Database = {
         Args: { _employee: string; _tenant: string }
         Returns: boolean
       }
+      hr_document_path_parts: {
+        Args: { _name: string }
+        Returns: {
+          document_id: string
+          tenant_id: string
+          version_id: string
+        }[]
+      }
+      hr_document_recipients_ok: {
+        Args: { _recipients: string[]; _tenant: string }
+        Returns: undefined
+      }
+      hr_document_register: { Args: { _tenant: string }; Returns: Json }
+      hr_document_version_rows: {
+        Args: { _tenant: string }
+        Returns: {
+          body: Json
+          version_id: string
+        }[]
+      }
       hr_leave_lock: { Args: { _employee: string }; Returns: undefined }
       hr_self: {
         Args: { _employee: string; _tenant: string }
@@ -8628,6 +8830,24 @@ export type Database = {
       is_tenant_manager: { Args: { _tenant: string }; Returns: boolean }
       issue_final_invoice: {
         Args: { _final: string; _request_id: string; _tenant: string }
+        Returns: string
+      }
+      issue_hr_document: {
+        Args: {
+          _acknowledge_by: string
+          _document: string
+          _employee_document: string
+          _expected_versions: number
+          _file_name: string
+          _kind: string
+          _recipients: string[]
+          _request: string
+          _review_on: string
+          _tenant: string
+          _title: string
+          _version: string
+          _version_label: string
+        }
         Returns: string
       }
       issue_onboarding_link: {
