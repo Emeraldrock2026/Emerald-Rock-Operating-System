@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkEstimate, forecastKnown, percent, portfolio, projectFinancials, shownTotal, type ProjectFacts } from "./project-financials";
+import { checkEstimate, estimateCostInput, forecastKnown, percent, portfolio, projectFinancials, shownTotal, type ProjectFacts } from "./project-financials";
 
 const facts = (o: Partial<ProjectFacts> = {}): ProjectFacts => ({
   project_id: "p", reference: "ZZ-1", name: "Job", status: "active", client_id: "c", client_name: "Acme",
@@ -217,6 +217,13 @@ describe("estimate input, UK money and percentages", () => {
   });
   it("both boxes may be left empty, which clears both figures", () => {
     expect(check("", "  ").data).toEqual({ progress_percent: null, cost_to_complete: null, as_at: "2026-12-20", note: "" });
+  });
+  it.each([[12.5, "12.50", 12.5], [null, "", null], [0, "0.00", 0]])("saved cost %s reopens as %s and saves again", (saved, prefill, want) => {
+    const cost = estimateCostInput(saved);
+    expect(cost).toBe(prefill);
+    const c = check("", cost);
+    expect(c.errors).toEqual({});
+    expect(c.data?.cost_to_complete).toBe(want);
   });
   it("refuses an amount above the limit", () => {
     expect(check("", "1,000,000,000").errors.cost).toBeDefined();

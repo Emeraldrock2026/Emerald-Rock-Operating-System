@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { friendlyError } from "@/lib/db-errors";
 import { formatDateGB, todayIn } from "@/lib/domain/dates";
-import { checkEstimate, percent, forecastKnown, portfolio, projectFinancials, shownTotal, type EstimateForm, type FinancialFacts, type ProjectFacts, type ProjectFinancials as Fin } from "@/lib/domain/project-financials";
+import { checkEstimate, estimateCostInput, percent, forecastKnown, portfolio, projectFinancials, shownTotal, type EstimateForm, type FinancialFacts, type ProjectFacts, type ProjectFinancials as Fin } from "@/lib/domain/project-financials";
 import { projectFinancialsQuery, setProjectEstimate } from "@/lib/project-financials-data";
 import { useTenant } from "@/lib/use-tenant";
 import { CHECK_FORM, FormDialog, gbp, HEAD, TextField, useCashAction } from "./cash-parts";
@@ -154,7 +154,7 @@ function Detail({ facts, p, onEstimate }: { facts: FinancialFacts; p: ProjectFac
 }
 
 function EstimateDialog({ tenantId, p, today, onClose }: { tenantId: string; p: ProjectFacts; today: string; onClose: () => void }) {
-  const [form, setForm] = useState<EstimateForm>({ progress: p.estimate?.progress_percent?.toString() ?? "", cost: p.estimate?.cost_to_complete?.toString() ?? "", asAt: today, note: "" });
+  const [form, setForm] = useState<EstimateForm>({ progress: p.estimate?.progress_percent?.toString() ?? "", cost: estimateCostInput(p.estimate?.cost_to_complete), asAt: today, note: "" });
   // A new id whenever the figures change; a repeated save of the same figures reuses it, so it is recorded once.
   const requestId = useMemo(() => crypto.randomUUID(), [form.progress, form.cost, form.asAt, form.note]); // eslint-disable-line react-hooks/exhaustive-deps
   const [errors, setErrors] = useState<Partial<Record<keyof EstimateForm, string>>>({});

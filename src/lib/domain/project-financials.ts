@@ -205,6 +205,8 @@ const PERCENT_INPUT = /^\d{1,3}(\.\d{1,2})?%?$/;
 /** 1250, 1,250, 12.50 or £1,250.00: one optional £ at the start, commas only every three digits, pence as exactly two digits. */
 const POUNDS_INPUT = /^£?([1-9]\d{0,2}(,\d{3})+|\d+)(\.\d{2})?$/;
 export interface EstimateForm { progress: string; cost: string; asAt: string; note: string }
+/** Saved money reopens in the same strict two-decimal shape the input accepts; blank stays blank. */
+export const estimateCostInput = (value: number | null | undefined): string => value?.toFixed(2) ?? "";
 /** Checks the two figures only a person can state. Either may be left empty; an empty box clears that figure. */
 export function checkEstimate(f: EstimateForm, today: string): { errors: Partial<Record<keyof EstimateForm, string>>; data: { progress_percent: number | null; cost_to_complete: number | null; as_at: string; note: string } | null } {
   const errors: Partial<Record<keyof EstimateForm, string>> = {};
