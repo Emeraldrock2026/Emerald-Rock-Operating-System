@@ -58,7 +58,7 @@ use the editor.
 - Lists: readAllPages with unique ordering.
 - Client identity, groups, contacts and appointments use tenant-composite links. Verified identity changes require reviewed proposals; appointment identity snapshots never auto-sync. Defaults and appointment terms stay separately commercial-protected, never in profile JSON.
 - HR data and issued documents: only hr_self/hr_admin; never logged; acknowledgement self-only.
-- Performance: function-only writes; manager access only via perf_shared_with_me(); shared_manager_id fixed at creation.
+- Performance: writes via functions; managers only via perf_shared_with_me().
 - Availability: dayBlock; availability_blocks(), never leave. Plan views reuse planner-view.ts; only Planner edits. manager_flags, sickness: function-only, unaudited; employee_absent().
 - CV: employee_cv_source() + unsaved typed text only.
 - Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies. Team training: training_matrix() only. Starters: employee_onboarding().
@@ -73,6 +73,6 @@ use the editor.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment(). Proposals: save_proposal_draft()/finalise_proposal() only; pence in domain/proposals.ts.
 - Workload: workload_forecast().
 - Numbering: project_numbering_settings row = project_numbers register (function-only; numbering_issue() once confirmed); else the counter.
-- Signing: function-only; demo never unlocks appointments.
+- Signing: function-only; demo never unlocks.
 - Fees: function-only; approved variations; guard_invoice_draft_fee(); fee_time_rule().
 - WIP: project_financials(); revision; director.ts arranges.
