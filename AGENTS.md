@@ -60,7 +60,7 @@ use the editor.
 - HR data: only hr_self/hr_admin; never logged.
 - Availability: dayBlock; availability_blocks(), never leave. Plan views reuse planner-view.ts; only Planner edits; internal_allocations. manager_flags: function-only, unaudited.
 - CV: only employee_cv_source() plus unsaved typed text.
-- Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies. Team training: training_matrix() only.
+- Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies. Team training: training_matrix() only. Starters: employee_onboarding() + functions only; outcomes hr_admin.
 - Finance (rates, labour cost, contribution, cash): finance_admin() only (Owner/Admin + Commercial), never has_commercial_access(); rates change only via set_employee_rate()/remove_employee_rate() and never reach audit_log or exports; money rules in domain/finance.ts.
 - Finance forecast: approved (before today) vs planned (today on); incomplete totals withheld in domain/finance-forecast.ts; hiring scenario never saved.
 - Invoice money: domain/invoice-money.ts + invoice_draft_money() only; final invoices function-only, created ≠ issued.
