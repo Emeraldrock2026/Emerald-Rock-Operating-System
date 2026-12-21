@@ -1,20 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTenant } from "@/lib/use-tenant";
 import { can } from "@/lib/domain/permissions";
-import { addDays, formatDateGB, isDateOnly, startOfWeek, todayIn, type DateOnly } from "@/lib/domain/dates";
+import { isDateOnly, startOfWeek, todayIn, type DateOnly } from "@/lib/domain/dates";
 import { dayBlock, NO_AVAILABILITY } from "@/lib/domain/calendar";
 import { useAvailability } from "@/lib/calendar-data";
 import { capacityOn } from "@/lib/domain/capacity";
 import { canReceiveAllocations } from "@/lib/domain/planner";
-import { dayKey, formatPlanHours, indexEntries, INTERNAL_ACTIVITIES, isLookahead, lookaheadEnd, lookaheadWeeks, LOOKAHEADS, pickKey, planDay, planTotals, rangeLabel, stepDays, type Lookahead, type Pick, type PlanEntry } from "@/lib/domain/planner-view";
+import { dayKey, formatPlanHours, indexEntries, INTERNAL_ACTIVITIES, isLookahead, lookaheadEnd, lookaheadWeeks, LOOKAHEADS, pickKey, planDay, planTotals, rangeLabel, type Lookahead, type Pick, type PlanEntry } from "@/lib/domain/planner-view";
 import { friendlyError } from "@/lib/db-errors";
 import { employeesQuery, patternsQuery } from "@/lib/people";
 import { projectsQuery } from "@/lib/projects-data";
@@ -23,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { RebalanceDialog } from "@/components/planner/rebalance-dialog";
 import { ColourKey, makeLook, PlannerGrid, type KeyItem, type PlanRow } from "@/components/planner/planner-board";
 import { DayDialog } from "@/components/planner/day-dialog";
+import { GAPS_TOGGLE, RangeControls } from "@/components/planner/range-controls";
 
 type PlannerSearch = { from?: DateOnly; weeks?: Lookahead; gaps?: boolean };
 
@@ -128,34 +128,14 @@ function Planner() {
   }, [all, projects.data, manage, lookOf]);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["tenant", tenantId, "allocations"] });
-  const step = stepDays(span);
-  const stepText = span === 1 ? "week" : "4 weeks";
   const open = cell ? people.data?.find((e) => e.id === cell.employeeId) : undefined;
 
   return (
     <div>
       <PageHeader title={manage ? "Resource planner" : "My work"} description="Planned project and internal time per day against each person's available hours. Closure days and approved leave have no hours and can't be given new work. Planned time is not worked, approved or billable time." />
       <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2">
-        <div className="flex items-center gap-1">
-          <Button variant="outline" size="icon" aria-label={`Previous ${stepText}`} onClick={() => go({ from: addDays(monday, -step) })}><ChevronLeft className="h-4 w-4" /></Button>
-          <Button variant="outline" size="sm" onClick={() => go({ from: thisMonday })}>Today</Button>
-          <Button variant="outline" size="icon" aria-label={`Next ${stepText}`} onClick={() => go({ from: addDays(monday, step) })}><ChevronRight className="h-4 w-4" /></Button>
-        </div>
-        <div className="grid gap-1"><Label htmlFor="pfrom" className="text-xs">Start from (Monday of)</Label>
-          <Input id="pfrom" type="date" className="h-9 w-40" value={monday} onChange={(e) => { if (isDateOnly(e.target.value)) go({ from: startOfWeek(e.target.value) }); }} />
-        </div>
-        <div role="group" aria-label="Lookahead" className="flex overflow-hidden rounded-md border">
-          {LOOKAHEADS.map((n) => (
-            <button key={n} type="button" aria-pressed={span === n} onClick={() => go({ weeks: n })}
-              className={cn("h-9 px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", span === n ? "bg-primary font-medium text-primary-foreground" : "bg-background hover:bg-muted")}>
-              {n} {n === 1 ? "week" : "weeks"}
-            </button>
-          ))}
-        </div>
-        <button type="button" aria-pressed={gapsOnly} onClick={() => go({ gaps: !gapsOnly })}
-          className={cn("h-9 rounded-md border px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", gapsOnly ? "border-destructive bg-destructive/10 font-medium text-destructive" : "bg-background hover:bg-muted")}>
-          Gaps only
-        </button>
+        <RangeControls id="pfrom" monday={monday} thisMonday={thisMonday} span={span} onChange={go} />
+        <button type="button" aria-pressed={gapsOnly} onClick={() => go({ gaps: !gapsOnly })} className={GAPS_TOGGLE(gapsOnly)}>Gaps only</button>
         {manage ? (
           <>
             <div className="grid gap-1"><Label htmlFor="ps" className="text-xs">Person</Label><Input id="ps" className="h-9 w-40" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name" /></div>

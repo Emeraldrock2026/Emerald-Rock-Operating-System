@@ -17,7 +17,7 @@ describe("Main navigation", () => {
     expect(labels(null, false)).toEqual(["Home"]);
   });
   it("keeps every destination for an Owner/Admin", () => {
-    expect(labels(ctx("owner_admin"))).toEqual(["Home", "Approvals", "My Team", "My Business", "Diary", "Projects", "Planner", "Timesheets", "People", "Clients", "Exports", "Settings"]);
+    expect(labels(ctx("owner_admin"))).toEqual(["Home", "Approvals", "My Team", "My Business", "My Space", "Diary", "Projects", "Planner", "Timesheets", "People", "Clients", "Exports", "Settings"]);
     expect(mainNav(ctx("owner_admin"), true).at(-1)?.to).toBe("/t/$tenantId/settings");
     expect(mainNav(ctx("owner_admin"), true).find((i) => i.key === "overview")?.to).toBe("/t/$tenantId/overview");
   });
@@ -25,13 +25,13 @@ describe("Main navigation", () => {
     expect(labels(ctx("resource_manager")).slice(0, 4)).toEqual(["Home", "Notifications", "My Team", "My Business"]);
   });
   it("shows an employee only their own areas: no My Team, no My Business", () => {
-    expect(labels(ctx("employee"))).toEqual(["Home", "Notifications", "Diary", "Projects", "My work", "Timesheets", "My hours", "Exports", "Settings"]);
+    expect(labels(ctx("employee"))).toEqual(["Home", "Notifications", "My Space", "Diary", "Projects", "My work", "Timesheets", "My hours", "Exports", "Settings"]);
     expect(mainNav(ctx("employee"), true).at(-1)?.to).toBe("/t/$tenantId/settings");
     expect(canSeeBusiness(ctx("employee"))).toBe(false);
     expect(canSeeTeam(ctx("employee"))).toBe(false);
   });
   it("drops areas whose module is switched off, My Team included", () => {
-    expect(labels(ctx("owner_admin", ["clients_projects"]), false)).toEqual(["Home", "Approvals", "My Business", "Diary", "Projects", "People", "Clients", "Settings"]);
+    expect(labels(ctx("owner_admin", ["clients_projects"]), false)).toEqual(["Home", "Approvals", "My Business", "My Space", "Diary", "Projects", "People", "Clients", "Settings"]);
     expect(canSeeTeam(ctx("resource_manager", ["clients_projects", "timesheets"]))).toBe(false);
   });
   it("gives nobody My Team or My Business in a suspended business or membership", () => {

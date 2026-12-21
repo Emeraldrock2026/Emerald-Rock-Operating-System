@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { categoryLabel, hrs } from "@/components/time/sheet-view";
 import { approvalInboxQuery } from "@/lib/approvals-data";
 import { ExpenseApprovals } from "@/components/expenses/expense-approvals";
+import { FlagInbox } from "@/components/diary/flags";
 import { myLineManagerQuery, useMyNotifications, type MyNotifications } from "@/lib/notifications-data";
 import { managerSentence, type Notification } from "@/lib/domain/notifications";
 import { friendlyError } from "@/lib/db-errors";
@@ -57,6 +58,7 @@ function ApprovalsPage() {
           : "Reminders about your own work and records. They clear by themselves once the thing behind them is done; no emails are sent."} />
       <div className="space-y-8">
         <ForYou mine={mine} approvals={allowed} />
+        {mine.employeeId ? <FlagInbox tenantId={tenantId} timezone={ctx.tenant?.timezone ?? "Europe/London"} /> : null}
         {allowed ? (
           <>
             {inbox.isPending ? <p className="text-sm text-muted-foreground">Loading what is waiting…</p> : null}
@@ -98,7 +100,7 @@ const URGENCY_LABEL: Record<Notification["urgency"], string> = { overdue: "Needs
 function ForYou({ mine, approvals }: { mine: MyNotifications; approvals: boolean }) {
   const { ctx, tenantId } = useTenant();
   const timeOn = ctx.enabledModules.includes("timesheets");
-  const own = mine.list.filter((n) => n.kind !== "approve_leave" && n.kind !== "approve_time");
+  const own = mine.list.filter((n) => n.kind !== "approve_leave" && n.kind !== "approve_time" && n.kind !== "flag");
   const manager = useQuery({ ...myLineManagerQuery(tenantId, mine.employeeId ?? ""), enabled: !!mine.employeeId, retry: false });
   const row = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
   const body = (n: Notification) => (

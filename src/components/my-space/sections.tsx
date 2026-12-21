@@ -17,6 +17,8 @@ import { closuresQuery } from "@/lib/calendar-data";
 import { closedDays } from "@/lib/domain/calendar";
 import { checkInsQuery, diaryQuery, leaveQuery, privateProfileQuery, reviewsQuery, trainingQuery } from "@/lib/my-space-data";
 import { useTenant } from "@/lib/use-tenant";
+import { DiaryWeek } from "@/components/diary/diary-week";
+import { FlagPanel } from "@/components/diary/flags";
 import { CARD, checked, dateOrNull, Empty, Field, H3, HINT, Load, sent, text, useSpaceWrite, type Viewer } from "./shared";
 
 // ============ 1. My diary ============
@@ -26,6 +28,7 @@ export function DiarySection({ v }: { v: Viewer }) {
   const { ctx } = useTenant();
   const q = useQuery(diaryQuery(v.tenantId, v.employee.id));
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [flagDay, setFlagDay] = useState<string | null>(null);
   const save = useSpaceWrite(v, async (d: Draft) => {
     const row = { entry_date: d.entry_date, title: d.title.trim(), body: d.body.trim() };
     if (d.id) checked(await supabase.from("diary_entries").update(row).eq("id", d.id).eq("version", d.version!).select("id"));
@@ -40,9 +43,9 @@ export function DiarySection({ v }: { v: Viewer }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">Your diary is private to you. Nobody else, including Owner/Admins, can read it.</p>
+      <p className="text-sm text-muted-foreground">Your week from the Planner, where you are working, and your private notes. Notes are private to you: nobody else, including Owner/Admins and your line manager, can read them.</p>
       {draft ? (
-        <form onSubmit={submit} className={`${CARD} space-y-3`} aria-label={draft.id ? "Edit diary entry" : "New diary entry"}>
+        <form onSubmit={submit} className={`${CARD} space-y-3`} aria-label={draft.id ? "Edit private note" : "New private note"}>
           <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
             <Field id="d-date" label="Date"><Input id="d-date" type="date" required value={draft.entry_date} onChange={(e) => setDraft({ ...draft, entry_date: e.target.value })} /></Field>
             <Field id="d-title" label="Title (optional)"><Input id="d-title" maxLength={200} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></Field>
@@ -53,11 +56,14 @@ export function DiarySection({ v }: { v: Viewer }) {
             <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
           </div>
         </form>
-      ) : <Button type="button" className="h-11 px-5 text-[15px]" onClick={() => setDraft({ entry_date: v.today, title: "", body: "" })}><Plus aria-hidden /> New entry</Button>}
+      ) : <Button type="button" className="h-11 px-5 text-[15px]" onClick={() => setDraft({ entry_date: v.today, title: "", body: "" })}><Plus aria-hidden /> New private note</Button>}
 
-      <DiaryWeek v={v} canPlan={canPlan} entries={q.data ?? []} onNew={(d) => setDraft({ entry_date: d, title: "", body: "" })} onEdit={(r) => setDraft({ id: r.id, version: r.version, entry_date: r.entry_date, title: r.title, body: r.body })} />
+      <DiaryWeek tenantId={v.tenantId} employeeId={v.employee.id} today={v.today} can={{ plan: canPlan, projects: ctx.access ? can(ctx.access, "projects.view_allocated") : false }} notes={q.data ?? []}
+        onNewNote={(d) => setDraft({ entry_date: d, title: "", body: "" })} onEditNote={(r) => setDraft({ id: r.id, version: r.version, entry_date: r.entry_date, title: r.title, body: r.body })} onFlag={setFlagDay} />
 
-      <h3 className="pt-2 font-display text-lg font-bold text-foreground">All entries</h3>
+      <FlagPanel tenantId={v.tenantId} employeeId={v.employee.id} today={v.today} timezone={ctx.tenant?.timezone ?? "Europe/London"} ask={flagDay} onAsked={() => setFlagDay(null)} />
+
+      <h3 className="pt-2 font-display text-lg font-bold text-foreground">Private notes</h3>
       <Load q={q} what="Your diary">{(rows) => rows.length === 0 ? <Empty>No diary entries yet.</Empty> : (
         <ul className="space-y-3">
           {rows.map((r) => (
@@ -74,99 +80,7 @@ export function DiarySection({ v }: { v: Viewer }) {
           ))}
         </ul>
       )}</Load>
-      <ComingUp v={v} canPlan={canPlan} />
     </div>
-  );
-}
-
-/** Own planned work and booked leave from today to the end of next week, read with the person's own access. */
-type DiaryRow = { id: string; version: number; entry_date: string; title: string; body: string };
-const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-const DAY_CHIP = "block w-full rounded-md px-2.5 py-2 text-left text-sm";
-
-/** One week, a column per day: the person's own entries, planned hours, booked leave and closure days. No times are shown because none are recorded. */
-function DiaryWeek({ v, canPlan, entries, onNew, onEdit }: { v: Viewer; canPlan: boolean; entries: readonly DiaryRow[]; onNew: (date: string) => void; onEdit: (r: DiaryRow) => void }) {
-  const [start, setStart] = useState(() => weekDates(v.today)[0]!);
-  const days = weekDates(start);
-  const end = days[6]!;
-  const plan = useQuery({ ...myScheduleQuery(v.tenantId, v.employee.id, start, end), enabled: canPlan });
-  const leave = useQuery(leaveQuery(v.tenantId, v.employee.id));
-  const closures = useQuery(closuresQuery(v.tenantId));
-  const closed = closures.data ? closedDays(closures.data, start, end) : new Map<string, string>();
-  const planned = new Map((plan.data ? planByDay(plan.data) : []).map((d) => [d.date, d.total]));
-  const booked = (leave.data?.requests ?? []).filter((r) => r.status === "approved" && r.starts_on <= end && r.ends_on >= start);
-  const shown = days.map((d, i) => ({ d, i })).filter(({ d, i }) => i < 5 || planned.has(d) || entries.some((e) => e.entry_date === d));
-  const thisWeek = weekDates(v.today)[0]!;
-  return (
-    <section aria-labelledby="diary-week" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 id="diary-week" className="mr-auto font-display text-2xl font-bold text-foreground">{start === thisWeek ? "This week" : `Week of ${formatDateGB(start)}`}</h3>
-        <Button type="button" variant="outline" size="sm" onClick={() => setStart(addDays(start, -7))}>Previous week</Button>
-        <Button type="button" variant="outline" size="sm" disabled={start === thisWeek} onClick={() => setStart(thisWeek)}>This week</Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => setStart(addDays(start, 7))}>Next week</Button>
-      </div>
-      <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card" tabIndex={0} role="region" aria-label="Week by day">
-        <ol className="grid min-w-[44rem] divide-x divide-border" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
-          {shown.map(({ d, i }) => {
-            const closure = closed.get(d);
-            const off = booked.some((r) => r.starts_on <= d && r.ends_on >= d);
-            const hours = planned.get(d);
-            const own = entries.filter((e) => e.entry_date === d);
-            return (
-              <li key={d} className={closure ? "min-h-48 bg-chip-rose/40" : "min-h-48"} {...(d === v.today ? { "aria-current": "date" as const } : {})}>
-                <p className={`border-b border-border px-3 py-2.5 text-center font-display text-lg font-bold ${d === v.today ? "bg-success-surface text-foreground ring-2 ring-inset ring-primary" : "text-foreground"}`}>{DAY_NAMES[i]} {Number(d.slice(8))}</p>
-                <div className="space-y-1.5 p-2">
-                  {closure ? <p className={`${DAY_CHIP} font-semibold text-destructive`}>{closure}</p> : null}
-                  {off && !closure ? <p className={`${DAY_CHIP} bg-chip-violet font-semibold text-chip-fg`}>Annual leave</p> : null}
-                  {hours ? <p className={`${DAY_CHIP} bg-chip-blue text-chip-fg`}><span className="block font-semibold">Planned work</span><span className="block text-xs">{roundHours(hours)} h</span></p> : null}
-                  {own.map((e) => (
-                    <button key={e.id} type="button" onClick={() => onEdit(e)} className={`${DAY_CHIP} bg-success-surface text-foreground outline-hidden hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring`}>
-                      <span className="block truncate font-semibold">{e.title || "Diary entry"}</span>
-                      <span className="line-clamp-2 break-words text-xs text-muted-foreground">{e.body}</span>
-                    </button>
-                  ))}
-                  <button type="button" onClick={() => onNew(d)} aria-label={`New entry on ${formatDateGB(d)}`} className="flex h-8 w-full items-center justify-center rounded-md text-muted-foreground outline-hidden hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-4" aria-hidden /></button>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-      {plan.error || leave.error || closures.error ? <p role="alert" className="text-sm text-destructive">Part of this week didn't load, so planned work, leave or closure days may be missing above.</p> : null}
-    </section>
-  );
-}
-
-function ComingUp({ v, canPlan }: { v: Viewer; canPlan: boolean }) {
-  const range = scheduleRange(v.today);
-  const plan = useQuery({ ...myScheduleQuery(v.tenantId, v.employee.id, range.from, range.to), enabled: canPlan });
-  const leave = useQuery(leaveQuery(v.tenantId, v.employee.id));
-  const closures = useQuery(closuresQuery(v.tenantId));
-  const closed = closures.data ? [...closedDays(closures.data, range.from, range.to).entries()] : [];
-  const days = plan.data ? planByDay(plan.data) : [];
-  const booked = (leave.data?.requests ?? []).filter((r) => r.status === "approved" && r.starts_on <= range.to && r.ends_on >= range.from);
-  return (
-    <section aria-labelledby="coming-up" className={CARD}>
-      <h3 id="coming-up" className={H3}>Coming up to {formatDateGB(range.to)}</h3>
-      {!canPlan ? <p className={`mt-2 ${HINT}`}>Resource planning isn't switched on, so planned work isn't shown.</p>
-        : plan.error ? <p className="mt-2 text-sm text-destructive">Your planned work didn't load.</p>
-        : !plan.data ? <p className="mt-2 text-sm text-muted-foreground">Loading planned work…</p>
-        : days.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No planned work.</p> : (
-          <ul className="mt-2 divide-y divide-border text-sm">
-            {days.map((d) => <li key={d.date} className="flex justify-between gap-3 py-1.5"><span className="font-mono text-xs text-muted-foreground">{dayLabelGB(d.date)}</span><span className="font-mono">{roundHours(d.total)} h planned</span></li>)}
-          </ul>
-        )}
-      {leave.error ? <p className="mt-2 text-sm text-destructive">Your booked leave didn't load.</p> : booked.length ? (
-        <ul className="mt-2 space-y-1 border-t border-border pt-2 text-sm">
-          {booked.map((r) => <li key={r.id}>Annual leave <span className="font-mono">{formatDateGB(r.starts_on)}</span> – <span className="font-mono">{formatDateGB(r.ends_on)}</span> · <span className="font-mono">{r.hours} h</span></li>)}
-        </ul>
-      ) : leave.data ? <p className={`mt-2 ${HINT}`}>No booked leave in these dates.</p> : null}
-      {closures.error ? <p className="mt-2 text-sm text-destructive">The working calendar didn't load.</p> : closed.length ? (
-        <ul className="mt-2 space-y-1 border-t border-border pt-2 text-sm">
-          {closed.map(([d, name]) => <li key={d}>Business closed <span className="font-mono">{dayLabelGB(d)}</span> · {name}</li>)}
-        </ul>
-      ) : null}
-    </section>
   );
 }
 

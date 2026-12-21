@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { approvalSummaryQuery } from "@/lib/approvals-data";
 import { myOpenSheetsQuery } from "@/lib/home-data";
 import { myEmployeeQuery } from "@/lib/time-data";
+import { flagInboxQuery } from "@/lib/diary-data";
+import { openFlags } from "@/lib/domain/flags";
 import { todayIn } from "@/lib/domain/dates";
 import { can } from "@/lib/domain/permissions";
 import { buildNotifications, notificationCount, parseMyManager, type ActionRow, type MyManager, type Notification, type TrainingRow } from "@/lib/domain/notifications";
@@ -73,14 +75,17 @@ export function useMyNotifications(ctx: TenantContext, tenantId: string, userId:
   const sheets = useQuery({ ...myOpenSheetsQuery(tenantId, id ?? ""), enabled: canTime && !!id });
   const actions = useQuery({ ...myOpenActionsQuery(tenantId, id ?? ""), enabled: !!id });
   const training = useQuery({ ...myExpiringTrainingQuery(tenantId, id ?? ""), enabled: !!id });
-  const list = buildNotifications({ today, sheets: sheets.data, actions: actions.data, training: training.data, summary: summary.data });
-  const failed = [me.error ? "your person record" : "", sheets.error ? "your timesheets" : "", actions.error ? "your check-in actions" : "", training.error ? "your training reminders" : "", summary.error ? "approvals" : ""].filter(Boolean);
+  // Flags raised to this person as someone's current line manager; the database returns none to anyone else.
+  const flags = useQuery({ ...flagInboxQuery(tenantId), enabled: !!id, retry: false });
+  const flagsOpen = flags.data ? openFlags(flags.data) : 0;
+  const list = buildNotifications({ today, sheets: sheets.data, actions: actions.data, training: training.data, summary: summary.data, flagsOpen });
+  const failed = [me.error ? "your person record" : "", sheets.error ? "your timesheets" : "", actions.error ? "your check-in actions" : "", training.error ? "your training reminders" : "", summary.error ? "approvals" : "", flags.error ? "flags from your team" : ""].filter(Boolean);
   return {
-    list, count: notificationCount(list, summary.data), summary: summary.data, sheets: sheets.data ?? [],
+    list, count: notificationCount(list, summary.data, flagsOpen), summary: summary.data, sheets: sheets.data ?? [],
     employeeId: me.isPending && usable ? undefined : (id ?? null),
     inactive: !!me.data && !me.data.active,
     loading: usable && (me.isPending || summary.isPending || (!!id && (actions.isPending || training.isPending || (canTime && sheets.isPending)))),
     failed,
-    retry: () => { for (const q of [me, sheets, actions, training, summary]) if (q.error) void q.refetch(); },
+    retry: () => { for (const q of [me, sheets, actions, training, summary, flags]) if (q.error) void q.refetch(); },
   };
 }

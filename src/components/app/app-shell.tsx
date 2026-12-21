@@ -33,13 +33,13 @@ import { forgetOtherTenants, isUsable, myMembershipsQuery, type TenantContext } 
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavKey, LucideIcon> = {
-  home: Home, approvals: ClipboardCheck, team: UsersRound, overview: Layers, diary: Calendar, people: Users, projects: Folder, planner: CalendarRange,
+  home: Home, approvals: ClipboardCheck, team: UsersRound, overview: Layers, space: UserRound, diary: Calendar, people: Users, projects: Folder, planner: CalendarRange,
   time: Clock, clients: Briefcase, exports: Download, settings: Settings,
 };
 /** The first block of the menu: the three "My" pages and what is waiting. Everything else is day-to-day work. */
-const PERSONAL: readonly NavKey[] = ["approvals", "team", "overview"];
+const PERSONAL: readonly NavKey[] = ["approvals", "team", "overview", "space"];
 const SUFFIX: Record<NavKey, string> = {
-  home: "", approvals: "/approvals", team: "/team", overview: "/overview", diary: "/people/me", people: "/people", projects: "/projects",
+  home: "", approvals: "/approvals", team: "/team", overview: "/overview", space: "/people/me", diary: "/people/me", people: "/people", projects: "/projects",
   planner: "/planner", time: "/time", clients: "/clients", exports: "/exports", settings: "/settings",
 };
 
@@ -62,8 +62,8 @@ function useActiveKey(tenantId: string): { key: NavKey; path: string; search: Re
   const path = location.pathname.startsWith(base) ? location.pathname.slice(base.length).replace(/\/$/, "") : "";
   const diary = path === "/people/me" && search["section"] === "diary";
   // Finance has no menu item of its own: it is a section of My Business.
-  const key = diary ? "diary" : path === "" ? "home" : path === "/finance" || path.startsWith("/finance/") || path === "/opportunities" ? "overview"
-    : ((Object.keys(SUFFIX) as NavKey[]).find((k) => k !== "home" && k !== "diary" && (path === SUFFIX[k] || path.startsWith(`${SUFFIX[k]}/`))) ?? "home");
+  const key = diary ? "diary" : path === "/people/me" ? "space" : path === "" ? "home" : path === "/finance" || path.startsWith("/finance/") || path === "/opportunities" ? "overview"
+    : ((Object.keys(SUFFIX) as NavKey[]).find((k) => k !== "home" && k !== "diary" && k !== "space" && (path === SUFFIX[k] || path.startsWith(`${SUFFIX[k]}/`))) ?? "home");
   return { key, path, search };
 }
 
@@ -196,7 +196,7 @@ function Rail({ ctx, tenant, user, standard, items, active, group, waiting, onNa
   const view = active.key === "time" ? active.search["view"] : undefined;
   const week = typeof active.search["week"] === "string" ? (active.search["week"] as string) : undefined;
   const activeView = timeItems.some((t) => t.view === view) ? view : undefined;
-  const inPeople = active.key === "people" || active.key === "diary";
+  const inPeople = active.key === "people" || active.key === "diary" || active.key === "space";
   const financeItems = financeNav(ctx.access);
   const inFinance = active.path === "/finance";
   const showOpportunities = canSeeOpportunities(ctx.access);

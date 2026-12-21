@@ -104,3 +104,15 @@ describe("own line manager", () => {
     expect(managerSentence(null, true)).toMatch(/No line manager/);
   });
 });
+
+describe("flags raised to a line manager", () => {
+  it("adds one alert and counts each open flag once", async () => {
+    const { buildNotifications, notificationCount } = await import("./notifications");
+    const list = buildNotifications({ today: "2026-12-21", flagsOpen: 2 });
+    expect(list.map((n) => n.kind)).toEqual(["flag"]);
+    expect(list[0]!.title).toBe("2 issues flagged to you by your team");
+    expect(notificationCount(list, null, 2)).toBe(2);
+    expect(buildNotifications({ today: "2026-12-21", flagsOpen: 0 })).toEqual([]);
+    expect(notificationCount([], null)).toBe(0);
+  });
+});

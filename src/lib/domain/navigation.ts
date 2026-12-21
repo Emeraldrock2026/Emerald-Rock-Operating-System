@@ -4,7 +4,7 @@ import { can, type MembershipContext } from "./permissions";
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
  * the database remains the source of truth for the data behind each one.
  */
-export type NavKey = "home" | "approvals" | "team" | "overview" | "diary" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
+export type NavKey = "home" | "approvals" | "team" | "overview" | "space" | "diary" | "people" | "projects" | "planner" | "time" | "clients" | "exports" | "settings";
 export type NavPath =
   | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
   | "/t/$tenantId/time" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
@@ -38,6 +38,8 @@ export function mainNav(access: MembershipContext | null, hasExports: boolean, a
   }
   if (canSeeTeam(access)) items.push({ key: "team", label: "My Team", to: "/t/$tenantId/team" });
   if (canSeeBusiness(access)) items.push({ key: "overview", label: "My Business", to: "/t/$tenantId/overview" });
+  // The employee dashboard: today, the week ahead, action items and the person's own records.
+  if (access && can(access, "hr.own")) items.push({ key: "space", label: "My Space", to: "/t/$tenantId/people/me" });
   if (!access) return items;
   const active = access.status === "active" && access.tenantActive;
   // Day-to-day work, in the order people reach for it: own diary, projects, plan, time, then people and clients.

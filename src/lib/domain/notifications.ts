@@ -13,7 +13,7 @@ export const TRAINING_WARNING_DAYS = 30;
 export interface ActionRow { id: string; description: string; owner: string; due_on: DateOnly | null; done: boolean }
 export interface TrainingRow { id: string; title: string; status: string; expires_on: DateOnly | null }
 
-export type NotificationKind = "timesheet_returned" | "timesheet_draft" | "action" | "training" | "approve_leave" | "approve_time";
+export type NotificationKind = "timesheet_returned" | "timesheet_draft" | "action" | "training" | "approve_leave" | "approve_time" | "flag";
 export type Urgency = "overdue" | "soon" | "open";
 export type NotificationLink =
   | { to: "time"; week: DateOnly }
@@ -99,19 +99,26 @@ export interface NotificationInput {
   actions?: readonly ActionRow[] | undefined;
   training?: readonly TrainingRow[] | undefined;
   summary?: ApprovalSummary | null | undefined;
+  /** Open flags raised to this person by the people they currently line manage. */
+  flagsOpen?: number | undefined;
+}
+
+/** One alert for flags raised to this person as a line manager; the flags themselves are listed on Notifications. */
+export function flagNotifications(open: number | undefined): Notification[] {
+  return open && open > 0 ? [{ key: "flags", kind: "flag", title: `${open} ${open === 1 ? "issue" : "issues"} flagged to you by your team`, detail: "Open Notifications to read and resolve", urgency: "open", date: null, link: { to: "approvals" } }] : [];
 }
 
 /** Everything for one person, most pressing group first, with no record listed twice. */
 export function buildNotifications(i: NotificationInput): Notification[] {
-  const all = [...timesheetNotifications(i.sheets ?? []), ...approvalNotifications(i.summary), ...actionNotifications(i.actions ?? [], i.today), ...trainingNotifications(i.training ?? [], i.today)];
+  const all = [...timesheetNotifications(i.sheets ?? []), ...approvalNotifications(i.summary), ...flagNotifications(i.flagsOpen), ...actionNotifications(i.actions ?? [], i.today), ...trainingNotifications(i.training ?? [], i.today)];
   const seen = new Set<string>();
   return all.filter((n) => (seen.has(n.key) ? false : (seen.add(n.key), true)));
 }
 
 /** The number shown beside the menu item: items, with approvals counted individually rather than as one alert. */
-export function notificationCount(list: readonly Notification[], summary: ApprovalSummary | null | undefined): number {
-  const personal = list.filter((n) => n.kind !== "approve_leave" && n.kind !== "approve_time").length;
-  return personal + (summary?.approver ? summary.timesheets + summary.leave : 0);
+export function notificationCount(list: readonly Notification[], summary: ApprovalSummary | null | undefined, flagsOpen = 0): number {
+  const personal = list.filter((n) => n.kind !== "approve_leave" && n.kind !== "approve_time" && n.kind !== "flag").length;
+  return personal + (summary?.approver ? summary.timesheets + summary.leave : 0) + Math.max(0, flagsOpen);
 }
 
 export interface ReminderRow { kind: "action" | "training"; count: number; text: string; detail: string; urgency: Urgency; section: "check-ins" | "training" }

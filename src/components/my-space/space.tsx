@@ -10,6 +10,7 @@ import { DocumentsSection } from "./documents";
 import { LeaveSection } from "./leave";
 import { CheckInsSection, DiarySection, ProfileSection, ReviewsSection, TrainingSection } from "./sections";
 import { CARD, type Viewer } from "./shared";
+import { EmployeeDashboard } from "./dashboard";
 
 /** One person's space. Which sections exist depends only on whether the viewer is that person. */
 export function EmployeeSpace({ v, section, onSelect }: { v: Viewer; section: SpaceSection; onSelect: (s: SpaceSection) => void }) {
@@ -67,9 +68,10 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[15px] text-muted-foreground">{v.isSelf ? "Your personal employee hub." : "Shared records for this person. Their diary stays private to them."}</p>
+        <p className="text-[15px] text-muted-foreground">{v.isSelf ? "Your dashboard: today, the week ahead, what needs you, then your records." : "Shared records for this person. Their diary stays private to them."}</p>
         <Button type="button" className="h-11 px-5 text-[15px]" onClick={() => onSelect("leave")}><CalendarDays aria-hidden /> {v.isSelf ? "Book leave" : "Leave"}</Button>
       </div>
+      {v.isSelf ? <EmployeeDashboard v={v} onSelect={onSelect} /> : null}
       <div className="grid gap-5 lg:grid-cols-2">
         <section aria-label="Profile and annual leave" className={CARD}>
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 border-b border-border pb-5">

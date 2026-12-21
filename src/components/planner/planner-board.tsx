@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type DragEvent } from "react";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DAY_LABELS } from "@/lib/people";
@@ -106,17 +106,22 @@ interface GridProps {
   lookOf: LookOf;
   onOpen: (employeeId: string, date: DateOnly, pick?: Pick) => void;
   onOpenWeek: (monday: DateOnly) => void;
+  /** Where the person says they are working that day, when the viewer may see it. */
+  placeOf?: (employeeId: string, date: DateOnly) => string | null;
+  /** Read-only workload views also show booked against available hours for each week, and each person's mix of work. */
+  summary?: boolean;
 }
 
 const weekday = (d: DateOnly, i: number) => `${DAY_LABELS[i % 7]} ${formatDateGB(d).slice(0, 5)}`;
 
-function dayAria(name: string, d: DateOnly, i: number, x: PlanDay, armed: Look | null): string {
+function dayAria(name: string, d: DateOnly, i: number, x: PlanDay, armed: Look | null, place: string | null = null): string {
   const parts = [`${name}, ${DAY_LABELS[i % 7]} ${formatDateGB(d)}`];
   if (x.block) parts.push(x.block.kind === "closed" ? `closed: ${x.block.name}` : "approved leave");
   parts.push(x.block || x.available > 0 || x.booked > 0 ? `${x.booked} of ${x.available} hours booked` : "not a working day");
   if (x.free > 0) parts.push(`${x.free} hours free`);
   if (x.over > 0) parts.push(`over-booked by ${x.over} hours`);
   if (x.clash) parts.push("clash: work booked here needs moving");
+  if (place) parts.push(`working: ${place}`);
   if (armed) parts.push(`book ${armed.full}`);
   return parts.join(", ");
 }
@@ -125,11 +130,12 @@ function useCell(p: GridProps) {
   const armedLook = p.armed ? p.lookOf(p.armed.kind, p.armed.ref) : null;
   return (row: PlanRow, d: DateOnly, i: number) => {
     const x = p.dayOf(row.id, d);
+    const place = p.placeOf?.(row.id, d) ?? null;
     return {
-      x, groups: groupDay(p.entriesOf(row.id, d)),
+      x, place, groups: groupDay(p.entriesOf(row.id, d)),
       button: {
         type: "button" as const,
-        "aria-label": dayAria(row.name, d, i, x, armedLook),
+        "aria-label": dayAria(row.name, d, i, x, armedLook, place),
         onClick: () => p.onOpen(row.id, d, p.armed ?? undefined),
         ...(p.manage ? {
           onDragOver: (e: DragEvent) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; },
@@ -140,13 +146,14 @@ function useCell(p: GridProps) {
   };
 }
 
-const flag = "inline-flex items-center gap-0.5 rounded bg-destructive px-1 py-0.5 text-[10px] font-semibold leading-3 text-destructive-foreground";
-const gap = "rounded border border-dashed border-destructive bg-destructive/10 px-1 py-0.5 text-[11px] font-semibold leading-4 text-destructive";
+export const PLACE_CHIP = "inline-flex max-w-full items-center gap-0.5 rounded border border-border bg-background px-1 py-0.5 text-[10px] font-medium leading-4 text-foreground";
+export const FLAG_CHIP = "inline-flex items-center gap-0.5 rounded bg-destructive px-1 py-0.5 text-[10px] font-semibold leading-3 text-destructive-foreground";
+export const GAP_CHIP = "rounded border border-dashed border-destructive bg-destructive/10 px-1 py-0.5 text-[11px] font-semibold leading-4 text-destructive";
 
 /** One day in full: every kind of work with its code and hours, leave or closure, the red gap and any clash. */
-function DayDetail(props: { x: PlanDay; groups: ReturnType<typeof groupDay>; lookOf: LookOf; filter: string; wide?: boolean }) {
+export function DayDetail(props: { x: PlanDay; groups: ReturnType<typeof groupDay>; lookOf: LookOf; filter: string; wide?: boolean; place?: string | null }) {
   const { x, groups } = props;
-  const empty = !x.block && groups.length === 0 && x.free === 0;
+  const empty = !x.block && groups.length === 0 && x.free === 0 && !props.place;
   return (
     <span className={cn("flex gap-1", props.wide ? "flex-row flex-wrap items-center" : "flex-col")}>
       {x.block?.kind === "closed" ? <span className="plan-closed rounded border px-1 py-0.5 text-[10px] font-semibold uppercase leading-4 tracking-wide" title={x.block.name}>Closed</span> : null}
@@ -156,10 +163,11 @@ function DayDetail(props: { x: PlanDay; groups: ReturnType<typeof groupDay>; loo
           className={cn("flex items-center justify-between gap-1 rounded px-1 py-0.5 font-mono text-[11px] leading-4", props.filter && props.filter !== g.key && "opacity-30")}>
           <span className="truncate font-semibold">{l.code}</span><span className="shrink-0">{g.hours}</span>
         </span>); })}
-      {x.free > 0 ? <span className={gap}>{formatPlanHours(x.free)} free</span> : null}
-      {x.clash ? <span className={flag}><AlertTriangle className="size-3" aria-hidden /> Clash</span> : null}
-      {x.over > 0 ? <span className={flag}><AlertTriangle className="size-3" aria-hidden /> Over {formatPlanHours(x.over)}</span> : null}
+      {x.free > 0 ? <span className={GAP_CHIP}>{formatPlanHours(x.free)} free</span> : null}
+      {x.clash ? <span className={FLAG_CHIP}><AlertTriangle className="size-3" aria-hidden /> Clash</span> : null}
+      {x.over > 0 ? <span className={FLAG_CHIP}><AlertTriangle className="size-3" aria-hidden /> Over {formatPlanHours(x.over)}</span> : null}
       {groups.some((g) => g.review) ? <span className="text-[10px] font-medium text-destructive">Needs review</span> : null}
+      {props.place ? <span className={PLACE_CHIP} title={`Working: ${props.place}`}><MapPin className="size-3 shrink-0" aria-hidden /><span className="truncate">{props.place}</span></span> : null}
       {empty ? <span className="text-xs text-muted-foreground" aria-hidden>–</span> : null}
     </span>
   );
@@ -193,13 +201,26 @@ function totalsText(t: PlanTotals): string {
 }
 
 /** Free hours and warnings for a run of days: the red figure is the sum of each day's gap. */
-function TotalsLine({ t, label }: { t: PlanTotals; label?: string }) {
+/** A person's mix of work across the dates shown, as one colour bar: each project or activity in its own colour, widest first. */
+export function MixBar({ entries, lookOf }: { entries: readonly PlanEntry[]; lookOf: LookOf }) {
+  const groups = groupDay(entries);
+  const whole = groups.reduce((s, g) => s + g.hours, 0);
+  if (whole <= 0) return null;
+  const text = groups.map((g) => `${lookOf(g.kind, g.ref).code} ${formatPlanHours(g.hours)}`).join(", ");
+  return (
+    <span role="img" aria-label={`Mix of work: ${text}`} title={text} className="mt-1 flex h-2 w-full min-w-16 overflow-hidden rounded-sm border border-border">
+      {groups.map((g) => <span key={g.key} style={{ width: `${(g.hours / whole) * 100}%`, backgroundColor: lookOf(g.kind, g.ref).colour }} />)}
+    </span>
+  );
+}
+
+export function TotalsLine({ t, label }: { t: PlanTotals; label?: string }) {
   const warn = totalsText(t);
   return (
     <span className="flex flex-wrap items-center gap-1 text-[11px] leading-4">
       {t.free > 0 ? <span className="font-semibold text-destructive">{formatPlanHours(t.free)} free</span>
         : <span className="text-muted-foreground">{t.available > 0 ? "No gaps" : "No working hours"}</span>}
-      {warn ? <span className={flag} title={warn}><AlertTriangle className="size-3" aria-hidden /><span className="sr-only">{warn}</span><span aria-hidden>{t.clashDays + t.overDays}</span></span> : null}
+      {warn ? <span className={FLAG_CHIP} title={warn}><AlertTriangle className="size-3" aria-hidden /><span className="sr-only">{warn}</span><span aria-hidden>{t.clashDays + t.overDays}</span></span> : null}
       {label ? <span className="text-muted-foreground">{label}</span> : null}
     </span>
   );
@@ -229,6 +250,7 @@ export function PlannerGrid(p: GridProps) {
 
   const weekCell = (row: PlanRow, week: DateOnly[]) => (
     <>
+      {p.summary ? <span className="block text-[11px] leading-4 text-muted-foreground">{rowTotals(row, week).booked} of {rowTotals(row, week).available} h</span> : null}
       <TotalsLine t={rowTotals(row, week)} />
       <span className="mt-1 flex gap-0.5">
         {week.map((d, i) => { const c = cell(row, d, i); return (
@@ -265,11 +287,12 @@ export function PlannerGrid(p: GridProps) {
                 <th scope="row" className={cn(sticky, "w-44 max-w-44 border-b p-2 text-left align-top")}><PersonLabel row={row} /></th>
                 {one ? days.map((d, i) => { const c = cell(row, d, i); return (
                   <td key={d} className={cn("border-b p-1 align-top", d === p.today && "bg-accent/40")}>
-                    <button {...c.button} className={cn(cellButton(c.x, !!p.armed), "min-h-12")}><DayDetail x={c.x} groups={c.groups} lookOf={p.lookOf} filter={p.filter} /></button>
+                    <button {...c.button} className={cn(cellButton(c.x, !!p.armed), "min-h-12")}><DayDetail x={c.x} groups={c.groups} lookOf={p.lookOf} filter={p.filter} place={c.place} /></button>
                   </td>); }) : p.weeks.map((w) => <td key={w[0]} className="border-b p-1.5 align-top">{weekCell(row, w)}</td>)}
                 <td className="border-b p-2 text-right align-top">
                   <span className="block text-xs text-muted-foreground">{t.booked} of {t.available} h booked</span>
                   <span className="flex justify-end"><TotalsLine t={t} /></span>
+                  {p.summary ? <MixBar entries={days.flatMap((d) => p.entriesOf(row.id, d))} lookOf={p.lookOf} /> : null}
                 </td>
               </tr>); })}
           </tbody>
@@ -291,7 +314,11 @@ export function PlannerGrid(p: GridProps) {
           <li key={row.id} className="rounded-lg border bg-card p-3">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
               <div className="min-w-0 text-sm"><PersonLabel row={row} /></div>
-              <TotalsLine t={rowTotals(row, days)} />
+              <span className="min-w-20 text-right">
+                {p.summary ? <span className="block text-[11px] leading-4 text-muted-foreground">{rowTotals(row, days).booked} of {rowTotals(row, days).available} h</span> : null}
+                <span className="flex justify-end"><TotalsLine t={rowTotals(row, days)} /></span>
+                {p.summary ? <MixBar entries={days.flatMap((d) => p.entriesOf(row.id, d))} lookOf={p.lookOf} /> : null}
+              </span>
             </div>
             {one ? (
               <ul className="mt-2 divide-y">
@@ -299,7 +326,7 @@ export function PlannerGrid(p: GridProps) {
                   <li key={d}>
                     <button {...c.button} className={cn("grid w-full grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-2 rounded-md px-1 py-2 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", d === p.today && "bg-accent/50")}>
                       <span className="text-xs font-medium">{weekday(d, i)}</span>
-                      <DayDetail x={c.x} groups={c.groups} lookOf={p.lookOf} filter={p.filter} wide />
+                      <DayDetail x={c.x} groups={c.groups} lookOf={p.lookOf} filter={p.filter} place={c.place} wide />
                     </button>
                   </li>); })}
               </ul>
