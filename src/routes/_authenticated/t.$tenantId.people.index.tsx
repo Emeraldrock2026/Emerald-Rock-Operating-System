@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
+import { newStartForm, StartersLink, StartFields } from "@/components/people/starters";
 import { TrainingMatrixLink } from "@/components/people/training-matrix";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +16,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useTenant } from "@/lib/use-tenant";
 import { can } from "@/lib/domain/permissions";
 import { capacityOn } from "@/lib/domain/capacity";
-import { weekDates, todayIn } from "@/lib/domain/dates";
+import { formatDateGB, weekDates, todayIn, type DateOnly } from "@/lib/domain/dates";
+import { checkStart, type StartForm } from "@/lib/domain/starters";
+import { addEmployeeWithOnboarding } from "@/lib/starters-data";
 import { friendlyError } from "@/lib/db-errors";
 import { employeesQuery, patternsQuery } from "@/lib/people";
 
@@ -36,6 +40,7 @@ function PeoplePage() {
   const { ctx, tenantId } = useTenant();
   const manage = ctx.access ? can(ctx.access, "employees.manage") : false;
   const viewAll = ctx.access ? can(ctx.access, "employees.view_all") : false;
+  const hrAdmin = ctx.access ? can(ctx.access, "hr.admin") : false;
   const employees = useQuery(employeesQuery(tenantId));
   const patterns = useQuery(patternsQuery(tenantId));
   const [showInactive, setShowInactive] = useState(false);
@@ -50,7 +55,7 @@ function PeoplePage() {
       <PageHeader
         title={viewAll ? "People" : "My hours"}
         description={viewAll ? "Everyone who can be planned, with this week's working hours." : "Your record and working hours."}
-        actions={<><TrainingMatrixLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" />{manage ? <AddEmployee tenantId={tenantId} /> : null}</>}
+        actions={<><TrainingMatrixLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /><StartersLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" />{manage ? <AddEmployee tenantId={tenantId} today={today} onboarding={hrAdmin} /> : null}</>}
       />
       {employees.error ? <p className="text-sm text-destructive">{friendlyError(employees.error)}</p> : null}
       {employees.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
@@ -103,17 +108,25 @@ function PeoplePage() {
   );
 }
 
-function AddEmployee({ tenantId }: { tenantId: string }) {
+/** Adding a person. For Owner/Admins an onboarding plan is created with them unless it is unticked; everyone else adds people exactly as before. */
+function AddEmployee({ tenantId, today, onboarding }: { tenantId: string; today: DateOnly; onboarding: boolean }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [withPlan, setWithPlan] = useState(true);
+  const [start, setStart] = useState<StartForm>(() => newStartForm(today));
+  // One request id per person being added, kept across retries so a repeated save can't add them twice.
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const add = useMutation({
-    mutationFn: async (v: { full_name: string; job_title: string; email: string | null }) => {
-      const { error } = await supabase.from("employees").insert({ tenant_id: tenantId, ...v });
+    mutationFn: async (v: { full_name: string; job_title: string; email: string | null; plan: { start: string; probation: boolean; weeks: number[] } | null }) => {
+      const { plan, ...person } = v;
+      if (plan) { await addEmployeeWithOnboarding(tenantId, person, { ...plan, requestId }); return plan.start; }
+      const { error } = await supabase.from("employees").insert({ tenant_id: tenantId, ...person });
       if (error) throw error;
+      return null;
     },
-    onSuccess: () => {
-      toast.success("Person added with the business's standard working week.");
-      setOpen(false);
+    onSuccess: (planStart) => {
+      toast.success(planStart ? `Person added with the standard working week and an onboarding plan from ${formatDateGB(planStart)}.` : "Person added with the business's standard working week.");
+      setOpen(false); setRequestId(crypto.randomUUID()); setStart(newStartForm(today)); setWithPlan(true);
       void qc.invalidateQueries({ queryKey: ["tenant", tenantId] });
     },
     onError: (e) => toast.error(friendlyError(e)),
@@ -122,14 +135,20 @@ function AddEmployee({ tenantId }: { tenantId: string }) {
     ev.preventDefault();
     const f = new FormData(ev.currentTarget);
     const email = String(f.get("email") ?? "").trim();
-    add.mutate({ full_name: String(f.get("full_name") ?? "").trim(), job_title: String(f.get("job_title") ?? "").trim(), email: email || null });
+    let plan: { start: string; probation: boolean; weeks: number[] } | null = null;
+    if (onboarding && withPlan) {
+      const v = checkStart(start, today);
+      if ("problem" in v) { toast.error(v.problem); return; }
+      plan = v;
+    }
+    add.mutate({ full_name: String(f.get("full_name") ?? "").trim(), job_title: String(f.get("job_title") ?? "").trim(), email: email || null, plan });
   };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>Add person</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add person</DialogTitle>
         </DialogHeader>
@@ -146,6 +165,17 @@ function AddEmployee({ tenantId }: { tenantId: string }) {
             <Label htmlFor="email">Email (optional)</Label>
             <Input id="email" name="email" type="email" />
           </div>
+          {onboarding ? (
+            <fieldset className="space-y-3 rounded-md border border-border p-3">
+              <legend className="px-1 text-sm font-semibold text-foreground">Onboarding</legend>
+              <div className="flex items-center gap-2">
+                <Checkbox id="with-plan" checked={withPlan} onCheckedChange={(c) => setWithPlan(c === true)} />
+                <Label htmlFor="with-plan">Create an onboarding plan</Label>
+              </div>
+              {withPlan ? <StartFields id="add" value={start} onChange={setStart} />
+                : <p className="text-xs text-muted-foreground">No plan will be created, for example for someone who isn't a new starter. You can start one later from their record.</p>}
+            </fieldset>
+          ) : null}
         </form>
         <DialogFooter>
           <Button type="submit" form="add-employee" disabled={add.isPending}>

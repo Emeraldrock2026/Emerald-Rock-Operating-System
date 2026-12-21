@@ -19,6 +19,7 @@ import { DAY_LABELS, employeesQuery, linkableMembersQuery, patternsQuery } from 
 import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { EmployeeSpace } from "@/components/my-space/space";
 import { LineManagerCard } from "@/components/people/line-manager";
+import { PersonOnboardingCard } from "@/components/people/starters";
 import { isSpaceSection, spaceSections } from "@/lib/domain/my-space";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/people/$employeeId")({
@@ -156,6 +157,7 @@ function PersonPage() {
             </div>
           ) : null}
           {hrAdmin ? <LineManagerCard tenantId={tenantId} employee={e} people={employees.data ?? []} /> : null}
+          {hrAdmin ? <PersonOnboardingCard tenantId={tenantId} employee={e} today={today} /> : null}
         </section>
 
         <section aria-labelledby="hours-h" className="space-y-4">

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, BellRing, CalendarDays, CalendarRange, CheckCircle2, ClipboardCheck, Clock, Flag, MapPin, NotebookPen } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMyPlan } from "@/components/diary/use-my-plan";
+import { MyStarterCard, StartersLink } from "@/components/people/starters";
 import { OwnTrainingExpiry } from "@/components/people/training-expiry";
 import { TrainingMatrixLink } from "@/components/people/training-matrix";
 import { DayDetail, FLAG_CHIP, GAP_CHIP } from "@/components/planner/planner-board";
@@ -117,6 +118,8 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
         </section>
       </div>
 
+      {v.isSelf ? <MyStarterCard tenantId={tenantId} today={v.today} tz={ctx.tenant?.timezone ?? "Europe/London"} /> : null}
+
       <section aria-labelledby="dash-week" className={CARD}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="dash-week" className={H}>Week ahead</h3>
@@ -146,6 +149,7 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
             : <div className="mt-1"><OwnTrainingExpiry today={v.today} rows={training.data.map((t) => ({ id: t.id, employee_id: v.employee.id, kind: t.kind, title: t.title, status: t.status, expires_on: t.expires_on }))} /></div>}
           <p className="mt-2 text-xs text-muted-foreground">Expired, due within 30 days, and completed certifications with no expiry date recorded are listed separately. Add or correct dates in Training.</p>
           {v.isSelf ? <p className="mt-2"><TrainingMatrixLink tenantId={tenantId} /></p> : null}
+          {v.isSelf ? <p className="mt-2"><StartersLink tenantId={tenantId} /></p> : null}
         </section>
         <section aria-labelledby="dash-links" className={CARD}>
           <h3 id="dash-links" className={H}>Quick links</h3>
