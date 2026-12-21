@@ -624,6 +624,13 @@
       "when": 1797806148543,
       "tag": "0088_project_financials_blocked_bookings",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797838949573,
+      "tag": "0089_project_financials_line_rounding_listing",
+      "breakpoints": true
     }
   ]
 }
