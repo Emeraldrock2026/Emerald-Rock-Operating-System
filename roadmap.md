@@ -195,6 +195,8 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] H1 Undated certificate no longer hides an expired or due one of the same title (reminders and notifications)
 - [x] H2 People > Training & competence: person by qualification grid (cards on phones), search, status filter, counts, expiry priorities; Owner/Admins see everyone, line managers their current direct reports read-only
 - [ ] H3 Later: no list of required qualifications per role, so "No record" is never a gap; titles match only when typed the same; no export; line managers cannot record on a report's behalf
+- [x] L1 Annual leave & absence (Phase 3): holiday summary (entitlement, approved, pending, remaining) in My Space; full-day sickness reported by the person or an Owner/Admin, extended, corrected or cancelled with history, never from holiday, no reasons kept; holiday and sickness never overlap; People > Leave & absence week calendar with scopes decided in the database; sickness blocks capacity everywhere booked holiday does
+- [ ] L2 Later: part-day sickness or holiday; sickness in Notifications; a multi-week or month calendar; a line manager without planning rights still does not see My Team; finance wording still says "approved leave" in places where sickness is now included
 
 ## Employee onboarding & probation (21/12/2026)
 - [x] E1 Plan on adding a person (opt-out), explicit start for existing people, checklist by stage with responsible party, review dates, Owner/Admin-only outcomes; manager and My Space views; database, rule and desktop/phone page checks

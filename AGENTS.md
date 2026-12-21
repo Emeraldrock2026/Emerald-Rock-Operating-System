@@ -58,9 +58,9 @@ use the editor.
 - Dashboard and linked lists use readAllPages with unique ordering.
 - Client identity, groups, contacts and appointments use tenant-composite links. Verified identity changes require reviewed proposals; appointment identity snapshots never auto-sync. Defaults and appointment terms stay separately commercial-protected, never in profile JSON.
 - HR data: only hr_self/hr_admin; never logged.
-- Availability: dayBlock; availability_blocks(), never leave. Plan views reuse planner-view.ts; only Planner edits. manager_flags: function-only, unaudited.
+- Availability: dayBlock; availability_blocks(), never leave. Plan views reuse planner-view.ts; only Planner edits. manager_flags, sickness: function-only, unaudited; employee_absent().
 - CV: only employee_cv_source() plus unsaved typed text.
-- Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies. Team training: training_matrix() only. Starters: function-only, employee_onboarding().
+- Line managers: only line_manager_of() in decide_*/approval_inbox(); no manager table policies. Team training: training_matrix() only. Starters: employee_onboarding().
 - Finance (rates, labour cost, contribution, cash): finance_admin() only (Owner/Admin + Commercial), never has_commercial_access(); rates change only via set_employee_rate()/remove_employee_rate() and never reach audit_log or exports; money rules in domain/finance.ts.
 - Finance forecast: approved (before today) vs planned (today on); incomplete totals withheld in domain/finance-forecast.ts; hiring scenario never saved.
 - Invoice money: domain/invoice-money.ts + invoice_draft_money() only; final invoices function-only, created ≠ issued.
