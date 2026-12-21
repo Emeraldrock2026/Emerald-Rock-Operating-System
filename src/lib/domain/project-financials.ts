@@ -36,7 +36,8 @@ export interface FinancialFacts { today: string; time_enabled: boolean; projects
 export type Risk = { level: "high" | "watch"; text: string };
 export interface ProjectFinancials {
   basisText: string;
-  fee: { original: number | null; approved: number; revised: number | null; pending: number; pendingCount: number; pendingUnpriced: number };
+  /** `pending` is null while any pending request has no price: the priced part is in `pendingPriced`, never offered as the total. */
+  fee: { original: number | null; approved: number; revised: number | null; pending: number | null; pendingPriced: number; pendingCount: number; pendingUnpriced: number };
   hours: { original: number | null; approved: number; revised: number | null; pending: number; used: number | null; left: number | null; booked: number };
   cost: { labour: number | null; expenses: number; actual: number | null; planned: number | null; plannedVariance: number | null; remainingAllocated: number | null;
     toComplete: number | null; toCompleteSource: "estimate" | "bookings" | null; final: number | null };
@@ -128,13 +129,13 @@ export function projectFinancials(p: ProjectFacts): ProjectFinancials {
   if (timeBased(b) && !capped && earned !== null && revised !== null && earned > revised) risks.push({ level: "watch", text: `Earned value is ${gbp(sub(earned, revised))} above the agreed fee.` });
   if (diff !== null && diff < 0) risks.push({ level: "watch", text: `Invoiced ${gbp(-diff)} ahead of what has been earned.` });
   if (p.issued.overdue > 0) risks.push({ level: "watch", text: `${gbp(p.issued.overdue)} is overdue from the client.` });
-  if (p.fee.pending.count > 0) risks.push({ level: "watch", text: `${p.fee.pending.count} additional scope ${p.fee.pending.count === 1 ? "request is" : "requests are"} not approved (${gbp(p.fee.pending.fee)}${p.fee.pending.unpriced ? `, ${p.fee.pending.unpriced} unpriced` : ""}); not part of the fee.` });
+  if (p.fee.pending.count > 0) risks.push({ level: "watch", text: `${p.fee.pending.count} additional scope ${p.fee.pending.count === 1 ? "request is" : "requests are"} not approved (${[...(p.fee.pending.count > p.fee.pending.unpriced ? [`${gbp(p.fee.pending.fee)} priced`] : []), ...(p.fee.pending.unpriced ? [`${p.fee.pending.unpriced} unpriced`] : [])].join(", ")}); not part of the fee.` });
   if (p.issued.mismatch > 0) risks.push({ level: "watch", text: `${p.issued.mismatch} issued ${p.issued.mismatch === 1 ? "invoice's total differs" : "invoices' totals differ"} from the draft behind ${p.issued.mismatch === 1 ? "it" : "them"}; net issued uses the draft, so check the invoice.` });
   if (p.issued.vat_unstated > 0) missing.push(`${p.issued.vat_unstated} issued ${p.issued.vat_unstated === 1 ? "invoice has" : "invoices have"} no VAT rate on the draft, so the VAT shown is the difference between the invoice total and the draft's net.`);
 
   return {
     basisText: b === null ? "No fee agreement recorded" : basisLabel(b),
-    fee: { original: b === null ? null : p.fee.original_fee, approved: p.fee.approved.fee, revised, pending: p.fee.pending.fee, pendingCount: p.fee.pending.count, pendingUnpriced: p.fee.pending.unpriced },
+    fee: { original: b === null ? null : p.fee.original_fee, approved: p.fee.approved.fee, revised, pending: p.fee.pending.unpriced > 0 ? null : p.fee.pending.fee, pendingPriced: p.fee.pending.fee, pendingCount: p.fee.pending.count, pendingUnpriced: p.fee.pending.unpriced },
     hours: { original: b === null ? null : p.fee.original_hours, approved: p.fee.approved.hours, revised: p.fee.budget_hours, pending: p.fee.pending.hours, used, left: used === null || p.fee.budget_hours === null ? null : sub(p.fee.budget_hours, used), booked: p.planned.hours },
     cost: { labour, expenses: p.expenses.cost, actual, planned, plannedVariance: planned === null || actual === null ? null : sub(planned, actual), remainingAllocated, toComplete, toCompleteSource, final },
     earned: { value: earned, source, capped },
@@ -150,20 +151,31 @@ export function projectFinancials(p: ProjectFacts): ProjectFinancials {
 
 const ukDate = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : d);
 
+/** A total over the projects where the figure is known. `unknown` counts the rest, which are never treated as zero. */
+export interface Known { total: number; known: number; unknown: number }
+/**
+ * How a total is shown. Complete: the amount (a true nought stays £0.00). Any project unknown: "Withheld", with the known part
+ * named beside it as a part, never offered as the total.
+ */
+export function shownTotal(k: Known, things = "projects"): { value: string; note: string | null; complete: boolean } {
+  if (k.unknown === 0) return { value: gbp(k.total), note: null, complete: true };
+  const all = k.known + k.unknown;
+  return { value: "Withheld", complete: false, note: k.known === 0 ? `Unknown for ${all === 1 ? `the one ${things.replace(/s$/, "")}` : `all ${all} ${things}`}` : `${gbp(k.total)} known for ${k.known} of ${all} ${things}; ${k.unknown} unknown, not included` };
+}
 export interface Portfolio {
   projects: number;
-  /** Totals over the projects where the figure is known; `unknown` counts the rest, which are never treated as zero. */
-  earned: { total: number; unknown: number }; wip: { total: number; unknown: number }; overbilled: number; actualCost: { total: number; unknown: number };
+  earned: Known; wip: Known; overbilled: Known; actualCost: Known;
   grossIssued: number; received: number; outstanding: number; overdue: number; draftsNet: number;
   /** Forecast over projects with complete inputs only. The margin is total profit over total income, never an average of percentages. */
-  forecast: { projects: number; income: number; finalCost: number; profit: number; margin: number | null; excluded: number };
+  /** null when there are projects but none has complete inputs: nothing to add up is not the same as nought. */
+  forecast: { projects: number; income: number | null; finalCost: number | null; profit: number | null; margin: number | null; excluded: number };
   highRisk: number;
   /** Bookings from today on closure or leave days, and agreed charges for extra work that no earned figure includes. */
   blocked: { projects: number; hours: number }; uncountedExtra: { projects: number; count: number; amount: number };
   warnings: string[];
 }
 export function portfolio(rows: readonly { facts: ProjectFacts; fin: ProjectFinancials }[], unlinked: FinancialFacts["unlinked"]): Portfolio {
-  const known = (pick: (f: ProjectFinancials) => number | null) => { const v = rows.map((r) => pick(r.fin)); return { total: add(...v.filter((x): x is number => x !== null)), unknown: v.filter((x) => x === null).length }; };
+  const known = (pick: (f: ProjectFinancials) => number | null) => { const v = rows.map((r) => pick(r.fin)); const got = v.filter((x): x is number => x !== null); return { total: add(...got), known: got.length, unknown: v.length - got.length }; };
   const tot = (pick: (f: ProjectFinancials) => number) => add(...rows.map((r) => pick(r.fin)));
   const full = rows.filter((r) => r.fin.forecast.profit !== null && r.fin.forecast.income !== null && r.fin.cost.final !== null);
   const income = add(...full.map((r) => r.fin.forecast.income ?? 0)), finalCost = add(...full.map((r) => r.fin.cost.final ?? 0)), profit = sub(income, finalCost);
@@ -178,25 +190,32 @@ export function portfolio(rows: readonly { facts: ProjectFacts; fin: ProjectFina
   if (blocked.projects > 0) warnings.push(`${hrs(blocked.hours)} of planner bookings on ${blocked.projects} ${blocked.projects === 1 ? "project" : "projects"} fall on closure days or approved leave. They are still in the cost of bookings until moved in the Planner.`);
   if (uncountedExtra.count > 0) warnings.push(`${gbp(uncountedExtra.amount)} of agreed charges for approved extra work on ${uncountedExtra.projects} ${uncountedExtra.projects === 1 ? "project" : "projects"} is in no earned or WIP figure, because nothing records progress on it.`);
   if (unlinked.count > 0) warnings.push(`${unlinked.count} ${unlinked.count === 1 ? "invoice" : "invoices"} recorded by hand (${gbp(unlinked.gross)} incl. VAT, ${gbp(unlinked.outstanding)} outstanding) ${unlinked.count === 1 ? "has" : "have"} no draft behind ${unlinked.count === 1 ? "it" : "them"}, so ${unlinked.count === 1 ? "it belongs" : "they belong"} to no project and ${unlinked.count === 1 ? "is" : "are"} left out of every project figure here.`);
-  return { projects: rows.length, earned, wip, overbilled: add(...rows.map((r) => r.fin.overbilled ?? 0)), actualCost, grossIssued: tot((f) => f.billing.grossIssued), received: tot((f) => f.billing.received),
+  const none = rows.length > 0 && full.length === 0;
+  return { projects: rows.length, earned, wip, overbilled: known((f) => f.overbilled), actualCost, grossIssued: tot((f) => f.billing.grossIssued), received: tot((f) => f.billing.received),
     outstanding: tot((f) => f.billing.outstanding), overdue: tot((f) => f.billing.overdue), draftsNet: tot((f) => f.billing.draftsNet),
-    forecast: { projects: full.length, income, finalCost, profit, margin: full.length && income > 0 ? profit / income : null, excluded }, highRisk: rows.filter((r) => r.fin.risks.some((k) => k.level === "high")).length, blocked, uncountedExtra, warnings };
+    forecast: { projects: full.length, income: none ? null : income, finalCost: none ? null : finalCost, profit: none ? null : profit, margin: full.length && income > 0 ? profit / income : null, excluded }, highRisk: rows.filter((r) => r.fin.risks.some((k) => k.level === "high")).length, blocked, uncountedExtra, warnings };
 }
 
 export const percent = (v: number | null): string => (v === null ? "Withheld" : `${(Math.round(v * 1000) / 10).toLocaleString("en-GB")}%`);
 
+/** 45, 45.5, 45.25 or 45%: digits, up to two decimals, one optional % at the end. */
+const PERCENT_INPUT = /^\d{1,3}(\.\d{1,2})?%?$/;
+/** 1250, 1,250, 12.50 or £1,250.00: one optional £ at the start, commas only every three digits, pence as exactly two digits. */
+const POUNDS_INPUT = /^£?(\d{1,3}(,\d{3})+|\d+)(\.\d{2})?$/;
 export interface EstimateForm { progress: string; cost: string; asAt: string; note: string }
 /** Checks the two figures only a person can state. Either may be left empty; an empty box clears that figure. */
 export function checkEstimate(f: EstimateForm, today: string): { errors: Partial<Record<keyof EstimateForm, string>>; data: { progress_percent: number | null; cost_to_complete: number | null; as_at: string; note: string } | null } {
   const errors: Partial<Record<keyof EstimateForm, string>> = {};
-  const num = (raw: string, max: number, key: "progress" | "cost", msg: string): number | null => {
-    const s = raw.replace(/[£,%\s]/g, "");
+  // Only spaces around the entry are ignored. Each box takes its own unit: % on progress, £ on cost, each once and in its place.
+  const num = (raw: string, shape: RegExp, max: number, key: "progress" | "cost", msg: string): number | null => {
+    const s = raw.trim();
     if (s === "") return null;
-    if (!/^\d+(\.\d{1,2})?$/.test(s) || Number(s) > max) { errors[key] = msg; return null; }
-    return Number(s);
+    const n = shape.test(s) ? Number(s.replace(/[£,%]/g, "")) : NaN;
+    if (!Number.isFinite(n) || n > max) { errors[key] = msg; return null; }
+    return n;
   };
-  const progress = num(f.progress, 100, "progress", "Enter a percentage from 0 to 100, with up to 2 decimal places.");
-  const cost = num(f.cost, 999_999_999.99, "cost", "Enter an amount of 0 or more, in pounds and pence.");
+  const progress = num(f.progress, PERCENT_INPUT, 100, "progress", "Enter a percentage from 0 to 100, with up to 2 decimal places, such as 45 or 45.5. No £ sign or commas.");
+  const cost = num(f.cost, POUNDS_INPUT, 999_999_999.99, "cost", "Enter an amount of 0 or more in pounds, such as 1,250 or 12.50. Pence need two digits, and commas go every three digits.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.asAt)) errors.asAt = "Choose the date this estimate is as at."; else if (f.asAt > today) errors.asAt = "The date can't be in the future.";
   if (f.note.length > 500) errors.note = "Keep the note to 500 characters.";
   return Object.keys(errors).length ? { errors, data: null } : { errors, data: { progress_percent: progress, cost_to_complete: cost, as_at: f.asAt, note: f.note.trim() } };

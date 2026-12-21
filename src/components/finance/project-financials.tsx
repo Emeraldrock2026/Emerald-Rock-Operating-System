@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { friendlyError } from "@/lib/db-errors";
 import { formatDateGB, todayIn } from "@/lib/domain/dates";
-import { checkEstimate, percent, portfolio, projectFinancials, type EstimateForm, type FinancialFacts, type ProjectFacts, type ProjectFinancials as Fin } from "@/lib/domain/project-financials";
+import { checkEstimate, percent, portfolio, projectFinancials, shownTotal, type EstimateForm, type FinancialFacts, type ProjectFacts, type ProjectFinancials as Fin } from "@/lib/domain/project-financials";
 import { projectFinancialsQuery, setProjectEstimate } from "@/lib/project-financials-data";
 import { useTenant } from "@/lib/use-tenant";
 import { CHECK_FORM, FormDialog, gbp, HEAD, TextField, useCashAction } from "./cash-parts";
@@ -77,7 +77,7 @@ function Detail({ facts, p, onEstimate }: { facts: FinancialFacts; p: ProjectFac
           <Fig label="Original fee" value={money(f.fee.original, p.fee.basis === null ? "No agreement" : "Not set")} />
           <Fig label="Approved variations" value={p.fee.approved.count ? signed(f.fee.approved) : "None"} note={p.fee.approved.count ? `${p.fee.approved.count} approved` : undefined} />
           <Fig label="Revised fee" value={money(f.fee.revised, "Not set")} strong />
-          <Fig label="Pending, not approved" value={f.fee.pendingCount ? signed(f.fee.pending) : "None"} note={f.fee.pendingCount ? `${f.fee.pendingCount} ${f.fee.pendingCount === 1 ? "request" : "requests"}${f.fee.pendingUnpriced ? `, ${f.fee.pendingUnpriced} unpriced` : ""}; not in the fee` : undefined} />
+          <Fig label="Pending, not approved" value={!f.fee.pendingCount ? "None" : f.fee.pending === null ? "Withheld" : signed(f.fee.pending)} note={f.fee.pendingCount ? `${f.fee.pendingCount} ${f.fee.pendingCount === 1 ? "request" : "requests"}${f.fee.pendingUnpriced ? `, ${f.fee.pendingUnpriced} unpriced${f.fee.pendingCount > f.fee.pendingUnpriced ? ` (${gbp(f.fee.pendingPriced)} priced so far)` : ""}` : ""}; not in the fee` : undefined} />
           <Fig label="Original hours" value={hrs(f.hours.original, p.fee.basis === null ? "No agreement" : "Not set")} />
           <Fig label="Approved extra hours" value={p.fee.approved.count ? `${f.hours.approved > 0 ? "+" : ""}${hrs(f.hours.approved)}` : "None"} />
           <Fig label="Revised hours" value={hrs(f.hours.revised)} strong />
@@ -104,7 +104,7 @@ function Detail({ facts, p, onEstimate }: { facts: FinancialFacts; p: ProjectFac
           <Fig label="Cost to complete" value={money(f.cost.toComplete)} note={f.cost.toCompleteSource === "estimate" ? `Your estimate as at ${formatDateGB(e?.as_at ?? "")}` : f.cost.toCompleteSource === "bookings" ? "From planner bookings; no estimate entered" : "Not estimated"} />
           <Fig label="Forecast final cost" value={money(f.cost.final)} strong note="Actual so far plus cost to complete" />
           <Fig label="Profit on work to date" value={money(f.profitToDate)} note="Earned less actual cost" tone={f.profitToDate !== null && f.profitToDate < 0 ? "bad" : undefined} />
-          <Fig label="Forecast income" value={money(f.forecast.income)} note={`Revised fee plus ${gbp(p.expenses.recharge)} of recharges`} />
+          <Fig label="Forecast income" value={money(f.forecast.income)} note={p.expenses.unpriced ? `Revised fee plus recharges; ${p.expenses.unpriced} not yet priced` : `Revised fee plus ${gbp(p.expenses.recharge)} of recharges`} />
           <Fig label="Forecast profit" value={money(f.forecast.profit)} strong tone={f.forecast.profit !== null && f.forecast.profit < 0 ? "bad" : undefined} />
           <Fig label="Forecast margin" value={percent(f.forecast.margin)} strong note="Profit as a share of forecast income" />
         </dl>
@@ -198,19 +198,20 @@ export function FinancialDashboard({ projectId }: { projectId?: string | undefin
   if (!facts) return null;
   const rows = facts.projects.map((p) => ({ facts: p, fin: projectFinancials(p) }));
   const t = portfolio(rows, facts.unlinked);
-  const unknown = (n: number) => (n ? `${n} unknown, not included` : undefined);
+  const earned = shownTotal(t.earned), wip = shownTotal(t.wip), over = shownTotal(t.overbilled), cost = shownTotal(t.actualCost);
+  const complete = `${t.forecast.projects} of ${t.projects} with complete inputs`;
   return (
     <div className="space-y-5">
       <p className="max-w-3xl text-sm text-muted-foreground">As at {formatDateGB(facts.today || todayIn(ctx.tenant?.timezone ?? "Europe/London"))}. Management figures for {t.projects} {t.projects === 1 ? "project" : "projects"}. A total only includes projects where the figure is known; the rest are counted beside it, never added as zero.</p>
       <section aria-label="Director overview" className="rounded-lg border bg-card p-4 sm:p-5">
         <dl className={GRID}>
-          <Fig label="Earned to date" value={gbp(t.earned.total)} strong note={unknown(t.earned.unknown)} />
-          <Fig label="Work in progress" value={gbp(t.wip.total)} strong note={unknown(t.wip.unknown) ?? "Earned, not yet invoiced"} />
-          <Fig label="Overbilling" value={gbp(t.overbilled)} tone={t.overbilled > 0 ? "bad" : undefined} note="Invoiced ahead of earned; not netted off WIP" />
-          <Fig label="Actual cost so far" value={gbp(t.actualCost.total)} note={unknown(t.actualCost.unknown)} />
-          <Fig label="Forecast income" value={gbp(t.forecast.income)} note={`${t.forecast.projects} of ${t.projects} with complete inputs`} />
-          <Fig label="Forecast final cost" value={gbp(t.forecast.finalCost)} note="Same projects" />
-          <Fig label="Forecast profit" value={gbp(t.forecast.profit)} strong tone={t.forecast.profit < 0 ? "bad" : undefined} />
+          <Fig label="Earned to date" value={earned.value} strong note={earned.note ?? undefined} />
+          <Fig label="Work in progress" value={wip.value} strong note={wip.note ?? "Earned, not yet invoiced"} />
+          <Fig label="Overbilling" value={over.value} tone={t.overbilled.total > 0 ? "bad" : undefined} note={over.note ?? "Invoiced ahead of earned; not netted off WIP"} />
+          <Fig label="Actual cost so far" value={cost.value} note={cost.note ?? undefined} />
+          <Fig label="Forecast income" value={money(t.forecast.income)} note={complete} />
+          <Fig label="Forecast final cost" value={money(t.forecast.finalCost)} note="Same projects" />
+          <Fig label="Forecast profit" value={money(t.forecast.profit)} strong note={t.forecast.excluded ? complete : undefined} tone={t.forecast.profit !== null && t.forecast.profit < 0 ? "bad" : undefined} />
           <Fig label="Weighted margin" value={percent(t.forecast.margin)} strong note="Total profit over total income, not an average" />
           <Fig label="On drafts, not issued" value={gbp(t.draftsNet)} note="Excl. VAT" />
           <Fig label="Gross issued" value={gbp(t.grossIssued)} note="Incl. VAT" />
@@ -254,7 +255,7 @@ function PortfolioRow({ tenantId, p, f }: { tenantId: string; p: ProjectFacts; f
         {high ? <StatusBadge tone="off">At risk</StatusBadge> : f.risks.length ? <StatusBadge tone="paused">Watch</StatusBadge> : f.missing.length ? <StatusBadge tone="pending">Incomplete</StatusBadge> : <StatusBadge tone="ok">On track</StatusBadge>}
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Fig label="Revised fee" value={money(f.fee.revised, "Not set")} note={f.fee.pendingCount ? `${gbp(f.fee.pending)} pending` : undefined} />
+        <Fig label="Revised fee" value={money(f.fee.revised, "Not set")} note={!f.fee.pendingCount ? undefined : f.fee.pending === null ? `${f.fee.pendingCount} pending, not all priced` : `${gbp(f.fee.pending)} pending`} />
         <Fig label="Earned" value={money(f.earned.value)} />
         <Fig label="WIP" value={money(f.wip)} note={f.overbilled ? `${gbp(f.overbilled)} overbilled` : undefined} />
         <Fig label="Final cost" value={money(f.cost.final)} />

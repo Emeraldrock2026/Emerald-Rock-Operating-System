@@ -14,7 +14,7 @@ import { monthKey, monthLabel, teamUtilisation } from "@/lib/domain/finance-fore
 import { gbp } from "@/lib/domain/invoice-money";
 import { canSeeApprovals, canSeeOpportunities } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
-import { percent, portfolio, projectFinancials } from "@/lib/domain/project-financials";
+import { percent, portfolio, projectFinancials, shownTotal } from "@/lib/domain/project-financials";
 import { forecastPeriods, formatHours, monthViews, pipelineDemand } from "@/lib/domain/workload-forecast";
 import { expenseInboxQuery } from "@/lib/expenses-data";
 import { utilisationQuery } from "@/lib/finance-data";
@@ -26,8 +26,6 @@ import { useTenant } from "@/lib/use-tenant";
 const money = (n: number | null, missing = "Withheld") => (n === null ? missing : gbp(n));
 const hours = (n: number | null, missing = "Not available") => (n === null ? missing : formatHours(n));
 const pct = (n: number | null) => (n === null ? "Not available" : `${n.toLocaleString("en-GB", { maximumFractionDigits: 1 })}%`);
-/** A total over the projects where the figure is known. With none known it is withheld rather than shown as nought. */
-const knownTotal = (t: { total: number; unknown: number }, projects: number) => (projects > 0 && t.unknown >= projects ? "Withheld" : gbp(t.total));
 const LINK = "font-semibold text-primary underline-offset-2 hover:underline";
 const BADGE: Record<RiskState, { tone: "ok" | "pending" | "paused" | "off"; text: string }> = { risk: { tone: "off", text: "At risk" }, watch: { tone: "paused", text: "Watch" }, incomplete: { tone: "pending", text: "Incomplete" }, clear: { tone: "ok", text: "On track" } };
 
@@ -86,6 +84,7 @@ export function DirectorDashboard() {
   const asAt = fin.data?.today || today;
   const total = rows && fin.data ? portfolio(rows, fin.data.unlinked) : null;
   const secured = rows ? securedWork(rows) : null;
+  const securedShown = shownTotal({ total: secured?.remaining ?? 0, known: secured?.counted ?? 0, unknown: (secured?.live ?? 0) - (secured?.counted ?? 0) }, "live projects");
   const ranked = rows ? rankProjects(rows) : [];
   const forecast = cash.data ? buildCashForecast(cash.data) : null;
   const ch = forecast ? cashHeadline(forecast) : null;
@@ -105,7 +104,7 @@ export function DirectorDashboard() {
   const attention: { text: string; link: ReactNode }[] = [];
   const fl = (view: "dashboard" | "cash" | "utilisation" | "forecast", text: string) => <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view }} className={LINK}>{text}</Link>;
   if (total?.highRisk) attention.push({ text: `${total.highRisk} ${total.highRisk === 1 ? "project is" : "projects are"} at risk on cost, hours or forecast profit.`, link: fl("dashboard", "Project financials") });
-  if (total && total.overbilled > 0) attention.push({ text: `${gbp(total.overbilled)} has been invoiced ahead of what is earned.`, link: fl("dashboard", "Project financials") });
+  if (total && total.overbilled.total > 0) attention.push({ text: `${gbp(total.overbilled.total)}${total.overbilled.unknown ? " or more" : ""} has been invoiced ahead of what is earned.`, link: fl("dashboard", "Project financials") });
   if (forecast && forecast.overdue > 0) attention.push({ text: `${gbp(forecast.overdue)} incl. VAT is overdue on ${forecast.overdueCount} ${forecast.overdueCount === 1 ? "invoice" : "invoices"}.`, link: fl("cash", "Cash flow") });
   if (ch?.state === "negative" && ch.lowest) attention.push({ text: `The forecast bank balance falls to ${gbp(ch.lowest.amount)} in the week of ${formatDateGB(ch.lowest.week)}.`, link: fl("cash", "Cash flow") });
   else if (ch?.state === "below_reserve" && ch.lowest) attention.push({ text: `The forecast bank balance falls ${gbp(-(ch.headroom ?? 0))} below the reserve${ch.firstBelow ? `, first in the week of ${formatDateGB(ch.firstBelow)}` : ""}.`, link: fl("cash", "Cash flow") });
@@ -133,11 +132,11 @@ export function DirectorDashboard() {
           links={<>{fl("dashboard", "Project financials and WIP")}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className={LINK}>Fees and variations</Link></>}>
           {total ? (
             <dl className={GRID}>
-              <Fig label="Work in progress" value={knownTotal(total.wip, total.projects)} strong note={total.wip.unknown ? `Earned, not yet invoiced. ${total.wip.unknown} unknown, not included` : "Earned, not yet invoiced"} />
-              <Fig label="Overbilling" value={knownTotal({ total: total.overbilled, unknown: total.wip.unknown }, total.projects)} strong tone={total.overbilled > 0 ? "bad" : undefined} note={total.wip.unknown ? `Invoiced ahead of earned; not netted off WIP. ${total.wip.unknown} unknown, not included` : "Invoiced ahead of earned; not netted off WIP"} />
-              <Fig label="Forecast profit" value={total.forecast.projects ? gbp(total.forecast.profit) : "Withheld"} tone={total.forecast.projects && total.forecast.profit < 0 ? "bad" : undefined} note={`${total.forecast.projects} of ${total.projects} projects with complete inputs`} />
+              <Fig label="Work in progress" value={shownTotal(total.wip).value} strong note={shownTotal(total.wip).note ?? "Earned, not yet invoiced"} />
+              <Fig label="Overbilling" value={shownTotal(total.overbilled).value} strong tone={total.overbilled.total > 0 ? "bad" : undefined} note={shownTotal(total.overbilled).note ?? "Invoiced ahead of earned; not netted off WIP"} />
+              <Fig label="Forecast profit" value={money(total.forecast.profit)} tone={total.forecast.profit !== null && total.forecast.profit < 0 ? "bad" : undefined} note={`${total.forecast.projects} of ${total.projects} projects with complete inputs`} />
               <Fig label="Weighted margin" value={percent(total.forecast.margin)} note="Total profit over total income, not an average" />
-              <Fig label="Earned to date" value={knownTotal(total.earned, total.projects)} note={total.earned.unknown ? `${total.earned.unknown} unknown, not included` : undefined} />
+              <Fig label="Earned to date" value={shownTotal(total.earned).value} note={shownTotal(total.earned).note ?? undefined} />
               <Fig label="Projects at risk" value={`${total.highRisk} of ${total.projects}`} tone={total.highRisk ? "bad" : undefined} />
             </dl>
           ) : null}
@@ -151,9 +150,9 @@ export function DirectorDashboard() {
           {secured ? (
             <>
               <dl className={GRID}>
-                <Fig label="Remaining secured work" value={secured.counted ? gbp(secured.remaining) : "Withheld"} strong note={`${secured.counted} of ${secured.live} live projects`} />
+                <Fig label="Remaining secured work" value={securedShown.value} strong note={securedShown.note ?? `${secured.live} live ${secured.live === 1 ? "project" : "projects"}`} />
                 <Fig label="Weighted open opportunities" value={pipe ? gbp(pipe.summary.weighted) : "Not available"} strong note={pipe ? `${pipe.summary.open} open, fee × win probability` : undefined} />
-                <Fig label="Revised fees, those projects" value={secured.counted ? gbp(secured.fee) : "Withheld"} note={secured.counted ? `${gbp(secured.earned)} earned to date` : undefined} />
+                <Fig label={securedShown.complete ? "Revised fees, live projects" : "Revised fees, known projects"} value={secured.counted ? gbp(secured.fee) : "Withheld"} note={secured.counted ? `${gbp(secured.earned)} earned to date on ${secured.counted === 1 ? "it" : `those ${secured.counted}`}` : undefined} />
                 <Fig label="Open opportunities at full fee" value={pipe ? gbp(pipe.summary.gross) : "Not available"} note={pipe ? "If every one were won; not a forecast" : undefined} />
               </dl>
               <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground">Remaining secured work:</span> {SECURED_DEFINITION} Won opportunities are counted once, as projects in secured work.</p>
