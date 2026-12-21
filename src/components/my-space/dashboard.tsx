@@ -53,6 +53,8 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
     { label: "My diary", icon: NotebookPen, node: (c) => <button type="button" onClick={() => onSelect("diary")} className={QUICK}>{c}</button> },
     ...(a && can(a, "time.own") ? [{ label: "Timesheet", icon: Clock, node: (c: ReactNode) => <Link to="/t/$tenantId/time" params={{ tenantId }} className={QUICK}>{c}</Link> }] : []),
     { label: "Book leave", icon: CalendarDays, node: (c) => <button type="button" onClick={() => onSelect("leave")} className={QUICK}>{c}</button> },
+    { label: "Report sickness", icon: CalendarDays, node: (c) => <button type="button" onClick={() => onSelect("leave")} className={QUICK}>{c}</button> },
+    { label: "Leave & absence calendar", icon: CalendarRange, node: (c) => <Link to="/t/$tenantId/people/absence" params={{ tenantId }} className={QUICK}>{c}</Link> },
     ...(canPlan ? [{ label: a && can(a, "allocations.view_all") ? "Planner" : "My work", icon: CalendarRange, node: (c: ReactNode) => <Link to="/t/$tenantId/planner" params={{ tenantId }} className={QUICK}>{c}</Link> }] : []),
     { label: "Notifications", icon: BellRing, node: (c) => <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={QUICK}>{c}</Link> },
   ];
@@ -68,7 +70,7 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
               <div className="mt-3 space-y-2 text-sm">
                 <p className="flex flex-wrap items-center gap-2" aria-label="Today's summary">
                   {today.block?.kind === "closed" ? <span className="plan-closed rounded border px-1.5 py-0.5 text-xs font-semibold">Closed: {today.block.name}</span> : null}
-                  {today.block?.kind === "away" ? <span className="rounded bg-plan-leave px-1.5 py-0.5 text-xs font-semibold text-plan-leave-fg">Approved leave</span> : null}
+                  {today.block?.kind === "away" ? <span className="rounded bg-plan-leave px-1.5 py-0.5 text-xs font-semibold text-plan-leave-fg">Unavailable (leave or absence)</span> : null}
                   {!p.planOn ? <span className="text-muted-foreground">Planned work isn't shown because planning isn't switched on for you.</span>
                     : p.noPattern ? <span className="text-muted-foreground">Your working hours aren't set, so free hours can't be shown.</span>
                     : today.block || today.available > 0 || today.booked > 0 ? <span className="font-medium">{today.booked} of {today.available} h planned</span>
@@ -133,7 +135,7 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
                 <li key={d} className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-2 py-2" aria-label={`${DAY_LABELS[weekdayIndex(d)]} ${formatDateGB(d)}`}>
                   <span className={cn("text-xs font-medium", d === v.today && "font-bold text-primary")}>{DAY_LABELS[weekdayIndex(d)]} {formatDateGB(d).slice(0, 5)}</span>
                   {p.planOn ? <DayDetail x={x} groups={groupDay(p.entriesOf(d))} lookOf={p.lookOf} filter="" wide place={w ? placeLabel(w.place, w.detail) : null} />
-                    : <span className="text-xs text-muted-foreground">{block ? (block.kind === "closed" ? `Closed: ${block.name}` : "Approved leave") : w ? placeLabel(w.place, w.detail) : "–"}</span>}
+                    : <span className="text-xs text-muted-foreground">{block ? (block.kind === "closed" ? `Closed: ${block.name}` : "Unavailable (leave or absence)") : w ? placeLabel(w.place, w.detail) : "–"}</span>}
                 </li>); })}
             </ul>
           )}

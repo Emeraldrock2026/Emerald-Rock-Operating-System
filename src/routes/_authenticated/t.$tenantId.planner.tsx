@@ -132,7 +132,7 @@ function Planner() {
 
   return (
     <div>
-      <PageHeader title={manage ? "Resource planner" : "My work"} description="Planned project and internal time per day against each person's available hours. Closure days and approved leave have no hours and can't be given new work. Planned time is not worked, approved or billable time." />
+      <PageHeader title={manage ? "Resource planner" : "My work"} description="Planned project and internal time per day against each person's available hours. Closure days, approved leave and recorded sickness have no hours and can't be given new work. Planned time is not worked, approved or billable time." />
       <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2">
         <RangeControls id="pfrom" monday={monday} thisMonday={thisMonday} span={span} onChange={go} />
         <button type="button" aria-pressed={gapsOnly} onClick={() => go({ gaps: !gapsOnly })} className={GAPS_TOGGLE(gapsOnly)}>Gaps only</button>

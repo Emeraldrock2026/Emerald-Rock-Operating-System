@@ -108,7 +108,7 @@ export function DayDialog(props: {
         </DialogHeader>
         {block ? (
           <p role="status" className={cn("rounded-md border p-3 text-sm", entries.length ? "border-destructive bg-destructive/10 text-destructive" : "border-border bg-muted/50 text-muted-foreground")}>
-            {block.kind === "closed" ? `The business is closed on this day (${block.name}).` : manage ? `${employee.full_name} is on approved leave on this day.` : "You are on approved leave on this day."} New work can't be booked here.
+            {block.kind === "closed" ? `The business is closed on this day (${block.name}).` : manage ? `${employee.full_name} is unavailable on this day (leave or absence).` : "You are unavailable on this day (leave or absence)."} New work can't be booked here.
             {entries.length ? " The work below was booked earlier and has been kept: move or remove it." : ""}
           </p>
         ) : null}

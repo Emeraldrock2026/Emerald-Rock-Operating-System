@@ -58,7 +58,7 @@ function PersonCard({ p, elapsed, timeOn, plannerOn }: { p: UtilisationPerson; e
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <Figure label="Working pattern" value={hrs(p.pattern_hours)} />
             <Figure label="Closure days" value={p.closure_hours > 0 ? `−${hrs(p.closure_hours)}` : hrs(0)} />
-            <Figure label="Approved leave" value={p.leave_hours > 0 ? `−${hrs(p.leave_hours)}` : hrs(0)} />
+            <Figure label="Leave and sickness" value={p.leave_hours > 0 ? `−${hrs(p.leave_hours)}` : hrs(0)} />
             <Figure label="Available" value={u.capacityUnknown ? `${hrs(p.available)} known` : hrs(p.available)} strong />
           </dl>
         </section>
@@ -114,7 +114,7 @@ export function Utilisation({ month: asked }: { month: string | undefined }) {
   return (
     <div className="space-y-5">
       <div className="max-w-3xl space-y-2 text-sm text-muted-foreground">
-        <p>How full each person's month is, and how much of the time already gone was approved as chargeable. Available hours are the working pattern less closure days and approved leave; a day that is both is taken off once.</p>
+        <p>How full each person's month is, and how much of the time already gone was approved as chargeable. Available hours are the working pattern less closure days, approved leave and recorded sickness; a day that is both is taken off once.</p>
       </div>
 
       <nav aria-label="Month" className="flex flex-wrap items-center gap-2">
@@ -210,7 +210,7 @@ export function Utilisation({ month: asked }: { month: string | undefined }) {
       <details className="max-w-3xl rounded-lg border border-border bg-card p-4 text-sm">
         <summary className="cursor-pointer font-semibold text-foreground">How these figures are worked out</summary>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted-foreground">
-          <li>Available hours = each day's hours from the working pattern in force that day, less company closure days and approved leave. A day that is both a closure and leave is taken off once. Leave waiting for a decision is not taken off.</li>
+          <li>Available hours = each day's hours from the working pattern in force that day, less company closure days, approved leave and recorded sickness. A day that is both a closure and leave is taken off once. Leave waiting for a decision is not taken off.</li>
           <li>Planned of available = planned project hours in the planner ÷ available hours for the whole month.</li>
           <li>Free hours = available hours not yet planned, day by day. Overloaded hours = planned hours above that day's available hours.</li>
           <li>Approved chargeable so far = approved chargeable hours ÷ available hours from the start of the month up to yesterday. Time that is draft, returned or awaiting approval is listed separately and not counted.</li>

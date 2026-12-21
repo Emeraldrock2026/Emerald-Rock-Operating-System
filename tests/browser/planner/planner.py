@@ -88,7 +88,7 @@ async def main():
             await expect(summary).to_contain_text(f"{uk(0)} to {uk(6)}"); await expect(summary).to_contain_text("21 h unallocated across 2 people"); await expect(summary).to_contain_text("1 clash day on leave or closure days"); await expect(summary).to_contain_text("2 h over-booked")
             # part-filled day, over-booked day, free day, leave with work on it, closure, weekend; the Sunday before and the Monday after stay out of this week
             for n,frag,texts in [(0,"5 of 8 hours booked, 3 hours free",["26-0001","3 h free"]),(1,"10 of 8 hours booked, over-booked by 2 hours",["26-0001","26-0002","Over 2 h"]),(2,"0 of 8 hours booked, 8 hours free",["8 h free"]),
-                                 (3,"approved leave, 3 of 0 hours booked, clash: work booked here needs moving",["Leave","Clash","26-0002"]),(4,"closed: ZZ Shutdown, 0 of 0 hours booked",["Closed"]),(5,"not a working day",[]),(6,"not a working day",[])]:
+                                 (3,"unavailable, 3 of 0 hours booked, clash: work booked here needs moving",["Leave","Clash","26-0002"]),(4,"closed: ZZ Shutdown, 0 of 0 hours booked",["Closed"]),(5,"not a working day",[]),(6,"not a working day",[])]:
                 c=day("ZZ Alex Planner",n); await expect(c).to_have_accessible_name(re.compile(re.escape(frag)+"$"))
                 for t in texts: await expect(c).to_contain_text(t)
             for n in (1,3,4,5,6): await expect(day("ZZ Alex Planner",n)).not_to_contain_text("free")
@@ -153,7 +153,7 @@ async def main():
             await day("ZZ Bea Parttime",1).focus(); await page.keyboard.press("Enter"); await expect(dlg.get_by_label("Project or internal activity")).to_have_value("internal:admin"); await expect(dlg.get_by_label("Hours")).to_have_value("4")
             n0=len(S.writes); await dlg.get_by_role("button",name="Cancel").click(); await page.keyboard.press("Escape"); await expect(dlg).to_have_count(0); assert len(S.writes)==n0, "cancel must not save"
             # leave and closure days take no new work, even with a chip selected
-            await day("ZZ Alex Planner",3).click(); await expect(dlg.get_by_role("status")).to_contain_text("ZZ Alex Planner is on approved leave on this day. New work can't be booked here. The work below was booked earlier and has been kept")
+            await day("ZZ Alex Planner",3).click(); await expect(dlg.get_by_role("status")).to_contain_text("ZZ Alex Planner is unavailable on this day (leave or absence). New work can't be booked here. The work below was booked earlier and has been kept")
             await expect(dlg.get_by_role("button",name=re.compile("Add|Confirm"))).to_have_count(0); await expect(dlg.get_by_role("button",name="Remove 26-0002, 3 h")).to_be_visible(); await page.keyboard.press("Escape"); await expect(dlg).to_have_count(0)
             await day("ZZ Alex Planner",4).click(); await expect(dlg.get_by_role("status")).to_contain_text("The business is closed on this day (ZZ Shutdown)"); await expect(dlg.get_by_role("button",name=re.compile("Add|Confirm"))).to_have_count(0); await page.keyboard.press("Escape"); await expect(dlg).to_have_count(0)
             await page.keyboard.press("Escape"); await expect(key.get_by_role("status")).to_have_count(0)
@@ -186,7 +186,7 @@ async def main():
             S.role="employee"; n0=len(S.writes); await page.goto(f"{B}/t/{T}/planner?from={d(0)}"); await expect(page.get_by_role("heading",name="My work",level=1)).to_be_visible(timeout=40000); await expect(people_rows).to_have_count(1)
             await expect(key.get_by_role("button")).to_have_count(0); await expect(key.get_by_text("ZZ Tower Wharf")).to_be_visible(); await expect(page.get_by_label("Show people booked on")).to_have_count(0); await expect(page.get_by_role("button",name="Suggest rebalancing")).to_have_count(0)
             await day("ZZ Alex Planner",0).click(); await expect(dlg).to_contain_text("ZZ-26-0001-RES-PLN · ZZ Tower Wharf — 5 h"); await expect(dlg.get_by_role("button",name=re.compile("Add|Edit|Remove|Confirm"))).to_have_count(0); await page.keyboard.press("Escape")
-            await day("ZZ Alex Planner",3).click(); await expect(dlg.get_by_role("status")).to_contain_text("You are on approved leave on this day"); assert len(S.writes)==n0
+            await day("ZZ Alex Planner",3).click(); await expect(dlg.get_by_role("status")).to_contain_text("You are unavailable on this day (leave or absence)"); assert len(S.writes)==n0
             passed("restricted view: an employee sees only their own row with the same colours, no booking chips, filters or edit controls, and nothing is written")
             assert not S.blocked, S.blocked; passed("no write reached the database")
         except Exception as e:

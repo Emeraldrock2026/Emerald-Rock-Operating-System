@@ -26,7 +26,7 @@ export function DayView(props: {
         <div className="space-y-3 text-sm">
           <p className="flex flex-wrap items-center gap-2" aria-label="Day summary">
             {day.block?.kind === "closed" ? <span className="plan-closed rounded border px-1.5 py-0.5 text-xs font-semibold">Closed: {day.block.name}</span> : null}
-            {day.block?.kind === "away" ? <span className="rounded bg-plan-leave px-1.5 py-0.5 text-xs font-semibold text-plan-leave-fg">Approved leave</span> : null}
+            {day.block?.kind === "away" ? <span className="rounded bg-plan-leave px-1.5 py-0.5 text-xs font-semibold text-plan-leave-fg">Unavailable</span> : null}
             <span className="font-medium">{day.block || day.available > 0 || day.booked > 0 ? `${day.booked} of ${day.available} h booked` : "Not a working day"}</span>
             {day.free > 0 ? <span className={GAP_CHIP}>{formatPlanHours(day.free)} free</span> : null}
             {day.over > 0 ? <span className={FLAG_CHIP}><AlertTriangle className="size-3" aria-hidden /> Over {formatPlanHours(day.over)}</span> : null}

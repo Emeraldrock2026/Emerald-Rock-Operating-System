@@ -100,7 +100,7 @@ export function DiaryWeek(props: {
                     ) : null}
                   </div>
                 ) : block ? (
-                  <p className="text-xs font-semibold">{block.kind === "closed" ? `Closed: ${block.name}` : "Approved leave"}</p>
+                  <p className="text-xs font-semibold">{block.kind === "closed" ? `Closed: ${block.name}` : "Unavailable (leave or absence)"}</p>
                 ) : null}
 
                 <div className="grid gap-1">

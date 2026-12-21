@@ -6,6 +6,7 @@ import { NotPermitted } from "@/components/app/not-permitted";
 import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
 import { TeamTrainingExpiry } from "@/components/people/training-expiry";
+import { AbsenceCalendarLink } from "@/components/people/absence-calendar";
 import { DayView } from "@/components/planner/day-view";
 import { ColourKey, makeLook, PlannerGrid, type KeyItem, type PlanRow } from "@/components/planner/planner-board";
 import { GAPS_TOGGLE, RangeControls } from "@/components/planner/range-controls";
@@ -194,6 +195,7 @@ function TeamPage() {
                   {closed.length ? <p className="mt-1 text-xs text-muted-foreground">Business closed: {closed.map(([d, n]) => `${dayLabelGB(d)} (${n})`).join(", ")}.</p> : null}
                   {week.unknown ? <p className="mt-1 text-xs text-muted-foreground">{week.unknown} {week.unknown === 1 ? "person has" : "people have"} no working hours set; no figure is assumed for them.</p> : null}
                 </section>
+                <p className="rounded-lg border border-border bg-card p-4 shadow-card"><AbsenceCalendarLink tenantId={tenantId} /><span className="mt-1 block text-xs text-muted-foreground">Who is off and when. Days off already reduce the available hours shown here.</span></p>
                 {hrAdmin ? <TeamTrainingExpiry tenantId={tenantId} today={today} people={people.data ?? []} /> : null}
               </div>
             </div>
@@ -203,7 +205,7 @@ function TeamPage() {
                 <ul className="mt-2 divide-y divide-border">{week.others.map((r) => <PersonRow key={r.id} row={r} />)}</ul>
               </section>
             ) : null}
-            <p className="text-xs text-muted-foreground">Available hours come from each person's own working pattern, with closure days from the working calendar and approved leave taken off. Free hours are added up day by day and are never offset by over-booking. Only availability is shown here, never the reason. Where someone is working is what they have set in their own Diary.</p>
+            <p className="text-xs text-muted-foreground">Available hours come from each person's own working pattern, with closure days from the working calendar approved leave and recorded sickness taken off. Free hours are added up day by day and are never offset by over-booking. Only availability is shown here, never the reason. Where someone is working is what they have set in their own Diary.</p>
           </div>
         )}
 

@@ -9,18 +9,22 @@ import { LEAVE_PROBLEM_TEXT, leaveActions, leaveBalance, leaveRequestCheck } fro
 import { closuresQuery, leaveConflictsQuery } from "@/lib/calendar-data";
 import { closedDays } from "@/lib/domain/calendar";
 import { leaveQuery } from "@/lib/my-space-data";
+import { sicknessQuery } from "@/lib/absence-data";
+import { rangeGB, sicknessClash } from "@/lib/domain/absence";
+import { LeaveSummaryCard, SicknessSection } from "./sickness";
 import { patternsQuery } from "@/lib/people";
 import { CARD, checked, Empty, Field, H3, HINT, Load, sent, text, useSpaceWrite, type Viewer } from "./shared";
 
 const STATUS: Record<string, string> = { pending: "Pending", approved: "Booked", declined: "Declined", withdrawn: "Withdrawn", cancelled: "Cancelled" };
 
-export const HOLIDAY_NOTE = "Bank holidays and company shutdowns held in the working calendar are closure days: they cost no leave and are left out of a new request automatically. A bank holiday that hasn't been added to the working calendar is counted like any other working day. Booked leave blocks new planned work on those days.";
+export const HOLIDAY_NOTE = "Bank holidays and company shutdowns held in the working calendar are closure days: they cost no leave and are left out of a new request automatically. A bank holiday that hasn't been added to the working calendar is counted like any other working day. Booked leave and recorded sickness block new planned work on those days; a pending request does not.";
 
 export function LeaveSection({ v }: { v: Viewer }) {
   const q = useQuery(leaveQuery(v.tenantId, v.employee.id));
   const patterns = useQuery(patternsQuery(v.tenantId));
   const closures = useQuery(closuresQuery(v.tenantId));
   const conflicts = useQuery(leaveConflictsQuery(v.tenantId));
+  const sickness = useQuery(sicknessQuery(v.tenantId, v.employee.id));
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [note, setNote] = useState("");
@@ -42,6 +46,7 @@ export function LeaveSection({ v }: { v: Viewer }) {
       <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"><span className="font-medium">How leave is counted.</span> Leave is counted in hours from {v.isSelf ? "your" : "this person's"} working pattern on each day requested. Days with no working hours cost nothing. {HOLIDAY_NOTE}</p>
       <Load q={q} what="Annual leave">{({ periods, requests }) => (
         <>
+          <LeaveSummaryCard v={v} periods={periods} requests={requests} />
           <section aria-labelledby="lp-h" className={`${CARD} space-y-3`}>
             <h3 id="lp-h" className={H3}>Leave periods and entitlement</h3>
             {periods.length === 0 ? <p className="text-sm text-muted-foreground">No leave period has been set, so no allowance is assumed and leave can't be requested yet.{v.isAdmin ? "" : " Ask an Owner/Admin to set one."}</p> : (
@@ -78,9 +83,10 @@ export function LeaveSection({ v }: { v: Viewer }) {
           </section>
 
           {v.isSelf && periods.length ? (() => {
+            const sick = sicknessClash(sickness.data?.records ?? [], from, to);
             const check = from && to && closures.data ? leaveRequestCheck({ from, to, periods, requests, patterns: own, closed: closedDays(closures.data, from, to) }) : null;
             return (
-              <form className={`${CARD} space-y-3`} aria-label="Request leave" onSubmit={(e) => { e.preventDefault(); if (check && !check.problem) request.mutate(); }}>
+              <form id="request-leave" className={`${CARD} scroll-mt-24 space-y-3`} aria-label="Request leave" onSubmit={(e) => { e.preventDefault(); if (check && !check.problem && !sick) request.mutate(); }}>
                 <h3 className={H3}>Request leave</h3>
                 <div className="grid gap-3 sm:grid-cols-[11rem_11rem_minmax(0,1fr)]">
                   <Field id="lr-f" label="First day"><Input id="lr-f" type="date" required value={from} onChange={(e) => { setFrom(e.target.value); if (!to) setTo(e.target.value); }} /></Field>
@@ -89,10 +95,11 @@ export function LeaveSection({ v }: { v: Viewer }) {
                 </div>
                 {patterns.error || closures.error ? <p role="alert" className="text-sm text-destructive">Your working hours or the working calendar didn't load, so the request can't be counted here.</p>
                   : !patterns.data || !closures.data ? <p className="text-sm text-muted-foreground">Loading your working hours…</p>
+                  : sick ? <p role="alert" className="text-sm text-destructive">Sickness is recorded for {rangeGB(sick.starts_on, sick.ends_on)}. Holiday can't be requested over it: change or cancel that sickness record below first if it is wrong.</p>
                   : check?.problem ? <p role="alert" className="text-sm text-destructive">{LEAVE_PROBLEM_TEXT[check.problem]}{check.problem === "overbooked" ? ` It needs ${check.hours} h.` : ""}</p>
                   : check ? <p role="status" className="text-sm text-foreground">This request is <span className="font-mono font-semibold">{check.hours} h</span>: {check.days.map((d) => `${dayLabelGB(d.date)} ${d.hours} h`).join(", ")}. <span className="font-mono">{check.remainingAfter} h</span> would remain in the period.{check.closed.length ? ` Left out as closure days: ${check.closed.map((d) => `${dayLabelGB(d.date)} (${d.name})`).join(", ")}.` : ""}</p>
                   : <p className={HINT}>Choose dates to see how many hours the request uses.</p>}
-                <Button type="submit" disabled={request.isPending || !check || !!check.problem || !patterns.data || !closures.data}>{request.isPending ? "Sending…" : "Request leave"}</Button>
+                <Button type="submit" disabled={request.isPending || !check || !!check.problem || !!sick || !patterns.data || !closures.data}>{request.isPending ? "Sending…" : "Request leave"}</Button>
               </form>
             );
           })() : null}
@@ -127,6 +134,7 @@ export function LeaveSection({ v }: { v: Viewer }) {
               </ul>
             )}
           </section>
+          <SicknessSection v={v} requests={requests} />
           {periods.length === 0 && requests.length === 0 && !v.isAdmin ? <Empty>Nothing to show until a leave period is set.</Empty> : null}
         </>
       )}</Load>

@@ -74,7 +74,7 @@ export function ColourKey(props: { items: KeyItem[]; manage: boolean; armed: Pic
         <h2 className="text-sm font-semibold">Colour key</h2>
         <Input aria-label="Search the colour key" className="h-8 w-48" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search code or name" />
         <ul aria-label="Other colours" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <li className="flex items-center gap-1"><span className="size-3 rounded-sm bg-plan-leave" aria-hidden /> Approved leave</li>
+          <li className="flex items-center gap-1"><span className="size-3 rounded-sm bg-plan-leave" aria-hidden /> Unavailable (leave or absence)</li>
           <li className="flex items-center gap-1"><span className="plan-closed size-3 rounded-sm border" aria-hidden /> Closed</li>
           <li className="flex items-center gap-1"><span className="size-3 rounded-sm border border-dashed border-destructive bg-destructive/10" aria-hidden /> Free hours</li>
           <li className="flex items-center gap-1"><span className="flex size-3 items-center justify-center rounded-sm bg-destructive" aria-hidden><AlertTriangle className="size-2 text-destructive-foreground" /></span> Clash or over-booked</li>
@@ -116,7 +116,7 @@ const weekday = (d: DateOnly, i: number) => `${DAY_LABELS[i % 7]} ${formatDateGB
 
 function dayAria(name: string, d: DateOnly, i: number, x: PlanDay, armed: Look | null, place: string | null = null): string {
   const parts = [`${name}, ${DAY_LABELS[i % 7]} ${formatDateGB(d)}`];
-  if (x.block) parts.push(x.block.kind === "closed" ? `closed: ${x.block.name}` : "approved leave");
+  if (x.block) parts.push(x.block.kind === "closed" ? `closed: ${x.block.name}` : "unavailable");
   parts.push(x.block || x.available > 0 || x.booked > 0 ? `${x.booked} of ${x.available} hours booked` : "not a working day");
   if (x.free > 0) parts.push(`${x.free} hours free`);
   if (x.over > 0) parts.push(`over-booked by ${x.over} hours`);

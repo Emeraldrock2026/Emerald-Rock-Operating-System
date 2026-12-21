@@ -279,6 +279,17 @@ const FRIENDLY: Record<string, string> = {
   LEAVE_NOTHING_TO_RECONCILE: "That request has no hours on a closure day any more.",
   LEAVE_ALL_CLOSED: "Every day of that request is now a closure day. Cancel or withdraw it instead.",
   LEAVE_NOT_OPEN: "Only pending or booked leave can be reconciled.",
+  SICKNESS_BAD_DATES: "Give the first and last day off sick, with the last day on or after the first.",
+  SICKNESS_FUTURE: "Sickness can start tomorrow at the latest. For planned time off, request holiday instead.",
+  SICKNESS_TOO_FAR: "The last day can be up to 31 days ahead. Record what is known now and extend it later if needed.",
+  SICKNESS_TOO_OLD: "Sickness more than a year ago can't be recorded here.",
+  SICKNESS_INACTIVE: "Sickness can't be recorded for an inactive person.",
+  SICKNESS_BAD_REQUEST: "That couldn't be saved. Refresh the page and try again.",
+  SICKNESS_CANCELLED: "That sickness record has already been cancelled. Refresh the page.",
+  SICKNESS_OVERLAP: "Sickness is already recorded on some of those days. Change the dates on that record instead of adding another.",
+  SICKNESS_LEAVE_BOOKED: "Holiday is booked on some of those days. An Owner/Admin must cancel it before sickness is recorded there.",
+  SICKNESS_LEAVE_PENDING: "A holiday request on some of those days is waiting for a decision. Withdraw or decline it, then record the sickness.",
+  LEAVE_SICKNESS_CONFLICT: "Sickness is recorded on some of those days. Change or cancel that record before requesting holiday there.",
   ADJUSTMENT_LOCKED: "Budget adjustments can't be changed or removed. Add a reversing adjustment instead.",
 };
 
