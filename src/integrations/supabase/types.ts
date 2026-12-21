@@ -2036,6 +2036,183 @@ export type Database = {
           },
         ]
       }
+      employee_onboarding_events: {
+        Row: {
+          action: string
+          actor: string | null
+          actor_name: string
+          created_at: string
+          detail: string
+          id: string
+          plan_id: string
+          seq: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor?: string | null
+          actor_name: string
+          created_at?: string
+          detail?: string
+          id?: string
+          plan_id: string
+          seq?: never
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          actor_name?: string
+          created_at?: string
+          detail?: string
+          id?: string
+          plan_id?: string
+          seq?: never
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_onboarding_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_onboarding_events_tenant_id_plan_id_fkey"
+            columns: ["tenant_id", "plan_id"]
+            isOneToOne: false
+            referencedRelation: "employee_onboarding_plans"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      employee_onboarding_plans: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          id: string
+          probation: boolean
+          request_id: string
+          start_date: string
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          id?: string
+          probation?: boolean
+          request_id: string
+          start_date: string
+          tenant_id: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          id?: string
+          probation?: boolean
+          request_id?: string
+          start_date?: string
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_onboarding_plans_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_onboarding_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_onboarding_tasks: {
+        Row: {
+          category: string
+          completed_at: string | null
+          completed_by: string | null
+          completed_by_name: string | null
+          created_at: string
+          created_by: string | null
+          due_on: string
+          id: string
+          owner: string
+          plan_id: string
+          removed_at: string | null
+          sort: number
+          stage: string
+          tenant_id: string
+          title: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          completed_at?: string | null
+          completed_by?: string | null
+          completed_by_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          due_on: string
+          id?: string
+          owner: string
+          plan_id: string
+          removed_at?: string | null
+          sort?: number
+          stage: string
+          tenant_id: string
+          title: string
+          version?: number
+        }
+        Update: {
+          category?: string
+          completed_at?: string | null
+          completed_by?: string | null
+          completed_by_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          due_on?: string
+          id?: string
+          owner?: string
+          plan_id?: string
+          removed_at?: string | null
+          sort?: number
+          stage?: string
+          tenant_id?: string
+          title?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_onboarding_tasks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_onboarding_tasks_tenant_id_plan_id_fkey"
+            columns: ["tenant_id", "plan_id"]
+            isOneToOne: false
+            referencedRelation: "employee_onboarding_plans"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       employee_private_profiles: {
         Row: {
           created_at: string
@@ -2097,6 +2274,125 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_probation_decisions: {
+        Row: {
+          created_at: string
+          decided_on: string
+          id: string
+          next_review_on: string | null
+          outcome: string
+          plan_id: string
+          recorded_by: string | null
+          recorded_by_name: string
+          request_id: string
+          revision: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_on: string
+          id?: string
+          next_review_on?: string | null
+          outcome: string
+          plan_id: string
+          recorded_by?: string | null
+          recorded_by_name: string
+          request_id: string
+          revision: number
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_on?: string
+          id?: string
+          next_review_on?: string | null
+          outcome?: string
+          plan_id?: string
+          recorded_by?: string | null
+          recorded_by_name?: string
+          request_id?: string
+          revision?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_probation_decisions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_probation_decisions_tenant_id_plan_id_fkey"
+            columns: ["tenant_id", "plan_id"]
+            isOneToOne: false
+            referencedRelation: "employee_onboarding_plans"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      employee_probation_reviews: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          due_on: string
+          held_on: string | null
+          held_recorded_by: string | null
+          held_recorded_by_name: string | null
+          id: string
+          label: string
+          plan_id: string
+          removed_at: string | null
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          due_on: string
+          held_on?: string | null
+          held_recorded_by?: string | null
+          held_recorded_by_name?: string | null
+          id?: string
+          label: string
+          plan_id: string
+          removed_at?: string | null
+          tenant_id: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          due_on?: string
+          held_on?: string | null
+          held_recorded_by?: string | null
+          held_recorded_by_name?: string | null
+          id?: string
+          label?: string
+          plan_id?: string
+          removed_at?: string | null
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_probation_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_probation_reviews_tenant_id_plan_id_fkey"
+            columns: ["tenant_id", "plan_id"]
+            isOneToOne: false
+            referencedRelation: "employee_onboarding_plans"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -7580,6 +7876,19 @@ export type Database = {
         }
         Returns: string
       }
+      add_employee_with_onboarding: {
+        Args: {
+          _email: string
+          _full_name: string
+          _job_title: string
+          _probation: boolean
+          _request: string
+          _start: string
+          _tenant: string
+          _weeks: number[]
+        }
+        Returns: Json
+      }
       add_member_invitation: {
         Args: {
           _email: string
@@ -8003,6 +8312,7 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      employee_onboarding: { Args: { _tenant: string }; Returns: Json }
       expense_inbox: { Args: { _tenant: string }; Returns: Json }
       expense_receipt_access: {
         Args: { _name: string; _write: boolean }
@@ -8477,6 +8787,18 @@ export type Database = {
         }
         Returns: string
       }
+      record_probation_decision: {
+        Args: {
+          _decided_on: string
+          _next_review_on: string
+          _outcome: string
+          _plan: string
+          _request: string
+          _tenant: string
+          _version: number
+        }
+        Returns: string
+      }
       record_project_file_version: {
         Args: {
           _caption?: string
@@ -8555,6 +8877,14 @@ export type Database = {
       }
       remove_historic_number: {
         Args: { _number: string; _reason: string; _tenant: string }
+        Returns: undefined
+      }
+      remove_onboarding_task: {
+        Args: { _task: string; _tenant: string; _version: number }
+        Returns: undefined
+      }
+      remove_probation_review: {
+        Args: { _review: string; _tenant: string; _version: number }
         Returns: undefined
       }
       remove_shutdown: {
@@ -8685,6 +9015,20 @@ export type Database = {
         }
         Returns: Json
       }
+      save_onboarding_task: {
+        Args: {
+          _category: string
+          _due: string
+          _owner: string
+          _plan: string
+          _stage: string
+          _task: string
+          _tenant: string
+          _title: string
+          _version: number
+        }
+        Returns: string
+      }
       save_opportunity: {
         Args: {
           _data: Json
@@ -8692,6 +9036,17 @@ export type Database = {
           _opportunity?: string
           _request_id: string
           _tenant: string
+        }
+        Returns: string
+      }
+      save_probation_review: {
+        Args: {
+          _due: string
+          _label: string
+          _plan: string
+          _review: string
+          _tenant: string
+          _version: number
         }
         Returns: string
       }
@@ -8880,6 +9235,24 @@ export type Database = {
         }
         Returns: number
       }
+      set_onboarding_probation: {
+        Args: {
+          _plan: string
+          _probation: boolean
+          _tenant: string
+          _version: number
+        }
+        Returns: undefined
+      }
+      set_onboarding_task_done: {
+        Args: {
+          _done: boolean
+          _task: string
+          _tenant: string
+          _version: number
+        }
+        Returns: undefined
+      }
       set_opportunity_stage: {
         Args: {
           _expected_version: number
@@ -8889,6 +9262,15 @@ export type Database = {
           _tenant: string
         }
         Returns: number
+      }
+      set_probation_review_held: {
+        Args: {
+          _held_on: string
+          _review: string
+          _tenant: string
+          _version: number
+        }
+        Returns: undefined
       }
       set_project_estimate: {
         Args: {
@@ -9069,6 +9451,17 @@ export type Database = {
         Returns: boolean
       }
       signing_object_ok: { Args: { _name: string }; Returns: boolean }
+      start_employee_onboarding: {
+        Args: {
+          _employee: string
+          _probation: boolean
+          _request: string
+          _start: string
+          _tenant: string
+          _weeks: number[]
+        }
+        Returns: Json
+      }
       start_proposal_signing: {
         Args: {
           _request_id: string
@@ -9079,6 +9472,42 @@ export type Database = {
         }
         Returns: string
       }
+      starter_access: {
+        Args: { _employee: string; _tenant: string }
+        Returns: string
+      }
+      starter_actor_name: { Args: { _tenant: string }; Returns: string }
+      starter_build_plan: {
+        Args: {
+          _employee: string
+          _probation: boolean
+          _request: string
+          _start: string
+          _tenant: string
+          _weeks: number[]
+        }
+        Returns: string
+      }
+      starter_check_new: {
+        Args: {
+          _probation: boolean
+          _request: string
+          _start: string
+          _tenant: string
+          _weeks: number[]
+        }
+        Returns: undefined
+      }
+      starter_event: {
+        Args: {
+          _action: string
+          _detail: string
+          _plan: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      starter_today: { Args: { _tenant: string }; Returns: string }
       submit_client_profile_change: {
         Args: {
           _client: string
