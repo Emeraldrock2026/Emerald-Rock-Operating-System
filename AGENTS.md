@@ -55,7 +55,7 @@ use the editor.
 - Health scoring lives in domain/health.ts; the health function reads as the user, skips inactive modules and restricted commercial inputs, and checks AI citations against that snapshot.
 - Dashboard settings: validated in domain/dashboard-settings.ts and a database guard; project overrides win; display mappings never change rules.
 
-- Lists: readAllPages with unique ordering.
+- Lists: readAllPages, unique order.
 - Client identity, groups, contacts and appointments use tenant-composite links. Verified identity changes require reviewed proposals; appointment identity snapshots never auto-sync. Defaults and appointment terms stay separately commercial-protected, never in profile JSON.
 - HR data and issued documents: only hr_self/hr_admin; never logged; acknowledgement self-only.
 - Performance: writes via functions; managers only via perf_shared_with_me().
