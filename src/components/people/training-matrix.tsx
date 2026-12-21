@@ -152,9 +152,8 @@ export function TrainingMatrix({ tenantId, today, search, onSearch }: { tenantId
                         {shown.columns.map((c) => { const x = cellAt(r, c.key); return (
                           <td key={c.key} className={`border-b border-border px-3 py-2 align-top ${dim(x.state)}`} title={said(x)}>
                             <Pill state={x.state} />
-                            {x.date ? <span className="mt-1 block text-xs tabular-nums text-muted-foreground">{formatDateGB(x.date)}{x.days !== null && x.state !== "current" ? ` · ${daysText(x.days)}` : ""}</span> : null}
+                            {x.date ? <span className="mt-1 block text-xs tabular-nums text-muted-foreground">{formatDateGB(x.date)}{x.days !== null && x.state !== "current" ? ` · ${daysText(x.days)}` : ""}</span>  : x.state === "in_progress" ? <span className="mt-1 block text-xs text-muted-foreground">{x.detail}</span> : x.state === "undated" ? <span className="mt-1 block text-xs text-muted-foreground">Can't be checked</span> : null}
                             {x.also.length ? <span className="mt-0.5 block text-xs text-muted-foreground">{x.also.join(" · ")}</span> : null}
-                            <span className="sr-only">{said(x)}</span>
                           </td>
                         ); })}
                       </tr>
