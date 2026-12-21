@@ -9095,6 +9095,7 @@ export type Database = {
         Returns: number
       }
       tenant_today: { Args: { _tenant: string }; Returns: string }
+      training_matrix: { Args: { _tenant: string }; Returns: Json }
       update_fee_charge: {
         Args: {
           _action: string
