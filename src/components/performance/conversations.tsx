@@ -43,9 +43,10 @@ function ActionRow({ a, p, w, today, from }: { a: MeetingAction; p: PersonPerfor
 function Conversations({ p, w, today }: { p: PersonPerformance; w: Who; today: string }) {
   const [type, setType] = useState<MeetingType>("check_in");
   const [date, setDate] = useState("");
-  const [openId, setOpenId] = useState<string | null>(null);
+  // Chosen once on opening, so scheduling the next check-in from a conversation never moves the reader away from it.
+  const [openId, setOpenId] = useState<string | null>(() => focusMeeting(p.meetings, today)?.id ?? null);
   const newId = useRef<string | null>(null);
-  const shown = openId ?? focusMeeting(p.meetings, today)?.id ?? null;
+  const shown = openId;
   const schedule = usePerfWrite(w, (a: { id: string; type: string; date: string }) => saveMeeting(w, { id: a.id, type: a.type, scheduled_for: a.date, status: "scheduled", held_on: null, notes: "", version: 0 }),
     "Conversation scheduled.", () => { if (newId.current) setOpenId(newId.current); newId.current = null; setDate(""); });
   const c = commitments(p.actions);
