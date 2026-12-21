@@ -13,7 +13,7 @@ import { dayBlock, NO_AVAILABILITY } from "@/lib/domain/calendar";
 import { useAvailability } from "@/lib/calendar-data";
 import { capacityOn } from "@/lib/domain/capacity";
 import { canReceiveAllocations } from "@/lib/domain/planner";
-import { dayKey, formatPlanHours, indexEntries, INTERNAL_ACTIVITIES, isLookahead, lookaheadEnd, lookaheadWeeks, LOOKAHEADS, pickKey, planDay, planTotals, rangeLabel, type Lookahead, type Pick, type PlanEntry } from "@/lib/domain/planner-view";
+import { dayKey, formatPlanHours, indexEntries, INTERNAL_ACTIVITIES, isLookahead, lookaheadEnd, lookaheadWeeks, pickKey, planDay, planTotals, rangeLabel, type Lookahead, type Pick, type PlanEntry } from "@/lib/domain/planner-view";
 import { friendlyError } from "@/lib/db-errors";
 import { employeesQuery, patternsQuery } from "@/lib/people";
 import { projectsQuery } from "@/lib/projects-data";

@@ -84,7 +84,7 @@ export function DiaryWeek(props: {
           const label = `${DAY_LABELS[i]} ${formatDateGB(d)}`;
           return (
             <li key={d} aria-label={label} {...(d === today ? { "aria-current": "date" as const } : {})}
-              className={cn("min-w-0 rounded-lg border border-border bg-card md:rounded-none md:border-0 md:bg-transparent", block?.kind === "closed" && "plan-closed")}>
+              className={cn("min-w-0 rounded-lg border border-border bg-card md:rounded-none md:border-0 md:bg-transparent", block && "bg-muted/50 md:bg-muted/50")}>
               <p className={cn("border-b border-border px-3 py-2 font-display text-base font-bold text-foreground md:text-center", d === today && "bg-success-surface ring-2 ring-inset ring-primary")}>
                 {DAY_LABELS[i]} <span className="font-mono text-sm font-medium">{formatDateGB(d).slice(0, 5)}</span>
               </p>

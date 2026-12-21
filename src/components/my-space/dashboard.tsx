@@ -147,7 +147,7 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
         </section>
         <section aria-labelledby="dash-links" className={CARD}>
           <h3 id="dash-links" className={H}>Quick links</h3>
-          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <ul className="mt-3 grid grid-cols-2 gap-2">
             {quick.map((q) => <li key={q.label}>{q.node(<><q.icon className="size-5 shrink-0 text-primary" strokeWidth={1.6} aria-hidden /> <span className="min-w-0 truncate">{q.label}</span></>)}</li>)}
           </ul>
         </section>
