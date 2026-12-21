@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, BellRing, CalendarDays, CalendarRange, Check
 import type { ReactNode } from "react";
 import { useMyPlan } from "@/components/diary/use-my-plan";
 import { OwnTrainingExpiry } from "@/components/people/training-expiry";
+import { TrainingMatrixLink } from "@/components/people/training-matrix";
 import { DayDetail, FLAG_CHIP, GAP_CHIP } from "@/components/planner/planner-board";
 import { flagInboxQuery, myFlagsQuery } from "@/lib/diary-data";
 import { addDays, formatDateGB, weekdayIndex } from "@/lib/domain/dates";
@@ -144,6 +145,7 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
           {training.error ? <p role="alert" className="mt-2 text-sm text-destructive">Training didn't load.</p> : training.data === undefined ? <p className="mt-2 text-sm text-muted-foreground">Loading…</p>
             : <div className="mt-1"><OwnTrainingExpiry today={v.today} rows={training.data.map((t) => ({ id: t.id, employee_id: v.employee.id, kind: t.kind, title: t.title, status: t.status, expires_on: t.expires_on }))} /></div>}
           <p className="mt-2 text-xs text-muted-foreground">Expired, due within 30 days, and completed certifications with no expiry date recorded are listed separately. Add or correct dates in Training.</p>
+          {v.isSelf ? <p className="mt-2"><TrainingMatrixLink tenantId={tenantId} /></p> : null}
         </section>
         <section aria-labelledby="dash-links" className={CARD}>
           <h3 id="dash-links" className={H}>Quick links</h3>

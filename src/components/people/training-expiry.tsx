@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CalendarClock, CircleHelp, RotateCcw } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, CircleHelp, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { teamTrainingQuery } from "@/lib/diary-data";
 import { expiryHeadline, EXPIRY_LABEL, trainingExpiry, type ExpiryItem, type ExpiryRow, type ExpiryState } from "@/lib/domain/training-expiry";
@@ -42,7 +42,10 @@ export function TeamTrainingExpiry({ tenantId, today, people }: { tenantId: stri
   const s = q.data ? trainingExpiry(q.data.filter((r) => active.has(r.employee_id)), today) : null;
   return (
     <section aria-labelledby="team-training" className="rounded-lg border border-border bg-card p-5 shadow-card">
-      <h2 id="team-training" className="font-display text-lg font-bold text-foreground">Training and qualifications</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="team-training" className="font-display text-lg font-bold text-foreground">Training and qualifications</h2>
+        <Link to="/t/$tenantId/people/training" params={{ tenantId }} className="inline-flex items-center gap-1 rounded font-display text-sm font-semibold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">Open training matrix <ArrowRight className="size-4" aria-hidden /></Link>
+      </div>
       {q.error ? (
         <div role="alert" className="mt-2 flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
           <span>Training reminders didn't load. Nothing has been changed.</span>

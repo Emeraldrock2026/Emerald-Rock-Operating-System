@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
+import { TrainingMatrixLink } from "@/components/people/training-matrix";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,7 +50,7 @@ function PeoplePage() {
       <PageHeader
         title={viewAll ? "People" : "My hours"}
         description={viewAll ? "Everyone who can be planned, with this week's working hours." : "Your record and working hours."}
-        actions={manage ? <AddEmployee tenantId={tenantId} /> : null}
+        actions={<><TrainingMatrixLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" />{manage ? <AddEmployee tenantId={tenantId} /> : null}</>}
       />
       {employees.error ? <p className="text-sm text-destructive">{friendlyError(employees.error)}</p> : null}
       {employees.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}

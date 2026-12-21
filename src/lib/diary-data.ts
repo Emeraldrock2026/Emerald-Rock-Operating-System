@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { readAllPages } from "@/lib/read-all-pages";
 import { parseFlagInbox, parseMyFlags, type InboxFlag, type MyFlag } from "@/lib/domain/flags";
 import type { ExpiryRow } from "@/lib/domain/training-expiry";
+import { parseMatrix, type MatrixData } from "@/lib/domain/training-matrix";
 import { isPlaceCode, type PlaceCode, type Whereabouts } from "@/lib/domain/whereabouts";
 
 /**
@@ -57,4 +58,16 @@ export const teamTrainingQuery = (tenantId: string) => queryOptions({
   queryKey: ["tenant", tenantId, "space", "team-training"],
   queryFn: async (): Promise<ExpiryRow[]> => readAllPages((a, b) => supabase.from("training_records").select("id, employee_id, kind, title, status, expires_on")
     .eq("tenant_id", tenantId).neq("status", "cancelled").order("employee_id").order("id").range(a, b)),
+});
+
+/**
+ * Training & Competence matrix. The database decides the scope before anything is returned: every active person for an
+ * Owner/Admin, current direct reports for a line manager, nobody otherwise; never notes, providers or goals.
+ * Always re-read on opening, so a record updated on the person's training screen shows on return.
+ */
+export const trainingMatrixQuery = (tenantId: string) => queryOptions({
+  queryKey: ["tenant", tenantId, "space", "training-matrix"],
+  queryFn: async (): Promise<MatrixData> => parseMatrix(must(await supabase.rpc("training_matrix", { _tenant: tenantId }))),
+  staleTime: 0,
+  refetchOnMount: "always",
 });
