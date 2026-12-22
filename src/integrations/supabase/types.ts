@@ -9283,6 +9283,17 @@ export type Database = {
         Args: { _timesheet: string; _version: number }
         Returns: number
       }
+      receive_enquiry: {
+        Args: {
+          _data: Json
+          _number?: string
+          _request_id: string
+          _sector?: string
+          _service?: string
+          _tenant: string
+        }
+        Returns: Json
+      }
       reconcile_leave_closures: {
         Args: { _request: string; _tenant: string; _version: number }
         Returns: number
