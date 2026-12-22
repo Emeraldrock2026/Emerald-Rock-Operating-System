@@ -1,13 +1,16 @@
 """Menu, tabs and the Project Register: page checks with made-up enquiries, projects, clients and people.
-Every business read is answered here (unknown reads come back empty) and any save is refused and counted, so nothing real
-is shown or changed. Run: python3 tests/browser/nav/register.py [width] (1280 by default, 390 for a phone)."""
-import asyncio, sys, json, re, uuid
+Every data read, the signed-in person's business and module switches included, is answered here from made-up records
+(unknown reads come back empty), any save is refused and counted, and server functions are stopped, so nothing is read from
+or written to the database. The handler is installed before the first page is opened. Run: python3 tests/browser/nav/register.py [width] (1280 by default, 390 for a phone)."""
+import asyncio, sys, os, json, re, uuid
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright, expect
 from lovable_playwright_defaults import signed_in_context
+from strict import Strict, T as MADE_UP
 W=int(sys.argv[1]) if len(sys.argv)>1 else 1280
 PHONE=W<1024
-T="9dc6a64c-5c2c-4b23-885c-a1fed0adc2a7"; B="http://localhost:8080"
+T=MADE_UP; B="http://localhost:8080"; SES=Strict(modules=("clients_projects","resource_planning","commercial","photos")); STOPPED=[]
 U=lambda n:str(uuid.UUID(int=0xF700+n))
 E1,E2,E3,E4=U(1),U(2),U(3),U(4); C1,C2=U(11),U(12); P1,P2=U(21),U(22); O1,O2,O3=U(31),U(32),U(33)
 ok=0
@@ -28,7 +31,8 @@ OPPS=[OPP(O1,"ZZ Quayside enquiry","won",C1,project_id=P1,reference="ERC-26-9001
       OPP(O3,"ZZ Canal wharf bid","lost",C1,close_reason="ZZ Price",closed_on="2026-03-03")]
 async def handle(route):
     r=route.request; u=r.url
-    if "supabase.co" not in u or "/auth/" in u: return await route.continue_()
+    if "/_serverFn/" in u: STOPPED.append(u[-40:]); return await route.abort()
+    if "supabase.co" not in u or "/auth/v1/" in u: return await route.continue_()
     m=r.method; pu=urlparse(u); tail=pu.path.split("/v1/")[-1]; q=parse_qs(pu.query); name=tail.replace("rpc/","")
     js=lambda body,status=200: route.fulfill(status=status, content_type="application/json", body=json.dumps(body), headers={"content-range":"0-0/*"})
     one="vnd.pgrst.object" in (r.headers.get("accept") or "")
@@ -36,10 +40,11 @@ async def handle(route):
     if m in("GET","HEAD"):
         S.calls.append(tail)
         if tail=="tenant_memberships" and S.role and "commercial_access" in u and "role" in u and "email" not in u: return await js({"id":str(uuid.UUID(int=400)),"role":S.role,"status":"active","commercial_access":S.commercial})
-        if tail=="tenant_modules" and "module_id" in u and "enabled" in u:
-            # The business's own switches, with Photos on for this check only (nothing is saved).
-            real=await route.fetch(); rows_=[x for x in await real.json() if x.get("module_id")!="photos"]+[{"module_id":"photos","enabled":True}]; return await js(rows_)
-        if tail in SESSION: return await route.continue_()
+        if tail in SESSION:
+            # The signed-in person's business, role and module switches are made up too (Photos on for this check).
+            v=SES.session(tail,u,one)
+            if v is None or (one and v==[]): return await js({"code":"PGRST116","details":"The result contains 0 rows","hint":None,"message":"no rows"},406) if one else await js([])
+            return await js(v)
         if tail=="project_key_dates":
             if "project_id" in q: return await js([{"id":U(51),"label":"ZZ Baseline issue","due_on":"2026-01-20","achieved_on":None,"version":1}] if P1 in q["project_id"][0] else [])
             return await js([{"id":U(51),"project_id":P1,"label":"ZZ Baseline issue","due_on":"2026-01-20"}])
@@ -60,6 +65,7 @@ async def handle(route):
         return await js([])
     if tail.startswith("rpc/"):
         S.calls.append(name)
+        if name in("is_platform_admin","claim_platform_admin"): return await js(False)
         if name=="my_project_client_names": return await js([{"project_id":P1,"client_name":"ZZ Harbour Homes"},{"project_id":P2,"client_name":"ZZ Quay Estates"}])
         if name=="approval_summary": return await js({"approver":S.role!="employee","admin":S.role is None,"time_on":True,"timesheets":0,"leave":0})
         if name in("training_matrix",): return await js({"scope":"all" if S.role is None else "none","people":[],"records":[]})
@@ -136,10 +142,10 @@ async def main():
             passed("New enquiry asks for sector and service and logs the enquiry with its reference in one checked step; the number is never typed or guessed in the browser")
             # 5. A register row opens the enquiry's own page and workflow; back returns to the same filtered register
             await page.goto(f"{B}/t/{T}/projects?show=enquiry"); await expect(rows).to_have_count(1,timeout=40000)
-            await open_.get_by_role("link",name="ZZ Dock road tender",exact=True).click(); await expect(page).to_have_url(re.compile(f"/opportunities/{O2}$"),timeout=40000)
+            await open_.get_by_role("link",name="ZZ Dock road tender",exact=True).click(); await expect(page).to_have_url(re.compile(f"/opportunities/{O2}\\?from=show"),timeout=40000)
             await expect(page.get_by_role("heading",name="ZZ Dock road tender",level=1)).to_be_visible(timeout=40000); wf=page.get_by_role("region",name="Workflow")
             for n in ["Assign reference","Change stage or record outcome","Confirm appointment"]: await expect(wf.get_by_role("button",name=n)).to_be_visible()
-            await expect(wf.get_by_role("link",name="Open proposal")).to_have_attribute("href",re.compile(f"/opportunities/{O2}/proposal$")); await expect(wf.get_by_role("link",name="Client onboarding")).to_be_visible()
+            await expect(wf.get_by_role("link",name="Open proposal")).to_have_attribute("href",re.compile(f"/opportunities/{O2}/proposal\\?from=show")); await expect(wf.get_by_role("link",name="Client onboarding")).to_be_visible()
             await expect(page.get_by_role("list",name="Opportunities")).to_have_count(0); await expect(page.get_by_role("dialog")).to_have_count(0)
             await wf.get_by_role("button",name="Confirm appointment").click(); await expect(page.get_by_role("dialog").get_by_role("heading",name="Confirm appointment")).to_be_visible(); await page.keyboard.press("Escape"); await expect(page.get_by_role("dialog")).to_have_count(0)
             await page.get_by_role("link",name="Back to Project Register").click(); await expect(page).to_have_url(re.compile("show=enquiry"),timeout=40000); await expect(rows).to_have_count(1)
