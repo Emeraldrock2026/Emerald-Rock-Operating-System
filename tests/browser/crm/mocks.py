@@ -39,6 +39,7 @@ class Mock:
         body=None
         try: body=r.post_data_json
         except Exception: pass
+        if tail=="rpc/receive_enquiry" and "rpc/save_opportunity" in s.fail: s.calls.append(("rpc/save_opportunity","FAILED")); return await js(s.fail["rpc/save_opportunity"],400)
         if tail in s.fail: s.calls.append((tail,"FAILED")); return await js(s.fail[tail],400)
         if m=="POST" and tail=="clients":
             row={"id":str(uuid.uuid4()),"tenant_id":T,"active":True,"version":1,"profile":{},"group_id":None,"client_reference":None,"display_reference":"CLI-9999","verified_at":None,"verification_source":None,"contact_name":None,"contact_email":None,**body}
@@ -46,12 +47,13 @@ class Mock:
         if m=="POST" and tail=="client_contacts":
             row={"id":str(uuid.uuid4()),"active":True,"version":1,"position":"","email":None,"telephone":"","division":"","roles":[],**body}
             s.contacts.append(row); s.calls.append(("client_contacts",body)); return await js((row if "vnd.pgrst.object" in (r.headers.get("accept") or "") else [row]) if "return=representation" in (r.headers.get("prefer") or "") else None,201)
-        if m=="POST" and tail=="rpc/save_opportunity":
+        # A new enquiry is logged through receive_enquiry (reference on receipt); it is recorded here under the same name as an edit.
+        if m=="POST" and tail in("rpc/save_opportunity","rpc/receive_enquiry"):
             d=body["_data"]; s.calls.append(("save_opportunity",body))
             if body.get("_opportunity"):
                 o=next(x for x in s.opps if x["id"]==body["_opportunity"]); o.update(d); o["version"]+=1; return await js(o["id"])
             o={"id":str(uuid.uuid4()),"close_reason":"","closed_on":None,"project_id":None,"final_fee":None,"final_budget_hours":None,"version":1,"created_at":"2026-12-20T10:00:00+00:00","reference":None,**d}
-            s.opps.append(o); return await js(o["id"])
+            s.opps.append(o); return await js({"id":o["id"],"reference":None} if tail=="rpc/receive_enquiry" else o["id"])
         if m=="POST" and tail=="rpc/save_proposal_draft":
             oid=body["_opportunity"]; cur=s.drafts.get(oid); exp=body.get("_expected_version")
             s.calls.append(("save_proposal_draft",body))

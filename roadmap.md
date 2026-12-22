@@ -225,6 +225,13 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [ ] Phase 8 Offboarding
 - [ ] Phase 9 Director HR analytics
 
+## Simpler Projects (brief: 22/12/2026)
+- [x] S1 One register, no Projects tab strip; tools behind More (projectTools); enquiry page with workflow; back keeps filters.
+- [x] S2 Register table and filters (exact stage, client, lead, sector, work type, text, missing reference), director win rate, real project next step from key dates.
+- [x] S3 Reference on receipt: receive_enquiry() (migration 0102), tests/db/enquiry_reference_acceptance.sql (18 rolled-back checks).
+- [x] S4 Project page: sections in the address, one drawn at a time; slim dashboard; photos by date under Photos only.
+- [ ] S5 Waits on Dan: enquiries created by approving a client onboarding form still arrive without a reference (flagged on the register); closed enquiries with no reference must be reopened to be given one; tests/browser/crm/crm.py depends on live client records and needs rewriting with mocks.
+
 ## Director-controlled project access (brief: 21/12/2026)
 - [x] A1 Database (migration 0100): Owner/Admin or project team only; team changes, project creation, number register, commercial history and pipeline Owner/Admin only; bookings never grant; fees, hours review, worklog, client names, planner bookings, timesheets and expenses follow project access. tests/db/project_access_acceptance.sql: 159 rolled-back checks.
 - [x] A2 Screens: Project team tab, Owner/Admin-only New project and pipeline, "Project not shared with you" for unshared bookings, manager totals for unseen bookings. Page check tests/browser/nav/register.py (13 at 1280 and 390).
