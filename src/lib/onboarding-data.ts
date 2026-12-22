@@ -90,12 +90,13 @@ export async function returnOnboarding(tenantId: string, id: string, version: nu
   if (error) throw error;
   return issued(data);
 }
-export interface Decision { client_id?: string; client_name?: string; accept_duplicates?: boolean; apply_fields?: string[]; create_opportunity: boolean; opportunity_title?: string }
-export interface ApprovalResult { clientId: string; clientCreated: boolean; opportunityId: string | null; contactsAdded: number; contactsExisting: number }
+export interface Decision { client_id?: string; client_name?: string; accept_duplicates?: boolean; apply_fields?: string[]; create_opportunity: boolean; opportunity_title?: string;
+  /** On the numbering standard the new enquiry takes its official reference in the same step. */ sector?: string; service?: string; number_id?: string }
+export interface ApprovalResult { clientId: string; clientCreated: boolean; opportunityId: string | null; reference: string | null; contactsAdded: number; contactsExisting: number }
 export async function approveOnboarding(tenantId: string, id: string, version: number, decision: Decision): Promise<ApprovalResult> {
   const { data, error } = await supabase.rpc("approve_client_onboarding", { _tenant: tenantId, _onboarding: id, _expected_version: version, _decision: decision as never, _confirmed: true });
   if (error) throw error;
   const d = (data ?? {}) as Obj;
-  return { clientId: String(d["client_id"]), clientCreated: d["client_created"] === true, opportunityId: typeof d["opportunity_id"] === "string" ? d["opportunity_id"] : null,
+  return { clientId: String(d["client_id"]), clientCreated: d["client_created"] === true, opportunityId: typeof d["opportunity_id"] === "string" ? d["opportunity_id"] : null, reference: typeof d["reference"] === "string" ? d["reference"] : null,
     contactsAdded: Number(d["contacts_added"] ?? 0), contactsExisting: Number(d["contacts_existing"] ?? 0) };
 }

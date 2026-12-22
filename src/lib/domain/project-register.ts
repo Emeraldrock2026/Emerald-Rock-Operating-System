@@ -158,3 +158,37 @@ export function winRate(rows: readonly RegisterRow[]): WinRate {
   const won = rows.filter((r) => r.outcome === "won").length, lost = rows.filter((r) => r.outcome === "lost").length;
   return { won, lost, rate: won + lost === 0 ? null : Math.round((won / (won + lost)) * 100) };
 }
+
+const FILTER_ID = /^[0-9a-f-]{36}$/i;
+const FILTER_CODE = /^[A-Z]{2,4}$/;
+/** Keeps only register filters that are well formed; anything else in an address is dropped. */
+export function validRegisterFilter(search: Record<string, unknown>): RegisterFilter {
+  const show = search["show"], client = search["client"], q = search["q"], lead = search["lead"], sector = search["sector"], service = search["service"];
+  return {
+    ...(isRegisterGroup(show) || isStageKey(show) ? { show } : {}),
+    ...(typeof client === "string" && FILTER_ID.test(client) ? { client } : {}),
+    ...(typeof lead === "string" && (lead === "none" || FILTER_ID.test(lead)) ? { lead } : {}),
+    ...(typeof sector === "string" && FILTER_CODE.test(sector) ? { sector } : {}),
+    ...(typeof service === "string" && FILTER_CODE.test(service) ? { service } : {}),
+    ...(search["ref"] === "missing" ? { ref: "missing" as const } : {}),
+    ...(typeof q === "string" && q.trim() ? { q: q.slice(0, 100) } : {}),
+  };
+}
+/**
+ * The register view a detail page was opened from, carried in that page's address so Back returns to the same filters
+ * after a refresh. It only ever holds register filters: it is re-validated on every read and is never an address.
+ */
+export function encodeReturn(filter: RegisterFilter): string | undefined {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(validRegisterFilter({ ...filter }))) if (typeof v === "string" && v !== "all") p.set(k, v);
+  return p.toString() || undefined;
+}
+export function parseReturn(raw: unknown): RegisterFilter {
+  if (typeof raw !== "string" || raw.length > 400) return {};
+  return validRegisterFilter(Object.fromEntries(new URLSearchParams(raw)));
+}
+/** The search fields a detail page keeps: a clean return state, or nothing. */
+export function returnSearch(raw: unknown): { from?: string } {
+  const from = encodeReturn(parseReturn(raw));
+  return from ? { from } : {};
+}

@@ -111,3 +111,22 @@ describe("Project Register", () => {
     expect(rows.map((r) => [r.key, r.nextStep, r.nextDate])).toEqual([["p2", "Kick-off", "2026-12-30"], ["p1", "Add next step", null]]);
   });
 });
+
+describe("register return state", () => {
+  it("round-trips real filters and nothing else", async () => {
+    const { encodeReturn, parseReturn, returnSearch } = await import("./project-register");
+    const f = { show: "e:pricing" as const, client: "11111111-1111-4111-8111-111111111111", lead: "none", sector: "RES", service: "TND", ref: "missing" as const, q: "dock road" };
+    expect(parseReturn(encodeReturn(f))).toEqual(f);
+    expect(encodeReturn({})).toBeUndefined();
+    expect(encodeReturn({ show: "all" })).toBeUndefined();
+    expect(returnSearch(undefined)).toEqual({});
+  });
+  it("drops anything that is not a register filter", async () => {
+    const { parseReturn, returnSearch } = await import("./project-register");
+    expect(parseReturn("https://example.com/elsewhere")).toEqual({});
+    expect(parseReturn("show=e:pricing&to=//evil.example&client=not-an-id&sector=res&lead=<script>")).toEqual({ show: "e:pricing" });
+    expect(parseReturn(42)).toEqual({});
+    expect(parseReturn("q=" + "x".repeat(500))).toEqual({});
+    expect(returnSearch("to=/t/other/settings&show=live")).toEqual({ from: "show=live" });
+  });
+});

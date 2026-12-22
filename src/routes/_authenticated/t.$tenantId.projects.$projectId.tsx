@@ -36,16 +36,17 @@ import { MilestonesPanel } from "@/components/dashboard/milestones-panel";
 import { HealthCard } from "@/components/dashboard/health-card";
 import { LiveDashboard } from "@/components/dashboard/live-dashboard";
 import { dashboardSettingsQuery } from "@/lib/dashboard-settings-data";
+import { returnSearch } from "@/lib/domain/project-register";
 import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { AppointmentsPanel } from '@/components/clients/appointments-panel';
 
-interface ProjectSearch { tab?: string; more?: true }
+interface ProjectSearch { tab?: string; more?: true; /** The register view this project was opened from. */ from?: string }
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/projects/$projectId")({
   // The section on show lives in the address, so refresh, back and a shared link all open the same section.
   validateSearch: (search: Record<string, unknown>): ProjectSearch => {
     const tab = search["tab"];
-    return { ...(typeof tab === "string" && /^[a-z_]{1,40}$/.test(tab) && tab !== "dashboard" ? { tab } : {}), ...(search["more"] === true || search["more"] === 1 ? { more: true as const } : {}) };
+    return { ...(typeof tab === "string" && /^[a-z_]{1,40}$/.test(tab) && tab !== "dashboard" ? { tab } : {}), ...(search["more"] === true || search["more"] === 1 ? { more: true as const } : {}), ...returnSearch(search["from"]) };
   },
   head: () => ({
     meta: [
@@ -86,7 +87,8 @@ function ProjectPage() {
   const navigate = Route.useNavigate();
   const requested = search.tab ?? "dashboard";
   // Each section is its own page: choosing one goes to the top of that section and nothing else is drawn.
-  const setTab = (value: string) => void navigate({ to: ".", search: value === "dashboard" ? {} : { tab: value } });
+  const keep = search.from ? { from: search.from } : {};
+  const setTab = (value: string) => void navigate({ to: ".", search: value === "dashboard" ? keep : { tab: value, ...keep } });
   const pipeline = canSeeOpportunities(ctx.access);
   const opps = useQuery({ ...opportunitiesQuery(tenantId), enabled: pipeline });
   const enquiry = pipeline ? opps.data?.find((o) => o.project_id === projectId) ?? null : null;
@@ -223,7 +225,7 @@ function ProjectPage() {
             <p className="text-sm text-muted-foreground">Work for this project is booked and changed in the <Link to="/t/$tenantId/planner" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4">Planner</Link>.</p>
           ) : null}
           <div>
-            <Button variant="outline" size="sm" aria-expanded={!!search.more} onClick={() => void navigate({ to: ".", replace: true, search: search.more ? {} : { more: true } })}>
+            <Button variant="outline" size="sm" aria-expanded={!!search.more} onClick={() => void navigate({ to: ".", replace: true, search: search.more ? keep : { more: true, ...keep } })}>
               {search.more ? "Hide detailed analytics" : "Show detailed analytics"}
             </Button>
           </div>
@@ -276,7 +278,7 @@ function ProjectPage() {
                 <Item label="Start date" value={formatDateGB(p.start_date)} />
                 <Item label="Planned finish date" value={formatDateGB(p.planned_finish_date)} />
                 {manage ? <Item label="Project manager" value={pm ?? "Not set"} /> : null}
-                {enquiry ? <Item label="Enquiry" value={<Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: enquiry.id }} className="font-medium text-primary underline underline-offset-4">Open the enquiry this project came from</Link>} /> : null}
+                {enquiry ? <Item label="Enquiry" value={<Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: enquiry.id }} search={keep} className="font-medium text-primary underline underline-offset-4">Open the enquiry this project came from</Link>} /> : null}
                 <div className="sm:col-span-2 lg:col-span-4">
                   <dt className="text-muted-foreground">Scope</dt>
                   <dd className="mt-1 whitespace-pre-wrap text-foreground">{p.scope || "—"}</dd>

@@ -15,7 +15,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { friendlyError } from "@/lib/db-errors";
-import { formatDateGB, formatTimestamp, isDateOnly } from "@/lib/domain/dates";
+import { formatDateGB, formatTimestamp, isDateOnly, todayIn } from "@/lib/domain/dates";
+import { numberingState, previewNextReference } from "@/lib/domain/project-numbering";
+import { numberingQuery, registerQuery } from "@/lib/numbering-data";
+import { CodeFields, ReferencePreview } from "@/components/numbering/code-fields";
 import { canSeeOpportunities } from "@/lib/domain/navigation";
 import {
   KIND_LABEL, ONBOARD_DAYS, STATUS_LABEL, emailDraft, formSections, onboardingLink, onboardingStatus, profileDifferences, type OnboardingKind, type OnboardingStatus,
@@ -232,10 +235,22 @@ function ReviewDialog({ tenantId, o, clients, business, colour, timezone, onClos
   const linked = target === "new" ? null : clients.find((c) => c.id === target) ?? null;
   const diffs = useMemo(() => (form && linked ? profileDifferences(form.entity, linked.profile) : []), [form, linked]);
   const likely = matches.data ?? [];
+  // A new enquiry takes its official reference as it is created: the database issues the number, never this form.
+  const { ctx } = useTenant();
+  const wantsOpp = o.kind !== "update" && makeOpp;
+  const numbering = useQuery({ ...numberingQuery(tenantId), enabled: canDecide && o.kind !== "update" });
+  const numState = numberingState(numbering.data?.settings);
+  const register = useQuery({ ...registerQuery(tenantId), enabled: canDecide && o.kind !== "update" && numState !== "off" });
+  const spare = (register.data ?? []).filter((n) => n.source === "historic" && !n.project_id && !n.opportunity_id);
+  const [sector, setSector] = useState("");
+  const [service, setService] = useState("");
+  const [numberId, setNumberId] = useState("");
+  const [codeErrors, setCodeErrors] = useState<{ sector?: string; service?: string }>({});
 
   const approve = useMutation({
     mutationFn: () => {
-      const d: Decision = { create_opportunity: o.kind !== "update" && makeOpp, ...(makeOpp && title.trim() ? { opportunity_title: title.trim() } : {}),
+      const d: Decision = { create_opportunity: wantsOpp, ...(makeOpp && title.trim() ? { opportunity_title: title.trim() } : {}),
+        ...(wantsOpp && numState !== "off" ? (numberId ? { number_id: numberId } : { sector, service }) : {}),
         ...(target === "new" ? { client_name: clientName.trim(), accept_duplicates: different } : { client_id: target, apply_fields: apply }) };
       return approveOnboarding(tenantId, o.id, o.version, d);
     },
@@ -257,6 +272,15 @@ function ReviewDialog({ tenantId, o, clients, business, colour, timezone, onClos
     if (target === "new" && !clientName.trim()) return setProblem("Enter the name for the new client.");
     if (target === "new" && likely.length && !different) return setProblem("An existing client looks like this company. Link to it, or tick that this is a different company.");
     if (makeOpp && o.kind !== "update" && !title.trim()) return setProblem("Enter a title for the opportunity.");
+    if (wantsOpp) {
+      if (numbering.isPending || numbering.error) return setProblem("The numbering settings haven't loaded, so no reference can be issued. Try again, or untick the opportunity to approve without one.");
+      if (numState !== "off" && !numberId) {
+        if (numState === "awaiting") return setProblem("No reference can be issued until the next project number is confirmed in Settings > Project numbering. Untick the opportunity to approve without one, or choose a registered historic reference.");
+        const ce = { ...(sector ? {} : { sector: "Choose a sector." }), ...(service ? {} : { service: "Choose a service." }) };
+        setCodeErrors(ce);
+        if (Object.keys(ce).length) return setProblem("Choose a sector and a service for the enquiry's reference.");
+      }
+    }
     if (!confirmed) return setProblem("Tick the box to confirm you have reviewed this form.");
     setProblem(null); approve.mutate();
   };
@@ -269,7 +293,7 @@ function ReviewDialog({ tenantId, o, clients, business, colour, timezone, onClos
         {result ? (
           <div className="space-y-3">
             <p className="text-sm text-foreground">Approved. {result.clientCreated ? "A new client was created" : "The form was linked to the existing client"}, {result.contactsAdded} {result.contactsAdded === 1 ? "contact was" : "contacts were"} added
-              {result.contactsExisting ? ` and ${result.contactsExisting} already on record ${result.contactsExisting === 1 ? "was" : "were"} left unchanged` : ""}{result.opportunityId ? ", and an opportunity was created with the project and scope filled in" : ""}.</p>
+              {result.contactsExisting ? ` and ${result.contactsExisting} already on record ${result.contactsExisting === 1 ? "was" : "were"} left unchanged` : ""}{result.opportunityId ? `, and an opportunity was created with the project and scope filled in${result.reference ? ` (reference ${result.reference})` : ""}` : ""}.</p>
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline"><Link to="/t/$tenantId/clients/$clientId" params={{ tenantId, clientId: result.clientId }}>Open client</Link></Button>
               {result.opportunityId ? <Button asChild><Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: result.opportunityId }}>Create proposal</Link></Button> : null}
@@ -333,6 +357,28 @@ function ReviewDialog({ tenantId, o, clients, business, colour, timezone, onClos
                   <>
                     <div className="flex items-start gap-2.5"><Checkbox id="or-opp" checked={makeOpp} onCheckedChange={(c) => setMakeOpp(c === true)} className="mt-0.5" /><Label htmlFor="or-opp" className="text-sm font-normal leading-snug">Create an opportunity with the project, scope and dates filled in, ready for the proposal generator</Label></div>
                     {makeOpp ? <div className="grid gap-1"><Label htmlFor="or-title">Opportunity title</Label><Input id="or-title" maxLength={200} value={title} onChange={(e) => { setTitle(e.target.value); setProblem(null); }} /></div> : null}
+                    {makeOpp && numState !== "off" ? (
+                      <div role="group" aria-label="Official reference" className="space-y-3 rounded-md border bg-card p-3">
+                        <p className="text-sm text-muted-foreground">The new enquiry takes its official reference as it is created and keeps it whatever the outcome.</p>
+                        {spare.length ? (
+                          <div className="grid gap-1"><Label htmlFor="or-number">Number</Label>
+                            <select id="or-number" value={numberId} onChange={(e) => { setNumberId(e.target.value); setProblem(null); }} className="h-9 rounded-md border border-input bg-background px-3 text-sm">
+                              <option value="">{numState === "live" ? "Issue the next number" : "Choose a registered historic reference"}</option>
+                              {spare.map((r) => <option key={r.id} value={r.id}>{r.reference}{r.title ? ` · ${r.title}` : ""}</option>)}
+                            </select></div>
+                        ) : null}
+                        {numberId ? <p className="text-sm text-muted-foreground">The enquiry takes this reference exactly as registered. No new number is used.</p> : numState === "live" ? (
+                          <>
+                            <CodeFields id="or" sector={sector} service={service} onSector={(v) => { setSector(v); setProblem(null); }} onService={(v) => { setService(v); setProblem(null); }} errors={codeErrors} />
+                            <ReferencePreview reference={previewNextReference(numbering.data?.settings, numbering.data?.company ?? "", todayIn(ctx.tenant?.timezone ?? "Europe/London"), sector, service)} fallback="Choose a sector and a service to see the reference." />
+                          </>
+                        ) : (
+                          <p className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} role="status">
+                            No new number can be issued yet: an Owner/Admin must confirm the next number in Settings &gt; Project numbering. Untick the opportunity above to approve this form without creating one.
+                          </p>
+                        )}
+                      </div>
+                    ) : null}
                   </>
                 ) : null}
                 <p className="text-sm text-muted-foreground">Purchase order, invoicing and terms answers stay on this form for reference; they do not change any commercial settings.</p>

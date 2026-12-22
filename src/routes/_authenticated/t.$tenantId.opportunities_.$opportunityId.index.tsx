@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { friendlyError } from "@/lib/db-errors";
 import { canSeeOpportunities } from "@/lib/domain/navigation";
 import { isOpenStage, STAGE_LABEL } from "@/lib/domain/opportunities";
+import { parseReturn, returnSearch } from "@/lib/domain/project-register";
 import { numberingState } from "@/lib/domain/project-numbering";
 import { appointmentNotice } from "@/lib/domain/signing";
 import { numberingQuery } from "@/lib/numbering-data";
@@ -20,6 +21,8 @@ import { signingsQuery } from "@/lib/signing-data";
 import { useTenant } from "@/lib/use-tenant";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/opportunities_/$opportunityId/")({
+  // Only the register view this enquiry was opened from, so Back keeps its filters after a refresh.
+  validateSearch: (search: Record<string, unknown>): { from?: string } => returnSearch(search["from"]),
   head: () => ({
     meta: [
       { title: "Enquiry — Emerald Rock OS" },
@@ -51,6 +54,7 @@ const STEP = "grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 sm:grid-cols
 
 function Loaded() {
   const { opportunityId } = Route.useParams();
+  const keep = Route.useSearch();
   const { tenantId } = useTenant();
   const opps = useQuery(opportunitiesQuery(tenantId));
   const clients = useQuery(clientsQuery(tenantId));
@@ -66,7 +70,7 @@ function Loaded() {
   if (opps.isPending) return <p className="text-sm text-muted-foreground">Loading the enquiry…</p>;
   if (opps.error) return <p role="alert" className="text-sm text-destructive">{friendlyError(opps.error)}</p>;
   if (!o) {
-    return <PageHeader title="Enquiry not found" description={<>This enquiry doesn't exist in this business. <Link to="/t/$tenantId/projects" params={{ tenantId }} className="underline">Back to the Project Register</Link></>} />;
+    return <PageHeader title="Enquiry not found" description={<>This enquiry doesn't exist in this business. <Link to="/t/$tenantId/projects" params={{ tenantId }} search={parseReturn(keep.from)} className="underline">Back to the Project Register</Link></>} />;
   }
   const open = isOpenStage(o.stage);
   const standard = numberingState(numbering.data?.settings) !== "off";
@@ -79,17 +83,17 @@ function Loaded() {
       <section aria-label="Workflow" className="mb-6 rounded-lg border bg-card p-4">
         <h2 className="font-display text-base font-bold text-foreground">Workflow</h2>
         <ol className="mt-3 space-y-3 text-sm">
-          <li className={STEP}>{mark(!standard || !!o.reference)}<span><span className="font-medium text-foreground">Enquiry logged</span><span className="block text-muted-foreground">{o.reference ? <>Reference <span className="font-mono">{o.reference}</span>, kept whatever the outcome.</> : standard ? "No official reference has been reserved." : "Recorded on the register."}</span></span>
-            {standard && !o.reference && open ? <Button size="sm" className="col-start-2 justify-self-start sm:col-start-3" onClick={() => setDoing("number")}>Assign reference</Button> : null}</li>
+          <li className={STEP}>{mark(!standard || !!o.reference)}<span><span className="font-medium text-foreground">Enquiry logged</span><span className="block text-muted-foreground">{o.reference ? <>Reference <span className="font-mono">{o.reference}</span>, kept whatever the outcome.</> : standard ? (open ? "No official reference has been reserved." : "This older enquiry has no official reference. One can be assigned without reopening it or changing its outcome.") : "Recorded on the register."}</span></span>
+            {standard && !o.reference ? <Button size="sm" className="col-start-2 justify-self-start sm:col-start-3" onClick={() => setDoing("number")}>Assign reference</Button> : null}</li>
           <li className={STEP}>{mark(false)}<span><span className="font-medium text-foreground">Client onboarding</span><span className="block text-muted-foreground">Send or review this client's onboarding form. Existing clients are reused, never duplicated.</span></span>
             <Button asChild size="sm" variant="outline" className="col-start-2 justify-self-start sm:col-start-3"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}>Client onboarding</Link></Button></li>
           <li className={STEP}>{mark(false)}<span><span className="font-medium text-foreground">Proposal</span><span className="block text-muted-foreground">Draft, finalise and track approval. Nothing is sent from here.</span></span>
-            <span className="col-start-2 flex flex-wrap gap-2 sm:col-start-3"><Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }}>{open ? "Open proposal" : "View proposal copies"}</Link></Button>
+            <span className="col-start-2 flex flex-wrap gap-2 sm:col-start-3"><Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }} search={keep}>{open ? "Open proposal" : "View proposal copies"}</Link></Button>
               <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }}>Approval &amp; signing</Link></Button></span></li>
           <li className={STEP}>{mark(!open)}<span><span className="font-medium text-foreground">Decision</span><span className="block text-muted-foreground">{open ? "Record the outcome when it is known. Lost and no-bid enquiries stay on the register." : `${STAGE_LABEL[o.stage]}.`}</span></span>
             {o.stage !== "won" ? <Button size="sm" variant="outline" className="col-start-2 justify-self-start sm:col-start-3" onClick={() => setDoing("stage")}>{open ? "Change stage or record outcome" : "Reopen"}</Button> : null}</li>
           <li className={STEP}>{mark(!!o.project_id)}<span><span className="font-medium text-foreground">Project</span><span className="block text-muted-foreground">{o.project_id ? "The project created from this enquiry, with the same reference." : "Confirming the appointment marks this won and creates one draft project with the same reference."}</span></span>
-            {o.project_id ? <Button asChild size="sm" className="col-start-2 justify-self-start sm:col-start-3"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: o.project_id }}>Open project</Link></Button>
+            {o.project_id ? <Button asChild size="sm" className="col-start-2 justify-self-start sm:col-start-3"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: o.project_id }} search={keep}>Open project</Link></Button>
               : open ? <Button size="sm" className="col-start-2 justify-self-start sm:col-start-3" onClick={() => setDoing("appoint")}>Confirm appointment</Button> : null}</li>
         </ol>
       </section>

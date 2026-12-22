@@ -122,6 +122,8 @@ const FRIENDLY: Record<string, string> = {
   NUMBERING_IN_USE: "That project number is already in use.",
   NUMBERING_RESERVED: "That number is reserved for an opportunity. It is used when its appointment is confirmed.",
   NUMBERING_PROJECT: "That project no longer exists. Refresh the page.",
+  NUMBERING_PROJECT_FIRST: "Give the project its registered reference in Settings > Project numbering first. This enquiry then takes the same one.",
+  OPP_REFERENCE: "A new enquiry needs its official reference. Log it with a sector and a service.",
   NUMBERING_PROJECT_NUMBERED: "That project already has its registered reference, which can't be changed.",
   NUMBERING_REASON: "Say why this entry is being removed.",
   NUMBERING_CONFIRM: "Tick to confirm you have reviewed the register.",

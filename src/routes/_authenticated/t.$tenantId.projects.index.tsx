@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTenant } from "@/lib/use-tenant";
 import { can } from "@/lib/domain/permissions";
-import { buildRegister, filterRegister, isRegisterGroup, isStageKey, registerCounts, REGISTER_GROUPS, REGISTER_GROUP_LABEL, STAGE_KEYS, stageKeyLabel, winRate, type RegisterFilter, type RegisterGroup } from "@/lib/domain/project-register";
+import { buildRegister, encodeReturn, filterRegister, registerCounts, validRegisterFilter, REGISTER_GROUPS, REGISTER_GROUP_LABEL, STAGE_KEYS, stageKeyLabel, winRate, type RegisterFilter, type RegisterGroup } from "@/lib/domain/project-register";
 import { canSeeOpportunities, projectTools } from "@/lib/domain/navigation";
 import { rememberRegister } from "@/lib/register-return";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -28,23 +28,10 @@ import { CodeFields, ReferencePreview } from "@/components/numbering/code-fields
 import { numberingState, previewNextReference, SECTORS, SERVICES } from "@/lib/domain/project-numbering";
 import { numberingQuery, registerQuery } from "@/lib/numbering-data";
 
-const UUID = /^[0-9a-f-]{36}$/i;
-const CODE = /^[A-Z]{2,4}$/;
 type RegisterSearch = RegisterFilter;
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/projects/")({
-  validateSearch: (search: Record<string, unknown>): RegisterSearch => {
-    const show = search["show"], client = search["client"], q = search["q"], lead = search["lead"], sector = search["sector"], service = search["service"];
-    return {
-      ...(isRegisterGroup(show) || isStageKey(show) ? { show } : {}),
-      ...(typeof client === "string" && UUID.test(client) ? { client } : {}),
-      ...(typeof lead === "string" && (lead === "none" || UUID.test(lead)) ? { lead } : {}),
-      ...(typeof sector === "string" && CODE.test(sector) ? { sector } : {}),
-      ...(typeof service === "string" && CODE.test(service) ? { service } : {}),
-      ...(search["ref"] === "missing" ? { ref: "missing" as const } : {}),
-      ...(typeof q === "string" && q.trim() ? { q: q.slice(0, 100) } : {}),
-    };
-  },
+  validateSearch: (search: Record<string, unknown>): RegisterSearch => validRegisterFilter(search),
   head: () => ({
     meta: [
       { title: "Project Register — Emerald Rock OS" },
@@ -102,6 +89,9 @@ function ProjectsPage() {
   const rate = winRate(rows);
   const filtered = Object.keys(search).length > 0;
   useEffect(() => { rememberRegister(tenantId, search); }, [tenantId, search]);
+  // Detail pages carry the current filters, so Back returns here even after a refresh.
+  const ret = encodeReturn(search);
+  const from = ret ? { from: ret } : {};
   const set = (patch: Partial<Record<keyof RegisterSearch, string | undefined>>) => void navigate({ to: ".", replace: true, search: (prev) => {
     const next = { ...prev, ...patch };
     return Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined && v !== "" && v !== "all")) as RegisterSearch;
@@ -211,8 +201,8 @@ function ProjectsPage() {
           {rows.map((r) => {
             const who = person(r.ownerId);
             const title = r.projectId
-              ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} className="font-medium text-primary underline-offset-4 hover:underline">{r.title}</Link>
-              : <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId! }} className="font-medium text-primary underline-offset-4 hover:underline">{r.title}</Link>;
+              ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} search={from} className="font-medium text-primary underline-offset-4 hover:underline">{r.title}</Link>
+              : <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId! }} search={from} className="font-medium text-primary underline-offset-4 hover:underline">{r.title}</Link>;
             return (
               <li key={r.key} className={cn("grid gap-x-4 gap-y-1.5 border-b px-4 py-3 text-sm last:border-b-0 lg:items-start", COLS)}>
                 <div className="min-w-0">
@@ -220,20 +210,20 @@ function ProjectsPage() {
                   {r.aliases.length ? <p className="text-xs text-muted-foreground">Formerly {r.aliases.join(", ")}</p> : null}
                   {r.refGap ? (
                     <p className="text-xs text-warning-foreground">{r.refGap === "none" ? "No official reference" : "Not on the numbering standard"}
-                      {r.refGap === "none" && r.opportunityId ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} className="ml-1 font-medium underline underline-offset-4">Assign</Link>
+                      {r.refGap === "none" && r.opportunityId ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} search={from} className="ml-1 font-medium underline underline-offset-4">Assign</Link>
                         : <Link to="/t/$tenantId/settings/numbering" params={{ tenantId }} className="ml-1 font-medium underline underline-offset-4">Assign</Link>}</p>
                   ) : null}
                 </div>
                 <div className="min-w-0">
                   <p className="break-words text-base lg:text-sm">{title}</p>
-                  {r.projectId && r.opportunityId && pipeline ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} className="text-xs text-muted-foreground underline underline-offset-4" aria-label={`Open the enquiry behind ${r.title}`}>{r.origin ?? "Linked enquiry"}</Link> : null}
+                  {r.projectId && r.opportunityId && pipeline ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} search={from} className="text-xs text-muted-foreground underline underline-offset-4" aria-label={`Open the enquiry behind ${r.title}`}>{r.origin ?? "Linked enquiry"}</Link> : null}
                 </div>
                 <p className="min-w-0 break-words"><span className={CELL_LABEL}>Client </span>{r.clientName ?? <span className="text-muted-foreground">{r.clientId ? "Not shown" : "No client"}</span>}</p>
                 <p className="min-w-0"><span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold", PILL[r.group])}>{r.stage}</span></p>
                 <div className="min-w-0 break-words">
                   <span className={CELL_LABEL}>Next action </span>
-                  {r.needsNext && r.projectId ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} search={{ tab: "setup" }} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link>
-                    : r.needsNext && r.opportunityId ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link> : r.nextStep}
+                  {r.needsNext && r.projectId ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} search={{ tab: "setup", ...from }} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link>
+                    : r.needsNext && r.opportunityId ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} search={from} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link> : r.nextStep}
                   {r.nextDate ? <span className={cn("block text-xs", r.overdue ? "font-semibold text-destructive" : "text-muted-foreground")}>{r.overdue ? "Overdue: " : ""}{formatDateGB(r.nextDate)}</span> : null}
                 </div>
                 <p className="min-w-0 break-words"><span className={CELL_LABEL}>Lead </span>{named ? who ?? <span className="text-muted-foreground">{r.ownerId ? "Not shown" : "Not set"}</span> : <span className="text-muted-foreground">—</span>}</p>

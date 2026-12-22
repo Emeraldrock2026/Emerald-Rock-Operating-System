@@ -8,6 +8,7 @@ import { clientContactsQuery } from "@/lib/client-profile-data";
 import { friendlyError } from "@/lib/db-errors";
 import { canSeeOpportunities } from "@/lib/domain/navigation";
 import { numberingState } from "@/lib/domain/project-numbering";
+import { returnSearch } from "@/lib/domain/project-register";
 import { numberingQuery } from "@/lib/numbering-data";
 import { opportunitiesQuery } from "@/lib/opportunities-data";
 import { employeesQuery } from "@/lib/people";
@@ -16,6 +17,7 @@ import { proposalDraftQuery, proposalRevisionsQuery, proposalTemplatesQuery } fr
 import { useTenant } from "@/lib/use-tenant";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/opportunities_/$opportunityId/proposal")({
+  validateSearch: (search: Record<string, unknown>): { from?: string } => returnSearch(search["from"]),
   head: () => ({
     meta: [
       { title: "Proposal and quotation — Emerald Rock OS" },
@@ -45,6 +47,7 @@ function ProposalPage() {
 function Loaded() {
   const { tenantId, user, ctx } = useTenant();
   const { opportunityId } = Route.useParams();
+  const keep = Route.useSearch();
   const opps = useQuery(opportunitiesQuery(tenantId));
   const clients = useQuery(clientsQuery(tenantId));
   const people = useQuery(employeesQuery(tenantId));
@@ -54,7 +57,7 @@ function Loaded() {
   const templates = useQuery(proposalTemplatesQuery(tenantId));
   const o = opps.data?.find((x) => x.id === opportunityId) ?? null;
   const contacts = useQuery({ ...clientContactsQuery(tenantId, o?.client_id), enabled: !!o });
-  const back = <Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ open: opportunityId }} className="underline-offset-4 hover:underline">← Back to the opportunity</Link>;
+  const back = <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId }} search={keep} className="underline-offset-4 hover:underline">← Back to the enquiry</Link>;
 
   const error = opps.error ?? clients.error ?? people.error ?? numbering.error ?? draft.error ?? revisions.error ?? templates.error ?? contacts.error;
   if (error) return <div className="max-w-3xl"><PageHeader title="Proposal and quotation" description={back} /><p role="alert" className="text-sm text-destructive">{friendlyError(error)}</p></div>;

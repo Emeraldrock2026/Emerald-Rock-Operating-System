@@ -6,6 +6,7 @@ import { ArrowLeft, Bell, CalendarRange, Check, Clock, Folder, Home, Layers, Log
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
 import { registerReturn } from "@/lib/register-return";
+import { parseReturn, returnSearch } from "@/lib/domain/project-register";
 import { activeTab, areaOf, areaTabs, backLink, projectTools, type BackEntry, canSeeApprovals, financeNav, mainNav, timeNav, type Area, type NavEntry, type NavKey, type TabEntry } from "@/lib/domain/navigation";
 import { trainingMatrixQuery } from "@/lib/diary-data";
 import { startersQuery } from "@/lib/starters-data";
@@ -216,9 +217,11 @@ function LocalTabs({ ctx, tenantId, area, tabs, here, back, active, group }: {
           {(() => {
             const cls = "inline-flex min-h-9 items-center gap-1.5 rounded-md text-sm font-medium text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring";
             const inner = <><ArrowLeft className="size-4" aria-hidden /> Back to {back.label}</>;
-            if (back.enquiryId) return <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: back.enquiryId }} className={cls}>{inner}</Link>;
+            // The register view a detail page was opened from travels in its address (validated), so it survives a refresh.
+            const from = parseReturn(active.search["from"]);
+            if (back.enquiryId) return <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: back.enquiryId }} search={returnSearch(active.search["from"])} className={cls}>{inner}</Link>;
             // Back to the register returns to the filters the person last had there.
-            if (back.to === "/t/$tenantId/projects") return <Link to="/t/$tenantId/projects" params={{ tenantId }} search={registerReturn(tenantId)} className={cls}>{inner}</Link>;
+            if (back.to === "/t/$tenantId/projects") return <Link to="/t/$tenantId/projects" params={{ tenantId }} search={Object.keys(from).length ? from : registerReturn(tenantId)} className={cls}>{inner}</Link>;
             return <Link to={back.to} params={{ tenantId }} className={cls}>{inner}</Link>;
           })()}
         </div>

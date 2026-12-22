@@ -289,7 +289,8 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 );
 const dateOr = (d: string | null) => (d ? formatDateGB(d) : "Not set");
 
-/** Reserves a project number for an open opportunity. Nothing is taken until this is saved; the number then stays with the work, won or lost. */
+/** Gives an enquiry its official reference. Nothing is taken until this is saved; the number then stays with the work, won or lost.
+ * A closed enquiry keeps its outcome; a won one takes exactly the reference its project already holds. */
 export function ReserveNumberDialog({ tenantId, opportunity, onClose }: { tenantId: string; opportunity: Opportunity; onClose: () => void }) {
   const { ctx } = useTenant();
   const [baseVersion] = useState(opportunity.version);
@@ -302,23 +303,29 @@ export function ReserveNumberDialog({ tenantId, opportunity, onClose }: { tenant
   const [sector, setSector] = useState("");
   const [service, setService] = useState("");
   const [errors, setErrors] = useState<{ sector?: string; service?: string }>({});
+  const won = opportunity.stage === "won";
+  const closed = !isOpenStage(opportunity.stage);
   const save = useBdAction(tenantId, async () => {
+    if (won) return reserveOpportunityNumber(tenantId, opportunity.id, baseVersion, "project");
     if (numberId) return reserveOpportunityNumber(tenantId, opportunity.id, baseVersion, { numberId });
     const e = { ...(sector ? {} : { sector: "Choose a sector." }), ...(service ? {} : { service: "Choose a service." }) };
     setErrors(e);
     if (Object.keys(e).length) throw new Error(CHECK_FORM);
     return reserveOpportunityNumber(tenantId, opportunity.id, baseVersion, { sector, service });
-  }, "Project number reserved.", onClose);
+  }, "Reference assigned.", onClose);
   return (
-    <FormDialog title="Reserve project number" description={`Gives ${opportunity.title} its project number now, for the proposal. The same number becomes the project reference if the work is won, whatever the year then. It is never reused if the work is lost.`}
-      submit="Reserve number" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
-      {spare.length ? (
+    <FormDialog title={closed ? "Assign reference" : "Reserve project number"} description={won ? `${opportunity.title} takes exactly the reference its project already holds. No new number is used and nothing else changes.`
+      : closed ? `Gives ${opportunity.title} its official reference. The enquiry stays ${STAGE_LABEL[opportunity.stage].toLowerCase()}: it is not reopened and its outcome does not change. The number is never reused.`
+      : `Gives ${opportunity.title} its project number now, for the proposal. The same number becomes the project reference if the work is won, whatever the year then. It is never reused if the work is lost.`}
+      submit={closed ? "Assign reference" : "Reserve number"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      {won ? <p className="text-sm text-muted-foreground">If the project has no registered reference yet, give it one in Settings &gt; Project numbering first.</p> : null}
+      {!won && spare.length ? (
         <SelectField id="res-number" label="Number" value={numberId} onChange={setNumberId} hint="Use a registered historic reference when the proposal was already issued with one.">
           <option value="">{state === "live" ? "Issue the next number" : "Choose a registered historic reference"}</option>
           {spare.map((r) => <option key={r.id} value={r.id}>{r.reference}{r.title ? ` · ${r.title}` : ""}</option>)}
         </SelectField>
       ) : null}
-      {numberId ? <p className="text-sm text-muted-foreground">The opportunity takes this reference exactly as registered. No new number is used.</p> : state === "live" ? (
+      {won ? null : numberId ? <p className="text-sm text-muted-foreground">The opportunity takes this reference exactly as registered. No new number is used.</p> : state === "live" ? (
         <>
           <CodeFields id="res" sector={sector} service={service} onSector={setSector} onService={setService} errors={errors} />
           <ReferencePreview reference={previewNextReference(numbering.data?.settings, numbering.data?.company ?? "", todayIn(ctx.tenant?.timezone ?? "Europe/London"), sector, service)} fallback="Choose a sector and a service to see the reference." />
@@ -382,7 +389,7 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
         <div className="flex flex-wrap gap-2">
           {open ? <Button size="sm" onClick={() => onDo("appoint")}>Confirm appointment</Button> : null}
           {open ? <Button size="sm" variant="outline" onClick={() => onDo("edit")}>Change details</Button> : null}
-          {open && standard && !o.reference ? <Button size="sm" variant="outline" onClick={() => onDo("number")}>Reserve project number</Button> : null}
+          {standard && !o.reference ? <Button size="sm" variant="outline" onClick={() => onDo("number")}>{open ? "Reserve project number" : "Assign reference"}</Button> : null}
           {o.stage !== "won" ? <Button size="sm" variant="outline" onClick={() => onDo("stage")}>{open ? "Change stage" : "Reopen"}</Button> : null}
           <Button size="sm" variant="outline" onClick={() => onDo("activity")}>Record activity</Button>
         </div>

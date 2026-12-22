@@ -62,9 +62,10 @@ export async function confirmNextNumber(tenantId: string, next: number, version:
 }
 
 /** Reserves the next number for an opportunity, or (Owner/Admin only) gives it a registered historic one. Returns the full reference. */
-export async function reserveOpportunityNumber(tenantId: string, opportunityId: string, version: number, v: { sector: string; service: string } | { numberId: string }): Promise<string> {
+export async function reserveOpportunityNumber(tenantId: string, opportunityId: string, version: number, v: { sector: string; service: string } | { numberId: string } | "project"): Promise<string> {
   const { data, error } = await supabase.rpc("reserve_opportunity_number", { _tenant: tenantId, _opportunity: opportunityId, _expected_version: version,
-    ...("numberId" in v ? { _sector: "", _service: "", _number: v.numberId } : { _sector: v.sector, _service: v.service }) });
+    // A won enquiry takes exactly the reference its project holds; the database ignores any codes for it.
+    ...(v === "project" ? { _sector: "", _service: "" } : "numberId" in v ? { _sector: "", _service: "", _number: v.numberId } : { _sector: v.sector, _service: v.service }) });
   if (error) throw error;
   return data;
 }
