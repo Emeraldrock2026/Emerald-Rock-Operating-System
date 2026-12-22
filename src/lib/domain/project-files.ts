@@ -1,3 +1,4 @@
+import { todayIn, type DateOnly } from "./dates";
 /** Rules for project photos and documents. Mirrors database checks for the UI. */
 export type FileModuleId = "photos" | "documents" | "drawings";
 
@@ -70,4 +71,21 @@ export function photoRejection(file: { type: string; size: number }, module: Fil
   if (file.size === 0) return "File is empty";
   if (module === "photos" && !file.type.startsWith("image/")) return "Not an image";
   return null;
+}
+
+/**
+ * Photos in date order with one group per day. The day is when the photo was first added (its first version), in the
+ * business's time zone, so a later replacement never moves it. Newest first by default; `newestFirst: false` reverses it.
+ */
+export function photosByDay<T extends { id: string; versions: readonly { version_no: number; uploaded_at: string }[] }>(photos: readonly T[], timeZone: string, newestFirst = true): { day: DateOnly | null; photos: T[] }[] {
+  const firstAt = (p: T) => [...p.versions].sort((a, b) => a.version_no - b.version_no)[0]?.uploaded_at ?? null;
+  const dir = newestFirst ? -1 : 1;
+  const sorted = photos.map((p) => ({ p, at: firstAt(p) })).sort((a, b) => (a.at === null ? 1 : b.at === null ? -1 : dir * a.at.localeCompare(b.at)) || a.p.id.localeCompare(b.p.id));
+  const out: { day: DateOnly | null; photos: T[] }[] = [];
+  for (const { p, at } of sorted) {
+    const day = at ? todayIn(timeZone, new Date(at)) : null;
+    const last = out[out.length - 1];
+    if (last && last.day === day) last.photos.push(p); else out.push({ day, photos: [p] });
+  }
+  return out;
 }

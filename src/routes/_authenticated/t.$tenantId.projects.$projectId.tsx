@@ -11,16 +11,18 @@ import { Button } from "@/components/ui/button";
 import { useTenant } from "@/lib/use-tenant";
 import { can } from "@/lib/domain/permissions";
 import { allowedStatusTransitions, PROJECT_STATUS_LABEL, type ProjectStatus } from "@/lib/domain/projects";
-import { formatDateGB } from "@/lib/domain/dates";
+import { formatDateGB, todayIn } from "@/lib/domain/dates";
+import { projectNext } from "@/lib/domain/project-register";
+import { opportunitiesQuery } from "@/lib/opportunities-data";
 import { friendlyError, StaleRecordError } from "@/lib/db-errors";
 import { clientsQuery, projectsQuery } from "@/lib/projects-data";
 import { employeesQuery } from "@/lib/people";
 import { ProjectCommercials } from "@/components/commercial/project-commercials";
 import { FeeManagement } from "@/components/fees/fee-management";
 import { ProjectFinancials } from "@/components/finance/project-financials";
-import { canSeeFinance } from "@/lib/domain/navigation";
+import { canSeeFinance, canSeeOpportunities } from "@/lib/domain/navigation";
 import { KeyDatesCard, OrganisationsCard, ProjectDashboard, ProjectDetailsCard, ProjectModulesCard, TeamCard } from "@/components/project-setup/project-workspace";
-import { projectDetailQuery, projectModulesQuery } from "@/lib/project-setup-data";
+import { projectDetailQuery, projectKeyDatesQuery, projectModulesQuery } from "@/lib/project-setup-data";
 import { ReportsPanel } from "@/components/reports/reports-panel";
 import type { ReportModule } from "@/lib/domain/reports";
 import { RegisterPanel } from "@/components/registers/register-panel";
@@ -34,11 +36,17 @@ import { MilestonesPanel } from "@/components/dashboard/milestones-panel";
 import { HealthCard } from "@/components/dashboard/health-card";
 import { LiveDashboard } from "@/components/dashboard/live-dashboard";
 import { dashboardSettingsQuery } from "@/lib/dashboard-settings-data";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { AppointmentsPanel } from '@/components/clients/appointments-panel';
 
+interface ProjectSearch { tab?: string; more?: "1" }
+
 export const Route = createFileRoute("/_authenticated/t/$tenantId/projects/$projectId")({
+  // The section on show lives in the address, so refresh, back and a shared link all open the same section.
+  validateSearch: (search: Record<string, unknown>): ProjectSearch => {
+    const tab = search["tab"];
+    return { ...(typeof tab === "string" && /^[a-z_]{1,40}$/.test(tab) && tab !== "dashboard" ? { tab } : {}), ...(search["more"] === "1" || search["more"] === 1 ? { more: "1" as const } : {}) };
+  },
   head: () => ({
     meta: [
       { title: "Project — Emerald Rock OS" },
@@ -74,7 +82,15 @@ function ProjectPage() {
   const clients = useQuery({ ...clientsQuery(tenantId), enabled: manage });
   const people = useQuery({ ...employeesQuery(tenantId), enabled: manage });
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState("dashboard");
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const requested = search.tab ?? "dashboard";
+  // Each section is its own page: choosing one goes to the top of that section and nothing else is drawn.
+  const setTab = (value: string) => void navigate({ to: ".", search: value === "dashboard" ? {} : { tab: value } });
+  const pipeline = canSeeOpportunities(ctx.access);
+  const opps = useQuery({ ...opportunitiesQuery(tenantId), enabled: pipeline });
+  const enquiry = pipeline ? opps.data?.find((o) => o.project_id === projectId) ?? null : null;
+  const keyDates = useQuery(projectKeyDatesQuery(tenantId, projectId));
   // Record to open after a dashboard click; `n` makes repeat clicks on the same record re-open it.
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
   const openRecord = (module: string, id: string) => { setTab(module === "change_control" ? "changes" : module); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })); };
@@ -116,6 +132,8 @@ function ProjectPage() {
   })).filter((t) => t.access.visible);
   const tabItems = [
     { value: "dashboard", label: "Dashboard" },
+    { value: "details", label: "Details" },
+    ...(ctx.access && can(ctx.access, "commercial.view") ? [{ value: "financials", label: "Financials" }] : []),
     { value: "team", label: "Project team" },
     { value: "appointments", label: "Appointments" },
     ...fileTabs.map((t) => ({ value: t.id as string, label: t.label })),
@@ -125,10 +143,9 @@ function ProjectPage() {
     ...(changeAccess.visible ? [{ value: "changes", label: "Change register" }] : []),
     { value: "setup", label: "Setup" },
   ];
-  useSectionNav({
-    parent: "projects", title: p ? p.reference : "Project", items: p ? tabItems : [], active: tab,
-    onSelect: (value) => { setTab(value); document.getElementById("project-section")?.scrollIntoView({ block: "start" }); },
-  });
+  const known = tabItems.some((t) => t.value === requested);
+  const tab = known ? requested : "";
+  useSectionNav({ parent: "projects", title: p ? p.reference : "Project", items: p ? tabItems : [], active: tab, onSelect: setTab });
   const dashModules = [
     ...reportTabs.filter((t) => !t.access.historicOnly).map((t) => ({ id: t.id as string, label: t.label })),
     ...registerTabs.filter((t) => !t.access.historicOnly).map((t) => ({ id: t.id as string, label: t.label })),
@@ -160,126 +177,146 @@ function ProjectPage() {
     const extra = STATUS_WARNING[to] ? ` ${STATUS_WARNING[to]}` : "";
     if (window.confirm(`Change ${p.reference} to ${PROJECT_STATUS_LABEL[to]}?${extra}`)) save.mutate({ status: to });
   };
+  const timezone = ctx.tenant!.timezone;
+  const props = { tenantId, projectId, timezone, businessModules: ctx.access?.enabledModules ?? new Set(), canManage: canManageProject, isManager: manage };
+  const commercial = !!ctx.access && can(ctx.access, "commercial.view");
+  const next = projectNext(p.status, (keyDates.data ?? []).filter((d) => !d.achieved_on), todayIn(timezone));
+  const label = tabItems.find((t) => t.value === tab)?.label;
+  const fileTab = fileTabs.find((t) => t.id === tab);
+  const reportTab = reportTabs.find((t) => t.id === tab);
+  const registerTab = registerTabs.find((t) => t.id === tab);
 
   return (
-    <div className="max-w-6xl">
-      <PageHeader
-        title={`${p.reference} · ${p.name}`}
-        description={<Link to="/t/$tenantId/projects" params={{ tenantId }} className="underline-offset-4 hover:underline">← All projects</Link>}
-        actions={<ProjectStatusBadge status={p.status} />}
-      />
+    <>
+      <PageHeader title={`${p.reference} · ${p.name}`} status={<ProjectStatusBadge status={p.status} />} />
+      {label ? <SectionHeading id="project-section" label={label} /> : null}
 
-      {manage ? (
-        <div className="mb-6 flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground">Change status:</span>
-          {allowedStatusTransitions(p.status).map((s) => (
-            <Button key={s} variant="outline" size="sm" disabled={save.isPending} onClick={() => changeStatus(s)}>{PROJECT_STATUS_LABEL[s]}</Button>
-          ))}
-          {!editing ? <Button size="sm" className="ml-auto" onClick={() => setEditing(true)}>Edit details</Button> : null}
+      {!known ? (
+        projectMods.isPending || detail.isPending ? <p className="text-sm text-muted-foreground">Loading…</p> : (
+          <section aria-label="Section not available" className="rounded-lg border border-dashed p-5 text-sm">
+            <p className="font-medium text-foreground">This section isn't available on this project.</p>
+            <p className="mt-1 text-muted-foreground">It may be switched off for the project or the business, or it isn't open to you.</p>
+            <Button className="mt-3" size="sm" variant="outline" onClick={() => setTab("dashboard")}>Go to the project dashboard</Button>
+          </section>
+        )
+      ) : null}
+
+      {tab === "dashboard" ? (
+        <div className="space-y-4">
+          <section aria-label="Project essentials" className="rounded-lg border bg-card p-5">
+            <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <div className="sm:col-span-2">
+                <dt className="text-muted-foreground">Next action</dt>
+                <dd className="mt-1 text-base font-semibold text-foreground">
+                  {next.needsNext ? <button type="button" className="text-primary underline underline-offset-4" onClick={() => setTab("setup")}>{next.nextStep}</button> : next.nextStep}
+                  {next.nextDate ? <span className={next.overdue ? "block text-sm font-semibold text-destructive" : "block text-sm font-normal text-muted-foreground"}>{next.overdue ? "Overdue: " : "Due "}{formatDateGB(next.nextDate)}</span> : null}
+                  {next.needsNext ? <span className="block text-sm font-normal text-muted-foreground">No key date is outstanding. Add one under Setup.</span> : null}
+                </dd>
+              </div>
+              <Item label="Client" value={p.client_name ?? "No client (internal)"} />
+              <Item label="Dates" value={`${formatDateGB(p.start_date)} to ${formatDateGB(p.planned_finish_date)}`} />
+            </dl>
+          </section>
+          <ProjectDashboard {...props} />
+          {ctx.access && can(ctx.access, "allocations.view_all") ? (
+            <p className="text-sm text-muted-foreground">Work for this project is booked and changed in the <Link to="/t/$tenantId/planner" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4">Planner</Link>.</p>
+          ) : null}
+          <div>
+            <Button variant="outline" size="sm" aria-expanded={!!search.more} onClick={() => void navigate({ to: ".", replace: true, search: search.more ? {} : { more: "1" } })}>
+              {search.more ? "Hide detailed analytics" : "Show detailed analytics"}
+            </Button>
+          </div>
+          {search.more ? (
+            <section aria-label="Detailed analytics" className="space-y-4">
+              {dashboardSettings.error ? <p className="text-sm text-destructive">{friendlyError(dashboardSettings.error)}</p> : !dashboardSettings.data ? <p className="text-sm text-muted-foreground">Loading dashboard settings…</p> : dashboardSettings.data.config.widgets.map((widget) => {
+                const config = dashboardSettings.data.config;
+                if (widget === "health") return <HealthCard key={widget} tenantId={tenantId} projectId={projectId} onOpenRecord={openRecord} onOpenSection={(section) => { document.querySelector(`[aria-label="${section === "milestones" ? "Milestones" : "Commercial forecast"}"]`)?.scrollIntoView({ block: "start" }); }} />;
+                // Photos belong to the Photos section only, so the activity feed here leaves them out.
+                if (widget === "live") return <LiveDashboard key={widget} tenantId={tenantId} projectId={projectId} timezone={timezone} modules={dashModules} settings={config} photosActive={false} onOpenRecord={openRecord} onOpenModule={(id) => setTab(id === "change_control" ? "changes" : id)} />;
+                if (widget === "milestones") { const prog = registerTabs.find((t) => t.id === "programmes" && !t.access.historicOnly); return prog ? <MilestonesPanel key={widget} tenantId={tenantId} projectId={projectId} timezone={timezone} canContribute={prog.access.canUpload} canManage={canManageProject} historicOnly={false} staleDays={config.freshness.milestones} /> : null; }
+                if (widget === "commercial") return ctx.access && can(ctx.access, "commercial.view") ? <CommercialForecastCard key={widget} tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} changesVisible={changeAccess.visible && !changeAccess.historicOnly} changesEditable={changeAccess.visible && !changeAccess.historicOnly} staleDays={config.freshness.commercial} timezone={timezone} /> : null;
+                return null;
+              })}
+            </section>
+          ) : null}
         </div>
       ) : null}
 
-      {editing ? (
-        <section className="rounded-lg border bg-card p-5">
-          <ProjectForm
-            id="edit-project"
-            initial={{ name: p.name, client_id: p.client_id, project_manager_id: p.project_manager_id, start_date: p.start_date, planned_finish_date: p.planned_finish_date, scope: p.scope }}
-            clients={clients.data ?? []}
-            managers={people.data ?? []}
-            onSubmit={(v) => save.mutate(v)}
-          />
-          <div className="mt-4 flex gap-2">
-            <SubmitButton form="edit-project" pending={save.isPending} label="Save project" />
-            <Button variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
-          </div>
-        </section>
-      ) : (
-        <section aria-label="Project overview" className="divide-y rounded-lg border bg-card">
-          <dl className="grid gap-x-8 gap-y-4 p-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <Item label="Reference" value={<><span className="font-mono">{p.reference}</span>{p.aliases.length ? <span className="block text-xs text-muted-foreground">Formerly {p.aliases.join(", ")}</span> : null}</>} />
-            <Item label="Client" value={p.client_name ?? "No client (internal)"} />
-            <Item label="Start date" value={formatDateGB(p.start_date)} />
-            <Item label="Planned finish date" value={formatDateGB(p.planned_finish_date)} />
-            {manage ? <Item label="Project manager" value={pm ?? "Not set"} /> : null}
-            <div className="sm:col-span-2 lg:col-span-4">
-              <dt className="text-muted-foreground">Scope</dt>
-              <dd className="mt-1 whitespace-pre-wrap text-foreground">{p.scope || "—"}</dd>
+      {tab === "details" ? (
+        <div className="space-y-4">
+          {manage ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">Change status:</span>
+              {allowedStatusTransitions(p.status).map((s) => (
+                <Button key={s} variant="outline" size="sm" disabled={save.isPending} onClick={() => changeStatus(s)}>{PROJECT_STATUS_LABEL[s]}</Button>
+              ))}
+              {!editing ? <Button size="sm" className="ml-auto" onClick={() => setEditing(true)}>Edit details</Button> : null}
             </div>
-          </dl>
-          <div className="p-5"><ProjectDetailsCard bare tenantId={tenantId} projectId={projectId} timezone={ctx.tenant!.timezone} businessModules={ctx.access?.enabledModules ?? new Set()} canManage={canManageProject} isManager={manage} /></div>
-          {ctx.access && can(ctx.access, "commercial.view") ? (
-            <>
-              <div className="p-5"><ProjectCommercials bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} /></div>
-              <div className="p-5"><FeeManagement bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} finance={canSeeFinance(ctx.access)} /></div>
-              {canSeeFinance(ctx.access) ? <div className="p-5"><ProjectFinancials bare tenantId={tenantId} projectId={projectId} /></div> : null}
-            </>
           ) : null}
+          {editing ? (
+            <section className="rounded-lg border bg-card p-5">
+              <ProjectForm
+                id="edit-project"
+                initial={{ name: p.name, client_id: p.client_id, project_manager_id: p.project_manager_id, start_date: p.start_date, planned_finish_date: p.planned_finish_date, scope: p.scope }}
+                clients={clients.data ?? []}
+                managers={people.data ?? []}
+                onSubmit={(v) => save.mutate(v)}
+              />
+              <div className="mt-4 flex gap-2">
+                <SubmitButton form="edit-project" pending={save.isPending} label="Save project" />
+                <Button variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+              </div>
+            </section>
+          ) : (
+            <section aria-label="Project overview" className="divide-y rounded-lg border bg-card">
+              <dl className="grid gap-x-8 gap-y-4 p-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                <Item label="Reference" value={<><span className="font-mono">{p.reference}</span>{p.aliases.length ? <span className="block text-xs text-muted-foreground">Formerly {p.aliases.join(", ")}</span> : null}</>} />
+                <Item label="Client" value={p.client_name ?? "No client (internal)"} />
+                <Item label="Start date" value={formatDateGB(p.start_date)} />
+                <Item label="Planned finish date" value={formatDateGB(p.planned_finish_date)} />
+                {manage ? <Item label="Project manager" value={pm ?? "Not set"} /> : null}
+                {enquiry ? <Item label="Enquiry" value={<Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: enquiry.id }} className="font-medium text-primary underline underline-offset-4">Open the enquiry this project came from</Link>} /> : null}
+                <div className="sm:col-span-2 lg:col-span-4">
+                  <dt className="text-muted-foreground">Scope</dt>
+                  <dd className="mt-1 whitespace-pre-wrap text-foreground">{p.scope || "—"}</dd>
+                </div>
+              </dl>
+              <div className="p-5"><ProjectDetailsCard bare {...props} /></div>
+            </section>
+          )}
+        </div>
+      ) : null}
+
+      {tab === "financials" && ctx.access && commercial ? (
+        <section aria-label="Project financials" className="divide-y rounded-lg border bg-card">
+          <div className="p-5"><ProjectCommercials bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} /></div>
+          <div className="p-5"><FeeManagement bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} finance={canSeeFinance(ctx.access)} /></div>
+          {canSeeFinance(ctx.access) ? <div className="p-5"><ProjectFinancials bare tenantId={tenantId} projectId={projectId} /></div> : null}
         </section>
-      )}
+      ) : null}
 
-      <Tabs value={tab} onValueChange={setTab} className="mt-6">
-        <SectionHeading id="project-section" label={tabItems.find((t) => t.value === tab)?.label ?? "Dashboard"} />
-        <TabsContent value="appointments"><AppointmentsPanel tenantId={tenantId} projectId={projectId} canManage={canManageProject} commercial={!!ctx.access&&can(ctx.access,'commercial.view')}/></TabsContent>
-        {(() => {
-          const props = { tenantId, projectId, timezone: ctx.tenant!.timezone, businessModules: ctx.access?.enabledModules ?? new Set(), canManage: canManageProject, isManager: manage };
-          return (
-            <>
-              <TabsContent value="dashboard" className="mt-4 space-y-4">
-                {dashboardSettings.error ? <p className="text-sm text-destructive">{friendlyError(dashboardSettings.error)}</p> : !dashboardSettings.data ? <p>Loading dashboard settings…</p> : dashboardSettings.data.config.widgets.map((widget) => {
-                  const config = dashboardSettings.data.config;
-                  if (widget === "health") return <HealthCard key={widget} tenantId={tenantId} projectId={projectId} onOpenRecord={openRecord} onOpenSection={(section) => { document.querySelector(`[aria-label="${section === "milestones" ? "Milestones" : "Commercial forecast"}"]`)?.scrollIntoView({ block: "start" }); }} />;
-                  if (widget === "live") return <LiveDashboard key={widget} tenantId={tenantId} projectId={projectId} timezone={props.timezone} modules={dashModules} settings={config} photosActive={photosOn} onOpenRecord={openRecord} onOpenModule={(id) => setTab(id === "change_control" ? "changes" : id)} />;
-                  if (widget === "milestones") { const prog = registerTabs.find((t) => t.id === "programmes" && !t.access.historicOnly); return prog ? <MilestonesPanel key={widget} tenantId={tenantId} projectId={projectId} timezone={props.timezone} canContribute={prog.access.canUpload} canManage={canManageProject} historicOnly={false} staleDays={config.freshness.milestones} /> : null; }
-                  if (widget === "commercial") return ctx.access && can(ctx.access, "commercial.view") ? <CommercialForecastCard key={widget} tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} changesVisible={changeAccess.visible && !changeAccess.historicOnly} changesEditable={changeAccess.visible && !changeAccess.historicOnly} staleDays={config.freshness.commercial} timezone={props.timezone} /> : null;
-                  if (widget === "summary") return <ProjectDashboard key={widget} {...props} />;
-                  return null; // project details now sit in the overview at the top of the page
-                })}
-              </TabsContent>
-              {fileTabs.map((t) => (
-                <TabsContent key={t.id} value={t.id} className="mt-4">
-                  <ProjectFilesPanel tenantId={tenantId} projectId={projectId} module={t.id} canUpload={t.access.canUpload} historicOnly={t.access.historicOnly} timezone={ctx.tenant!.timezone} focus={focus} />
-                </TabsContent>
-              ))}
-              {drawingsAccess.visible ? (
-                <TabsContent value="drawings" className="mt-4">
-                  <DrawingRegister tenantId={tenantId} projectId={projectId} timezone={ctx.tenant!.timezone} canContribute={drawingsAccess.canUpload} canManage={canManageProject} historicOnly={drawingsAccess.historicOnly} changeModuleOn={changeAccess.visible && !changeAccess.historicOnly} />
-                </TabsContent>
-              ) : null}
-              {reportTabs.map((t) => (
-                <TabsContent key={t.id} value={t.id} className="mt-4">
-                  <ReportsPanel tenantId={tenantId} projectId={projectId} module={t.id} timezone={ctx.tenant!.timezone}
-                    project={{ reference: p.reference, name: p.name }}
-                    brand={{ businessName: ctx.tenant!.displayName, colour: ctx.tenant!.brandColour, logoPath: ctx.tenant!.logoPath }}
-                    canContribute={t.access.canUpload} canIssue={canManageProject} historicOnly={t.access.historicOnly} photosAvailable={photosOn} focus={focus} />
-                </TabsContent>
-              ))}
-              {registerTabs.map((t) => (
-                <TabsContent key={t.id} value={t.id} className="mt-4">
-                  <RegisterPanel tenantId={tenantId} projectId={projectId} module={t.id} timezone={ctx.tenant!.timezone} canContribute={t.access.canUpload} canManage={canManageProject} historicOnly={t.access.historicOnly} focus={focus} />
-                </TabsContent>
-              ))}
-              {changeAccess.visible ? (
-                <TabsContent value="changes" className="mt-4">
-                  <ChangeRegister tenantId={tenantId} projectId={projectId} timezone={ctx.tenant!.timezone} canEdit={canManageProject} historicOnly={changeAccess.historicOnly} focus={focus} />
-                </TabsContent>
-              ) : null}
-              <TabsContent value="team" className="mt-4 max-w-3xl"><TeamCard {...props} canAssign={assign} /></TabsContent>
-              <TabsContent value="setup" className="mt-4 grid gap-4 lg:grid-cols-2">
-                <OrganisationsCard {...props} />
-                <KeyDatesCard {...props} />
-                <div className="lg:col-span-2"><ProjectModulesCard {...props} /></div>
-              </TabsContent>
-            </>
-          );
-        })()}
-      </Tabs>
-
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        {ctx.access && can(ctx.access, "allocations.view_all") ? (
-          <Placeholder title="Planned work" text="Book and change work for this project in the Planner." />
-        ) : null}
-      </div>
-    </div>
+      {tab === "team" ? <TeamCard {...props} canAssign={assign} /> : null}
+      {tab === "appointments" ? <AppointmentsPanel tenantId={tenantId} projectId={projectId} canManage={canManageProject} commercial={commercial} /> : null}
+      {fileTab ? <ProjectFilesPanel key={fileTab.id} tenantId={tenantId} projectId={projectId} module={fileTab.id} canUpload={fileTab.access.canUpload} historicOnly={fileTab.access.historicOnly} timezone={timezone} focus={focus} /> : null}
+      {tab === "drawings" && drawingsAccess.visible ? (
+        <DrawingRegister tenantId={tenantId} projectId={projectId} timezone={timezone} canContribute={drawingsAccess.canUpload} canManage={canManageProject} historicOnly={drawingsAccess.historicOnly} changeModuleOn={changeAccess.visible && !changeAccess.historicOnly} />
+      ) : null}
+      {reportTab ? (
+        <ReportsPanel key={reportTab.id} tenantId={tenantId} projectId={projectId} module={reportTab.id} timezone={timezone}
+          project={{ reference: p.reference, name: p.name }}
+          brand={{ businessName: ctx.tenant!.displayName, colour: ctx.tenant!.brandColour, logoPath: ctx.tenant!.logoPath }}
+          canContribute={reportTab.access.canUpload} canIssue={canManageProject} historicOnly={reportTab.access.historicOnly} photosAvailable={photosOn} focus={focus} />
+      ) : null}
+      {registerTab ? <RegisterPanel key={registerTab.id} tenantId={tenantId} projectId={projectId} module={registerTab.id} timezone={timezone} canContribute={registerTab.access.canUpload} canManage={canManageProject} historicOnly={registerTab.access.historicOnly} focus={focus} /> : null}
+      {tab === "changes" && changeAccess.visible ? <ChangeRegister tenantId={tenantId} projectId={projectId} timezone={timezone} canEdit={canManageProject} historicOnly={changeAccess.historicOnly} focus={focus} /> : null}
+      {tab === "setup" ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <OrganisationsCard {...props} />
+          <KeyDatesCard {...props} />
+          <div className="lg:col-span-2"><ProjectModulesCard {...props} /></div>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -289,14 +326,5 @@ function Item({ label, value }: { label: string; value: React.ReactNode }) {
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-foreground">{value}</dd>
     </div>
-  );
-}
-
-function Placeholder({ title, text }: { title: string; text: string }) {
-  return (
-    <section className="rounded-lg border border-dashed p-5">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-    </section>
   );
 }

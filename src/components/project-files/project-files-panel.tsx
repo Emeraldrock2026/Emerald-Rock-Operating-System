@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { friendlyError, StaleRecordError } from "@/lib/db-errors";
-import { formatTimestamp } from "@/lib/domain/dates";
+import { formatDateGB, formatTimestamp } from "@/lib/domain/dates";
+import { photosByDay } from "@/lib/domain/project-files";
 import {
   fileStoragePath, formatBytes, isImageMime, parseTags, photoRejection, titleFromFileName, type FileModuleId,
 } from "@/lib/domain/project-files";
@@ -127,6 +128,7 @@ export function ProjectFilesPanel({ tenantId, projectId, module, canUpload, hist
     invalidate();
   }
 
+  const [newestFirst, setNewestFirst] = useState(true);
   const shown = (files.data ?? []).filter((f) => {
     if (folder !== ROOT && f.folder_id !== folder) return false;
     const q = filter.trim().toLowerCase();
@@ -201,8 +203,16 @@ export function ProjectFilesPanel({ tenantId, projectId, module, canUpload, hist
       {files.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">No {label}s here yet.</p>
       ) : module === "photos" ? (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {shown.map((f) => (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">{shown.length} {shown.length === 1 ? "photo" : "photos"}, by the date each was added.</p>
+            <Button type="button" variant="outline" size="sm" aria-pressed={!newestFirst} onClick={() => setNewestFirst((v) => !v)}>{newestFirst ? "Newest first" : "Oldest first"} · reverse</Button>
+          </div>
+          {photosByDay(shown, timezone, newestFirst).map((g) => (
+            <section key={g.day ?? "undated"} aria-label={g.day ? `Photos added ${formatDateGB(g.day)}` : "Photos with no date"}>
+              <h3 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.day ? formatDateGB(g.day) : "No date"}</h3>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {g.photos.map((f) => (
             <li key={f.id}>
               <button className="group block w-full overflow-hidden rounded-lg border bg-card text-left" onClick={() => setOpen(f)}>
                 <div className="aspect-square bg-muted">
@@ -212,7 +222,10 @@ export function ProjectFilesPanel({ tenantId, projectId, module, canUpload, hist
               </button>
             </li>
           ))}
-        </ul>
+              </ul>
+            </section>
+          ))}
+        </div>
       ) : (
         <ul className="divide-y rounded-lg border bg-card">
           {shown.map((f) => (
