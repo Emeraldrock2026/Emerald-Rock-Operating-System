@@ -1,3 +1,4 @@
+import * as projectFiles from "./project-files";
 import { describe, expect, it } from "vitest";
 import { fileModuleAccess, fileStoragePath, parseTags, photoRejection, safeFileName } from "./project-files";
 
@@ -44,5 +45,19 @@ describe("tags and validation", () => {
     expect(photoRejection({ type: "application/pdf", size: 10 }, "photos")).toBe("Not an image");
     expect(photoRejection({ type: "application/pdf", size: 10 }, "documents")).toBeNull();
     expect(photoRejection({ type: "image/jpeg", size: 51 * 1024 * 1024 }, "photos")).toBe("Larger than 50 MB");
+  });
+});
+
+describe("Photos by day", () => {
+  const photo = (id: string, ...at: string[]) => ({ id, versions: at.map((uploaded_at, i) => ({ version_no: i + 1, uploaded_at })) });
+  const list = [photo("a", "2026-12-01T10:00:00Z"), photo("b", "2026-12-03T09:00:00Z"), photo("c", "2026-12-01T16:00:00Z", "2026-12-20T09:00:00Z"), photo("d", "2026-06-30T23:30:00Z")];
+  it("groups photos by the day they were first added, newest first, and reverses on request", () => {
+    const { photosByDay } = projectFiles;
+    expect(photosByDay(list, "Europe/London").map((g) => [g.day, g.photos.map((p) => p.id)])).toEqual([["2026-12-03", ["b"]], ["2026-12-01", ["c", "a"]], ["2026-07-01", ["d"]]]);
+    expect(photosByDay(list, "Europe/London", false).map((g) => [g.day, g.photos.map((p) => p.id)])).toEqual([["2026-07-01", ["d"]], ["2026-12-01", ["a", "c"]], ["2026-12-03", ["b"]]]);
+  });
+  it("keeps a photo with no stored version at the end under no date", () => {
+    const { photosByDay } = projectFiles;
+    expect(photosByDay([photo("x"), photo("a", "2026-12-01T10:00:00Z")], "Europe/London").map((g) => g.day)).toEqual(["2026-12-01", null]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeTab, areaOf, areaTabs, backLink, canSeeApprovals, canSeeBusiness, canSeeOpportunities, canSeeTeam, mainNav, settingsNav, timeNav, type Area, type TabFlags } from "./navigation";
+import { activeTab, areaOf, areaTabs, backLink, canSeeApprovals, canSeeBusiness, canSeeOpportunities, canSeeTeam, mainNav, projectTools, settingsNav, timeNav, type Area, type TabFlags } from "./navigation";
 import { can, type MembershipContext, type TenantRole } from "./permissions";
 import type { ModuleId } from "./modules";
 
@@ -45,15 +45,18 @@ describe("Primary menu", () => {
 });
 
 describe("Area tabs", () => {
-  it("puts the register first, then pipeline and clients, only for people with pipeline access", () => {
-    expect(tabs("projects", ctx("owner_admin"))).toEqual(["Project Register", "Pipeline", "Clients", "Client onboarding", "Approval & signing", "Workload forecast"]);
-    expect(tabs("projects", ctx("resource_manager"))).toEqual(["Project Register", "Clients"]);
+  it("gives Projects no competing tab strip: the register stands alone and the other tools sit behind More", () => {
+    for (const c of [ctx("owner_admin"), ctx("resource_manager"), ctx("employee")]) expect(tabs("projects", c)).toEqual([]);
+    const tools = (c: MembershipContext) => projectTools(c).map((t) => t.label);
+    expect(tools(ctx("owner_admin"))).toEqual(["Pipeline totals and follow-ups", "Clients", "Client onboarding", "Approval & signing", "Workload forecast"]);
+    expect(tools(ctx("resource_manager"))).toEqual(["Clients"]);
     // The pipeline is for Owner/Admins only, even when a manager has commercial access.
-    expect(tabs("projects", ctx("resource_manager", ALL, true))).toEqual(["Project Register", "Clients"]);
+    expect(tools(ctx("resource_manager", ALL, true))).toEqual(["Clients"]);
     expect(canSeeOpportunities(ctx("resource_manager", ALL, true))).toBe(false);
     expect(canSeeOpportunities(ctx("owner_admin"))).toBe(true);
-    expect(tabs("projects", ctx("employee"))).toEqual(["Project Register"]);
-    expect(tabs("projects", ctx("owner_admin", ["clients_projects"]))).toEqual(["Project Register", "Clients"]);
+    expect(tools(ctx("employee"))).toEqual([]);
+    expect(tools(ctx("owner_admin", ["clients_projects"]))).toEqual(["Clients"]);
+    expect(projectTools(null)).toEqual([]);
   });
   it("groups planner, team workload and timesheets under Resources", () => {
     expect(tabs("resources", ctx("owner_admin"), { hasExports: true })).toEqual(["Planner", "Team workload", "Timesheets"]);
@@ -82,18 +85,18 @@ describe("Area tabs", () => {
     expect([areaOf("/people/me", o), areaOf("/people/abc", o), areaOf("/people/absence", o)]).toEqual(["space", "people", "people"]);
     expect([areaOf("/exports", o), areaOf("/exports", ctx("employee")), areaOf("/approvals", o), areaOf("/settings/users", o)]).toEqual(["business", "resources", "notifications", "settings"]);
     const t = areaTabs("projects", o);
-    expect(activeTab(t, "/projects/abc")?.label).toBe("Project Register");
-    expect(activeTab(t, "/opportunities/forecast")?.label).toBe("Workload forecast");
-    expect(activeTab(t, "/opportunities/abc/proposal")?.label).toBe("Pipeline");
+    expect(activeTab(t, "/projects/abc")).toBeNull();
     expect(activeTab(areaTabs("people", o), "/people/abc")?.label).toBe("Directory");
     expect(activeTab(t, "/planner")).toBeNull();
   });
   it("offers a way back only from a record opened out of a list", () => {
     expect(backLink("/projects/abc")?.label).toBe("Project Register");
     expect(backLink("/clients/abc")?.to).toBe("/t/$tenantId/clients");
-    expect(backLink("/opportunities/abc/proposal")?.label).toBe("Pipeline");
+    // Every tool opened from the register, and every enquiry, leads back to the register; a proposal leads back to its enquiry.
+    expect(["/opportunities", "/opportunities/forecast", "/opportunities/abc", "/clients", "/onboarding", "/signing"].map((p) => backLink(p)?.label)).toEqual(Array(6).fill("Project Register"));
+    expect(backLink("/opportunities/abc/proposal")).toMatchObject({ label: "the enquiry", enquiryId: "abc" });
     expect(backLink("/people/abc")?.label).toBe("People");
-    expect(["/projects", "/people/me", "/people/absence", "/opportunities/forecast", ""].map(backLink)).toEqual([null, null, null, null, null]);
+    expect(["/projects", "/people/me", "/people/absence", ""].map(backLink)).toEqual([null, null, null, null]);
   });
 });
 

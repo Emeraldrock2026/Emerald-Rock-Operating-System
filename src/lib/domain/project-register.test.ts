@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Opportunity, Stage } from "./opportunities";
-import { buildRegister, filterRegister, registerCounts, type RegisterProject } from "./project-register";
+import { buildRegister, filterRegister, projectNext, registerCounts, winRate, type RegisterProject } from "./project-register";
 
 const TODAY = "2026-12-21";
 const opp = (id: string, stage: Stage, over: Partial<Opportunity> = {}): Opportunity => ({
@@ -44,7 +44,7 @@ describe("Project Register", () => {
     expect(rows[0]).toMatchObject({ nextStep: "Call the client", nextDate: "2026-12-18", overdue: true, ownerId: "e1" });
     expect(rows[1]).toMatchObject({ nextStep: "Submit the tender", nextDate: "2026-12-23", overdue: false, ownerId: null });
     // A tender already submitted has no deadline left to chase.
-    expect(rows[2]).toMatchObject({ nextStep: "No next step set", nextDate: null, overdue: false });
+    expect(rows[2]).toMatchObject({ nextStep: "Add next step", nextDate: null, overdue: false, needsNext: true });
   });
   it("never shows enquiries to someone without pipeline access", () => {
     const rows = buildRegister([project("p1", "active")], null, TODAY, names);
@@ -65,5 +65,49 @@ describe("Project Register", () => {
     expect(filterRegister(rows, { client: "c2" }).map((r) => r.key)).toEqual(["p2"]);
     expect(filterRegister(rows, { q: "old-77" }).map((r) => r.key)).toEqual(["p1"]);
     expect(filterRegister(rows, { q: "zz other" }).map((r) => r.key)).toEqual(["p2"]);
+  });
+  it("filters by the exact stage, lead, sector, work type and missing reference", () => {
+    const rows = buildRegister(
+      [project("p1", "active", { reference: "ERC-26-0601-RES-PM", number_id: "n1", sector_code: "RES", service_code: "PM" }), project("p2", "on_hold", { reference: "ERC-0007", project_manager_id: null })],
+      [opp("o1", "pricing", { reference: "ERC-26-0602-COM-TND" }), opp("o2", "submitted", { owner_employee_id: "e9" }), opp("o3", "no_bid")], TODAY, names, { standard: true });
+    expect(filterRegister(rows, { show: "e:pricing" }).map((r) => r.key)).toEqual(["o1"]);
+    expect(filterRegister(rows, { show: "p:on_hold" }).map((r) => r.key)).toEqual(["p2"]);
+    expect(filterRegister(rows, { show: "enquiry" }).map((r) => r.key).sort()).toEqual(["o1", "o2"]);
+    expect(filterRegister(rows, { lead: "e9" }).map((r) => r.key)).toEqual(["o2"]);
+    expect(filterRegister(rows, { lead: "none" }).map((r) => r.key)).toEqual(["p2"]);
+    // The work type of an enquiry is read from its official reference; a project's from its own codes.
+    expect(filterRegister(rows, { sector: "COM" }).map((r) => r.key)).toEqual(["o1"]);
+    expect(filterRegister(rows, { service: "PM" }).map((r) => r.key)).toEqual(["p1"]);
+    // Legacy gaps are flagged, never filled in: an enquiry with no reference and a project from before the standard.
+    expect(filterRegister(rows, { ref: "missing" }).map((r) => [r.key, r.refGap]).sort()).toEqual([["o2", "none"], ["o3", "none"], ["p2", "legacy"]]);
+    expect(rows.find((r) => r.key === "o2")?.reference).toBeNull();
+    // Without the numbering standard nothing is flagged.
+    expect(buildRegister([project("p2", "active", { reference: "ZZ-0007" })], [opp("o2", "enquiry")], TODAY, names).every((r) => r.refGap === null)).toBe(true);
+  });
+  it("works out the win rate as Won / (Won + Lost), once per real enquiry", () => {
+    const rows = buildRegister(
+      // p1 came from a won enquiry and is now archived; p2 never was an enquiry; p3 came from a won enquiry and is live.
+      [project("p1", "archived"), project("p2", "active"), project("p3", "active", { client_id: "c2" })],
+      [opp("o1", "won", { project_id: "p1" }), opp("o3", "won", { project_id: "p3", client_id: "c2" }), opp("o4", "won"), opp("o5", "lost"), opp("o6", "no_bid"), opp("o7", "pricing"), opp("o8", "lost", { client_id: "c2" })], TODAY, names);
+    expect(rows).toHaveLength(8);
+    // Won stays won after conversion and archive; no bid, undecided and the legacy project are left out.
+    expect(winRate(rows)).toEqual({ won: 3, lost: 2, rate: 60 });
+    expect(winRate(filterRegister(rows, { client: "c2" }))).toEqual({ won: 1, lost: 1, rate: 50 });
+    expect(winRate(filterRegister(rows, { show: "closed" }))).toEqual({ won: 1, lost: 0, rate: 100 });
+    // Nothing decided in view: no percentage is invented.
+    expect(winRate(filterRegister(rows, { show: "enquiry" }))).toEqual({ won: 0, lost: 0, rate: null });
+    expect(winRate(buildRegister([project("p2", "active")], null, TODAY, names))).toEqual({ won: 0, lost: 0, rate: null });
+  });
+  it("gives a live project a real next step from its earliest outstanding key date", () => {
+    const dates = [{ label: "Baseline issue", due_on: "2027-01-10" }, { label: "Kick-off", due_on: "2026-12-18" }];
+    expect(projectNext("active", dates, TODAY)).toEqual({ nextStep: "Kick-off", nextDate: "2026-12-18", overdue: true, needsNext: false });
+    expect(projectNext("active", dates.slice(0, 1), TODAY)).toMatchObject({ nextStep: "Baseline issue", overdue: false });
+    expect(projectNext("on_hold", dates.slice(0, 1), TODAY)).toMatchObject({ nextStep: "On hold: Baseline issue", nextDate: "2027-01-10" });
+    // No outstanding date: ask for one rather than claim delivery is under way.
+    expect(projectNext("active", [], TODAY)).toEqual({ nextStep: "Add next step", nextDate: null, overdue: false, needsNext: true });
+    expect(projectNext("draft", [], TODAY)).toMatchObject({ nextStep: "Finish set-up and make the project active", needsNext: false });
+    expect(projectNext("archived", dates, TODAY)).toMatchObject({ nextStep: "Archived: no further action", nextDate: null });
+    const rows = buildRegister([project("p1", "active"), project("p2", "active")], null, TODAY, names, { keyDates: [{ project_id: "p2", label: "Kick-off", due_on: "2026-12-30" }] });
+    expect(rows.map((r) => [r.key, r.nextStep, r.nextDate])).toEqual([["p2", "Kick-off", "2026-12-30"], ["p1", "Add next step", null]]);
   });
 });

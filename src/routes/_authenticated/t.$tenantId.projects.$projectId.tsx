@@ -39,13 +39,13 @@ import { dashboardSettingsQuery } from "@/lib/dashboard-settings-data";
 import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { AppointmentsPanel } from '@/components/clients/appointments-panel';
 
-interface ProjectSearch { tab?: string; more?: "1" }
+interface ProjectSearch { tab?: string; more?: true }
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/projects/$projectId")({
   // The section on show lives in the address, so refresh, back and a shared link all open the same section.
   validateSearch: (search: Record<string, unknown>): ProjectSearch => {
     const tab = search["tab"];
-    return { ...(typeof tab === "string" && /^[a-z_]{1,40}$/.test(tab) && tab !== "dashboard" ? { tab } : {}), ...(search["more"] === "1" || search["more"] === 1 ? { more: "1" as const } : {}) };
+    return { ...(typeof tab === "string" && /^[a-z_]{1,40}$/.test(tab) && tab !== "dashboard" ? { tab } : {}), ...(search["more"] === true || search["more"] === 1 ? { more: true as const } : {}) };
   },
   head: () => ({
     meta: [
@@ -189,7 +189,8 @@ function ProjectPage() {
   return (
     <>
       <PageHeader title={`${p.reference} · ${p.name}`} status={<ProjectStatusBadge status={p.status} />} />
-      {label ? <SectionHeading id="project-section" label={label} /> : null}
+      {/* Sections that draw their own heading are not named twice. */}
+      {label && tab !== "team" && tab !== "appointments" ? <SectionHeading id="project-section" label={label} /> : null}
 
       {!known ? (
         projectMods.isPending || detail.isPending ? <p className="text-sm text-muted-foreground">Loading…</p> : (
@@ -222,7 +223,7 @@ function ProjectPage() {
             <p className="text-sm text-muted-foreground">Work for this project is booked and changed in the <Link to="/t/$tenantId/planner" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4">Planner</Link>.</p>
           ) : null}
           <div>
-            <Button variant="outline" size="sm" aria-expanded={!!search.more} onClick={() => void navigate({ to: ".", replace: true, search: search.more ? {} : { more: "1" } })}>
+            <Button variant="outline" size="sm" aria-expanded={!!search.more} onClick={() => void navigate({ to: ".", replace: true, search: search.more ? {} : { more: true } })}>
               {search.more ? "Hide detailed analytics" : "Show detailed analytics"}
             </Button>
           </div>
@@ -288,7 +289,7 @@ function ProjectPage() {
       ) : null}
 
       {tab === "financials" && ctx.access && commercial ? (
-        <section aria-label="Project financials" className="divide-y rounded-lg border bg-card">
+        <section aria-label="Fees, budget and financials" className="divide-y rounded-lg border bg-card">
           <div className="p-5"><ProjectCommercials bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} /></div>
           <div className="p-5"><FeeManagement bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} finance={canSeeFinance(ctx.access)} /></div>
           {canSeeFinance(ctx.access) ? <div className="p-5"><ProjectFinancials bare tenantId={tenantId} projectId={projectId} /></div> : null}
