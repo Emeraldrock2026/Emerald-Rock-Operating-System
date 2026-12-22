@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { ArrowLeft, Bell, CalendarRange, Check, Clock, Folder, Home, Layers, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, UserRound, Users, type LucideIcon } from "lucide-react";
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
-import { activeTab, areaOf, areaTabs, backLink, canSeeApprovals, financeNav, mainNav, timeNav, type Area, type NavEntry, type NavKey, type TabEntry } from "@/lib/domain/navigation";
+import { registerReturn } from "@/lib/register-return";
+import { activeTab, areaOf, areaTabs, backLink, projectTools, type BackEntry, canSeeApprovals, financeNav, mainNav, timeNav, type Area, type NavEntry, type NavKey, type TabEntry } from "@/lib/domain/navigation";
 import { trainingMatrixQuery } from "@/lib/diary-data";
 import { startersQuery } from "@/lib/starters-data";
 import { can } from "@/lib/domain/permissions";
@@ -118,6 +119,7 @@ export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { 
     ...items.map((i): Destination => ({ id: i.key, label: i.label, group: "Go to", run: () => void navigate({ to: i.to, params: { tenantId } }) })),
     ...(ctx.access && ctx.access.status === "active" && ctx.access.tenantActive ? [{ id: "notifications", label: canSeeApprovals(ctx.access, approver) ? "Notifications and approvals" : "Notifications", group: "Go to", run: () => void navigate({ to: "/t/$tenantId/approvals", params: { tenantId } }) }] : []),
     ...areaDestinations,
+    ...projectTools(ctx.access).map((t): Destination => ({ id: t.to, label: t.label, group: "Projects", run: () => void navigate({ to: t.to, params: { tenantId } }) })),
     ...timeNav(ctx.access).map((t): Destination => ({ id: `time-${t.label}`, label: t.label, group: "Timesheets", run: () => void navigate({ to: "/t/$tenantId/time", params: { tenantId }, search: t.view ? { view: t.view } : {} }) })),
     ...financeNav(ctx.access).map((f): Destination => ({ id: `finance-${f.label}`, label: f.label, group: "Finance", run: () => void navigate({ to: "/t/$tenantId/finance", params: { tenantId }, search: f.view ? { view: f.view } : {} }) })),
     ...(group ? group.items.map((g): Destination => ({ id: `section-${g.value}`, label: g.label, group: `On this page: ${group.title}`, run: () => group.onSelect(g.value) })) : []),
@@ -194,7 +196,7 @@ type Tenant = NonNullable<TenantContext["tenant"]>;
  * Timesheets and Finance, or the sections of the record that is open. Rows scroll sideways on phones rather than wrapping.
  */
 function LocalTabs({ ctx, tenantId, area, tabs, here, back, active, group }: {
-  ctx: TenantContext; tenantId: string; area: Area; tabs: TabEntry[]; here: TabEntry | null; back: TabEntry | null;
+  ctx: TenantContext; tenantId: string; area: Area; tabs: TabEntry[]; here: TabEntry | null; back: BackEntry | null;
   active: { path: string; search: Record<string, unknown> }; group: SectionGroup | null;
 }) {
   const timeItems = active.path === "/time" ? timeNav(ctx.access) : [];
@@ -211,9 +213,14 @@ function LocalTabs({ ctx, tenantId, area, tabs, here, back, active, group }: {
     <div className="border-b border-border bg-card">
       {back ? (
         <div className="px-4 pt-3 md:px-9">
-          <Link to={back.to} params={{ tenantId }} className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-sm font-medium text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            <ArrowLeft className="size-4" aria-hidden /> Back to {back.label}
-          </Link>
+          {(() => {
+            const cls = "inline-flex min-h-9 items-center gap-1.5 rounded-md text-sm font-medium text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring";
+            const inner = <><ArrowLeft className="size-4" aria-hidden /> Back to {back.label}</>;
+            if (back.enquiryId) return <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: back.enquiryId }} className={cls}>{inner}</Link>;
+            // Back to the register returns to the filters the person last had there.
+            if (back.to === "/t/$tenantId/projects") return <Link to="/t/$tenantId/projects" params={{ tenantId }} search={registerReturn(tenantId)} className={cls}>{inner}</Link>;
+            return <Link to={back.to} params={{ tenantId }} className={cls}>{inner}</Link>;
+          })()}
         </div>
       ) : null}
       {showTabs ? (

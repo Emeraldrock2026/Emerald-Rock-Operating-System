@@ -69,6 +69,16 @@ export async function saveOpportunity(tenantId: string, value: OpportunityPayloa
   return data;
 }
 
+/** Logs a new enquiry and reserves its official reference in one checked step. A retry with the same request id returns the same enquiry. */
+export async function receiveEnquiry(tenantId: string, value: OpportunityPayload, requestId: string, codes?: { sector: string; service: string } | { numberId: string }): Promise<string> {
+  const { data, error } = await supabase.rpc("receive_enquiry", { _tenant: tenantId, _data: value, _request_id: requestId,
+    ...(codes && "numberId" in codes ? { _number: codes.numberId } : codes ? { _sector: codes.sector, _service: codes.service } : {}) });
+  if (error) throw error;
+  const id = (data as { id?: unknown } | null)?.id;
+  if (typeof id !== "string") throw new Error("The enquiry was not confirmed as saved. Refresh before trying again.");
+  return id;
+}
+
 export async function setOpportunityStage(tenantId: string, opportunityId: string, stage: Stage, reason: string, version: number): Promise<void> {
   const { error } = await supabase.rpc("set_opportunity_stage", { _tenant: tenantId, _opportunity: opportunityId, _stage: stage, _reason: reason, _expected_version: version });
   if (error) throw error;

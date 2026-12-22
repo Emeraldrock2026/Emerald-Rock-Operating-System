@@ -38,7 +38,10 @@ export function mastheadFor(path: string, section: string | undefined, labels: P
     case "team": return { title: "My Team", art: "team" };
     case "overview": return { title: "My Business", art: "business" };
     case "finance": return { title: "Finance", art: "finance" };
-    case "opportunities": return { title: "Opportunities", art: "projects" };
+    case "opportunities": {
+      const [, second, third] = path.split("/").filter(Boolean);
+      return { title: second && second !== "forecast" && !third ? "Enquiry" : "Opportunities", art: "projects" };
+    }
     case "onboarding": return { title: "Client onboarding", art: "projects" };
     case "signing": return { title: "Proposal signing", art: "projects" };
     case "people":

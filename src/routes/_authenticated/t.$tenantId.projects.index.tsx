@@ -1,7 +1,7 @@
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/app/page-header";
@@ -13,28 +13,35 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTenant } from "@/lib/use-tenant";
 import { can } from "@/lib/domain/permissions";
-import { buildRegister, filterRegister, isRegisterGroup, registerCounts, REGISTER_GROUPS, REGISTER_GROUP_LABEL, type RegisterGroup } from "@/lib/domain/project-register";
-import { canSeeOpportunities } from "@/lib/domain/navigation";
+import { buildRegister, filterRegister, isRegisterGroup, isStageKey, registerCounts, REGISTER_GROUPS, REGISTER_GROUP_LABEL, STAGE_KEYS, stageKeyLabel, winRate, type RegisterFilter, type RegisterGroup } from "@/lib/domain/project-register";
+import { canSeeOpportunities, projectTools } from "@/lib/domain/navigation";
+import { rememberRegister } from "@/lib/register-return";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { opportunitiesQuery } from "@/lib/opportunities-data";
 import { cn } from "@/lib/utils";
 import { addDays, formatDateGB, todayIn } from "@/lib/domain/dates";
 import { friendlyError } from "@/lib/db-errors";
-import { clientsQuery, projectsQuery } from "@/lib/projects-data";
+import { clientsQuery, openKeyDatesQuery, projectsQuery } from "@/lib/projects-data";
 import { employeesQuery } from "@/lib/people";
 import { projectTemplatesQuery } from "@/lib/project-setup-data";
 import { CodeFields, ReferencePreview } from "@/components/numbering/code-fields";
-import { numberingState, previewNextReference } from "@/lib/domain/project-numbering";
+import { numberingState, previewNextReference, SECTORS, SERVICES } from "@/lib/domain/project-numbering";
 import { numberingQuery, registerQuery } from "@/lib/numbering-data";
 
 const UUID = /^[0-9a-f-]{36}$/i;
-interface RegisterSearch { show?: RegisterGroup | "all"; client?: string; q?: string }
+const CODE = /^[A-Z]{2,4}$/;
+type RegisterSearch = RegisterFilter;
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/projects/")({
   validateSearch: (search: Record<string, unknown>): RegisterSearch => {
-    const show = search["show"], client = search["client"], q = search["q"];
+    const show = search["show"], client = search["client"], q = search["q"], lead = search["lead"], sector = search["sector"], service = search["service"];
     return {
-      ...(isRegisterGroup(show) ? { show } : {}),
+      ...(isRegisterGroup(show) || isStageKey(show) ? { show } : {}),
       ...(typeof client === "string" && UUID.test(client) ? { client } : {}),
+      ...(typeof lead === "string" && (lead === "none" || UUID.test(lead)) ? { lead } : {}),
+      ...(typeof sector === "string" && CODE.test(sector) ? { sector } : {}),
+      ...(typeof service === "string" && CODE.test(service) ? { service } : {}),
+      ...(search["ref"] === "missing" ? { ref: "missing" as const } : {}),
       ...(typeof q === "string" && q.trim() ? { q: q.slice(0, 100) } : {}),
     };
   },
@@ -62,6 +69,9 @@ const PILL: Record<RegisterGroup, string> = {
   enquiry: "border-primary/40 bg-primary/10 text-foreground", won: "border-warning/50 bg-warning/15 text-foreground", live: "border-success/40 bg-success/15 text-foreground",
   closed: "border-border bg-muted text-muted-foreground", unsuccessful: "border-border bg-muted text-muted-foreground",
 };
+const COLS = "lg:grid-cols-[10.5rem_minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_minmax(0,0.9fr)_minmax(0,1fr)]";
+const CELL_LABEL = "text-xs font-medium uppercase tracking-wide text-muted-foreground lg:hidden";
+const codeText = (list: typeof SECTORS, code: string) => { const c = list.find((x) => x.code === code); return c ? `${c.code} · ${c.label}` : code; };
 
 function ProjectsPage() {
   const { ctx, tenantId } = useTenant();
@@ -69,27 +79,42 @@ function ProjectsPage() {
   const navigate = Route.useNavigate();
   const viewAll = ctx.access ? can(ctx.access, "projects.view_all") : false;
   const manage = ctx.access ? can(ctx.access, "projects.assign") : false;
+  const admin = ctx.access ? can(ctx.access, "tenant.settings.manage") : false;
   // Mirrors the database gate. Enquiries, their clients and the people list are never requested for anyone without pipeline access.
   const pipeline = canSeeOpportunities(ctx.access);
+  const named = viewAll || pipeline;
   const projects = useQuery(projectsQuery(tenantId));
   const opps = useQuery({ ...opportunitiesQuery(tenantId), enabled: pipeline });
-  const clients = useQuery({ ...clientsQuery(tenantId), enabled: viewAll || pipeline });
-  const people = useQuery({ ...employeesQuery(tenantId), enabled: viewAll || pipeline });
+  const clients = useQuery({ ...clientsQuery(tenantId), enabled: named });
+  const people = useQuery({ ...employeesQuery(tenantId), enabled: named });
+  const keyDates = useQuery(openKeyDatesQuery(tenantId));
+  const numbering = useQuery({ ...numberingQuery(tenantId), enabled: admin });
+  const standard = admin && numberingState(numbering.data?.settings) !== "off";
   const [creating, setCreating] = useState(false);
   const today = todayIn(ctx.tenant?.timezone ?? "Europe/London");
   const loading = projects.isPending || (pipeline && opps.isPending);
   const error = projects.error ?? (pipeline ? opps.error : null);
-  const all = useMemo(() => buildRegister(projects.data ?? [], pipeline ? opps.data ?? [] : null, today, (id) => clients.data?.find((c) => c.id === id)?.name ?? null),
-    [projects.data, opps.data, pipeline, today, clients.data]);
+  const all = useMemo(() => buildRegister(projects.data ?? [], pipeline ? opps.data ?? [] : null, today, (id) => clients.data?.find((c) => c.id === id)?.name ?? null, { standard, keyDates: keyDates.data ?? [] }),
+    [projects.data, opps.data, pipeline, today, clients.data, standard, keyDates.data]);
   const counts = registerCounts(all);
   const show = search.show ?? "all";
-  const rows = filterRegister(all, { show, ...(search.client ? { client: search.client } : {}), ...(search.q ? { q: search.q } : {}) });
+  const rows = filterRegister(all, search);
+  const rate = winRate(rows);
+  const filtered = Object.keys(search).length > 0;
+  useEffect(() => { rememberRegister(tenantId, search); }, [tenantId, search]);
   const set = (patch: Partial<Record<keyof RegisterSearch, string | undefined>>) => void navigate({ to: ".", replace: true, search: (prev) => {
     const next = { ...prev, ...patch };
     return Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined && v !== "" && v !== "all")) as RegisterSearch;
   } });
-  const owner = (id: string | null) => (id ? people.data?.find((e) => e.id === id)?.full_name ?? null : null);
+  const person = (id: string | null) => (id ? people.data?.find((e) => e.id === id)?.full_name ?? null : null);
   const groups = REGISTER_GROUPS.filter((g) => counts[g] > 0 || g === show);
+  const stages = STAGE_KEYS.filter((k) => k === show || all.some((r) => r.stageKey === k));
+  const leads = (people.data ?? []).filter((e) => e.id === search.lead || all.some((r) => r.ownerId === e.id));
+  const sectors = [...new Set(all.map((r) => r.sector).filter((x): x is string => !!x))].sort();
+  const services = [...new Set(all.map((r) => r.service).filter((x): x is string => !!x))].sort();
+  const gaps = all.filter((r) => r.refGap).length;
+  const tools = projectTools(ctx.access);
+  const primaryNewProject = manage && !pipeline;
 
   return (
     <>
@@ -99,68 +124,121 @@ function ProjectsPage() {
           : viewAll ? "Every project in this business. References are given automatically and never reused." : "Projects an Owner/Admin has added you to. Being booked on a project does not show it here."}
         actions={<>
           {pipeline ? <Button asChild><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ act: "new" }}><Plus aria-hidden /> New enquiry</Link></Button> : null}
-          {manage ? <Button variant={pipeline ? "outline" : "default"} onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button> : null}
+          {primaryNewProject ? <Button onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button> : null}
+          {tools.length || (manage && pipeline) || (admin && standard) ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="outline" aria-label="More project tools">More <ChevronDown aria-hidden /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                {tools.map((t) => <DropdownMenuItem key={t.to} asChild><Link to={t.to} params={{ tenantId }}>{t.label}</Link></DropdownMenuItem>)}
+                {(manage && pipeline) || (admin && standard) ? <DropdownMenuSeparator /> : null}
+                {manage && pipeline ? <DropdownMenuItem onSelect={() => setCreating(true)}>New project without an enquiry</DropdownMenuItem> : null}
+                {admin && standard ? <DropdownMenuItem asChild><Link to="/t/$tenantId/settings/numbering" params={{ tenantId }}>Project numbering</Link></DropdownMenuItem> : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
         </>}
       />
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <Input aria-label="Search the register" placeholder="Search reference, name, client or next step" className="w-full sm:max-w-xs" value={search.q ?? ""} onChange={(e) => set({ q: e.target.value })} />
+      <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-6" role="search" aria-label="Filter the register">
+        <Input aria-label="Search the register" placeholder="Search reference, name, client" className="col-span-2 lg:col-span-1" value={search.q ?? ""} onChange={(e) => set({ q: e.target.value })} />
         <Select value={show} onValueChange={(v) => set({ show: v })}>
-          <SelectTrigger aria-label="Stage" className="w-full sm:w-60"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Stage" className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All records ({all.length})</SelectItem>
+            <SelectItem value="all">All stages ({all.length})</SelectItem>
             {groups.map((g) => <SelectItem key={g} value={g}>{REGISTER_GROUP_LABEL[g]} ({counts[g]})</SelectItem>)}
+            {stages.map((k) => <SelectItem key={k} value={k}>{stageKeyLabel(k)}</SelectItem>)}
           </SelectContent>
         </Select>
-        {viewAll || pipeline ? (
+        {named ? (
           <Select value={search.client ?? ALL} onValueChange={(v) => set({ client: v === ALL ? undefined : v })}>
-            <SelectTrigger aria-label="Client" className="w-full sm:w-52"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Client" className="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>All clients</SelectItem>
               {(clients.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
             </SelectContent>
           </Select>
         ) : null}
+        {named ? (
+          <Select value={search.lead ?? ALL} onValueChange={(v) => set({ lead: v === ALL ? undefined : v })}>
+            <SelectTrigger aria-label="Lead" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Any lead</SelectItem>
+              <SelectItem value="none">No lead set</SelectItem>
+              {leads.map((e) => <SelectItem key={e.id} value={e.id}>{e.full_name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        ) : null}
+        <Select value={search.sector ?? ALL} onValueChange={(v) => set({ sector: v === ALL ? undefined : v })}>
+          <SelectTrigger aria-label="Sector" className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All sectors</SelectItem>
+            {[...new Set([...sectors, ...(search.sector ? [search.sector] : [])])].map((c) => <SelectItem key={c} value={c}>{codeText(SECTORS, c)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={search.service ?? ALL} onValueChange={(v) => set({ service: v === ALL ? undefined : v })}>
+          <SelectTrigger aria-label="Work type" className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All work types</SelectItem>
+            {[...new Set([...services, ...(search.service ? [search.service] : [])])].map((c) => <SelectItem key={c} value={c}>{codeText(SERVICES, c)}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
       {error ? <p role="alert" className="text-sm text-destructive">{friendlyError(error)}</p> : null}
+      {keyDates.error ? <p role="alert" className="text-sm text-destructive">Project next steps couldn't be loaded: {friendlyError(keyDates.error)}</p> : null}
       {loading && !error ? <p className="text-sm text-muted-foreground">Loading the register…</p> : null}
       {!loading && !error ? (
-        <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
-          Showing {rows.length} of {all.length} {all.length === 1 ? "record" : "records"}.
-          {search.show || search.client || search.q ? <button type="button" className="ml-2 font-medium text-foreground underline underline-offset-4" onClick={() => void navigate({ to: ".", search: {}, replace: true })}>Clear filters</button> : null}
-        </p>
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
+          <p aria-live="polite">
+            Showing {rows.length} of {all.length} {all.length === 1 ? "record" : "records"}.
+            {filtered ? <button type="button" className="ml-2 font-medium text-foreground underline underline-offset-4" onClick={() => void navigate({ to: ".", search: {}, replace: true })}>Clear filters</button> : null}
+          </p>
+          {pipeline ? (
+            <p role="status" aria-label="Win rate" className="rounded-full border border-border bg-card px-3 py-0.5 text-foreground" title="Won ÷ (Won + Lost) for the records shown. No bid, undecided enquiries and projects that never were an enquiry are left out.">
+              {rate.rate === null ? <>Win rate: no won or lost enquiries {filtered ? "in this view" : "yet"}</> : <>Win rate <span className="font-semibold tabular-nums">{rate.rate}%</span> · {rate.won} won, {rate.lost} lost{filtered ? " in this view" : ""}</>}
+            </p>
+          ) : null}
+          {gaps > 0 ? (
+            <p>{gaps} {gaps === 1 ? "record has" : "records have"} no official reference.
+              <button type="button" className="ml-2 font-medium text-foreground underline underline-offset-4" onClick={() => set({ ref: search.ref ? undefined : "missing" })}>{search.ref ? "Show all" : "Show them"}</button></p>
+          ) : null}
+        </div>
       ) : null}
       {!loading && !error && rows.length === 0 ? <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">{all.length === 0 ? "Nothing on the register yet." : "Nothing matches these filters."}</p> : null}
       {rows.length > 0 ? (
         <ul aria-label="Project Register" className="overflow-hidden rounded-lg border bg-card shadow-card">
-          <li aria-hidden className="hidden grid-cols-[9rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.6fr)_auto] gap-4 border-b bg-muted/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:grid">
-            <span>Reference</span><span>Record and client</span><span>Stage and owner</span><span>Next step</span><span className="w-32 text-right">Open</span>
+          <li aria-hidden className={cn("hidden gap-4 border-b bg-muted/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:grid", COLS)}>
+            <span>Reference</span><span>Project</span><span>Client</span><span>Stage</span><span>Next action</span><span>Lead</span><span>Work type</span>
           </li>
           {rows.map((r) => {
-            const who = owner(r.ownerId);
+            const who = person(r.ownerId);
             const title = r.projectId
               ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} className="font-medium text-primary underline-offset-4 hover:underline">{r.title}</Link>
-              : <Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ open: r.opportunityId!, stage: "all" }} className="font-medium text-primary underline-offset-4 hover:underline">{r.title}</Link>;
+              : <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId! }} className="font-medium text-primary underline-offset-4 hover:underline">{r.title}</Link>;
             return (
-              <li key={r.key} className="grid gap-x-4 gap-y-1.5 border-b px-4 py-3 last:border-b-0 lg:grid-cols-[9rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.6fr)_auto] lg:items-start">
-                <p className="font-mono text-sm">{r.reference ?? <span className="font-sans text-muted-foreground">No reference yet</span>}
-                  {r.aliases.length ? <span className="block font-sans text-xs text-muted-foreground">Formerly {r.aliases.join(", ")}</span> : null}</p>
+              <li key={r.key} className={cn("grid gap-x-4 gap-y-1.5 border-b px-4 py-3 text-sm last:border-b-0 lg:items-start", COLS)}>
                 <div className="min-w-0">
-                  <p className="break-words">{title}</p>
-                  <p className="text-sm text-muted-foreground">{r.clientName ?? "Client not shown"}</p>
+                  <p className="break-words font-mono text-[13px]">{r.reference ?? <span className="font-sans text-muted-foreground">No reference</span>}</p>
+                  {r.aliases.length ? <p className="text-xs text-muted-foreground">Formerly {r.aliases.join(", ")}</p> : null}
+                  {r.refGap ? (
+                    <p className="text-xs text-warning-foreground">{r.refGap === "none" ? "No official reference" : "Not on the numbering standard"}
+                      {r.refGap === "none" && r.opportunityId ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} className="ml-1 font-medium underline underline-offset-4">Assign</Link>
+                        : <Link to="/t/$tenantId/settings/numbering" params={{ tenantId }} className="ml-1 font-medium underline underline-offset-4">Assign</Link>}</p>
+                  ) : null}
                 </div>
-                <div className="min-w-0 text-sm">
-                  <span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold", PILL[r.group])}>{r.stage}</span>
-                  {r.origin ? <span className="mt-0.5 block text-xs text-muted-foreground">{r.origin}</span> : null}
-                  <span className="mt-0.5 block text-muted-foreground">{viewAll || pipeline ? <>Owner: {who ?? (r.ownerId ? "Not shown" : "Not assigned")}</> : null}</span>
+                <div className="min-w-0">
+                  <p className="break-words text-base lg:text-sm">{title}</p>
+                  {r.projectId && r.opportunityId && pipeline ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} className="text-xs text-muted-foreground underline underline-offset-4" aria-label={`Open the enquiry behind ${r.title}`}>{r.origin ?? "Linked enquiry"}</Link> : null}
                 </div>
-                <p className="min-w-0 break-words text-sm">
-                  {r.nextStep}
+                <p className="min-w-0 break-words"><span className={CELL_LABEL}>Client </span>{r.clientName ?? <span className="text-muted-foreground">{r.clientId ? "Not shown" : "No client"}</span>}</p>
+                <p className="min-w-0"><span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold", PILL[r.group])}>{r.stage}</span></p>
+                <div className="min-w-0 break-words">
+                  <span className={CELL_LABEL}>Next action </span>
+                  {r.needsNext && r.projectId ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} search={{ tab: "setup" }} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link>
+                    : r.needsNext && r.opportunityId ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link> : r.nextStep}
                   {r.nextDate ? <span className={cn("block text-xs", r.overdue ? "font-semibold text-destructive" : "text-muted-foreground")}>{r.overdue ? "Overdue: " : ""}{formatDateGB(r.nextDate)}</span> : null}
-                </p>
-                <div className="flex flex-wrap gap-2 lg:w-32 lg:justify-end">
-                  {r.projectId ? <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} aria-label={`Open project ${r.title}`}>Project</Link></Button> : null}
-                  {r.opportunityId && pipeline ? <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ open: r.opportunityId, stage: "all" }} aria-label={`Open enquiry ${r.title}`}>Enquiry</Link></Button> : null}
                 </div>
+                <p className="min-w-0 break-words"><span className={CELL_LABEL}>Lead </span>{named ? who ?? <span className="text-muted-foreground">{r.ownerId ? "Not shown" : "Not set"}</span> : <span className="text-muted-foreground">—</span>}</p>
+                <p className="min-w-0 break-words"><span className={CELL_LABEL}>Work type </span>{r.service ? codeText(SERVICES, r.service) : <span className="text-muted-foreground">Not recorded</span>}
+                  {r.sector ? <span className="block text-xs text-muted-foreground">{codeText(SECTORS, r.sector)}</span> : null}</p>
               </li>
             );
           })}

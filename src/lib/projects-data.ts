@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { readAllPages } from "@/lib/read-all-pages";
 
 export const clientsQuery = (tenantId: string) =>
   queryOptions({
@@ -40,3 +41,11 @@ export const projectsQuery = (tenantId: string) =>
   });
 
 export type ProjectRow = Awaited<ReturnType<NonNullable<ReturnType<typeof projectsQuery>["queryFn"]>>>[number];
+
+/** Key dates not yet achieved, for every project the person may see (the database decides which). Feeds the register's next step. */
+export const openKeyDatesQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "projects", "open-key-dates"],
+    queryFn: async () => readAllPages((a, b) => supabase.from("project_key_dates").select("id, project_id, label, due_on").eq("tenant_id", tenantId).is("achieved_on", null)
+      .order("due_on").order("id").range(a, b)),
+  });

@@ -13,7 +13,7 @@ import { formatDateGB, formatTimestamp, todayIn } from "@/lib/domain/dates";
 import { checkAppointment, checkOpportunity, isOpenStage, keyDates, missingInputs, OPEN_STAGES, STAGE_LABEL, weightedFee, type AppointmentForm, type Opportunity, type OpportunityForm, type Stage } from "@/lib/domain/opportunities";
 import { addClient, addClientContact, clientContactsQuery } from "@/lib/client-profile-data";
 import { clientsQuery } from "@/lib/projects-data";
-import { clientActivitiesQuery, confirmAppointment, opportunityEventsQuery, saveOpportunity, setOpportunityStage } from "@/lib/opportunities-data";
+import { clientActivitiesQuery, confirmAppointment, opportunityEventsQuery, receiveEnquiry, saveOpportunity, setOpportunityStage } from "@/lib/opportunities-data";
 import { proposalRevisionsQuery } from "@/lib/proposals-data";
 import { useTenant } from "@/lib/use-tenant";
 import { CodeFields, ReferencePreview } from "@/components/numbering/code-fields";
@@ -105,15 +105,56 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
   const clientOptions = [...(clients.data ?? lookups.clients), ...addedClients.filter((a) => !(clients.data ?? lookups.clients).some((c) => c.id === a.id))];
   const contactOptions = [...(contacts.data ?? []), ...addedContacts.filter((a) => a.client_id === f.client_id && !(contacts.data ?? []).some((c) => c.id === a.id))];
   const clientName = clientOptions.find((c) => c.id === f.client_id)?.name ?? "this client";
+  const numbering = useQuery({ ...numberingQuery(tenantId), enabled: !existing });
+  const state = existing ? "off" : numberingState(numbering.data?.settings);
+  const admin = ctx.access ? can(ctx.access, "tenant.settings.manage") : false;
+  const register = useQuery({ ...registerQuery(tenantId), enabled: !existing && state !== "off" && admin });
+  const spare = (register.data ?? []).filter((n) => n.source === "historic" && !n.project_id && !n.opportunity_id);
+  const [sector, setSector] = useState("");
+  const [service, setService] = useState("");
+  const [numberId, setNumberId] = useState("");
+  const [codeErrors, setCodeErrors] = useState<{ sector?: string; service?: string }>({});
+  const blocked = !existing && (numbering.isPending || !!numbering.error || (state === "awaiting" && !numberId));
   const save = useBdAction(tenantId, async () => {
     const r = checkOpportunity(f);
     if (!r.ok) { setErrors(r.errors); throw new Error(CHECK_FORM); }
     setErrors({});
-    return saveOpportunity(tenantId, r.value, requestId, existing && baseVersion !== undefined ? { id: existing.id, version: baseVersion } : null);
-  }, existing ? "Opportunity saved." : "Opportunity added.", (id) => (onSaved ? onSaved(id) : onClose()));
+    if (existing) { setCodeErrors({}); return saveOpportunity(tenantId, r.value, requestId, baseVersion !== undefined ? { id: existing.id, version: baseVersion } : null); }
+    // A new enquiry takes its official reference in the same step: the database issues the number, never this form.
+    if (state === "off") return receiveEnquiry(tenantId, r.value, requestId);
+    if (numberId) return receiveEnquiry(tenantId, r.value, requestId, { numberId });
+    const ce = { ...(sector ? {} : { sector: "Choose a sector." }), ...(service ? {} : { service: "Choose a service." }) };
+    setCodeErrors(ce);
+    if (Object.keys(ce).length) throw new Error(CHECK_FORM);
+    return receiveEnquiry(tenantId, r.value, requestId, { sector, service });
+  }, existing ? "Opportunity saved." : "Enquiry logged.", (id) => (onSaved ? onSaved(id) : onClose()));
   return (
     <FormDialog title={existing ? "Change opportunity" : "Add opportunity"} description="Prospective work only. It never reaches the planner, finance or cash until an appointment is confirmed and a project exists."
-      submit={existing ? "Save changes" : submitLabel ?? "Add opportunity"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      submit={existing ? "Save changes" : submitLabel ?? "Add opportunity"} pending={save.isPending} onClose={onClose} onSubmit={() => { if (blocked) toast.error(state === "awaiting" ? "No reference can be issued until the next project number is confirmed in Settings > Project numbering." : "The numbering settings are still loading. Try again in a moment."); else save.mutate(); }}>
+      {!existing && numbering.error ? <p role="alert" className="text-sm text-destructive">The numbering settings couldn't be loaded: {friendlyError(numbering.error)}</p> : null}
+      {!existing && state !== "off" ? (
+        <fieldset className="space-y-3 rounded-md border border-border p-3" aria-label="Official reference">
+          <legend className="px-1 text-sm font-medium">Official reference</legend>
+          <p className="text-xs text-muted-foreground">Every new enquiry takes its ERC reference when it is logged. It stays with the work whether it is won, lost or not bid, and becomes the project reference on appointment.</p>
+          {spare.length ? (
+            <SelectField id="opp-number" label="Number" value={numberId} onChange={setNumberId} hint="Use a registered historic reference only when this enquiry was already given one.">
+              <option value="">{state === "live" ? "Issue the next number automatically" : "Choose a registered historic reference"}</option>
+              {spare.map((n) => <option key={n.id} value={n.id}>{n.reference}{n.title ? ` · ${n.title}` : ""}</option>)}
+            </SelectField>
+          ) : null}
+          {numberId ? <p className="text-sm text-muted-foreground">The enquiry takes this reference exactly as registered. No new number is used.</p> : state === "live" ? (
+            <>
+              <CodeFields id="opp" sector={sector} service={service} onSector={setSector} onService={setService} errors={codeErrors} />
+              <ReferencePreview reference={previewNextReference(numbering.data?.settings, numbering.data?.company ?? "", todayIn(ctx.tenant?.timezone ?? "Europe/London"), sector, service)} fallback="Choose a sector and a service to see the reference." />
+            </>
+          ) : (
+            <p className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} role="status">
+              This enquiry can't be logged yet: the next project number hasn't been confirmed, so no reference can be issued.{" "}
+              {admin ? <Link to="/t/$tenantId/settings/numbering" params={{ tenantId }} className="font-medium underline underline-offset-4">Confirm the next number in Project numbering</Link> : "Ask an Owner/Admin to confirm it in Settings > Project numbering."}
+            </p>
+          )}
+        </fieldset>
+      ) : null}
       <TextField id="opp-title" label="Title" value={f.title} onChange={set("title")} maxLength={200} error={errors.title} />
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField id="opp-client" label="Client" value={f.client_id} onChange={set("client_id")} error={errors.client_id}>
@@ -294,7 +335,8 @@ export function ReserveNumberDialog({ tenantId, opportunity, onClose }: { tenant
 export type Doing = "edit" | "stage" | "appoint" | "activity" | "number";
 
 /** Everything about one opportunity: its figures, what is missing, its kept history, and its client activity. */
-export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, onDo }: { tenantId: string; opportunity: Opportunity; lookups: Lookups; onClose: () => void; onDo: (d: Doing) => void }) {
+export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, onDo, page = false }: { tenantId: string; opportunity: Opportunity; lookups: Lookups; onClose: () => void; onDo: (d: Doing) => void;
+  /** On the enquiry's own page the same content is drawn full width instead of in a dialog. */ page?: boolean }) {
   const { ctx } = useTenant();
   const timeZone = ctx.tenant?.timezone ?? "Europe/London";
   const today = todayIn(timeZone);
@@ -310,16 +352,8 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
   const numbering = useQuery(numberingQuery(tenantId));
   const standard = numberingState(numbering.data?.settings) !== "off";
   const revisions = useQuery(proposalRevisionsQuery(tenantId, o.id));
-  return (
-    <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="break-words pr-6">{o.title}</DialogTitle>
-          <DialogDescription>
-            <Link to="/t/$tenantId/clients/$clientId" params={{ tenantId, clientId: o.client_id }} className="underline underline-offset-4">{lookups.clientName(o.client_id)}</Link>
-            {contact(o.contact_id) ? ` · ${contact(o.contact_id)}` : ""}
-          </DialogDescription>
-        </DialogHeader>
+  const body = (
+    <>
         <div className="flex flex-wrap items-center gap-1.5">
           <StageBadge stage={o.stage} />
           {keyDates(o).map((k) => <DueBadge key={k.kind} due={k} today={today} />)}
@@ -383,6 +417,20 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
           {activities.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(activities.error)}</p>
             : <ActivityList tenantId={tenantId} activities={linked} today={today} person={lookups.person} contact={contact} empty="No calls, meetings or notes linked to this opportunity yet." />}
         </section>
+    </>
+  );
+  if (page) return <div className="space-y-5">{body}</div>;
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="break-words pr-6">{o.title}</DialogTitle>
+          <DialogDescription>
+            <Link to="/t/$tenantId/clients/$clientId" params={{ tenantId, clientId: o.client_id }} className="underline underline-offset-4">{lookups.clientName(o.client_id)}</Link>
+            {contact(o.contact_id) ? ` · ${contact(o.contact_id)}` : ""}
+          </DialogDescription>
+        </DialogHeader>
+        {body}
       </DialogContent>
     </Dialog>
   );

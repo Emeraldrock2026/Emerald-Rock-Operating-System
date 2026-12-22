@@ -80,11 +80,7 @@ export function areaTabs(area: Area, access: MembershipContext | null, flags: Ta
   const everyone = can(access, "employees.view_all");
   const out: TabEntry[] = [];
   if (area === "projects") {
-    const bd = canSeeOpportunities(access);
-    if (can(access, "projects.view_allocated")) out.push({ label: "Project Register", to: "/t/$tenantId/projects" });
-    if (bd) out.push({ label: "Pipeline", to: "/t/$tenantId/opportunities" });
-    if (can(access, "clients.view")) out.push({ label: "Clients", to: "/t/$tenantId/clients" });
-    if (bd) out.push({ label: "Client onboarding", to: "/t/$tenantId/onboarding" }, { label: "Approval & signing", to: "/t/$tenantId/signing" }, { label: "Workload forecast", to: "/t/$tenantId/opportunities/forecast" });
+    // Projects is one register with no competing tabs; its other tools sit in the register's More menu (projectTools).
   } else if (area === "resources") {
     if (can(access, "allocations.view_own")) out.push({ label: can(access, "allocations.view_all") ? "Planner" : "My plan", to: "/t/$tenantId/planner" });
     if (canSeeTeam(access)) out.push({ label: "Team workload", to: "/t/$tenantId/team" });
@@ -107,6 +103,20 @@ export function areaTabs(area: Area, access: MembershipContext | null, flags: Ta
   return out;
 }
 
+/**
+ * The tools behind the Project Register's More menu: existing pages only, each shown only to people who may use it.
+ * The pipeline tools mirror the database gate (Owner/Admin with Commercial on); clients follow the client directory right.
+ */
+export function projectTools(access: MembershipContext | null): TabEntry[] {
+  if (!access) return [];
+  const bd = canSeeOpportunities(access);
+  return [
+    ...(bd ? [{ label: "Pipeline totals and follow-ups", to: "/t/$tenantId/opportunities" as const }] : []),
+    ...(can(access, "clients.view") ? [{ label: "Clients", to: "/t/$tenantId/clients" as const }] : []),
+    ...(bd ? [{ label: "Client onboarding", to: "/t/$tenantId/onboarding" as const }, { label: "Approval & signing", to: "/t/$tenantId/signing" as const }, { label: "Workload forecast", to: "/t/$tenantId/opportunities/forecast" as const }] : []),
+  ];
+}
+
 const suffix = (to: string) => to.replace("/t/$tenantId", "");
 /** The tab a page sits under: the longest tab address the page address starts with, so a project stays under the register. */
 export function activeTab(tabs: readonly TabEntry[], path: string): TabEntry | null {
@@ -118,12 +128,15 @@ export function activeTab(tabs: readonly TabEntry[], path: string): TabEntry | n
   return best;
 }
 
-/** Where "back" goes from a page opened out of a list. Null on the list pages themselves. */
-export function backLink(path: string): TabEntry | null {
+export interface BackEntry extends TabEntry { /** Set when "back" is the enquiry a proposal belongs to. */ enquiryId?: string }
+/** Where "back" goes from a page opened out of the register or a list. Null on the register and other landing pages. */
+export function backLink(path: string): BackEntry | null {
   const [first, second, third] = path.split("/").filter(Boolean);
-  if (first === "projects" && second) return { label: "Project Register", to: "/t/$tenantId/projects" };
-  if (first === "clients" && second) return { label: "Clients", to: "/t/$tenantId/clients" };
-  if (first === "opportunities" && second && third === "proposal") return { label: "Pipeline", to: "/t/$tenantId/opportunities" };
+  const register: BackEntry = { label: "Project Register", to: "/t/$tenantId/projects" };
+  if (first === "projects" && second) return register;
+  if (first === "clients") return second ? { label: "Clients", to: "/t/$tenantId/clients" } : register;
+  if (first === "onboarding" || first === "signing") return register;
+  if (first === "opportunities") return second && second !== "forecast" && third === "proposal" ? { label: "the enquiry", to: "/t/$tenantId/opportunities", enquiryId: second } : register;
   if (first === "people" && second && !["me", "absence", "training", "onboarding", "performance", "documents"].includes(second)) return { label: "People", to: "/t/$tenantId/people" };
   return null;
 }
