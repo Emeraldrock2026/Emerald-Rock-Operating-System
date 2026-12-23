@@ -743,6 +743,20 @@
       "when": 1798016536362,
       "tag": "0105_commission_workflow_delivery_closeout",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1798016700083,
+      "tag": "0106_commission_workflow_indexes_and_programme_insert_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1798016764004,
+      "tag": "0107_commission_tables_read_only_grants",
+      "breakpoints": true
     }
   ]
 }
