@@ -111,15 +111,22 @@ async def main():
             await expect(ch.get_by_role("link",name="Start proposal: ZZ Dock road tender")).to_be_visible(); await ch.get_by_role("link",name="Start proposal: ZZ quick tender").click()
             await expect(page).to_have_url(re.compile(f"/opportunities/{new}/proposal$"),timeout=20000)
             await expect(page.get_by_role("region",name="Opportunity")).to_contain_text("ZZ Quick Client · ZZ New Contact",timeout=30000); await expect(page.get_by_label("For the attention of (optional)")).to_have_value("ZZ New Contact")
-            await page.get_by_label("Scope of services").fill("ZZ tender programme and narrative"); await page.get_by_label("Deliverables").fill("ZZ programme\nZZ narrative")
+            # Every new proposal starts on the fee schedule: no manual fee lines and no separate tender steps to choose instead.
+            sch=page.get_by_role("region",name="Fee schedule"); await expect(sch.get_by_role("listitem",name="Stage 0 – Contractual engagement and project set-up")).to_have_count(1)
+            for gone in ["Add fee line","Use ERC tender planning steps","Go back to manual fee lines","Use the fee schedule (set-up, stages and total hours)"]: await expect(page.get_by_role("button",name=gone)).to_have_count(0)
+            await expect(sch.get_by_label("Total hours (includes 2 set-up hours)")).to_have_value("2"); await expect(sch.get_by_label("Agreed hourly rate (£)")).to_have_value("0.00"); await expect(sch.get_by_label("Mileage (pence per mile)")).to_have_value("55")
+            await expect(sch.get_by_label("Invoices")).to_have_value("last_thursday"); await expect(page.get_by_label("VAT rate (%)")).to_have_value("20")
+            await page.get_by_label("Project summary (optional)").fill("ZZ tender programme and narrative")
             await page.get_by_role("button",name="Save draft").click(); await expect(page.get_by_text("Draft saved. Nothing has been sent.")).to_be_visible(timeout=15000)
             await expect(page.get_by_role("button",name="Save draft")).to_be_disabled(); assert len(mk.called("save_proposal_draft"))==1 and mk.called("save_proposal_draft")[0]["_opportunity"]==new
+            c0=mk.called("save_proposal_draft")[0]["_content"]
+            assert c0["lines"]==[{"description":"Stage 0 – Contractual engagement and project set-up","kind":"time","qty":200,"rate":0}] and c0["commission"]["terms"]["mileage_pence"]==55 and c0["commission"]["terms"]["invoice"]=="last_thursday" and c0["vat_rate"]==2000 and "tender" not in c0 and "_step" not in mk.called("save_proposal_draft")[0], c0
             await page.get_by_role("button",name="Preview draft PDF").click(); dl=page.get_by_role("dialog"); await expect(dl).to_be_visible(timeout=30000)
             async with page.expect_download() as di: await dl.get_by_role("link",name="Download draft PDF").click()
             f=await di.value; assert os.path.getsize(await f.path())>1000 and f.suggested_filename.lower().endswith(".pdf")
             await page.goto(f"{B}/t/{T}/opportunities"); await main_.get_by_role("button",name="Create proposal").click(timeout=60000)
             await page.get_by_role("dialog").get_by_role("link",name="Resume draft: ZZ quick tender").click()
-            await expect(page.get_by_label("Scope of services")).to_have_value("ZZ tender programme and narrative",timeout=30000)
+            await expect(page.get_by_label("Project summary (optional)")).to_have_value("ZZ tender programme and narrative",timeout=30000)
             passed("the proposal editor opens prefilled, saves a draft once, makes a preview PDF in the browser and resumes the saved draft")
             # 3. Register filters survive a refresh on the detail page; the return state is only ever register filters
             await page.goto(f"{B}/t/{T}/projects?show=unsuccessful&q=canal"); reg=page.get_by_role("list",name="Project Register",exact=True)

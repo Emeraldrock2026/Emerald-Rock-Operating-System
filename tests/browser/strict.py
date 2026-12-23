@@ -25,7 +25,8 @@ class Refuse(Exception):
 class Strict:
     def __init__(s, role="owner_admin", commercial=True, modules=("clients_projects","resource_planning","commercial")):
         s.role=role; s.commercial=commercial; s.modules=list(modules)
-        s.tables={}; s.rpcs={}; s.posts={}   # name -> handler; see handle()
+        s.tables={}; s.rpcs={}; s.posts={}; s.patches={}   # name -> handler; see handle()
+        s.urls=[]   # every read as "table?query", to check which columns a page asked for
         s.calls=[]; s.empty=[]; s.refused=[]; s.forwarded=[]; s.stopped=[]; s.reads=[]
         # The commission workflow is on every enquiry and project page, so it has made-up answers unless a check supplies its own.
         s.rpcs["commission_state"]=s.default_state; s.rpcs["workflow_guidance_current"]=lambda b: GUIDANCE
@@ -76,7 +77,7 @@ class Strict:
                 if WRITE_RPC.match(name): s.refused.append((m,name)); return await js(refusal("NOT_IN_CHECK","this save is not part of the check"),400)
                 s.empty.append(name); return await js(None)
             if m in("GET","HEAD"):
-                s.reads.append(tail); v=s.session(tail,u,one)
+                s.reads.append(tail); s.urls.append(tail+"?"+pu.query); v=s.session(tail,u,one)
                 if v is not None: return await answer(v)
                 if tail in s.tables:
                     h=s.tables[tail]; return await answer(h(q,u) if callable(h) else h)
@@ -85,6 +86,8 @@ class Strict:
                 s.calls.append((tail,body)); row=s.posts[tail](body)
                 rep="return=representation" in (r.headers.get("prefer") or "")
                 return await js((row if one else [row]) if rep else None,201)
+            if m=="PATCH" and tail in s.patches:
+                s.calls.append((tail,{"query":{k:v[0] for k,v in q.items()},"body":body})); return await js(s.patches[tail](q,body))
             s.refused.append((m,tail)); return await js({"message":"this save is not part of the check"},400)
         except Refuse as e:
             return await js(e.body,e.status)

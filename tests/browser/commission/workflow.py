@@ -84,8 +84,10 @@ async def main():
             passed("without the signed copy and purchase order only a director's written exception moves on to mobilisation, and the history keeps it; a hold needs its reason")
             # 4. Fee schedule in the real proposal editor: Stage 0 once, 88 h at £75 = £6,600, remaining allowance, reconcile, 55p mileage, one invoicing phrase
             await page.goto(f"{B}/t/{T}/opportunities/{O2}/proposal"); fees=page.get_by_role("region",name="Fees")
-            await page.get_by_role("button",name="Use the fee schedule (set-up, stages and total hours)").click(timeout=60000); sch=page.get_by_role("region",name="Fee schedule")
-            await expect(sch.get_by_label("Total hours (includes 2 set-up hours)")).to_have_value("2")
+            sch=page.get_by_role("region",name="Fee schedule")
+            await expect(sch.get_by_label("Total hours (includes 2 set-up hours)")).to_have_value("2",timeout=60000)   # the schedule is there from the start: nothing to opt into
+            for gone in ["Use the fee schedule (set-up, stages and total hours)","Add fee line","Go back to manual fee lines","Use ERC tender planning steps"]: await expect(page.get_by_role("button",name=gone)).to_have_count(0)
+            await sch.get_by_label("Commencement").fill("2027-01-04"); await sch.get_by_label("Completion").fill("2027-02-12")
             await sch.get_by_label("Total hours (includes 2 set-up hours)").fill("1"); await expect(sch.get_by_text("At least 2 hours.")).to_be_visible()
             await sch.get_by_label("Total hours (includes 2 set-up hours)").fill("88"); await sch.get_by_label("Or take a rate from the rate card").select_option(label="Founder negotiated rate · £75.00")
             await expect(sch.get_by_label("Agreed hourly rate (£)")).to_have_value("75.00")
@@ -109,10 +111,13 @@ async def main():
             await expect(sch.get_by_role("list",name="Rate card")).to_contain_text("£92.00 to £116.50")
             await sch.get_by_role("checkbox",name=re.compile("Include “ZZ Agreement”")).check(); await expect(sch.get_by_role("alert").filter(has_text="has not been confirmed by a director")).to_be_visible()
             tot=fees.get_by_label("Totals"); await expect(tot).to_contain_text("£6,600.00"); await expect(tot).to_contain_text("£1,320.00"); await expect(tot).to_contain_text("£7,920.00")
+            # VAT is 20% unless another rate is typed for this proposal
+            await page.get_by_label("VAT rate (%)").fill("12.5"); await expect(tot).to_contain_text("VAT at 12.5%"); await expect(tot).to_contain_text("£825.00"); await expect(tot).to_contain_text("£7,425.00")
+            await page.get_by_label("VAT rate (%)").fill("20"); await expect(tot).to_contain_text("£7,920.00")
             await page.get_by_role("button",name="Save draft").first.click(); await expect(page.get_by_text("Draft saved. Nothing has been sent.")).to_be_visible(timeout=40000)
             c=mk.called("save_proposal_draft")[-1]["_content"]; m=c["commission"]
             assert c["lines"]==[{"description":"Stage 0 – Contractual engagement and project set-up","kind":"time","qty":200,"rate":7500},{"description":"Delivery","kind":"time","qty":8600,"rate":7500}], c["lines"]
-            assert m["total_qty"]==8800 and m["rate"]==7500 and m["terms"]["mileage_pence"]==55 and m["terms"]["invoice"]=="fortnightly" and m["services"]==["TND","BAS","PM"] and m["agreement"]["version"]==1 and c["vat"]=="add_20", m
+            assert m["total_qty"]==8800 and m["rate"]==7500 and m["terms"]["mileage_pence"]==55 and m["terms"]["invoice"]=="fortnightly" and m["services"]==["TND","BAS","PM"] and m["agreement"]["version"]==1 and c["vat"]=="add_20" and c["vat_rate"]==2000 and m["dates"]=={"commencement":"2027-01-04","completion":"2027-02-12"} and "tender" not in c, m
             assert "bi-weekly" not in json.dumps(c) and not any(re.match(r"stage\s*0",s["label"],re.I) for s in m["stages"])
             passed("the fee schedule charges set-up once, 88 h at £75 gives £6,600 excluding VAT with 86 h of delivery, a split must reconcile, mileage is 55p and the draft saves exactly that")
             # 5. Commission settings: rate card, 55p default and the agreement awaiting review; a save sends the master figures unchanged
