@@ -193,7 +193,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
             </div>
           </section>
 
-          <section className={CARD} aria-label="Fees">          <section className={CARD} aria-label="Fees">
+          <section className={CARD} aria-label="Fees">
             <h2 className={H2}>Schedule 1 – services, dates and fee</h2>
             <p className="mt-1 text-sm text-muted-foreground">The dates, each stage's scope and deliverable, and the fee are entered once here and printed together. Amounts are in pounds and pence, excluding VAT.</p>
             <div className="mt-3"><AreaField id="prop-scope" label="Project summary (optional)" value={form.scope} onChange={set("scope")} maxLength={TEXT_LIMITS.scope} error={errors["scope"]} rows={3} /></div>

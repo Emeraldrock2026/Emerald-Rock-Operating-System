@@ -48,7 +48,7 @@ describe("Area tabs", () => {
   it("gives Projects no competing tab strip: the register stands alone and the other tools sit behind More", () => {
     for (const c of [ctx("owner_admin"), ctx("resource_manager"), ctx("employee")]) expect(tabs("projects", c)).toEqual([]);
     const tools = (c: MembershipContext) => projectTools(c).map((t) => t.label);
-    expect(tools(ctx("owner_admin"))).toEqual(["Pipeline totals and follow-ups", "Clients", "Client onboarding", "Approval & signing", "Workload forecast"]);
+    expect(tools(ctx("owner_admin"))).toEqual(["Pipeline totals and follow-ups", "Clients", "Client onboarding", "Approval & signing", "Workload forecast", "Commission benchmark"]);
     expect(tools(ctx("resource_manager"))).toEqual(["Clients"]);
     // The pipeline is for Owner/Admins only, even when a manager has commercial access.
     expect(tools(ctx("resource_manager", ALL, true))).toEqual(["Clients"]);

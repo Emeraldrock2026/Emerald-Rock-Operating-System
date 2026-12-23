@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildSnapshot, checkForm, DEFAULT_VALID_DAYS, finaliseProblems, formatHundredths, formatPence, linePence, listItems, parseHundredths, prefill, proposalFileName, proposalTotals, readContent, revisionCode,
   sameDocument, toForm, totalLabel, validityStatement, validUntil, vatStatement, type ProposalContent } from "./proposals";
+import { commissionLines, newCommission, type CommissionContent, type MasterSettings } from "./commission-schedule";
 
 const base: ProposalContent = { kind: "quotation", title: "Tender planning support", attention: "A Client", client_address: "", author_name: "Dan Thorpe", author_role: "Director", scope: "Planning support.",
   deliverables: "Tender programme\nMethod narrative", assumptions: "", exclusions: "", programme: "", issue_date: "2026-12-19", valid_days: 14,
@@ -58,6 +59,13 @@ describe("proposal dates and revisions", () => {
   });
 });
 
+const master: MasterSettings = { grades: [], founder_rate: null, options: {}, contracts: [], services: {},
+  defaults: { invoice: "last_thursday", invoice_detail: "", payment_days: 14, day_qty: 800, lunch_minutes: 60, overtime: "", mileage_pence: 55, expenses: "At cost, with receipts.", valid_days: 14, vat: "add_20" } };
+const schedule: CommissionContent = { ...newCommission(master, { commencement: "2027-01-04", completion: "2027-02-12" }), total_qty: 8800, rate: 7500,
+  stages: [{ label: "Stage 1", title: "Tender programme", scope: "Build the programme.", deliverable: "Programme.", grade: "", qty: 0, rate: 0 }] };
+/** A draft as it is saved now: the schedule is the only source of the fee lines. */
+const current: ProposalContent = { ...base, scope: "", deliverables: "", lines: commissionLines(schedule), vat_rate: 2000, commission: schedule };
+
 describe("proposal drafts", () => {
   const today = "2026-12-19";
   it("prefills only client-facing fields from the opportunity", () => {
@@ -74,15 +82,35 @@ describe("proposal drafts", () => {
   });
   it("round-trips a draft through the form", () => {
     let n = 0;
-    const r = checkForm(toForm(base, () => String(n++)));
-    expect(r).toEqual({ ok: true, value: base });
+    const r = checkForm(toForm(current, () => String(n++)));
+    expect(r).toEqual({ ok: true, value: current });
+    expect(proposalTotals(current)).toEqual({ lines: [15000, 645000], subtotal: 660000, vat: 132000, total: 792000 });
   });
-  it("refuses amounts that are not plain numbers and over-long text", () => {
+  it("refuses a draft without the fee schedule, whatever fee lines it carries", () => {
     let n = 0;
-    const f = toForm(base, () => String(n++));
-    const r = checkForm({ ...f, title: " ", valid_days: "0", vat: "none", vat_note: "", lines: [{ ...f.lines[0]!, qty: "37,5" }, { ...f.lines[1]!, amount: "1.999" }] });
+    const r = checkForm(toForm(base, () => String(n++)));
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["line.0.qty", "line.1.amount", "title", "valid_days", "vat_note"]);
+    if (!r.ok) expect(Object.keys(r.errors)).toEqual(["commission"]);
+  });
+  it("refuses a bad title, validity, VAT reason or VAT rate", () => {
+    let n = 0;
+    const f = toForm(current, () => String(n++));
+    const r = checkForm({ ...f, title: " ", valid_days: "0", vat: "none", vat_note: "", vat_rate: "120" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["title", "valid_days", "vat_note", "vat_rate"]);
+  });
+  it("takes VAT at the document's own rate, 20% unless another is entered", () => {
+    let n = 0;
+    const f = toForm(current, () => String(n++));
+    expect(f.vat_rate).toBe("20");
+    const r = checkForm({ ...f, vat_rate: "12.5" });
+    expect(r.ok && r.value.vat_rate).toBe(1250);
+    expect(proposalTotals({ ...current, vat_rate: 1250 })).toMatchObject({ subtotal: 660000, vat: 82500, total: 742500 });
+    expect(proposalTotals({ ...current, vat_rate: 0 })).toMatchObject({ vat: 0, total: 660000 });
+    expect(vatStatement({ vat: "add_20", vat_note: "", vat_rate: 1250 })).toBe("VAT is added at 12.5%.");
+    expect(vatStatement({ vat: "add_20", vat_note: "" })).toBe("VAT is added at the UK standard rate of 20%.");
+    expect(proposalTotals({ vat: "add_20", lines: [{ description: "", kind: "fixed", amount: 3333 }] })).toMatchObject({ vat: 667 }); // a document from before the rate could be edited
+    expect(readContent({ ...current, vat_rate: 20000 })).toBeNull();
   });
   it("reads a stored draft and rejects a malformed one", () => {
     expect(readContent(JSON.parse(JSON.stringify(base)))).toEqual(base);
@@ -90,11 +118,12 @@ describe("proposal drafts", () => {
     expect(readContent({ ...base, vat: "maybe" })).toBeNull();
   });
   it("lists what stops finalising, including a missing official reference", () => {
-    expect(finaliseProblems(base, { standard: true, reference: "ERC-26-0556-BUI-TND", open: true })).toEqual([]);
-    expect(finaliseProblems(base, { standard: true, reference: null, open: true })).toEqual(["No project number is reserved for this opportunity. Reserve it on the opportunity first; nothing is issued from here."]);
-    expect(finaliseProblems(base, { standard: false, reference: null, open: true })).toEqual([]);
-    expect(finaliseProblems({ ...base, scope: "", author_name: "", lines: [] }, { standard: false, reference: null, open: false })).toHaveLength(4);
-    expect(finaliseProblems({ ...base, lines: [{ description: "", kind: "time", qty: 0, rate: 9500 }] }, { standard: false, reference: null, open: true })).toEqual(["Describe every fee line.", "Every fee line needs an amount above zero."]);
+    expect(finaliseProblems(current, { standard: true, reference: "ERC-26-0556-BUI-TND", open: true })).toEqual([]);
+    expect(finaliseProblems(current, { standard: true, reference: null, open: true })).toEqual(["No project number is reserved for this opportunity. Reserve it on the opportunity first; nothing is issued from here."]);
+    expect(finaliseProblems(current, { standard: false, reference: null, open: true })).toEqual([]);
+    expect(finaliseProblems({ ...current, author_name: "", commission: { ...schedule, rate: 0 } }, { standard: false, reference: null, open: false })).toHaveLength(3);
+    // A draft stored before the fee schedule cannot be made final as it stands.
+    expect(finaliseProblems(base, { standard: false, reference: null, open: true })).toEqual(["This draft was written before the fee schedule. Check the schedule it has been converted to above, then save it."]);
   });
   it("spots a revision that changes nothing", () => {
     const a = buildSnapshot({ reference: "R", revision: "A", clientName: "Acme", consultancy: "ERC", content: base });

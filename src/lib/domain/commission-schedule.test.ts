@@ -8,8 +8,8 @@ const master: MasterSettings = {
   options: { software: ["Primavera P6", "Other"] }, contracts: [], services: {},
   defaults: { invoice: "last_thursday", invoice_detail: "", payment_days: 14, day_qty: 800, lunch_minutes: 60, overtime: "Hours beyond 8 in a day are overtime, subject to the client's requirements.", mileage_pence: 55, expenses: "Other expenses are charged at cost, with receipts.", valid_days: 14, vat: "add_20" },
 };
-const base = (over: Partial<CommissionContent> = {}): CommissionContent => ({ ...newCommission(master), total_qty: 8800, rate: 7500, ...over });
-const stage = (qty: number, rate: number, title = "Programme") => ({ label: "Stage 1", title, scope: "", deliverable: "", grade: "", qty, rate });
+const stage = (qty: number, rate: number, title = "Programme") => ({ label: "Stage 1", title, scope: "Build the programme.", deliverable: "", grade: "", qty, rate });
+const base = (over: Partial<CommissionContent> = {}): CommissionContent => ({ ...newCommission(master, { commencement: "2027-01-04", completion: "2027-02-12" }), total_qty: 8800, rate: 7500, stages: [stage(0, 0)], ...over });
 
 describe("Stage 0 and the total hours", () => {
   it("88 hours inclusive at £75 is £6,600 excluding VAT: 2 hours of set-up and 86 of delivery", () => {
@@ -29,7 +29,8 @@ describe("Stage 0 and the total hours", () => {
   });
   it("a new schedule starts at the two set-up hours with no rate assumed", () => {
     const m = newCommission(master);
-    expect(m.total_qty).toBe(200); expect(m.rate).toBe(0); expect(commissionProblems(m)).toEqual(["commission_rate"]);
+    expect(m.total_qty).toBe(200); expect(m.rate).toBe(0); expect(commissionProblems(m)).toEqual(["commission_rate", "commission_dates"]);
+    expect(m.dates).toEqual({ commencement: "", completion: "" });
     expect(m.terms.mileage_pence).toBe(DEFAULT_MILEAGE_PENCE);
   });
   it("the simple basis ignores stage hours and groups delivery as one subtotal", () => {
@@ -49,6 +50,12 @@ describe("Stage 0 and the total hours", () => {
     expect(feeSummary(full)).toContain("at the rates shown");
     const over = base({ mode: "detailed", stages: [stage(9000, 7500)] });
     expect(commissionProblems(over)).toContain("commission_over");
+  });
+  it("needs the Schedule 1 dates in order and at least one described delivery stage before issue", () => {
+    expect(commissionProblems(base({ dates: { commencement: "2027-01-04", completion: "" } }))).toEqual(["commission_dates"]);
+    expect(commissionProblems(base({ dates: { commencement: "2027-02-12", completion: "2027-01-04" } }))).toEqual(["commission_dates_order"]);
+    expect(commissionProblems(base({ stages: [] }))).toEqual(["commission_scope"]);
+    expect(commissionProblems(base({ stages: [], total_qty: 200 }))).toEqual([]); // set-up only: nothing else to describe
     expect(commissionProblems(base({ mode: "detailed", stages: [stage(8600, 0)] }))).toContain("commission_stage_price");
   });
 });

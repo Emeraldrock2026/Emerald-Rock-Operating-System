@@ -74,3 +74,28 @@ describe("programme register", () => {
     expect(trend([...rows, row("eeee", "working", "2027-04-01", "2027-07-20")], "PRG-1", "working")).toBe("slipping");
   });
 });
+
+describe("delivery changes and the cross-project benchmark", () => {
+  const change = (over: Partial<DeliveryChange>): DeliveryChange => ({ id: "v", reference: "FV-1", title: "Extra workshop", reason: "Client asked for a second option.", requested_by: "A Client", requested_on: "2027-01-20", status: "approved", price: 600, hours: 8,
+    approved_price: 600, approved_hours: 8, decided_on: "2027-01-22", decision_note: "", programme_days: null, ...over });
+  it("adds only approved variations to the budget and compares it with hours worked", () => {
+    const d: Delivery = { original_hours: 88, original_fee: 6600, actual_hours: 91.5, changes: [change({}), change({ id: "w", status: "submitted", approved_hours: null, approved_price: null }), change({ id: "x", status: "rejected", approved_hours: null, approved_price: null })] };
+    expect(deliveryPosition(d)).toEqual({ approvedHours: 8, approvedFee: 600, budgetHours: 96, budgetFee: 7200, remainingHours: 4.5, usedPct: 95.3, over: false, pending: 1 });
+    expect(deliveryPosition({ ...d, actual_hours: 100 })).toMatchObject({ remainingHours: -4, over: true });
+  });
+  it("works nothing out from an agreed figure that was never entered", () => {
+    expect(deliveryPosition({ original_hours: null, original_fee: null, actual_hours: 12, changes: [change({})] })).toMatchObject({ budgetHours: null, budgetFee: null, remainingHours: null, usedPct: null, over: false, approvedHours: 8 });
+    expect(readDelivery(null)).toBeNull();
+    expect(readDelivery({ original_hours: "88", actual_hours: 3, changes: [{ id: "v", status: "approved", approved_hours: "8" }] })).toMatchObject({ original_hours: 88, original_fee: null, changes: [{ approved_hours: 8, reason: "" }] });
+  });
+  it("filters archived commissions and totals only those with both figures", () => {
+    const b = (estimated_hours: number | null, actual_hours: number | null) => ({ estimated_hours, estimated_fee: 1000, actual_hours, invoiced_net: null, approved_variation_hours: 2, outcome: "won", frozen_on: "2027-03-01" });
+    const rows = readBenchmarkList([{ project_id: "p1", reference: "ERC-26-0601-BUI-TND", name: "School", client: "Acme", sector: "BUI", service: "TND", archived_at: "2027-03-01T10:00:00Z", benchmark: b(88, 95) },
+      { project_id: "p2", reference: "ERC-26-0602-INF-BAS", name: "Bridge", client: "Beta", sector: "INF", service: "BAS", archived_at: "2027-03-02T10:00:00Z", benchmark: b(null, 40) }, { name: "no id", benchmark: b(1, 1) }, { project_id: "p3", benchmark: null }]);
+    expect(rows.map((r) => r.project_id)).toEqual(["p1", "p2"]);
+    expect(filterBenchmarks(rows, { sector: "BUI" }).map((r) => r.project_id)).toEqual(["p1"]);
+    expect(filterBenchmarks(rows, { service: "BAS", q: "beta" }).map((r) => r.project_id)).toEqual(["p2"]);
+    expect(filterBenchmarks(rows, { q: "0601" })).toHaveLength(1);
+    expect(benchmarkTotals(rows)).toEqual({ hours: { estimated: 90, actual: 95, counted: 1 }, fee: { estimated: 0, actual: 0, counted: 0 }, of: 2 });
+  });
+});

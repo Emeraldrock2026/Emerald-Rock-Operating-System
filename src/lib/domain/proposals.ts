@@ -1,7 +1,7 @@
 import { addDays, formatDateGB, isDateOnly, type DateOnly } from "./dates";
 import type { Opportunity } from "./opportunities";
 import { COMMISSION_PROBLEM, commissionLines, commissionProblems, readCommission, type CommissionContent } from "./commission-schedule";
-import { checkTender, readTender, tenderLines, tenderToForm, type TenderContent, type TenderForm } from "./tender-template";
+import { readTender, type TenderContent } from "./tender-template";
 
 /**
  * Proposal and quotation rules: what a document holds, money in whole pence, VAT wording, revisions and readiness.
@@ -19,9 +19,9 @@ export interface ProposalContent {
   issue_date: DateOnly; valid_days: number; lines: FeeLine[]; vat: VatMode; vat_note: string; terms: string;
   /** VAT rate in hundredths of a percent (2000 is 20%), used when VAT is added. Documents written before the rate could be edited have none and use 20%. */
   vat_rate?: number;
-  /** Present only when the guided ERC tender planning template is used; its stages are then the only source of the fee lines. */
+  /** Only on a draft stored before the fee schedule became the one route; it is converted when opened and never saved again. */
   tender?: TenderContent;
-  /** Present when the fee schedule is used: Stage 0 set-up and the schedule are then the only source of the fee lines. */
+  /** The fee schedule: Stage 0 set-up and the schedule are the only source of the fee lines. Every draft saved now has it. */
   commission?: CommissionContent;
 }
 
@@ -132,11 +132,11 @@ export function readContent(raw: unknown): ProposalContent | null {
 
 // ---- The form ----
 export interface LineForm { key: string; description: string; kind: "time" | "fixed"; qty: string; rate: string; amount: string }
-export type ProposalForm = Record<TextKey, string> & { kind: ProposalKind; issue_date: string; valid_days: string; vat: VatMode; vat_rate: string; lines: LineForm[]; tender: TenderForm | null; commission: CommissionContent | null };
+export type ProposalForm = Record<TextKey, string> & { kind: ProposalKind; issue_date: string; valid_days: string; vat: VatMode; vat_rate: string; lines: LineForm[]; commission: CommissionContent | null };
 
 const money = (pence: number) => `${Math.floor(pence / 100)}.${pad2(pence % 100)}`;
 export function toForm(c: ProposalContent, key: () => string): ProposalForm {
-  return { commission: c.commission ?? null, tender: c.tender ? tenderToForm(c.tender, key) : null, kind: c.kind, title: c.title, attention: c.attention, client_address: c.client_address, author_name: c.author_name, author_role: c.author_role, scope: c.scope, deliverables: c.deliverables,
+  return { commission: c.commission ?? null, kind: c.kind, title: c.title, attention: c.attention, client_address: c.client_address, author_name: c.author_name, author_role: c.author_role, scope: c.scope, deliverables: c.deliverables,
     assumptions: c.assumptions, exclusions: c.exclusions, programme: c.programme, vat_note: c.vat_note, terms: c.terms, issue_date: c.issue_date, valid_days: String(c.valid_days), vat: c.vat, vat_rate: vatPercent(c),
     lines: lineForms(c.lines, key) };
 }
@@ -154,13 +154,6 @@ export function prefill(o: Pick<Opportunity, "title" | "fee" | "delivery_start" 
   return { kind: "proposal", title: o.title.slice(0, TEXT_LIMITS.title), attention: v.attention.slice(0, TEXT_LIMITS.attention), client_address: "", author_name: v.authorName.slice(0, TEXT_LIMITS.author_name), author_role: (v.authorRole ?? "").slice(0, TEXT_LIMITS.author_role),
     scope: "", deliverables: "", assumptions: "", exclusions: "", programme, issue_date: v.today, valid_days: DEFAULT_VALID_DAYS,
     lines: fee !== null && fee > 0 ? [{ description: "Professional fee", kind: "fixed", amount: fee }] : [], vat: "excluded", vat_note: "", terms: "" };
-}
-
-/** The text a template document prints besides the template itself. General text that is kept but not printed, and stages or list items that are left out, are not searched, so it can't block a final copy. */
-export function printedText(c: ProposalContent): unknown {
-  const t = c.tender, on = <T extends { included: boolean }>(list: readonly T[]) => list.filter((x) => x.included);
-  return [t ? { ...t, stages: on(t.stages), extras: on(t.extras), client_info: on(t.client_info), exclusions: on(t.exclusions) } : null,
-    c.title, c.attention, c.client_address, c.author_name, c.author_role, c.vat === "none" ? c.vat_note : ""];
 }
 
 export type FormErrors = Partial<Record<string, string>>;
@@ -181,8 +174,8 @@ export function checkForm(f: ProposalForm): CheckedForm {
   if (rate === null || rate > 10000) errors["vat_rate"] = "Enter the VAT rate as a percentage from 0 to 100.";
   // Every proposal uses the fee schedule: Stage 0 set-up once and the schedule are the only source of the fee.
   if (!f.commission) errors["commission"] = "The fee schedule is missing. Reload the page.";
-  // With the guided template the stages are the fee lines, so the hidden manual lines are not checked or used.
-  const formLines = f.tender || f.commission ? [] : f.lines;
+  // The schedule is the only source of the fee lines; lines are read only from a draft that has no schedule (which cannot be saved).
+  const formLines = f.commission ? [] : f.lines;
   if (formLines.length > MAX_LINES) errors["lines"] = `A document can have up to ${MAX_LINES} fee lines.`;
   const lines: FeeLine[] = [];
   formLines.forEach((l, i) => {
@@ -197,12 +190,11 @@ export function checkForm(f: ProposalForm): CheckedForm {
     if (l.kind === "time") lines.push({ description, kind: "time", qty: read("qty", 10_000_000, "the hours"), rate: read("rate", 100_000_000, "the hourly rate") });
     else lines.push({ description, kind: "fixed", amount: read("amount", 100_000_000_000, "the amount") });
   });
-  const tender = f.tender ? checkTender(f.tender, errors) : null;
   if (Object.keys(errors).length) return { ok: false, errors };
   const t = (k: TextKey) => f[k].trim();
   return { ok: true, value: { kind: f.kind, title: t("title"), attention: t("attention"), client_address: t("client_address"), author_name: t("author_name"), author_role: t("author_role"), scope: t("scope"),
-    deliverables: t("deliverables"), assumptions: t("assumptions"), exclusions: t("exclusions"), programme: t("programme"), issue_date: f.issue_date, valid_days: days, lines: f.commission ? commissionLines(f.commission) : tender ? tenderLines(tender) : lines, vat: f.vat,
-    vat_note: f.vat === "none" ? t("vat_note") : "", terms: t("terms"), vat_rate: rate ?? DEFAULT_VAT_RATE, ...(tender ? { tender } : {}), ...(f.commission ? { commission: f.commission } : {}) } };
+    deliverables: t("deliverables"), assumptions: t("assumptions"), exclusions: t("exclusions"), programme: t("programme"), issue_date: f.issue_date, valid_days: days, lines: f.commission ? commissionLines(f.commission) : lines, vat: f.vat,
+    vat_note: f.vat === "none" ? t("vat_note") : "", terms: t("terms"), vat_rate: rate ?? DEFAULT_VAT_RATE, ...(f.commission ? { commission: f.commission } : {}) } };
 }
 
 /**
@@ -215,12 +207,7 @@ export function finaliseProblems(c: ProposalContent, v: { standard: boolean; ref
   if (v.standard && !v.reference) out.push("No project number is reserved for this opportunity. Reserve it on the opportunity first; nothing is issued from here.");
   if (!c.author_name) out.push("Say who the document is from.");
   if (!c.commission) return [...out, "This draft was written before the fee schedule. Check the schedule it has been converted to above, then save it."];
-  if (c.commission) return [...out, ...commissionProblems(c.commission).map((k) => COMMISSION_PROBLEM[k] ?? k)];
-  if (!c.scope) out.push("Write the scope of services.");
-  if (!c.lines.length) out.push("Add at least one fee line.");
-  if (c.lines.some((l) => !l.description)) out.push("Describe every fee line.");
-  if (c.lines.some((l) => linePence(l) <= 0)) out.push("Every fee line needs an amount above zero.");
-  return out;
+  return [...out, ...commissionProblems(c.commission).map((k) => COMMISSION_PROBLEM[k] ?? k)];
 }
 
 const canonical = (v: unknown): string => (Array.isArray(v) ? `[${v.map(canonical).join(",")}]`

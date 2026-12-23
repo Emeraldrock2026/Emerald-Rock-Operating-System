@@ -62,8 +62,8 @@ export const proposalRevisionsQuery = (tenantId: string, opportunityId: string) 
   });
 
 /** Saves the working draft; refused if someone else saved first. Returns the new version. */
-export async function saveProposalDraft(tenantId: string, opportunityId: string, content: ProposalContent, version: number | null, step = 0): Promise<number> {
-  const { data, error } = await supabase.rpc("save_proposal_draft", { _tenant: tenantId, _opportunity: opportunityId, _content: content as unknown as Json, ...(version === null ? {} : { _expected_version: version }), ...(content.tender ? { _step: step } : {}) });
+export async function saveProposalDraft(tenantId: string, opportunityId: string, content: ProposalContent, version: number | null): Promise<number> {
+  const { data, error } = await supabase.rpc("save_proposal_draft", { _tenant: tenantId, _opportunity: opportunityId, _content: content as unknown as Json, ...(version === null ? {} : { _expected_version: version }) });
   if (error) throw error;
   return data;
 }
@@ -85,14 +85,3 @@ export async function revisionDownloadUrl(path: string, fileName: string): Promi
   if (error || !data) throw error ?? new Error("That copy isn't available.");
   return data.signedUrl;
 }
-
-/** Guided proposal templates switched on for this business. Other businesses get an empty list, and the database refuses the template for them. */
-export const proposalTemplatesQuery = (tenantId: string) =>
-  queryOptions({
-    queryKey: [...bdKey(tenantId), "proposal-templates"],
-    queryFn: async (): Promise<string[]> => {
-      const { data, error } = await supabase.from("tenant_proposal_templates").select("template").eq("tenant_id", tenantId);
-      if (error) throw error;
-      return (data ?? []).map((r) => r.template);
-    },
-  });
