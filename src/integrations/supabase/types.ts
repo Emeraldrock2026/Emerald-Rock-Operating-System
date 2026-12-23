@@ -9236,6 +9236,7 @@ export type Database = {
         Args: { _project: string; _tenant: string }
         Returns: Json
       }
+      commission_benchmarks: { Args: { _tenant: string }; Returns: Json }
       commission_can: {
         Args: { _project: string; _stage: string; _tenant: string }
         Returns: boolean
@@ -9245,6 +9246,10 @@ export type Database = {
         Returns: string[]
       }
       commission_clauses_clean: { Args: { _v: Json }; Returns: Json }
+      commission_delivery: {
+        Args: { _project: string; _tenant: string }
+        Returns: Json
+      }
       commission_derived_stage: { Args: { f: Json }; Returns: string }
       commission_ensure: {
         Args: { _opportunity: string; _project: string; _tenant: string }
@@ -9944,6 +9949,7 @@ export type Database = {
         Returns: string
       }
       other_active_admins: { Args: { _tenant: string }; Returns: number }
+      pc_dates: { Args: { _d: Json }; Returns: Json }
       pc_int: {
         Args: { _k: string; _max: number; _min: number; _o: Json }
         Returns: number
@@ -10093,6 +10099,10 @@ export type Database = {
       proposal_object_ok: { Args: { _name: string }; Returns: boolean }
       proposal_problems: { Args: { _c: Json }; Returns: string[] }
       proposal_revision_code: { Args: { _n: number }; Returns: string }
+      proposal_stage_guard: {
+        Args: { _opportunity: string; _tenant: string }
+        Returns: undefined
+      }
       proposal_tender_clean: { Args: { _t: Json }; Returns: Json }
       proposal_tender_lines: { Args: { _t: Json }; Returns: Json }
       proposal_totals: { Args: { _c: Json }; Returns: Json }
