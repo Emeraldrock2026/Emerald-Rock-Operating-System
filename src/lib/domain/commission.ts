@@ -44,7 +44,8 @@ export function agreementBlock(draft: { version: number; clauses: unknown } | un
   if (!draft) return null;
   if (!newest) return { kind: "missing", text: "This draft includes an agreement text that this business no longer holds. Untick the agreement in the schedule, or ask a director to restore it in Commission settings." };
   if (draft.version !== newest.version) return { kind: "superseded", text: `This draft holds version ${draft.version} of the agreement text and version ${newest.version} has since been saved. In the schedule, untick the agreement and tick it again to take the newer version, then save.` };
-  if (JSON.stringify(draft.clauses) !== JSON.stringify(newest.clauses)) return { kind: "changed", text: "The agreement text in this draft is not the stored version. In the schedule, untick the agreement and tick it again, then save." };
+  const clausesKey = (v: unknown) => JSON.stringify(Array.isArray(v) ? v.map((c) => { const r = (c ?? {}) as Record<string, unknown>; return [r["ref"], r["text"], r["level"]]; }) : v);
+  if (clausesKey(draft.clauses) !== clausesKey(newest.clauses)) return { kind: "changed", text: "The agreement text in this draft is not the stored version. In the schedule, untick the agreement and tick it again, then save." };
   if (!newest.reviewed_at) return { kind: "unconfirmed", text: `A director has not confirmed the clause numbering of agreement version ${newest.version}. No final copy can be made until that is done in Settings > Commission settings. A draft preview is still available.` };
   return null;
 }

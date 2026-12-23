@@ -230,7 +230,7 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
   heading("Validity");
   para(validityStatement(c));
   if (m?.agreement) {
-    heading("Consultancy agreement");
+    heading("Consultancy agreement", 100);
     for (const cl of mergeAgreement(m.agreement.clauses, agreementValues(m, { reference: s.reference, clientName: s.client_name }))) {
       if (cl.level === 0 && cl.ref) { y -= 4; sub(`${cl.ref}. ${cl.text}`); }
       else para(cl.ref ? `${cl.ref}  ${cl.text}` : cl.text, 9);

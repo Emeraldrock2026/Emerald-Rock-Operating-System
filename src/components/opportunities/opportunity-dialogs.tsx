@@ -15,6 +15,7 @@ import { addClient, addClientContact, clientContactsQuery } from "@/lib/client-p
 import { clientsQuery } from "@/lib/projects-data";
 import { clientActivitiesQuery, confirmAppointment, opportunityEventsQuery, receiveEnquiry, saveOpportunity, setOpportunityStage } from "@/lib/opportunities-data";
 import { proposalRevisionsQuery } from "@/lib/proposals-data";
+import { commissionStateQuery } from "@/lib/commission-data";
 import { useTenant } from "@/lib/use-tenant";
 import { CodeFields, ReferencePreview } from "@/components/numbering/code-fields";
 import { numberingState, previewNextReference } from "@/lib/domain/project-numbering";
@@ -76,6 +77,8 @@ function QuickAdd({ id, title, note, withEmail, pending, error, onAdd, onCancel 
 
 /** Adds or changes an opportunity. Empty fee, hours and probability stay "not entered"; the stage of an existing one changes only through its own step. */
 export function OpportunityFormDialog({ tenantId, existing, defaultClient, lookups, onClose, onSaved, submitLabel }: { tenantId: string; existing: Opportunity | null; defaultClient?: string; lookups: Lookups; onClose: () => void; onSaved?: (id: string) => void; submitLabel?: string }) {
+  const workflow = useQuery({ ...commissionStateQuery(tenantId, { opportunityId: existing?.id ?? null }), enabled: !!existing });
+  const hasWorkflow = !!workflow.data?.id;
   const [requestId] = useState(() => crypto.randomUUID());
   // The version is fixed when the form opens: if someone else saves meanwhile, this save is refused instead of overwriting theirs.
   const [baseVersion] = useState(existing?.version);
@@ -198,7 +201,7 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
         <TextField id="opp-dec" label="Decision date" type="date" value={f.decision_date} onChange={set("decision_date")} error={errors.decision_date} />
         <TextField id="opp-ds" label="Expected delivery from" type="date" value={f.delivery_start} onChange={set("delivery_start")} error={errors.delivery_start} />
         <TextField id="opp-de" label="Expected delivery to" type="date" value={f.delivery_end} onChange={set("delivery_end")} error={errors.delivery_end} />
-        {existing ? <>
+        {existing && !hasWorkflow ? <>
           <TextField id="opp-next" label="Next action" value={f.next_action} onChange={set("next_action")} maxLength={300} error={errors.next_action} />
           <TextField id="opp-next-date" label="Next action date" type="date" value={f.next_action_date} onChange={set("next_action_date")} error={errors.next_action_date} /></> : null}
       </div>

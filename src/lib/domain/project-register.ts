@@ -1,4 +1,4 @@
-import { currentAction, isStage as isWorkflowStage, type OverviewRow, type Stage as WorkflowStage } from "./commission";
+import { currentAction, STAGES as WORKFLOW_STAGES, STAGE_LABEL as WORKFLOW_LABEL, isStage as isWorkflowStage, type OverviewRow, type Stage as WorkflowStage } from "./commission";
 import type { DateOnly } from "./dates";
 import { STAGE_LABEL, STAGES, dueState, isOpenStage, keyDates, type Opportunity, type Stage } from "./opportunities";
 import { parseProjectReference } from "./project-numbering";
@@ -8,7 +8,7 @@ import { PROJECT_STATUS_LABEL, type ProjectStatus } from "./projects";
  * The Project Register: one list of every enquiry and project the viewer may see, from receipt to archive.
  * It is a view over the existing opportunities and projects, never a second store. An enquiry and the project it
  * became are one row, joined only by the real link (`opportunity.project_id`), never by matching names.
- * Stages are the existing opportunity stages and project statuses; nothing is invented here.
+ * Stored workflow stages take precedence; earlier records keep their existing opportunity stage or project status.
  */
 export interface RegisterProject {
   id: string; reference: string; name: string; client_id: string | null; client_name: string | null; project_manager_id: string | null;
@@ -25,10 +25,10 @@ export const isRegisterGroup = (v: unknown): v is RegisterGroup => typeof v === 
 
 const STATUSES = ["draft", "active", "on_hold", "completed", "archived"] as const satisfies readonly ProjectStatus[];
 /** The exact stage of a row: an enquiry stage ("e:pricing") or a project status ("p:active"). */
-export type StageKey = `e:${Stage}` | `p:${ProjectStatus}`;
-export const STAGE_KEYS: readonly StageKey[] = [...STAGES.map((s): StageKey => `e:${s}`), ...STATUSES.map((s): StageKey => `p:${s}`)];
+export type StageKey = `e:${Stage}` | `p:${ProjectStatus}` | `c:${WorkflowStage}`;
+export const STAGE_KEYS: readonly StageKey[] = [...STAGES.map((s): StageKey => `e:${s}`), ...STATUSES.map((s): StageKey => `p:${s}`), ...WORKFLOW_STAGES.map((s): StageKey => `c:${s}`)];
 export const isStageKey = (v: unknown): v is StageKey => typeof v === "string" && (STAGE_KEYS as readonly string[]).includes(v);
-export const stageKeyLabel = (k: StageKey) => (k.startsWith("e:") ? `Enquiry: ${STAGE_LABEL[k.slice(2) as Stage]}` : `Project: ${PROJECT_STATUS_LABEL[k.slice(2) as ProjectStatus]}`);
+export const stageKeyLabel = (k: StageKey) => (k.startsWith("c:") ? `Workflow: ${WORKFLOW_LABEL[k.slice(2) as WorkflowStage]}` : k.startsWith("e:") ? `Enquiry: ${STAGE_LABEL[k.slice(2) as Stage]}` : `Project: ${PROJECT_STATUS_LABEL[k.slice(2) as ProjectStatus]}`);
 
 export interface RegisterRow {
   /** Stable per record: the project id when there is one, otherwise the enquiry id. */
@@ -103,7 +103,7 @@ export function buildRegister(projects: readonly RegisterProject[], opportunitie
   for (const w of opts.workflow ?? []) { if (w.project_id) wfProject.set(w.project_id, w); if (w.opportunity_id) wfEnquiry.set(w.opportunity_id, w); }
   // One authoritative next action: the workflow's own, with its owner and due date. A closed enquiry keeps its outcome and reason instead.
   const fromWorkflow = (w: OverviewRow | undefined, ownerId: string | null): Partial<RegisterRow> & Pick<RegisterRow, "workflow" | "onHold"> => (!w ? { workflow: null, onHold: false } : {
-    workflow: w.stage, onHold: w.on_hold, ownerId: w.owner_id ?? ownerId, nextStep: `${w.on_hold ? "On hold: " : ""}${currentAction(w)}`, nextDate: w.stage === "archive" ? null : w.due,
+    workflow: w.stage, stage: WORKFLOW_LABEL[w.stage], stageKey: `c:${w.stage}`, onHold: w.on_hold, ownerId: w.stage === "archive" ? null : w.owner_id ?? ownerId, nextStep: `${w.on_hold ? "On hold: " : ""}${currentAction(w)}`, nextDate: w.stage === "archive" ? null : w.due,
     overdue: w.stage !== "archive" && !!w.due && w.due < today, needsNext: false });
   const rows: RegisterRow[] = projects.map((p) => {
     const from = byProject.get(p.id) ?? null;

@@ -99,3 +99,28 @@ describe("delivery changes and the cross-project benchmark", () => {
     expect(benchmarkTotals(rows)).toEqual({ hours: { estimated: 90, actual: 95, counted: 1 }, fee: { estimated: 0, actual: 0, counted: 0 }, of: 2 });
   });
 });
+
+import { agreementBlock, currentAction, DEFAULT_ACTION, newRevisionFields, nextRevision, readOverview, myWorkflowActions } from "./commission";
+describe("walkthrough rules", () => {
+  it("blocks an unconfirmed or superseded agreement, but not the reviewed newest one", () => {
+    const clauses = [{ ref: "1", text: "Sample", level: 0 }], old = { version: 1, clauses };
+    expect(agreementBlock(old, { ...old, reviewed_at: null })?.kind).toBe("unconfirmed");
+    expect(agreementBlock(old, { version: 2, clauses, reviewed_at: "2026-12-23" })?.kind).toBe("superseded");
+    expect(agreementBlock(old, { ...old, reviewed_at: "2026-12-23" })).toBeNull();
+    expect(agreementBlock(old, { version: 1, clauses: [{ text: "Sample", level: 0, ref: "1" }], reviewed_at: "2026-12-23" })).toBeNull();
+    expect(agreementBlock(null, null)).toBeNull();
+  });
+  it("uses the stage default when no action was recorded and never prompts for work after archive", () => {
+    expect(currentAction({ stage: "onboarding", action: "" })).toBe(DEFAULT_ACTION.onboarding);
+    expect(currentAction({ stage: "archive", action: "Stale work" })).toBe("Archived: no further action");
+  });
+  it("carries only programme identity and contractual dates into an independent revision", () => {
+    expect(newRevisionFields({ programme_id: "HQ-TP", kind: "working", revision: "A", contract_type: "NEC4 31", original_completion: "2027-09-30", contract_completion: "2027-09-30", planned_completion: "2027-09-25", data_date: "2027-09-01", issued_on: "2027-09-01", pdf_doc: "old", reason: "Old reason" }, "FAKE-PRG-0001"))
+      .toEqual({ programme_id: "HQ-TP", kind: "working", revision: "B", contract_type: "NEC4 31", original_completion: "2027-09-30", contract_completion: "2027-09-30", previous_ref: "FAKE-PRG-0001" });
+    expect(nextRevision("Z")).toBe("AA");
+  });
+  it("personal actions omit other owners, held and archived commissions", () => {
+    const rows = readOverview([{ opportunity_id: "o", stage: "proposal", action: "Draft", owner_id: "me", due: "2026-12-24" }, { project_id: "p", stage: "archive", owner_id: "me" }, { project_id: "p2", stage: "delivery", owner_id: "other" }, { project_id: "p3", stage: "delivery", owner_id: "me", on_hold: true }]);
+    expect(myWorkflowActions(rows, "me").map((r) => r.opportunity_id)).toEqual(["o"]);
+  });
+});

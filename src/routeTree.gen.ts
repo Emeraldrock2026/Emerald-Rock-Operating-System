@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedSelectBusinessRouteImport } from './routes/_authenticated/select-business'
+import { Route as HandoverTokenRouteImport } from './routes/handover.$token'
 import { Route as OnboardingTokenRouteImport } from './routes/onboarding.$token'
 import { Route as ReviewTokenRouteImport } from './routes/review.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
@@ -32,6 +33,7 @@ import { Route as AuthenticatedTTenantIdPlannerRouteImport } from './routes/_aut
 import { Route as AuthenticatedTTenantIdSigningRouteImport } from './routes/_authenticated/t.$tenantId.signing'
 import { Route as AuthenticatedTTenantIdTeamRouteImport } from './routes/_authenticated/t.$tenantId.team'
 import { Route as AuthenticatedTTenantIdTimeRouteImport } from './routes/_authenticated/t.$tenantId.time'
+import { Route as HandoverTokenFileIndexRouteImport } from './routes/handover/$token_.file.$index'
 import { Route as AuthenticatedTTenantIdClientsIndexRouteImport } from './routes/_authenticated/t.$tenantId.clients.index'
 import { Route as AuthenticatedTTenantIdClientsClientIdRouteImport } from './routes/_authenticated/t.$tenantId.clients.$clientId'
 import { Route as AuthenticatedTTenantIdOpportunitiesForecastRouteImport } from './routes/_authenticated/t.$tenantId.opportunities_.forecast'
@@ -84,6 +86,11 @@ const AuthenticatedSelectBusinessRoute =
     path: '/select-business',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const HandoverTokenRoute = HandoverTokenRouteImport.update({
+  id: '/handover/$token',
+  path: '/handover/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingTokenRoute = OnboardingTokenRouteImport.update({
   id: '/onboarding/$token',
   path: '/onboarding/$token',
@@ -188,6 +195,11 @@ const AuthenticatedTTenantIdTimeRoute =
     path: '/time',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
+const HandoverTokenFileIndexRoute = HandoverTokenFileIndexRouteImport.update({
+  id: '/handover/$token_/file/$index',
+  path: '/handover/$token/file/$index',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedTTenantIdClientsIndexRoute =
   AuthenticatedTTenantIdClientsIndexRouteImport.update({
     id: '/clients/',
@@ -350,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-business': typeof AuthenticatedSelectBusinessRoute
+  '/handover/$token': typeof HandoverTokenRoute
   '/onboarding/$token': typeof OnboardingTokenRoute
   '/review/$token': typeof ReviewTokenRoute
   '/t/$tenantId': typeof AuthenticatedTTenantIdRouteWithChildren
@@ -367,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/signing': typeof AuthenticatedTTenantIdSigningRoute
   '/t/$tenantId/team': typeof AuthenticatedTTenantIdTeamRoute
   '/t/$tenantId/time': typeof AuthenticatedTTenantIdTimeRoute
+  '/handover/$token/file/$index': typeof HandoverTokenFileIndexRoute
   '/t/$tenantId/': typeof AuthenticatedTTenantIdIndexRoute
   '/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
   '/t/$tenantId/opportunities/forecast': typeof AuthenticatedTTenantIdOpportunitiesForecastRoute
@@ -400,6 +414,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-business': typeof AuthenticatedSelectBusinessRoute
+  '/handover/$token': typeof HandoverTokenRoute
   '/onboarding/$token': typeof OnboardingTokenRoute
   '/review/$token': typeof ReviewTokenRoute
   '/xero/callback': typeof AuthenticatedXeroCallbackRoute
@@ -416,6 +431,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/signing': typeof AuthenticatedTTenantIdSigningRoute
   '/t/$tenantId/team': typeof AuthenticatedTTenantIdTeamRoute
   '/t/$tenantId/time': typeof AuthenticatedTTenantIdTimeRoute
+  '/handover/$token/file/$index': typeof HandoverTokenFileIndexRoute
   '/t/$tenantId': typeof AuthenticatedTTenantIdIndexRoute
   '/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
   '/t/$tenantId/opportunities/forecast': typeof AuthenticatedTTenantIdOpportunitiesForecastRoute
@@ -451,6 +467,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/select-business': typeof AuthenticatedSelectBusinessRoute
+  '/handover/$token': typeof HandoverTokenRoute
   '/onboarding/$token': typeof OnboardingTokenRoute
   '/review/$token': typeof ReviewTokenRoute
   '/_authenticated/t/$tenantId': typeof AuthenticatedTTenantIdRouteWithChildren
@@ -468,6 +485,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/signing': typeof AuthenticatedTTenantIdSigningRoute
   '/_authenticated/t/$tenantId/team': typeof AuthenticatedTTenantIdTeamRoute
   '/_authenticated/t/$tenantId/time': typeof AuthenticatedTTenantIdTimeRoute
+  '/handover/$token_/file/$index': typeof HandoverTokenFileIndexRoute
   '/_authenticated/t/$tenantId/': typeof AuthenticatedTTenantIdIndexRoute
   '/_authenticated/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
   '/_authenticated/t/$tenantId/opportunities_/forecast': typeof AuthenticatedTTenantIdOpportunitiesForecastRoute
@@ -503,6 +521,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/select-business'
+    | '/handover/$token'
     | '/onboarding/$token'
     | '/review/$token'
     | '/t/$tenantId'
@@ -520,6 +539,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/signing'
     | '/t/$tenantId/team'
     | '/t/$tenantId/time'
+    | '/handover/$token/file/$index'
     | '/t/$tenantId/'
     | '/t/$tenantId/clients/$clientId'
     | '/t/$tenantId/opportunities/forecast'
@@ -553,6 +573,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/select-business'
+    | '/handover/$token'
     | '/onboarding/$token'
     | '/review/$token'
     | '/xero/callback'
@@ -569,6 +590,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/signing'
     | '/t/$tenantId/team'
     | '/t/$tenantId/time'
+    | '/handover/$token/file/$index'
     | '/t/$tenantId'
     | '/t/$tenantId/clients/$clientId'
     | '/t/$tenantId/opportunities/forecast'
@@ -603,6 +625,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/select-business'
+    | '/handover/$token'
     | '/onboarding/$token'
     | '/review/$token'
     | '/_authenticated/t/$tenantId'
@@ -620,6 +643,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/signing'
     | '/_authenticated/t/$tenantId/team'
     | '/_authenticated/t/$tenantId/time'
+    | '/handover/$token_/file/$index'
     | '/_authenticated/t/$tenantId/'
     | '/_authenticated/t/$tenantId/clients/$clientId'
     | '/_authenticated/t/$tenantId/opportunities_/forecast'
@@ -654,8 +678,10 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  HandoverTokenRoute: typeof HandoverTokenRoute
   OnboardingTokenRoute: typeof OnboardingTokenRoute
   ReviewTokenRoute: typeof ReviewTokenRoute
+  HandoverTokenFileIndexRoute: typeof HandoverTokenFileIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -694,6 +720,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/select-business'
       preLoaderRoute: typeof AuthenticatedSelectBusinessRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/handover/$token': {
+      id: '/handover/$token'
+      path: '/handover/$token'
+      fullPath: '/handover/$token'
+      preLoaderRoute: typeof HandoverTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/onboarding/$token': {
       id: '/onboarding/$token'
@@ -820,6 +853,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/t/$tenantId/time'
       preLoaderRoute: typeof AuthenticatedTTenantIdTimeRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
+    '/handover/$token_/file/$index': {
+      id: '/handover/$token_/file/$index'
+      path: '/handover/$token/file/$index'
+      fullPath: '/handover/$token/file/$index'
+      preLoaderRoute: typeof HandoverTokenFileIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/t/$tenantId/clients/': {
       id: '/_authenticated/t/$tenantId/clients/'
@@ -1146,8 +1186,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  HandoverTokenRoute: HandoverTokenRoute,
   OnboardingTokenRoute: OnboardingTokenRoute,
   ReviewTokenRoute: ReviewTokenRoute,
+  HandoverTokenFileIndexRoute: HandoverTokenFileIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -17,7 +17,7 @@ export function withSchedule(c: ProposalContent, master: MasterSettings, o: Pick
   if (c.commission) return { content: c, notes: [] };
   const d = master.defaults;
   const base = newCommission(master, { commencement: c.tender?.commencement || o.delivery_start, completion: c.tender?.completion || o.delivery_end });
-  if (fresh) return { content: { ...c, lines: [], vat: d.vat, valid_days: d.valid_days, commission: base }, notes: [] };
+  if (fresh) return { content: { ...c, programme: "", lines: [], vat: d.vat, valid_days: d.valid_days, commission: base }, notes: [] };
   const notes: string[] = [];
   const { tender: t, ...rest } = c;
   let m: CommissionContent = base, out: ProposalContent = { ...rest };

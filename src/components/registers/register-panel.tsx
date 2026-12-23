@@ -19,8 +19,9 @@ import { RecordThread } from "./record-thread";
 interface Props { tenantId: string; projectId: string; module: RegisterModule; timezone: string; canContribute: boolean; canManage: boolean; historicOnly: boolean; focus?: { id: string; n: number } | null }
 type Rec = { id: string; reference: string; title: string; description: string; status: string; is_closed: boolean; due_date: string | null; completed_on: string | null; fields: Record<string, unknown>; version: number };
 
+import { newRevisionFields } from "@/lib/domain/commission";
 import { ProgrammeReviewBox } from "@/components/commission/programme-movement";
-import { fileVersionsQuery } from "@/lib/commission-data";
+import { fileVersionsQuery, programmeReviewsQuery } from "@/lib/commission-data";
 
 export function RegisterPanel(p: Props) {
   const c = REGISTERS[p.module];
@@ -39,9 +40,9 @@ export function RegisterPanel(p: Props) {
     },
   });
   const create = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (previous?: Rec) => {
       const { data, error } = await supabase.from("project_records")
-        .insert({ tenant_id: p.tenantId, project_id: p.projectId, module_id: p.module, title: newLabel, status: c.firstStatus, fields: {} } as never).select("id").single();
+        .insert({ tenant_id: p.tenantId, project_id: p.projectId, module_id: p.module, title: previous ? previous.title : newLabel, status: c.firstStatus, fields: previous ? newRevisionFields(previous.fields, previous.reference) : {} } as never).select("id").single();
       if (error) throw error;
       return (data as { id: string }).id;
     },
@@ -61,7 +62,7 @@ export function RegisterPanel(p: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant={show === "open" ? "default" : "outline"} onClick={() => setShow("open")}>Open</Button>
         <Button size="sm" variant={show === "all" ? "default" : "outline"} onClick={() => setShow("all")}>All</Button>
-        {p.canContribute && !p.historicOnly ? <Button className="ml-auto" onClick={() => create.mutate()} disabled={create.isPending}>{newLabel}</Button> : null}
+        {p.canContribute && !p.historicOnly ? <Button className="ml-auto" onClick={() => create.mutate(undefined)} disabled={create.isPending}>{newLabel}</Button> : null}
       </div>
       {q.error ? <p className="text-sm text-destructive">{friendlyError(q.error)}</p> : null}
       {q.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : !rows.length ? <p className="text-sm text-muted-foreground">Nothing to show.</p> : (
@@ -81,12 +82,12 @@ export function RegisterPanel(p: Props) {
           })}
         </ul>
       )}
-      {open ? <RecordDialog {...p} rec={open} onClose={() => setOpenId(null)} /> : null}
+      {open ? <RecordDialog {...p} rec={open} onClose={() => setOpenId(null)} onRevision={() => create.mutate(open)} /> : null}
     </div>
   );
 }
 
-function RecordDialog(p: Props & { rec: Rec; onClose: () => void }) {
+function RecordDialog(p: Props & { rec: Rec; onClose: () => void; onRevision: () => void }) {
   const c = REGISTERS[p.module];
   const qc = useQueryClient();
   const { rec } = p;
@@ -142,6 +143,8 @@ function RecordDialog(p: Props & { rec: Rec; onClose: () => void }) {
     if (signed?.data) window.open(signed.data.signedUrl, "_blank", "noopener"); else toast.error("That file isn't available to you.");
   };
   const typedEarlier = (key: string) => String(rec.fields[key.replace(/_doc$/, "_ref")] ?? "");
+  const reviews = useQuery({ ...programmeReviewsQuery(p.tenantId, p.projectId), enabled: p.module === "programmes" });
+  const reviewed = reviews.data?.find((r) => r.record_id === rec.id)?.outcome === "approved" && reviews.data?.find((r) => r.record_id === rec.id)?.record_version === rec.version;
   const moves = p.historicOnly || !p.canContribute ? [] : nextStatuses(p.module, rec.status, p.canManage);
 
   return (
@@ -153,10 +156,12 @@ function RecordDialog(p: Props & { rec: Rec; onClose: () => void }) {
           <span>Status:</span><Badge variant={rec.is_closed ? "secondary" : "outline"}>{c.statusLabel[rec.status]}</Badge>
           {rec.completed_on ? <span className="text-xs text-muted-foreground">Closed {formatDateGB(rec.completed_on as DateOnly)}</span> : null}
           {moves.map((s) => {
-            const problem = statusProblem(p.module, s, rec.fields);
+            const problem = statusProblem(p.module, s, rec.fields) ?? (p.module === "programmes" && rec.fields["kind"] && rec.status === "draft" && ["submitted", "current"].includes(s) && !reviewed ? "Approve the integrity checklist for this version before marking it submitted or current." : null);
             return <Button key={s} size="sm" variant="outline" title={problem ?? undefined} disabled={dirty || !!problem || update.isPending} onClick={() => update.mutate({ status: s })}>Mark {c.statusLabel[s]!.toLowerCase()}</Button>;
           })}
         </div>
+        {p.module === "programmes" && p.canContribute && !p.historicOnly ? <Button size="sm" variant="outline" onClick={p.onRevision}>Create new revision</Button> : null}
+        {p.module === "programmes" && rec.fields["kind"] && rec.status === "draft" && !reviewed ? <p role="status" className="text-sm text-warning-foreground">Mark submitted and Mark current are blocked until this version passes its integrity review below.</p> : null}
         {dirty && moves.length ? <p className="text-xs text-muted-foreground">Save your changes before changing the status.</p> : null}
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
           <div><Label htmlFor="rg-title">Title</Label><Input id="rg-title" value={title} maxLength={300} disabled={!editable} onChange={(e) => setTitle(e.target.value)} /></div>

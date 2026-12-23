@@ -130,3 +130,19 @@ describe("register return state", () => {
     expect(returnSearch("to=/t/other/settings&show=live")).toEqual({ from: "show=live" });
   });
 });
+
+describe("stored workflow overlays", () => {
+  it("uses the same stored stage, action, owner and due in the register and both stage filters", () => {
+    const rows = buildRegister([project("p1", "active")], [opp("o1", "won", { project_id: "p1" })], TODAY, names, { workflow: [{ project_id: "p1", opportunity_id: "o1", stage: "delivery", action: "Review Rev B", owner_id: "e3", due: "2026-12-20", on_hold: false }] });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ stage: "Delivery", stageKey: "c:delivery", nextStep: "Review Rev B", ownerId: "e3", nextDate: "2026-12-20", overdue: true, outcome: "won" });
+    expect(filterRegister(rows, { show: "c:delivery", wf: "delivery" })).toHaveLength(1);
+    expect(filterRegister(rows, { show: "c:closeout" })).toHaveLength(0);
+    expect(filterRegister(rows, { show: "p:active" })).toHaveLength(0);
+  });
+  it("archive has no action owner or due and is still a won commercial outcome", () => {
+    const rows = buildRegister([project("p1", "archived")], [opp("o1", "won", { project_id: "p1" })], TODAY, names, { workflow: [{ project_id: "p1", opportunity_id: "o1", stage: "archive", action: "", owner_id: null, due: null, on_hold: false }] });
+    expect(rows[0]).toMatchObject({ stage: "Archive & benchmark", stageKey: "c:archive", nextStep: "No further workflow action", ownerId: null, nextDate: null, overdue: false, outcome: "won" });
+    expect(filterRegister(rows, { show: "closed" })).toHaveLength(1);
+  });
+});

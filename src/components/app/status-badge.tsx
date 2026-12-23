@@ -1,12 +1,13 @@
 import { CheckCircle2, CircleDashed, PauseCircle, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Tone = "ok" | "pending" | "paused" | "off";
+type Tone = "ok" | "pending" | "paused" | "off" | "danger";
 
 const TONE: Record<Tone, { icon: typeof CheckCircle2; className: string }> = {
   ok: { icon: CheckCircle2, className: "bg-success-surface text-success" },
   pending: { icon: CircleDashed, className: "bg-muted text-muted-foreground" },
   paused: { icon: PauseCircle, className: "bg-warning-surface text-warning-foreground" },
+  danger: { icon: XCircle, className: "bg-destructive/10 text-destructive" },
   off: { icon: XCircle, className: "bg-muted text-muted-foreground" },
 };
 

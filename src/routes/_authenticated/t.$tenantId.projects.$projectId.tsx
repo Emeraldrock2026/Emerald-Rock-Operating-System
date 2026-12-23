@@ -40,6 +40,9 @@ import { returnSearch } from "@/lib/domain/project-register";
 import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { AppointmentsPanel } from '@/components/clients/appointments-panel';
 import { ProjectWorkflow } from "@/components/commission/project-workflow";
+import { commissionStateQuery } from "@/lib/commission-data";
+import { WorkflowSummary } from "@/components/commission/workflow";
+import { currentAction, stageNo } from "@/lib/domain/commission";
 import { ProgrammeMovement } from "@/components/commission/programme-movement";
 
 interface ProjectSearch { tab?: string; more?: true; /** The register view this project was opened from. */ from?: string }
@@ -100,17 +103,19 @@ function ProjectPage() {
   const openRecord = (module: string, id: string) => { setTab(module === "change_control" ? "changes" : module); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })); };
   const p = projects.data?.find((x) => x.id === projectId);
   const detail = useQuery({ ...projectDetailQuery(tenantId, projectId), enabled: !!p });
-  const canManageProject = manage || detail.data?.myRole === "project_admin";
+  const workflow = useQuery({ ...commissionStateQuery(tenantId, { projectId }), enabled: !!p });
+  const archived = p?.status === "archived" || workflow.data?.stage === "archive";
+  const canManageProject = !archived && (manage || detail.data?.myRole === "project_admin");
   const projectMods = useQuery(projectModulesQuery(tenantId, projectId));
   const dashboardSettings = useQuery(dashboardSettingsQuery(tenantId));
-  const canContribute = manage || detail.data?.myRole === "project_admin" || detail.data?.myRole === "member";
+  const canContribute = !archived && (manage || detail.data?.myRole === "project_admin" || detail.data?.myRole === "member");
   const fileTabs = (["photos", "documents"] as FileModuleId[]).map((id) => ({
     id, label: id === "photos" ? "Photos" : "Documents",
     access: fileModuleAccess({
       businessOn: ctx.access?.enabledModules.has(id) ?? false, projectOn: projectMods.data?.has(id) ?? false,
       canView: true, canContribute, canManage: canManageProject,
     }),
-  })).filter((t) => t.access.visible);
+  })).filter((t) => t.access.visible && !t.access.historicOnly);
   const changeAccess = fileModuleAccess({
     businessOn: ctx.access?.enabledModules.has("change_control") ?? false, projectOn: projectMods.data?.has("change_control") ?? false,
     canView: true, canContribute: canManageProject, canManage: canManageProject,
@@ -126,27 +131,27 @@ function ProjectPage() {
       businessOn: ctx.access?.enabledModules.has(id) ?? false, projectOn: projectMods.data?.has(id) ?? false,
       canView: true, canContribute, canManage: canManageProject,
     }),
-  })).filter((t) => t.access.visible);
+  })).filter((t) => t.access.visible && !t.access.historicOnly);
   const registerTabs = REGISTER_MODULES.map((id) => ({
     id, label: REGISTERS[id].label,
     access: fileModuleAccess({
       businessOn: ctx.access?.enabledModules.has(id) ?? false, projectOn: projectMods.data?.has(id) ?? false,
       canView: true, canContribute, canManage: canManageProject,
     }),
-  })).filter((t) => t.access.visible);
+  })).filter((t) => t.access.visible && !t.access.historicOnly);
   const tabItems = [
     { value: "dashboard", label: "Dashboard" },
     { value: "workflow", label: "Workflow" },
     { value: "details", label: "Details" },
     ...(ctx.access && can(ctx.access, "commercial.view") ? [{ value: "financials", label: "Financials" }] : []),
     { value: "team", label: "Project team" },
-    { value: "appointments", label: "Appointments" },
+    ...(manage || detail.data?.myRole === "project_admin" ? [{ value: "appointments", label: "Appointments" }] : []),
     ...fileTabs.map((t) => ({ value: t.id as string, label: t.label })),
-    ...(drawingsAccess.visible ? [{ value: "drawings", label: "Drawings" }] : []),
+    ...(drawingsAccess.visible && !drawingsAccess.historicOnly ? [{ value: "drawings", label: "Drawings" }] : []),
     ...reportTabs.map((t) => ({ value: t.id as string, label: t.label })),
     ...registerTabs.map((t) => ({ value: t.id as string, label: t.label })),
-    ...(changeAccess.visible ? [{ value: "changes", label: "Change register" }] : []),
-    { value: "setup", label: "Setup" },
+    ...(changeAccess.visible && !changeAccess.historicOnly ? [{ value: "changes", label: "Change register" }] : []),
+    ...(manage || detail.data?.myRole === "project_admin" ? [{ value: "setup", label: "Setup" }] : []),
   ];
   const known = tabItems.some((t) => t.value === requested);
   const tab = known ? requested : "";
@@ -183,9 +188,10 @@ function ProjectPage() {
     if (window.confirm(`Change ${p.reference} to ${PROJECT_STATUS_LABEL[to]}?${extra}`)) save.mutate({ status: to });
   };
   const timezone = ctx.tenant!.timezone;
-  const props = { tenantId, projectId, timezone, businessModules: ctx.access?.enabledModules ?? new Set(), canManage: canManageProject, isManager: manage };
+  const props = { tenantId, projectId, timezone, businessModules: ctx.access?.enabledModules ?? new Set(), canManage: canManageProject, isManager: manage && !archived };
   const commercial = !!ctx.access && can(ctx.access, "commercial.view");
-  const next = projectNext(p.status, (keyDates.data ?? []).filter((d) => !d.achieved_on), todayIn(timezone));
+  const legacyNext = projectNext(p.status, (keyDates.data ?? []).filter((d) => !d.achieved_on), todayIn(timezone));
+  const next = workflow.data?.id ? { nextStep: currentAction(workflow.data), nextDate: workflow.data.stage === "archive" ? null : workflow.data.action_due, overdue: workflow.data.stage !== "archive" && !!workflow.data.action_due && workflow.data.action_due < todayIn(timezone), needsNext: false } : legacyNext;
   const label = tabItems.find((t) => t.value === tab)?.label;
   const fileTab = fileTabs.find((t) => t.id === tab);
   const reportTab = reportTabs.find((t) => t.id === tab);
@@ -194,6 +200,8 @@ function ProjectPage() {
   return (
     <>
       <PageHeader title={`${p.reference} · ${p.name}`} status={<ProjectStatusBadge status={p.status} />} />
+      {workflow.data?.id && tab !== "workflow" ? <WorkflowSummary target={{ projectId }}><Button size="sm" variant="outline" onClick={() => setTab("workflow")}>{archived ? "View archive and history" : "Continue the workflow"}</Button></WorkflowSummary> : null}
+      {archived ? <p role="status" className="mb-4 rounded-md border bg-muted/40 p-3 text-sm text-foreground">Archived: this project is read-only. History and downloads remain available.</p> : null}
       {/* Sections that draw their own heading are not named twice. */}
       {label && tab !== "team" && tab !== "appointments" ? <SectionHeading id="project-section" label={label} /> : null}
 
@@ -207,7 +215,7 @@ function ProjectPage() {
         )
       ) : null}
 
-      {tab === "workflow" ? <ProjectWorkflow projectId={projectId} project={p} canManage={canManageProject} people={people.data ?? []} budgetHours={enquiry?.final_budget_hours ?? null} keep={keep}
+      {tab === "workflow" ? <ProjectWorkflow projectId={projectId} project={p} canManage={manage || detail.data?.myRole === "project_admin"} people={people.data ?? []} budgetHours={enquiry?.final_budget_hours ?? null} keep={keep}
         onTab={setTab} tabs={new Set(tabItems.map((t) => t.value))} /> : null}
 
       {tab === "dashboard" ? (
@@ -243,7 +251,7 @@ function ProjectPage() {
                 // Photos belong to the Photos section only, so the activity feed here leaves them out.
                 if (widget === "live") return <LiveDashboard key={widget} tenantId={tenantId} projectId={projectId} timezone={timezone} modules={dashModules} settings={config} photosActive={false} onOpenRecord={openRecord} onOpenModule={(id) => setTab(id === "change_control" ? "changes" : id)} />;
                 if (widget === "milestones") { const prog = registerTabs.find((t) => t.id === "programmes" && !t.access.historicOnly); return prog ? <MilestonesPanel key={widget} tenantId={tenantId} projectId={projectId} timezone={timezone} canContribute={prog.access.canUpload} canManage={canManageProject} historicOnly={false} staleDays={config.freshness.milestones} /> : null; }
-                if (widget === "commercial") return ctx.access && can(ctx.access, "commercial.view") ? <CommercialForecastCard key={widget} tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} changesVisible={changeAccess.visible && !changeAccess.historicOnly} changesEditable={changeAccess.visible && !changeAccess.historicOnly} staleDays={config.freshness.commercial} timezone={timezone} /> : null;
+                if (widget === "commercial") return ctx.access && can(ctx.access, "commercial.view") ? <CommercialForecastCard key={widget} tenantId={tenantId} projectId={projectId} canEdit={!archived && can(ctx.access, "commercial.edit")} changesVisible={changeAccess.visible && !changeAccess.historicOnly} changesEditable={changeAccess.visible && !changeAccess.historicOnly} staleDays={config.freshness.commercial} timezone={timezone} /> : null;
                 return null;
               })}
             </section>
@@ -253,7 +261,8 @@ function ProjectPage() {
 
       {tab === "details" ? (
         <div className="space-y-4">
-          {manage ? (
+          {manage && p.status === "archived" && workflow.data?.stage !== "archive" ? <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => changeStatus("draft")}>Restore to Draft</Button> : null}
+          {manage && !archived ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted-foreground">Change status:</span>
               {allowedStatusTransitions(p.status).map((s) => (
@@ -298,15 +307,15 @@ function ProjectPage() {
 
       {tab === "financials" && ctx.access && commercial ? (
         <section aria-label="Fees, budget and financials" className="divide-y rounded-lg border bg-card">
-          <div className="p-5"><ProjectCommercials bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} /></div>
-          <div className="p-5"><FeeManagement bare tenantId={tenantId} projectId={projectId} canEdit={can(ctx.access, "commercial.edit")} finance={canSeeFinance(ctx.access)} /></div>
+          <div className="p-5"><ProjectCommercials bare tenantId={tenantId} projectId={projectId} canEdit={!archived && can(ctx.access, "commercial.edit")} /></div>
+          <div className="p-5"><FeeManagement bare tenantId={tenantId} projectId={projectId} canEdit={!archived && can(ctx.access, "commercial.edit")} finance={canSeeFinance(ctx.access)} /></div>
           {canSeeFinance(ctx.access) ? <div className="p-5"><ProjectFinancials bare tenantId={tenantId} projectId={projectId} /></div> : null}
         </section>
       ) : null}
 
-      {tab === "team" ? <TeamCard {...props} canAssign={assign} /> : null}
+      {tab === "team" ? <TeamCard {...props} canAssign={assign && !archived} /> : null}
       {tab === "appointments" ? <AppointmentsPanel tenantId={tenantId} projectId={projectId} canManage={canManageProject} commercial={commercial} /> : null}
-      {fileTab ? <ProjectFilesPanel key={fileTab.id} tenantId={tenantId} projectId={projectId} module={fileTab.id} canUpload={fileTab.access.canUpload} historicOnly={fileTab.access.historicOnly} timezone={timezone} focus={focus} /> : null}
+      {fileTab ? <ProjectFilesPanel key={fileTab.id} tenantId={tenantId} projectId={projectId} module={fileTab.id} canUpload={fileTab.access.canUpload && !archived} historicOnly={fileTab.access.historicOnly} timezone={timezone} focus={focus} /> : null}
       {tab === "drawings" && drawingsAccess.visible ? (
         <DrawingRegister tenantId={tenantId} projectId={projectId} timezone={timezone} canContribute={drawingsAccess.canUpload} canManage={canManageProject} historicOnly={drawingsAccess.historicOnly} changeModuleOn={changeAccess.visible && !changeAccess.historicOnly} />
       ) : null}

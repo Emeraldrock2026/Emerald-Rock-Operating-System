@@ -13,7 +13,7 @@ import { formatDateGB, formatTimestamp } from "@/lib/domain/dates";
 import { KIND_LABEL, movements, programmeHealth, signedDays, toProgrammeRow, trend, type ProgrammeRow } from "@/lib/domain/programme-register";
 import { readAllPages } from "@/lib/read-all-pages";
 
-const TONE = { green: "ok", amber: "pending", red: "paused" } as const;
+const TONE = { green: "ok", amber: "pending", red: "danger" } as const;
 const TREND = { slipping: "Slipping", recovering: "Recovering", steady: "Steady" } as const;
 
 /** Signed movement of planned completion for every registered programme revision, from the dates typed into the register. */

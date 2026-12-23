@@ -18,9 +18,11 @@ import { buildSnapshot, checkForm, DEFAULT_VALID_DAYS, finaliseProblems, formatP
   totalLabel, validUntil, VAT_LABEL, vatPercent, vatStatement, type FormErrors, type ProposalContent, type ProposalForm, type ProposalKind, type VatMode } from "@/lib/domain/proposals";
 import { withSchedule } from "@/lib/domain/proposal-default";
 import { buildProposalPdf, sha256OfBytes, type ProposalBrand } from "@/lib/proposal-pdf";
-import { finaliseProposal, revisionDownloadUrl, saveProposalDraft, type ProposalDraft, type ProposalRevision } from "@/lib/proposals-data";
+import { checkFinalisable, finaliseProposal, revisionDownloadUrl, saveProposalDraft, type ProposalDraft, type ProposalRevision } from "@/lib/proposals-data";
 import { AreaField, CHECK_FORM, SelectField, StageBadge } from "./parts";
 import { ScheduleEditor } from "@/components/commission/schedule-editor";
+import { agreementBlock } from "@/lib/domain/commission";
+import { WorkflowSummary } from "@/components/commission/workflow";
 import { agreementQuery, onboardingSnapshotQuery } from "@/lib/commission-data";
 import { prefillFromOnboarding, type CommissionContent, type MasterSettings } from "@/lib/domain/commission-schedule";
 
@@ -78,11 +80,19 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
   const fillFromOnboarding = () => {
     const f = prefillFromOnboarding(onboarding.data);
     setForm((p) => { if (!p.commission) return p; const m = p.commission; const client = { ...m.client };
-      for (const k of Object.keys(client) as (keyof typeof client)[]) if (f[k]) client[k] = f[k]!;
-      return { ...p, attention: p.attention || f.attention || "", commission: { ...m, client, services: m.services.length ? m.services : f.services ?? [],
+      for (const k of Object.keys(client) as (keyof typeof client)[]) if (f[k] && !client[k]) client[k] = f[k]!;
+      return { ...p, attention: p.attention || f.attention || "", client_address: p.client_address || f.registered_address || "", scope: p.scope || f.scope || "", commission: { ...m, client, services: m.services.length ? m.services : f.services ?? [],
         contract: { ...m.contract, form: m.contract.form || f.contract_form || "", options: m.contract.options || f.contract_options || "" } } }; });
     toast.success("Filled from the onboarding form. Check each box before saving.");
   };
+  // New drafts fill only empty boxes from the approved form. Typed text and saved drafts are never overwritten.
+  const filled = useRef(false);
+  useEffect(() => { if (!draft && onboarding.data && !filled.current) { filled.current = true; const f = prefillFromOnboarding(onboarding.data);
+    setForm((p) => { if (!p.commission) return p; const m = p.commission, client = { ...m.client };
+      for (const k of Object.keys(client) as (keyof typeof client)[]) if (f[k] && !client[k]) client[k] = f[k]!;
+      return { ...p, client_address: p.client_address || f.registered_address || "", scope: p.scope || f.scope || "", attention: p.attention || f.attention || "",
+        commission: { ...m, client, services: m.services.length ? m.services : f.services ?? [], contract: { ...m.contract, form: m.contract.form || f.contract_form || "", options: m.contract.options || f.contract_options || "" } } };
+    }); } }, [onboarding.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const addExclusions = (lines: string[]) => setForm((p) => { const have = new Set(p.exclusions.split("\n").map((x) => x.trim())); const extra = lines.filter((l) => !have.has(l));
     return extra.length ? { ...p, exclusions: [p.exclusions.trim(), ...extra].filter(Boolean).join("\n") } : p; });
 
@@ -91,7 +101,8 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
   const totals = live ? proposalTotals(live) : null;
   const nextCode = revisionCode((revisions[0]?.revision_no ?? 0) + 1);
   const snapshotOf = (content: ProposalContent) => buildSnapshot({ reference: o.reference, revision: nextCode, clientName, consultancy: tenant.businessName, content });
-  const problems = saved ? finaliseProblems(saved.content, { standard, reference: o.reference, open }) : [];
+  const block = agreementBlock(saved?.content.commission?.agreement, agreement.data ?? null);
+  const problems = saved ? [...finaliseProblems(saved.content, { standard, reference: o.reference, open }), ...(block ? [block.text] : []), ...(saved.content.commission?.agreement && (agreement.isPending || agreement.error) ? ["The agreement status could not be checked yet. No final copy can be made until it is checked."] : [])] : [];
   const unchanged = !!saved && !!revisions[0]?.snapshot && sameDocument(revisions[0].snapshot, snapshotOf(saved.content));
   const until = isDateOnly(form.issue_date) && /^\d{1,3}$/.test(form.valid_days) && Number(form.valid_days) >= 1 && Number(form.valid_days) <= 365 ? validUntil({ issue_date: form.issue_date, valid_days: Number(form.valid_days) }) : null;
   const who = (userId: string | null) => people.find((p) => p.user_id && p.user_id === userId)?.full_name ?? "Recorded user";
@@ -132,13 +143,14 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
 
   return (
     <div className="space-y-6">
+      <WorkflowSummary target={{ opportunityId: o.id }} />
       <section className={CARD} aria-label="Opportunity">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
           <div className="min-w-0">
             <h2 className={`${H2} break-words`}>{o.title}</h2>
             <p className="break-words text-sm text-muted-foreground">{clientName}{contactName ? ` · ${contactName}` : ""}</p>
           </div>
-          <StageBadge stage={o.stage} />
+          <span className="text-xs text-muted-foreground">Commercial outcome: {o.stage.replace(/_/g, " ")}</span>
         </div>
         <p className="mt-3 text-sm text-foreground">
           Reference: {o.reference ? <span className="font-mono font-semibold">{o.reference}</span> : standard ? <span className="font-medium">none reserved yet</span> : <span className="text-muted-foreground">not used at proposal stage in this business</span>}
@@ -250,6 +262,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
               <Button variant="outline" onClick={() => makePreview.mutate()} disabled={makePreview.isPending}><FileText className="size-4" aria-hidden />{makePreview.isPending ? "Building preview…" : "Preview draft PDF"}</Button>
             </div>
             <h3 className="mt-5 font-display text-base font-bold text-foreground">Final copy</h3>
+            {block ? <p className="mt-2 text-sm font-medium text-destructive" role="alert">Blocked: {block.kind === "unconfirmed" ? "agreement numbering is unconfirmed" : "agreement text needs review"}. <Link to="/t/$tenantId/settings/commission" params={{ tenantId }} className="underline">Director resolution in Commission settings</Link></p> : null}
             {!saved ? <p className="mt-1 text-sm text-muted-foreground">Save the draft to see whether it can be made final.</p>
               : problems.length ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground" aria-label="Before this can be final">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -274,7 +287,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
                 ))}
               </ul>
             ) : <p className="mt-2 text-sm text-muted-foreground">None yet. Final copies are kept here as Rev A, Rev B and so on.</p>}
-            {revisions.length ? <p className="mt-3 text-sm text-muted-foreground">To approve the newest copy internally, record its issue and keep the signed copy, use <Link to="/t/$tenantId/signing" params={{ tenantId }} className="font-medium text-foreground underline">Approval and signing</Link>.</p> : null}
+            {revisions.length ? <p className="mt-3 text-sm text-muted-foreground">To approve the newest copy internally, record its issue and keep the signed copy, use <Link to="/t/$tenantId/signing" params={{ tenantId }} search={{ for: o.id }} className="font-medium text-foreground underline">Approval and signing</Link>.</p> : null}
           </section>
         </div>
       </div>
@@ -313,6 +326,8 @@ function FinaliseDialog({ tenantId, opportunityId, draft, snapshot, tenant, onCl
     mutationFn: async () => {
       if (!confirmed) { setError("Tick to confirm you have checked the preview."); throw new Error(CHECK_FORM); }
       setError(undefined);
+      // Refuse before any final PDF is generated or stored, including a draft changed by someone else or an unconfirmed/newer agreement version.
+      await checkFinalisable(tenantId, opportunityId, draft.version);
       const pdf = await buildProposalPdf(snapshot, { draft: false, brand: await loadBrand(tenant) });
       return finaliseProposal(tenantId, opportunityId, { version: draft.version, snapshot, pdf: pdf.bytes, sha256: await sha256OfBytes(pdf.bytes), requestId: requestId.current });
     },

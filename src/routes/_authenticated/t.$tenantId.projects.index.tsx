@@ -29,7 +29,7 @@ import { numberingState, previewNextReference, SECTORS, SERVICES } from "@/lib/d
 import { numberingQuery, registerQuery } from "@/lib/numbering-data";
 import { OpportunityFormDialog } from "@/components/opportunities/opportunity-dialogs";
 import { overviewQuery } from "@/lib/commission-data";
-import { STAGES as WORKFLOW_STAGES, STAGE_LABEL as WORKFLOW_LABEL, stageShort } from "@/lib/domain/commission";
+import { STAGES as WORKFLOW_STAGES, STAGE_LABEL as WORKFLOW_LABEL, stagePosition } from "@/lib/domain/commission";
 
 type RegisterSearch = RegisterFilter;
 
@@ -234,7 +234,7 @@ function ProjectsPage() {
                 </div>
                 <p className="min-w-0 break-words"><span className={CELL_LABEL}>Client </span>{r.clientName ?? <span className="text-muted-foreground">{r.clientId ? "Not shown" : "No client"}</span>}</p>
                 <p className="min-w-0"><span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold", PILL[r.group])}>{r.stage}</span>
-                  {r.workflow ? <span className="mt-1 block text-xs text-foreground" title="Workflow stage">{stageShort(r.workflow)}{r.onHold ? " · on hold" : ""}</span> : null}</p>
+                  {r.workflow ? <span className="mt-1 block text-xs text-foreground" title="Workflow stage">Stage {stagePosition(r.workflow)} of 8{r.onHold ? " · on hold" : ""}</span> : null}</p>
                 <div className="min-w-0 break-words">
                   <span className={CELL_LABEL}>Next action </span>
                   {r.workflow && r.workflow !== "archive" && r.projectId ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} search={{ tab: "workflow", ...from }} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link>

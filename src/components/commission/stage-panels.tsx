@@ -12,6 +12,8 @@ import { formatHundredths, parseHundredths } from "@/lib/domain/proposals";
 import { formatGBP } from "@/lib/domain/commercial";
 import { formatDateGB, formatTimestamp, isDateOnly } from "@/lib/domain/dates";
 
+import { HandoverPanel } from "./handover-panel";
+
 const CARD = "rounded-lg border border-border bg-card p-4";
 const H3 = "font-display text-base font-bold text-foreground";
 export interface TeamPerson { employee_id: string; name: string }
@@ -181,30 +183,31 @@ export function CloseoutPanel({ tenantId, projectId, canManage, pipeline, people
           {!q.data.files.length ? <li className="text-muted-foreground">No files are stored on this project yet.</li> : null}
         </ul>
       </section>
+      <HandoverPanel tenantId={tenantId} projectId={projectId} saved={q.data.closeout.handover.length} dirty={JSON.stringify(c.handover) !== JSON.stringify(q.data.closeout.handover)} />
       <section className={CARD} aria-label="Feedback and testimonial">
         <h3 className={H3}>Feedback and testimonial</h3>
-        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        <fieldset disabled={locked} className="mt-2 grid gap-3 sm:grid-cols-2">
           <TextField id="co-feedback-on" label="Feedback requested on" type="date" value={c.feedback_requested_on ?? ""} onChange={(v) => setC({ ...c, feedback_requested_on: v || null })} />
           <SelectField id="co-testimonial" label="Testimonial consent" value={c.testimonial} onChange={(v) => setC({ ...c, testimonial: v as Closeout["testimonial"] })}>
             <option value="not_asked">Not asked</option><option value="consented">Client consented</option><option value="declined">Client declined</option></SelectField>
           <AreaField id="co-feedback-note" label="Feedback received or why it was not requested" value={c.feedback_note} onChange={(v) => setC({ ...c, feedback_note: v })} maxLength={1000} />
           <AreaField id="co-testimonial-note" label="Who consented, how and to what" value={c.testimonial_note} onChange={(v) => setC({ ...c, testimonial_note: v })} maxLength={1000} />
-        </div>
+        </fieldset>
       </section>
       <section className={CARD} aria-label="Hot Debrief">
         <h3 className={H3}>Hot Debrief</h3>
-        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        <fieldset disabled={locked} className="mt-2 grid gap-3 sm:grid-cols-2">
           <TextField id="co-held" label="Held on" type="date" value={c.debrief.held_on} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, held_on: v } })} />
           <span />
           <AreaField id="co-well" label="What went well" value={c.debrief.went_well} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, went_well: v } })} maxLength={3000} />
           <AreaField id="co-improve" label="What to improve" value={c.debrief.improve} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, improve: v } })} maxLength={3000} />
           <div className="sm:col-span-2"><AreaField id="co-lessons" label="Lessons for future commissions" value={c.debrief.lessons} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, lessons: v } })} maxLength={3000} /></div>
-        </div>
+        </fieldset>
         <p className="mt-3 text-sm font-medium text-foreground">Actions</p>
         <ul className="mt-1 space-y-1.5 text-sm" aria-label="Debrief actions">
           {q.data.actions.map((a) => (
             <li key={a.id} className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-2">
-              <input type="checkbox" id={`act-${a.id}`} className="mt-0.5 size-4 accent-primary" checked={!!a.done_at} disabled={run.isPending} onChange={(e) => { const done = e.target.checked; run.mutate(() => setActionDone(tenantId, a.id, done)); }} />
+              <input type="checkbox" id={`act-${a.id}`} className="mt-0.5 size-4 accent-primary" checked={!!a.done_at} disabled={run.isPending || locked} onChange={(e) => { const done = e.target.checked; run.mutate(() => setActionDone(tenantId, a.id, done)); }} />
               <label htmlFor={`act-${a.id}`} className="text-foreground">{a.text} <span className="text-muted-foreground">· {name(a.owner_employee_id)}{a.owner_employee_id === me ? " (you)" : ""} · {a.due_on ? `due ${dmy(a.due_on)}` : "no due date"}</span></label>
             </li>
           ))}

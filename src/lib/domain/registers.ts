@@ -48,6 +48,7 @@ export const REGISTERS: Record<RegisterModule, RegisterConfig> = {
     fields: [
       { key: "programme_id", label: "Programme ID", kind: "text" },
       { key: "revision", label: "Programme revision", kind: "text" },
+      { key: "previous_ref", label: "Previous submission reference", kind: "text" },
       { key: "kind", label: "Programme type", kind: "choice", options: ["working", "submission", "accepted", "target", "impact", "compensation_event"],
         optionLabels: { working: "Working", submission: "Submitted", accepted: "Accepted", target: "Target", impact: "Impact", compensation_event: "Compensation event" } },
       { key: "reporting_period", label: "Reporting period", kind: "text" },

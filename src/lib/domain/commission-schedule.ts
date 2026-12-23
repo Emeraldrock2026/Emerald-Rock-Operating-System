@@ -94,7 +94,7 @@ export function termsStatements(t: CommissionTerms): { label: string; text: stri
   const lunch = t.lunch_minutes === 60 ? "a one-hour lunch break" : t.lunch_minutes > 0 ? `a ${t.lunch_minutes}-minute lunch break` : "no lunch break";
   return [
     { label: "Invoicing", text: `Invoices are submitted ${invoicePhrase(t)} or at such other times as may be agreed. Payment is due ${t.payment_days} days from the date of the invoice.`.replace(", or", " or") },
-    { label: "Working day", text: `Hourly rates are based on a ${hrs(t.day_qty)}-hour working day with ${lunch}. ${t.overtime}`.trim() },
+    { label: "Working day", text: `Hourly rates are based on ${hrs(t.day_qty).startsWith("8") ? "an" : "a"} ${hrs(t.day_qty)}-hour working day with ${lunch}. ${t.overtime}`.trim() },
     { label: "Travel", text: `Mileage is charged at ${t.mileage_pence}p (${gbp(t.mileage_pence)}) per mile.` },
     { label: "Expenses", text: t.expenses },
   ].filter((x) => x.text.trim());

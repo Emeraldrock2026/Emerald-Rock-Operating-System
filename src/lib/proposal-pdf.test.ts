@@ -93,6 +93,10 @@ describe("proposal PDF with the fee schedule", () => {
     const rt = reduced.drawn.map((d) => d.text).join(" ");
     expect(rt).toContain("VAT at 12.5%"); expect(rt).toContain("£825.00"); expect(rt).toContain("£7,425.00"); expect(rt).toContain("VAT is added at 12.5%.");
     expect(text).toContain("Mileage is charged at 55p (£0.55) per mile.");
+    expect(text).toContain("an 8-hour working day");
+    const heading = pdf.drawn.find((d) => d.text === "CONSULTANCY AGREEMENT")!;
+    const firstClause = pdf.drawn.find((d) => d.text.startsWith("EMERALD ROCK PROJECT NUMBER:"))!;
+    expect(firstClause.page).toBe(heading.page);
     expect(text).toContain("£92.00 to £116.50 an hour");
     expect(text).toMatch(/submitted for payment monthly, on the last Thursday of each month, or at such other/);
     expect(text).toContain("EMERALD ROCK PROJECT NUMBER: ERC-26-0556-BUI-TND");

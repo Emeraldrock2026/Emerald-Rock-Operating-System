@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { launchPrefillQuery } from "@/lib/commission-data";
 import { stageNo } from "@/lib/domain/commission";
 import { projectTeamQuery } from "@/lib/project-setup-data";
 import { myEmployeeQuery } from "@/lib/time-data";
@@ -19,6 +20,7 @@ interface Props {
  */
 export function ProjectWorkflow({ projectId, project, canManage, people, budgetHours, keep, onTab, tabs }: Props) {
   const { tenantId, user, ctx } = useTenant();
+  const accepted = useQuery(launchPrefillQuery(tenantId, projectId, canManage));
   const team = useQuery(projectTeamQuery(tenantId, projectId));
   const me = useQuery(myEmployeeQuery(tenantId, user.id));
   const timezone = ctx.tenant?.timezone ?? "Europe/London";
@@ -36,7 +38,7 @@ export function ProjectWorkflow({ projectId, project, canManage, people, budgetH
         <div className="mt-4 space-y-4">
           {s.pipeline && s.opportunity_id ? <p className="text-sm text-muted-foreground">This project came from an enquiry. <Link className="text-primary underline underline-offset-4" to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: s.opportunity_id }} search={keep}>Open the enquiry</Link> for its onboarding, proposal and appointment.</p> : null}
           {stageNo(s.stage) >= 3 ? <LaunchPackPanel tenantId={tenantId} projectId={projectId} canManage={canManage} readOnly={s.stage === "archive"} team={members} me={me.data?.id ?? null} timezone={timezone}
-            prefill={{ scope: project.scope, start: project.start_date ?? "", finish: project.planned_finish_date ?? "", budget_qty: budgetHours === null ? null : Math.round(budgetHours * 100) }} /> : null}
+            prefill={{ scope: project.scope, start: project.start_date ?? "", finish: project.planned_finish_date ?? "", budget_qty: budgetHours === null ? null : Math.round(budgetHours * 100), ...accepted.data }} /> : null}
           {stageNo(s.stage) >= 5 && s.pipeline ? (
             <><BenchmarkCard tenantId={tenantId} projectId={projectId} title="Hours and fee against budget" />
               <DeliveryChanges tenantId={tenantId} projectId={projectId} />
