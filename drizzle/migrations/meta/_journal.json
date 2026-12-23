@@ -736,6 +736,13 @@
       "when": 1798016139229,
       "tag": "0104_commission_master_settings_and_fee_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1798016536362,
+      "tag": "0105_commission_workflow_delivery_closeout",
+      "breakpoints": true
     }
   ]
 }

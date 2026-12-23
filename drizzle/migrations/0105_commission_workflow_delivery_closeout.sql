@@ -288,7 +288,7 @@ create function public.commission_benchmark(_tenant uuid, _opportunity uuid, _pr
     'estimated_hours', coalesce((select o.final_budget_hours from public.opportunities o where o.tenant_id = _tenant and o.id = _opportunity), (select pc.budget_hours from public.project_commercials pc where pc.tenant_id = _tenant and pc.project_id = _project)),
     'estimated_fee', coalesce((select o.final_fee from public.opportunities o where o.tenant_id = _tenant and o.id = _opportunity), (select pc.agreed_fee from public.project_commercials pc where pc.tenant_id = _tenant and pc.project_id = _project)),
     'actual_hours', (select coalesce(sum(l.actual_hours), 0) from public.timesheet_lines l join public.timesheets ts on ts.id = l.timesheet_id where l.tenant_id = _tenant and l.project_id = _project and ts.status = 'approved'),
-    'invoiced_net', (select sum(fi.net) from public.final_invoices fi where fi.tenant_id = _tenant and fi.cancelled_at is null and fi.issued_at is not null and fi.snapshot->>'project_id' = _project::text),
+    'invoiced_net', (select sum(fi.net) from public.final_invoices fi where fi.tenant_id = _tenant and fi.cancelled_at is null and fi.issued_at is not null and exists (select 1 from public.invoice_drafts d where d.id = fi.draft_id and d.project_id = _project)),
     'approved_variation_hours', (select sum(fv.approved_hours) from public.fee_variations fv where fv.tenant_id = _tenant and fv.project_id = _project and fv.status = 'approved'),
     'outcome', (select o.stage from public.opportunities o where o.tenant_id = _tenant and o.id = _opportunity), 'frozen_on', (now() at time zone 'Europe/London')::date)
 $$;

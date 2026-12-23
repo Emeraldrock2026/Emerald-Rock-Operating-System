@@ -1540,6 +1540,293 @@ export type Database = {
           },
         ]
       }
+      commission_actions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          done_at: string | null
+          done_by: string | null
+          due_on: string | null
+          id: string
+          owner_employee_id: string
+          project_id: string
+          tenant_id: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_on?: string | null
+          id?: string
+          owner_employee_id: string
+          project_id: string
+          tenant_id: string
+          text: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_on?: string | null
+          id?: string
+          owner_employee_id?: string
+          project_id?: string
+          tenant_id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_actions_tenant_id_owner_employee_id_fkey"
+            columns: ["tenant_id", "owner_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "commission_actions_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      commission_checks: {
+        Row: {
+          commission_id: string
+          done_at: string
+          done_by: string | null
+          item_key: string
+          stage: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          commission_id: string
+          done_at?: string
+          done_by?: string | null
+          item_key: string
+          stage: string
+          tenant_id: string
+        }
+        Update: {
+          commission_id?: string
+          done_at?: string
+          done_by?: string | null
+          item_key?: string
+          stage?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_checks_tenant_id_commission_id_fkey"
+            columns: ["tenant_id", "commission_id"]
+            isOneToOne: false
+            referencedRelation: "commissions"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      commission_closeouts: {
+        Row: {
+          archived_at: string | null
+          benchmark: Json | null
+          commercial_closed_at: string | null
+          commercial_closed_by: string | null
+          commercial_note: string
+          debrief: NonNullable<Json>
+          feedback_note: string
+          feedback_requested_on: string | null
+          handover: NonNullable<Json>
+          project_id: string
+          tenant_id: string
+          testimonial: string
+          testimonial_note: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          benchmark?: Json | null
+          commercial_closed_at?: string | null
+          commercial_closed_by?: string | null
+          commercial_note?: string
+          debrief?: NonNullable<Json>
+          feedback_note?: string
+          feedback_requested_on?: string | null
+          handover?: NonNullable<Json>
+          project_id: string
+          tenant_id: string
+          testimonial?: string
+          testimonial_note?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          archived_at?: string | null
+          benchmark?: Json | null
+          commercial_closed_at?: string | null
+          commercial_closed_by?: string | null
+          commercial_note?: string
+          debrief?: NonNullable<Json>
+          feedback_note?: string
+          feedback_requested_on?: string | null
+          handover?: NonNullable<Json>
+          project_id?: string
+          tenant_id?: string
+          testimonial?: string
+          testimonial_note?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_closeouts_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      commission_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          commission_id: string
+          detail: NonNullable<Json>
+          from_stage: string | null
+          id: string
+          occurred_at: string
+          reason: string
+          tenant_id: string
+          to_stage: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          commission_id: string
+          detail?: NonNullable<Json>
+          from_stage?: string | null
+          id?: string
+          occurred_at?: string
+          reason?: string
+          tenant_id: string
+          to_stage?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          commission_id?: string
+          detail?: NonNullable<Json>
+          from_stage?: string | null
+          id?: string
+          occurred_at?: string
+          reason?: string
+          tenant_id?: string
+          to_stage?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_events_tenant_id_commission_id_fkey"
+            columns: ["tenant_id", "commission_id"]
+            isOneToOne: false
+            referencedRelation: "commissions"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      commission_launch_acks: {
+        Row: {
+          acknowledged_at: string
+          acknowledged_by: string | null
+          employee_id: string
+          pack_id: string
+          project_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string
+          acknowledged_by?: string | null
+          employee_id: string
+          pack_id: string
+          project_id: string
+          tenant_id: string
+        }
+        Update: {
+          acknowledged_at?: string
+          acknowledged_by?: string | null
+          employee_id?: string
+          pack_id?: string
+          project_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_launch_acks_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "commission_launch_acks_tenant_id_pack_id_fkey"
+            columns: ["tenant_id", "pack_id"]
+            isOneToOne: false
+            referencedRelation: "commission_launch_packs"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      commission_launch_packs: {
+        Row: {
+          content: NonNullable<Json>
+          id: string
+          issued_at: string
+          issued_by: string | null
+          project_id: string
+          tenant_id: string
+          version_no: number
+        }
+        ComputedFields: never
+        Insert: {
+          content: NonNullable<Json>
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          project_id: string
+          tenant_id: string
+          version_no: number
+        }
+        Update: {
+          content?: NonNullable<Json>
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          project_id?: string
+          tenant_id?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_launch_packs_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       commission_settings: {
         Row: {
           settings: NonNullable<Json>
@@ -1654,6 +1941,103 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      commissions: {
+        Row: {
+          action: string
+          action_due: string | null
+          action_owner_id: string | null
+          created_at: string
+          created_by: string | null
+          evidence: string
+          hold_reason: string
+          id: string
+          on_hold: boolean
+          onboarding_id: string | null
+          opportunity_id: string | null
+          project_id: string | null
+          stage: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          action?: string
+          action_due?: string | null
+          action_owner_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          evidence?: string
+          hold_reason?: string
+          id?: string
+          on_hold?: boolean
+          onboarding_id?: string | null
+          opportunity_id?: string | null
+          project_id?: string | null
+          stage: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          action?: string
+          action_due?: string | null
+          action_owner_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          evidence?: string
+          hold_reason?: string
+          id?: string
+          on_hold?: boolean
+          onboarding_id?: string | null
+          opportunity_id?: string | null
+          project_id?: string | null
+          stage?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commissions_tenant_id_action_owner_id_fkey"
+            columns: ["tenant_id", "action_owner_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "commissions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commissions_tenant_id_onboarding_id_fkey"
+            columns: ["tenant_id", "onboarding_id"]
+            isOneToOne: false
+            referencedRelation: "client_onboardings"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "commissions_tenant_id_opportunity_id_fkey"
+            columns: ["tenant_id", "opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "commissions_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -5324,6 +5708,57 @@ export type Database = {
         }
         Relationships: []
       }
+      programme_reviews: {
+        Row: {
+          checklist: NonNullable<Json>
+          id: string
+          note: string
+          outcome: string
+          project_id: string
+          record_id: string
+          record_version: number
+          reviewed_at: string
+          reviewer_id: string | null
+          self_review: boolean
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checklist: NonNullable<Json>
+          id?: string
+          note?: string
+          outcome: string
+          project_id: string
+          record_id: string
+          record_version: number
+          reviewed_at?: string
+          reviewer_id?: string | null
+          self_review?: boolean
+          tenant_id: string
+        }
+        Update: {
+          checklist?: NonNullable<Json>
+          id?: string
+          note?: string
+          outcome?: string
+          project_id?: string
+          record_id?: string
+          record_version?: number
+          reviewed_at?: string
+          reviewer_id?: string | null
+          self_review?: boolean
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "programme_reviews_tenant_id_record_id_fkey"
+            columns: ["tenant_id", "record_id"]
+            isOneToOne: false
+            referencedRelation: "project_records"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       project_appointments: {
         Row: {
           appointment_basis: string
@@ -8456,6 +8891,10 @@ export type Database = {
         Args: { _assignment: string; _tenant: string; _version: string }
         Returns: undefined
       }
+      acknowledge_launch_pack: {
+        Args: { _pack: string; _tenant: string }
+        Returns: undefined
+      }
       activate_my_memberships: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -8730,6 +9169,16 @@ export type Database = {
           work_date: string
         }[]
       }
+      close_commercial: {
+        Args: {
+          _confirmed: boolean
+          _expected_version: number
+          _note: string
+          _project: string
+          _tenant: string
+        }
+        Returns: number
+      }
       close_proposal_signing: {
         Args: {
           _expected_version: number
@@ -8740,7 +9189,163 @@ export type Database = {
         }
         Returns: undefined
       }
+      closeout_guard: {
+        Args: { _expected_version: number; _project: string; _tenant: string }
+        Returns: {
+          archived_at: string | null
+          benchmark: Json | null
+          commercial_closed_at: string | null
+          commercial_closed_by: string | null
+          commercial_note: string
+          debrief: NonNullable<Json>
+          feedback_note: string
+          feedback_requested_on: string | null
+          handover: NonNullable<Json>
+          project_id: string
+          tenant_id: string
+          testimonial: string
+          testimonial_note: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "commission_closeouts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      commission_advance: {
+        Args: {
+          _exception: string
+          _expected_version: number
+          _opportunity: string
+          _project: string
+          _reason: string
+          _tenant: string
+          _to: string
+        }
+        Returns: Json
+      }
+      commission_benchmark: {
+        Args: { _opportunity: string; _project: string; _tenant: string }
+        Returns: Json
+      }
+      commission_benchmark_read: {
+        Args: { _project: string; _tenant: string }
+        Returns: Json
+      }
+      commission_can: {
+        Args: { _project: string; _stage: string; _tenant: string }
+        Returns: boolean
+      }
+      commission_checks_missing: {
+        Args: { _commission: string; _stage: string; _tenant: string }
+        Returns: string[]
+      }
       commission_clauses_clean: { Args: { _v: Json }; Returns: Json }
+      commission_derived_stage: { Args: { f: Json }; Returns: string }
+      commission_ensure: {
+        Args: { _opportunity: string; _project: string; _tenant: string }
+        Returns: {
+          action: string
+          action_due: string | null
+          action_owner_id: string | null
+          created_at: string
+          created_by: string | null
+          evidence: string
+          hold_reason: string
+          id: string
+          on_hold: boolean
+          onboarding_id: string | null
+          opportunity_id: string | null
+          project_id: string | null
+          stage: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "commissions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      commission_facts: {
+        Args: {
+          _onboarding: string
+          _opportunity: string
+          _project: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      commission_find: {
+        Args: { _opportunity: string; _project: string; _tenant: string }
+        Returns: {
+          action: string
+          action_due: string | null
+          action_owner_id: string | null
+          created_at: string
+          created_by: string | null
+          evidence: string
+          hold_reason: string
+          id: string
+          on_hold: boolean
+          onboarding_id: string | null
+          opportunity_id: string | null
+          project_id: string | null
+          stage: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "commissions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      commission_guard: {
+        Args: {
+          _expected_version: number
+          _tenant: string
+          c: Omit<
+            Database["public"]["Tables"]["commissions"]["Row"],
+            Database["public"]["Tables"]["commissions"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      commission_hold: {
+        Args: {
+          _expected_version: number
+          _hold: boolean
+          _opportunity: string
+          _project: string
+          _reason: string
+          _tenant: string
+        }
+        Returns: number
+      }
+      commission_link_onboarding: {
+        Args: {
+          _expected_version: number
+          _onboarding: string
+          _opportunity: string
+          _tenant: string
+        }
+        Returns: number
+      }
+      commission_missing: {
+        Args: { _stage: string; f: Json }
+        Returns: string[]
+      }
       commission_rate_card_clean: { Args: { _v: Json }; Returns: Json }
       commission_settings_clean: { Args: { _s: Json }; Returns: Json }
       commission_settings_current: { Args: { _tenant: string }; Returns: Json }
@@ -8748,7 +9353,35 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      commission_state: {
+        Args: { _opportunity: string; _project: string; _tenant: string }
+        Returns: Json
+      }
       commission_terms_clean: { Args: { _t: Json }; Returns: Json }
+      commission_tick: {
+        Args: {
+          _done: boolean
+          _key: string
+          _opportunity: string
+          _project: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      commission_update: {
+        Args: {
+          _action: string
+          _due: string
+          _evidence: string
+          _expected_version: number
+          _opportunity: string
+          _owner: string
+          _project: string
+          _tenant: string
+        }
+        Returns: number
+      }
+      commission_waivable: { Args: { _key: string }; Returns: boolean }
       complete_client_follow_up: {
         Args: { _activity: string; _expected_version: number; _tenant: string }
         Returns: number
@@ -9153,6 +9786,15 @@ export type Database = {
         }
         Returns: string
       }
+      issue_launch_pack: {
+        Args: {
+          _content: Json
+          _expected_version_no: number
+          _project: string
+          _tenant: string
+        }
+        Returns: number
+      }
       issue_onboarding_link: {
         Args: { _days: number; _onboarding: string; _tenant: string }
         Returns: Json
@@ -9359,6 +10001,10 @@ export type Database = {
           tenant_id: string
           version: number
         }[]
+      }
+      programme_integrity_items: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       project_activity: {
         Args: { _limit?: number; _project: string }
@@ -9695,6 +10341,17 @@ export type Database = {
         Args: { _amended?: string; _decision: string; _finding: string }
         Returns: string
       }
+      review_programme: {
+        Args: {
+          _approve: boolean
+          _checklist: Json
+          _expected_version: number
+          _note: string
+          _record: string
+          _tenant: string
+        }
+        Returns: string
+      }
       revoke_client_onboarding: {
         Args: { _onboarding: string; _reason: string; _tenant: string }
         Returns: undefined
@@ -9713,6 +10370,25 @@ export type Database = {
           _planned_date: string
           _request_id: string
           _tenant: string
+        }
+        Returns: string
+      }
+      save_closeout: {
+        Args: {
+          _data: Json
+          _expected_version: number
+          _project: string
+          _tenant: string
+        }
+        Returns: number
+      }
+      save_closeout_action: {
+        Args: {
+          _due: string
+          _owner: string
+          _project: string
+          _tenant: string
+          _text: string
         }
         Returns: string
       }
@@ -9960,6 +10636,10 @@ export type Database = {
           _tenant: string
           _time: boolean
         }
+        Returns: undefined
+      }
+      set_closeout_action_done: {
+        Args: { _action: string; _done: boolean; _tenant: string }
         Returns: undefined
       }
       set_docusign_enabled: {
