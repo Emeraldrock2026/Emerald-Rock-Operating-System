@@ -7,7 +7,7 @@ export const ROLE_LABEL: Record<TenantRole, string> = {
 };
 
 export const MEMBERSHIP_STATUS_LABEL: Record<MembershipStatus, string> = {
-  invited: "Invited",
+  invited: "Invitation pending",
   active: "Active",
   suspended: "Suspended",
   removed: "Removed",

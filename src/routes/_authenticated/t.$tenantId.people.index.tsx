@@ -23,7 +23,9 @@ import { formatDateGB, weekDates, todayIn, type DateOnly } from "@/lib/domain/da
 import { checkStart, type StartForm } from "@/lib/domain/starters";
 import { addEmployeeWithOnboarding } from "@/lib/starters-data";
 import { friendlyError } from "@/lib/db-errors";
-import { employeesQuery, patternsQuery } from "@/lib/people";
+import { employeesQuery, membersQuery, patternsQuery } from "@/lib/people";
+import { InviteDialog } from "@/components/people/invite-dialog";
+import { MEMBERSHIP_STATUS_LABEL } from "@/lib/labels";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/people/")({
   head: () => ({
@@ -46,6 +48,8 @@ function PeoplePage() {
   const hrAdmin = ctx.access ? can(ctx.access, "hr.admin") : false;
   const employees = useQuery(employeesQuery(tenantId));
   const patterns = useQuery(patternsQuery(tenantId));
+  // Sign-in status is for Owner/Admins only: the database returns other people's memberships to nobody else.
+  const members = useQuery({ ...membersQuery(tenantId), enabled: hrAdmin });
   const [showInactive, setShowInactive] = useState(false);
   const today = todayIn(ctx.tenant!.timezone);
   const week = weekDates(today);
@@ -97,6 +101,17 @@ function PeoplePage() {
                     <TableCell className="text-right font-mono tabular-nums">{patterns.data ? hours.toFixed(2) : "…"}</TableCell>
                     <TableCell>
                       <StatusBadge tone={e.active ? "ok" : "off"}>{e.active ? "Active" : "Inactive"}</StatusBadge>
+                      {hrAdmin && members.data ? (() => {
+                        const m = e.user_id ? members.data.find((x) => x.user_id === e.user_id) : undefined;
+                        if (m) return <div className="mt-1 text-xs text-muted-foreground">Sign-in: {MEMBERSHIP_STATUS_LABEL[m.status].toLowerCase()}</div>;
+                        if (!e.active) return null;
+                        return (
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                            <span>No sign-in</span>
+                            <InviteDialog tenantId={tenantId} person={e} trigger={<Button variant="link" size="sm" className="h-auto p-0 text-xs" aria-label={`Invite ${e.full_name} to sign in`}>Invite</Button>} />
+                          </div>
+                        );
+                      })() : null}
                     </TableCell>
                   </TableRow>
                 );
@@ -132,6 +147,7 @@ function AddEmployee({ tenantId, today, onboarding }: { tenantId: string; today:
     },
     onSuccess: (planStart) => {
       toast.success(planStart ? `Person added with the standard working week and an onboarding plan from ${formatDateGB(planStart)}.` : "Person added with the business's standard working week.");
+      if (onboarding) toast.message("They have no sign-in yet. Use Invite beside their name when you're ready for them to sign in.");
       setOpen(false); setRequestId(crypto.randomUUID()); setStart(newStartForm(today)); setWithPlan(true);
       void qc.invalidateQueries({ queryKey: ["tenant", tenantId] });
     },

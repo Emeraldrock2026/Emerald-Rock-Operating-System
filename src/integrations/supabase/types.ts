@@ -9088,6 +9088,7 @@ export type Database = {
         }
         Returns: number
       }
+      auth_login_state: { Args: { _email: string }; Returns: Json }
       auth_user_id_by_email: { Args: { _email: string }; Returns: string }
       availability_blocks: {
         Args: { _from: string; _tenant: string; _to: string }
@@ -9844,6 +9845,16 @@ export type Database = {
         Args: { _events: Json; _region: string; _tenant: string }
         Returns: Json
       }
+      invite_member: {
+        Args: {
+          _dry_run: boolean
+          _email: string
+          _employee: string
+          _role: Database["public"]["Enums"]["tenant_role"]
+          _tenant: string
+        }
+        Returns: Json
+      }
       invoice_check_range: {
         Args: { _from: string; _to: string }
         Returns: undefined
@@ -10015,6 +10026,36 @@ export type Database = {
         Returns: undefined
       }
       manager_flag_inbox: { Args: { _tenant: string }; Returns: Json }
+      member_for_admin: {
+        Args: { _membership: string; _tenant: string }
+        Returns: {
+          activated_at: string | null
+          commercial_access: boolean
+          created_at: string
+          created_by: string | null
+          email: string
+          id: string
+          invited_at: string
+          invited_by: string | null
+          role: Database["public"]["Enums"]["tenant_role"]
+          status: Database["public"]["Enums"]["membership_status"]
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tenant_memberships"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      member_reset_target: {
+        Args: { _membership: string; _tenant: string }
+        Returns: string
+      }
       module_enabled: {
         Args: { _module: string; _tenant: string }
         Returns: boolean
@@ -10432,6 +10473,10 @@ export type Database = {
         Args: { _from: string; _note?: string; _tenant: string; _to: string }
         Returns: string
       }
+      resend_member_invitation: {
+        Args: { _membership: string; _tenant: string }
+        Returns: string
+      }
       reserve_opportunity_number: {
         Args: {
           _expected_version: number
@@ -10506,6 +10551,10 @@ export type Database = {
       }
       revoke_commission_handover: {
         Args: { _handover: string; _reason: string; _tenant: string }
+        Returns: undefined
+      }
+      revoke_member_invitation: {
+        Args: { _membership: string; _tenant: string }
         Returns: undefined
       }
       save_cash_outflow: {

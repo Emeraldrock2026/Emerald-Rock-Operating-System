@@ -55,4 +55,20 @@ export const linkableMembersQuery = (tenantId: string) =>
     },
   });
 
+/** Everyone with access to the business, with invitation dates. The database returns rows only to Owner/Admins. */
+export const membersQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "members"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tenant_memberships")
+        .select("id, user_id, email, role, status, commercial_access, invited_at, activated_at, version")
+        .eq("tenant_id", tenantId)
+        .order("email")
+        .order("id");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
 export const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;

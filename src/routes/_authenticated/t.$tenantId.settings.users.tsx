@@ -1,16 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useTenant } from "@/lib/use-tenant";
@@ -18,21 +14,9 @@ import { can, type MembershipStatus, type TenantRole } from "@/lib/domain/permis
 import { formatTimestamp } from "@/lib/domain/dates";
 import { MEMBERSHIP_STATUS_LABEL, ROLE_LABEL } from "@/lib/labels";
 import { friendlyError, StaleRecordError } from "@/lib/db-errors";
-import { inviteMember } from "@/lib/members.functions";
-
-const membersQuery = (tenantId: string) =>
-  queryOptions({
-    queryKey: ["tenant", tenantId, "members"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tenant_memberships")
-        .select("id, user_id, email, role, status, commercial_access, invited_at, activated_at, version")
-        .eq("tenant_id", tenantId)
-        .order("email");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
+import { resendInvitation, sendMemberPasswordReset } from "@/lib/members.functions";
+import { InviteDialog } from "@/components/people/invite-dialog";
+import { employeesQuery, membersQuery } from "@/lib/people";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/settings/users")({
   head: () => ({
@@ -57,6 +41,30 @@ function UsersPage() {
   const qc = useQueryClient();
   const allowed = ctx.access ? can(ctx.access, "tenant.users.manage") : false;
   const members = useQuery({ ...membersQuery(tenantId), enabled: allowed });
+  const people = useQuery({ ...employeesQuery(tenantId), enabled: allowed });
+  const resendFn = useServerFn(resendInvitation);
+  const resetFn = useServerFn(sendMemberPasswordReset);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["tenant", tenantId, "members"] });
+  const resend = useMutation({
+    mutationFn: (v: { id: string; email: string }) => resendFn({ data: { tenantId, membershipId: v.id } }),
+    onSuccess: (r, v) => toast.success(r.emailSent ? `Invitation sent again to ${v.email}.` : `${v.email} already has a sign-in, so no email was sent. They only need to sign in.`),
+    onError: (e) => toast.error(friendlyError(e)),
+    onSettled: refresh,
+  });
+  const revoke = useMutation({
+    mutationFn: async (v: { id: string; email: string }) => {
+      const { error } = await supabase.rpc("revoke_member_invitation", { _tenant: tenantId, _membership: v.id });
+      if (error) throw error;
+    },
+    onSuccess: (_r, v) => toast.success(`Invitation for ${v.email} withdrawn.`),
+    onError: (e) => toast.error(friendlyError(e)),
+    onSettled: refresh,
+  });
+  const reset = useMutation({
+    mutationFn: (v: { id: string; email: string }) => resetFn({ data: { tenantId, membershipId: v.id } }),
+    onSuccess: (r, v) => toast.success(r.sent === "reset" ? `Password reset email sent to ${v.email}.` : `${v.email} hasn't chosen a password yet, so their invitation was sent again.`),
+    onError: (e) => toast.error(friendlyError(e)),
+  });
   const commercialOn = ctx.enabledModules.includes("commercial");
   const tz = ctx.tenant!.timezone;
 
@@ -82,7 +90,7 @@ function UsersPage() {
 
   return (
     <div className="max-w-6xl">
-      <PageHeader title="Users" description="People with access to this business." actions={<InviteDialog tenantId={tenantId} />} />
+      <PageHeader title="Users" description="People with access to this business." actions={<InviteDialog tenantId={tenantId} people={people.data} trigger={<Button>Invite person</Button>} />} />
       {members.isPending ? <p className="text-sm text-muted-foreground">Loading users…</p> : null}
       {members.isError ? <p role="alert" className="text-sm text-destructive">{friendlyError(members.error)}</p> : null}
       {members.data ? (
@@ -90,7 +98,7 @@ function UsersPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead>Status</TableHead>
+                <TableHead>Email</TableHead><TableHead>Profile</TableHead><TableHead>Role</TableHead><TableHead>Status</TableHead>
                 <TableHead>Fee access</TableHead><TableHead>Invited</TableHead><TableHead>Activated</TableHead>
                 <TableHead><span className="sr-only">Actions</span></TableHead>
               </TableRow>
@@ -98,10 +106,12 @@ function UsersPage() {
             <TableBody>
               {members.data.map((m) => {
                 const self = m.user_id === user.id;
-                const busy = update.isPending;
+                const busy = update.isPending || resend.isPending || revoke.isPending || reset.isPending;
+                const profile = people.data?.find((p) => p.user_id === m.user_id);
                 return (
                   <TableRow key={m.id}>
                     <TableCell className="font-medium">{m.email}{self ? <span className="ml-1 text-xs text-muted-foreground">(you)</span> : null}</TableCell>
+                    <TableCell className="text-sm">{profile ? profile.full_name : <span className="text-muted-foreground">Not linked</span>}</TableCell>
                     <TableCell>
                       {self || m.status === "removed" ? ROLE_LABEL[m.role] : (
                         <Select value={m.role} disabled={busy} onValueChange={(r) => update.mutate({ id: m.id, version: m.version, patch: { role: r as TenantRole } })}>
@@ -125,8 +135,14 @@ function UsersPage() {
                     <TableCell className="whitespace-nowrap text-sm">{formatTimestamp(m.invited_at, tz)}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm">{m.activated_at ? formatTimestamp(m.activated_at, tz) : "—"}</TableCell>
                     <TableCell className="whitespace-nowrap text-right">
-                      {self ? null : m.status === "active" || m.status === "invited" ? (
+                      {self ? null : m.status === "invited" ? (
                         <>
+                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => resend.mutate({ id: m.id, email: m.email })}>Resend invitation</Button>
+                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm(`Withdraw the invitation for ${m.email}? They will not be able to open this business.`)) revoke.mutate({ id: m.id, email: m.email }); }}>Withdraw invitation</Button>
+                        </>
+                      ) : m.status === "active" ? (
+                        <>
+                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm(`Email ${m.email} a link to choose a new password?`)) reset.mutate({ id: m.id, email: m.email }); }}>Send password reset</Button>
                           <Button size="sm" variant="ghost" disabled={busy} onClick={() => confirmStatus(m.id, m.version, "suspended", m.email)}>Suspend</Button>
                           <Button size="sm" variant="ghost" disabled={busy} onClick={() => confirmStatus(m.id, m.version, "removed", m.email)}>Remove</Button>
                         </>
@@ -141,52 +157,7 @@ function UsersPage() {
           </Table>
         </div>
       ) : null}
-      <p className="mt-3 text-xs text-muted-foreground">Removed people can be invited again. Their past changes stay in the history. If someone didn't get their invitation email, they can use “Forgot your password?” on the sign-in page with the same address.</p>
+      <p className="mt-3 text-xs text-muted-foreground">An invitation stays pending until the person signs in; you can send it again or withdraw it. People choose their own password from the emailed link, and it is never shown here. Removed people and withdrawn invitations can be invited again, and their past changes stay in the history.</p>
     </div>
-  );
-}
-
-function InviteDialog({ tenantId }: { tenantId: string }) {
-  const qc = useQueryClient();
-  const invite = useServerFn(inviteMember);
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<TenantRole>("employee");
-  const [error, setError] = useState<string | null>(null);
-  const m = useMutation({
-    mutationFn: () => invite({ data: { tenantId, email, role } }),
-    onSuccess: (r) => {
-      toast.success(r.emailSent ? `Invitation sent to ${email.trim()}.` : `${email.trim()} already has a login; they'll see this business next time they sign in.`);
-      setOpen(false); setEmail(""); setRole("employee"); setError(null);
-      qc.invalidateQueries({ queryKey: ["tenant", tenantId, "members"] });
-    },
-    onError: (e) => setError(friendlyError(e)),
-  });
-  const submit = (e: FormEvent) => { e.preventDefault(); if (!m.isPending) m.mutate(); };
-  return (
-    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setError(null); }}>
-      <DialogTrigger asChild><Button>Invite person</Button></DialogTrigger>
-      <DialogContent>
-        <DialogHeader><DialogTitle>Invite a person</DialogTitle></DialogHeader>
-        <form onSubmit={submit} className="space-y-4" noValidate>
-          <div className="space-y-1.5">
-            <Label htmlFor="invite-email">Email</Label>
-            <Input id="invite-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="invite-role">Role</Label>
-            <Select value={role} onValueChange={(r) => setRole(r as TenantRole)}>
-              <SelectTrigger id="invite-role"><SelectValue /></SelectTrigger>
-              <SelectContent>{(Object.keys(ROLE_LABEL) as TenantRole[]).map((r) => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={m.isPending || !email.trim()}>{m.isPending ? "Sending…" : "Send invitation"}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

@@ -2,52 +2,62 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { inviteMemberFlow, passwordResetFlow, resendInvitationFlow, type CallerSide, type MemberDeps, type PrivilegedSide } from "./members.server";
 
 const inviteSchema = z.object({
   tenantId: z.string().uuid(),
   email: z.string().trim().toLowerCase().email().max(254),
   role: z.enum(["owner_admin", "resource_manager", "employee"]),
+  employeeId: z.string().uuid().optional(),
 });
+const targetSchema = z.object({ tenantId: z.string().uuid(), membershipId: z.string().uuid() });
+
+interface CallerClient {
+  rpc(fn: never, args: never): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+  auth: { resetPasswordForEmail(email: string, options: { redirectTo: string }): Promise<{ error: { message: string } | null }> };
+}
+
+function deps(supabase: CallerClient): MemberDeps {
+  const request = getRequest();
+  const origin = request.headers.get("origin") ?? new URL(request.url).origin;
+  const caller: CallerSide = {
+    rpc: (fn, args) => supabase.rpc(fn as never, args as never),
+    resetPassword: (email, redirectTo) => supabase.auth.resetPasswordForEmail(email, { redirectTo }),
+  };
+  const privileged = async (): Promise<PrivilegedSide> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return {
+      loginState: async (email) => {
+        const r = await supabaseAdmin.rpc("auth_login_state", { _email: email });
+        return { data: r.data, error: r.error ? { message: r.error.message } : null };
+      },
+      sendInvite: async (email, redirectTo) => {
+        const r = await supabaseAdmin.auth.admin.inviteUserByEmail(email, { redirectTo });
+        return { error: r.error ? { message: r.error.message } : null };
+      },
+    };
+  };
+  return { caller, privileged, origin };
+}
 
 /**
- * Invites a person to a business. New people get an invitation email with a link to set their
- * password; people who already have a login are added and see the business next time they sign in.
+ * Invites a person to a business. New people get an invitation email with a link to set their own password; people
+ * who already have a working sign-in are added and see the business next time they sign in. The database decides who
+ * may invite before any email is sent.
  */
 export const inviteMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: z.input<typeof inviteSchema>) => inviteSchema.parse(input))
-  .handler(async ({ data, context }) => {
-    const { supabase } = context;
-    const [admin, platform] = await Promise.all([
-      supabase.rpc("is_tenant_admin", { _tenant: data.tenantId }),
-      supabase.rpc("is_platform_admin"),
-    ]);
-    if (admin.error) throw new Error(admin.error.message);
-    if (platform.error) throw new Error(platform.error.message);
-    if (!admin.data && !(platform.data && data.role === "owner_admin")) {
-      throw new Error("NOT_AUTHORISED: only an Owner/Admin can invite people");
-    }
+  .handler(async ({ data, context }) => inviteMemberFlow(deps(context.supabase as unknown as CallerClient), data));
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const lookup = await supabaseAdmin.rpc("auth_user_id_by_email", { _email: data.email });
-    if (lookup.error) throw new Error(lookup.error.message);
+/** Sends a pending invitation again. */
+export const resendInvitation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: z.input<typeof targetSchema>) => targetSchema.parse(input))
+  .handler(async ({ data, context }) => resendInvitationFlow(deps(context.supabase as unknown as CallerClient), data));
 
-    let emailSent = false;
-    if (!lookup.data) {
-      const request = getRequest();
-      const origin = request.headers.get("origin") ?? new URL(request.url).origin;
-      const invite = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
-        redirectTo: `${origin}/reset-password?welcome=1`,
-      });
-      if (invite.error) throw new Error(`INVITE_FAILED: ${invite.error.message}`);
-      emailSent = true;
-    }
-
-    const added = await supabase.rpc("add_member_invitation", {
-      _tenant: data.tenantId,
-      _email: data.email,
-      _role: data.role,
-    });
-    if (added.error) throw new Error(added.error.message);
-    return { membershipId: added.data, emailSent };
-  });
+/** Emails a member of the caller's business a link to choose a new password. No password is created or returned here. */
+export const sendMemberPasswordReset = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: z.input<typeof targetSchema>) => targetSchema.parse(input))
+  .handler(async ({ data, context }) => passwordResetFlow(deps(context.supabase as unknown as CallerClient), data));
