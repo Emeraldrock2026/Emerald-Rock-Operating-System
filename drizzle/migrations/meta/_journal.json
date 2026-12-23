@@ -792,6 +792,13 @@
       "when": 1798047456079,
       "tag": "0112_walkthrough_fixes_workflow_onboarding_archive_handover",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1798047803932,
+      "tag": "0113_onboarding_enquiry_link_readable",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,2 @@
+-- The enquiry an onboarding form was sent from is readable by the people who can already read the form (Owner/Admins with commercial access, by the existing policy).
+grant select (for_opportunity_id) on public.client_onboardings to authenticated;
