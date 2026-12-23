@@ -95,3 +95,28 @@ describe("proposal PDF", () => {
     expect(text).toContain("DRAFT");
   });
 });
+
+describe("proposal PDF with the fee schedule", () => {
+  it("prints one schedule with set-up once, the fee summary, 55p mileage, the chosen invoicing schedule and the merged agreement", async () => {
+    const { commissionLines, newCommission } = await import("@/lib/domain/commission-schedule");
+    const master = { grades: [{ grade: "Test grade", rate: 9900, max: null }, { grade: "Range grade", rate: 9200, max: 11650 }], founder_rate: 7500, options: {}, contracts: [], services: {},
+      defaults: { invoice: "last_thursday" as const, invoice_detail: "", payment_days: 14, day_qty: 800, lunch_minutes: 60, overtime: "Hours beyond 8 in a day are overtime.", mileage_pence: 55, expenses: "At cost, with receipts.", valid_days: 14, vat: "add_20" as const } };
+    const commission = { ...newCommission(master), total_qty: 8800, rate: 7500, services: ["TND"], stages: [{ label: "Stage 1", title: "Tender programme", scope: "Build the programme.", deliverable: "Programme in native and PDF.", grade: "", qty: 0, rate: 0 }],
+      client: { ...newCommission(master).client, company_no: "87654321", registered_address: "1 High Street\nYork" },
+      agreement: { version: 1, clauses: [{ ref: "", level: 0, text: "EMERALD ROCK PROJECT NUMBER: {{project_number}}" }, { ref: "", level: 0, text: "{{client_name}}, Company number {{client_company_no}}, whose registered office is {{client_address}}" }, { ref: "11", level: 0, text: "COMPENSATION" },
+        { ref: "11.1", level: 1, text: "Invoices for services rendered will either be submitted for payment {{invoice_frequency}} or at such other times as the Company may decide. The final date for payment is {{payment_days}} days from the date of the invoice." }] } };
+    const c: ProposalContent = { ...content, scope: "", deliverables: "", terms: "", lines: commissionLines(commission), commission };
+    const pdf = await buildProposalPdf(snap({ content: c }), { draft: true, brand });
+    const text = pdf.drawn.map((d) => d.text).join(" ");
+    expect(pdf.drawn.filter((d) => d.text.startsWith("Stage 0 – Contractual engagement and project set-up"))).toHaveLength(1);
+    expect(text).toContain("88 hours inclusive at £75.00 an hour: £6,600.00 excluding VAT, being 2 hours of set-up and 86 hours of delivery.");
+    expect(text).toContain("£7,920.00");
+    expect(text).toContain("Mileage is charged at 55p (£0.55) per mile.");
+    expect(text).toContain("£92.00 to £116.50 an hour");
+    expect(text).toMatch(/submitted for payment monthly, on the last Thursday of each month, or at such other/);
+    expect(text).toContain("EMERALD ROCK PROJECT NUMBER: ERC-26-0556-BUI-TND");
+    expect(text).toContain("Company number 87654321, whose registered office is 1 High Street, York");
+    expect(text).not.toMatch(/bi-weekly|\{\{/);
+    for (const d of pdf.drawn) { expect(d.x).toBeGreaterThanOrEqual(PAGE.margin - 0.5); expect(d.x + d.width).toBeLessThanOrEqual(PAGE.width - PAGE.margin + 0.5); }
+  });
+});

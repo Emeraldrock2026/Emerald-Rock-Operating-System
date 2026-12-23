@@ -78,3 +78,4 @@ use the editor.
 - Signing: function-only; demo never unlocks.
 - Fees: function-only; approved variations; guard_invoice_draft_fee(); fee_time_rule().
 - WIP: project_financials(); revision; director.ts arranges.
+- Commission: stage moves only via commission_advance() (gates in commission_missing); proposal schedule lines derive from content.commission (Stage 0 once); rate card and agreement text are per-tenant rows, never in JS.

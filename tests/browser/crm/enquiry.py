@@ -182,4 +182,4 @@ async def main():
             print("FAIL", str(e).split("Call log")[0][:700]); print((await page.locator("body").aria_snapshot())[:3500])
         clean=mk.report(); print(f"width {W}: {ok} passed of 7;", "nothing reached the database" if clean else "CHECK THE LISTS ABOVE")
         await page.unroute_all(behavior="ignoreErrors"); await b.close()
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())

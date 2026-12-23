@@ -238,3 +238,20 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] A2 Screens: Project team tab, Owner/Admin-only New project and pipeline, "Project not shared with you" for unshared bookings, manager totals for unseen bookings. Page check tests/browser/nav/register.py (13 at 1280 and 390).
 - [x] A3 Follow-up (migration 0101, review finding): hours and expenses already on an unshared project can only be left or reduced, never added to, reworded or submitted. Own CV confirmed to list assigned projects only (employee_cv_source already filtered by can_view_project). Checks extended to 159: CV before/after/removed, stored file read and upload, approver and planner redaction, number register, commercial history.
 - [ ] A4 Still open: approver and planner redaction not page-checked; older database check files not re-run against the new rules; managers still read every client record (kept by decision); a person's own bookings still carry the unshared project's internal id.
+
+## Commission workflow PW01–PW12 (brief: 23/12/2026)
+- [x] Pricing priority: Stage 0 two hours once, total hours with remaining allowance, simple or detailed split, 55p mileage for new proposals, one schedule and fee summary (database + editor + PDF)
+- [x] PW01 eight-stage workflow with gates, mandatory checks, exceptions, hold, history, crib cards on enquiry and project pages
+- [x] PW02 Commission settings: rate card, defaults, dropdown lists, contract profiles, guidance versions, agreement review
+- [x] PW03 approved onboarding form linked once and used to fill proposal client details
+- [x] PW04 service templates for 12 services, combine, add/remove/reorder, conflicting exclusions flagged
+- [x] PW05 fee schedule in the real proposal editor, PDF, immutable revisions; ERSF03 stored for ERC with numbering review gate
+- [x] PW06 appointment gate reuses signing and purchase order records; documented director exception
+- [x] PW07 launch pack versions and acknowledgements for the allocated team
+- [x] PW08 programme register fields, movement, float, trend, health; independent programme types
+- [x] PW09 integrity checklist and reviewer approval before issue
+- [x] PW10 delivery: hours and fee against budget for directors; changes through existing variations
+- [x] PW11 close-out, debrief actions, commercial close, read-only archive and benchmark
+- [x] PW12 rolled-back database checks (109), rule tests, mocked page checks desktop and phone
+- [ ] Open: Dan to confirm ERSF03 clause numbering (no clause 10 in the supplied text) in Settings > Commission settings before any proposal with the agreement can be finalised
+- [ ] Open: master editor for service templates (per-proposal editing works); document pickers for programme PDF/narrative/correspondence links (typed references today); VAT rate other than 20%; cross-project benchmark list; older guided tender template still has its own editable Stage 0 and "bi-weekly" wording; older proposals/registers database check files need refreshing; client PO upload and reconciliation reuse the existing signing and appointment screens rather than a new screen
