@@ -1540,6 +1540,123 @@ export type Database = {
           },
         ]
       }
+      commission_settings: {
+        Row: {
+          settings: NonNullable<Json>
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          settings: NonNullable<Json>
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          settings?: NonNullable<Json>
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commission_settings_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          settings: NonNullable<Json>
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          settings: NonNullable<Json>
+          tenant_id: string
+          version: number
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          settings?: NonNullable<Json>
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_settings_history_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commission_terms: {
+        Row: {
+          clauses: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          id: string
+          numbering_reviewed_at: string | null
+          numbering_reviewed_by: string | null
+          source_note: string
+          tenant_id: string
+          title: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          clauses: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          numbering_reviewed_at?: string | null
+          numbering_reviewed_by?: string | null
+          source_note?: string
+          tenant_id: string
+          title: string
+          version: number
+        }
+        Update: {
+          clauses?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          numbering_reviewed_at?: string | null
+          numbering_reviewed_by?: string | null
+          source_note?: string
+          tenant_id?: string
+          title?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_terms_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comparison_findings: {
         Row: {
           amended_summary: string | null
@@ -7657,6 +7774,45 @@ export type Database = {
         }
         Relationships: []
       }
+      workflow_guidance: {
+        Row: {
+          content: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          id: string
+          stage: string
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          content: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          stage: string
+          tenant_id: string
+          version: number
+        }
+        Update: {
+          content?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          stage?: string
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_guidance_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       working_patterns: {
         Row: {
           created_at: string
@@ -8584,6 +8740,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      commission_clauses_clean: { Args: { _v: Json }; Returns: Json }
+      commission_rate_card_clean: { Args: { _v: Json }; Returns: Json }
+      commission_settings_clean: { Args: { _s: Json }; Returns: Json }
+      commission_settings_current: { Args: { _tenant: string }; Returns: Json }
+      commission_settings_default: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      commission_terms_clean: { Args: { _t: Json }; Returns: Json }
       complete_client_follow_up: {
         Args: { _activity: string; _expected_version: number; _tenant: string }
         Returns: number
@@ -9137,6 +9302,18 @@ export type Database = {
         Returns: string
       }
       other_active_admins: { Args: { _tenant: string }; Returns: number }
+      pc_int: {
+        Args: { _k: string; _max: number; _min: number; _o: Json }
+        Returns: number
+      }
+      pc_list: {
+        Args: { _max_items: number; _max_len: number; _v: Json; _what: string }
+        Returns: Json
+      }
+      pc_text: {
+        Args: { _k: string; _max: number; _o: Json; _required?: boolean }
+        Returns: string
+      }
       perf_current_manager: {
         Args: { _employee: string; _tenant: string }
         Returns: string
@@ -9264,6 +9441,9 @@ export type Database = {
         Returns: boolean
       }
       proposal_clean: { Args: { _c: Json }; Returns: Json }
+      proposal_commission_clean: { Args: { _m: Json }; Returns: Json }
+      proposal_commission_lines: { Args: { _m: Json }; Returns: Json }
+      proposal_commission_problems: { Args: { _c: Json }; Returns: string[] }
       proposal_object_ok: { Args: { _name: string }; Returns: boolean }
       proposal_problems: { Args: { _c: Json }; Returns: string[] }
       proposal_revision_code: { Args: { _n: number }; Returns: string }
@@ -9507,6 +9687,10 @@ export type Database = {
         Args: { _accept: boolean; _change: string }
         Returns: undefined
       }
+      review_commission_terms: {
+        Args: { _confirmed: boolean; _tenant: string; _version: number }
+        Returns: undefined
+      }
       review_comparison_finding: {
         Args: { _amended?: string; _decision: string; _finding: string }
         Returns: string
@@ -9531,6 +9715,20 @@ export type Database = {
           _tenant: string
         }
         Returns: string
+      }
+      save_commission_settings: {
+        Args: { _expected_version: number; _settings: Json; _tenant: string }
+        Returns: number
+      }
+      save_commission_terms: {
+        Args: {
+          _clauses: Json
+          _expected_version: number
+          _note: string
+          _tenant: string
+          _title: string
+        }
+        Returns: number
       }
       save_development_goal: {
         Args: {
@@ -9699,6 +9897,15 @@ export type Database = {
       }
       save_timesheet: {
         Args: { _lines: Json; _timesheet: string; _version: number }
+        Returns: number
+      }
+      save_workflow_guidance: {
+        Args: {
+          _content: Json
+          _expected_version: number
+          _stage: string
+          _tenant: string
+        }
         Returns: number
       }
       select_xero_invoices_for_cash: {
@@ -10208,6 +10415,17 @@ export type Database = {
         Args: { _request: string; _tenant: string; _version: number }
         Returns: undefined
       }
+      workflow_guidance_clean: { Args: { _c: Json }; Returns: Json }
+      workflow_guidance_current: { Args: { _tenant: string }; Returns: Json }
+      workflow_guidance_default: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      workflow_guidance_for: {
+        Args: { _stage: string; _tenant: string }
+        Returns: Json
+      }
+      workflow_stage_no: { Args: { _stage: string }; Returns: number }
       workload_forecast: { Args: { _tenant: string }; Returns: Json }
       xero_activate_run: {
         Args: {

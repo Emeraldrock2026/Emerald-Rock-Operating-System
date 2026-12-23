@@ -729,6 +729,13 @@
       "when": 1797959697449,
       "tag": "0103_enquiry_reference_enforced",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1798016139229,
+      "tag": "0104_commission_master_settings_and_fee_schedule",
+      "breakpoints": true
     }
   ]
 }
