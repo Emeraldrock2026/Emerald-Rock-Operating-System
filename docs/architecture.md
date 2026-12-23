@@ -4,8 +4,8 @@
 - One shared app and one shared database. Every tenant-owned row carries `tenant_id`.
 - Database: Lovable Cloud. Schema changes are versioned migrations.
 - Environments: today one Lovable Cloud database serves both the preview and any published app.
-  A separate production environment must be set up before live business use. The app shows the
-  current environment in its header.
+  The app uses neutral Emerald Rock OS branding and the active business name; only demo
+  businesses carry a Demo business indicator. These labels do not imply environment isolation.
 - Privileged keys stay server-side; the browser only holds the publishable key.
 
 ## Tenancy

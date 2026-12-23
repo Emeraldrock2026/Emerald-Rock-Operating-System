@@ -32,7 +32,7 @@ import { DEFAULT_BRANDING, type Appearance } from "@/lib/domain/brand";
 import { accentIsDark, brandStyle, logoUrlQuery } from "@/lib/branding";
 import { getPersonalAppearance, savePersonalAppearance, setBusinessAppearance, subscribeAppearance } from "@/lib/appearance";
 import { friendlyError } from "@/lib/db-errors";
-import { ENVIRONMENT_LABEL, ROLE_LABEL } from "@/lib/labels";
+import { APP_NAME, ROLE_LABEL } from "@/lib/labels";
 import { forgetOtherTenants, isUsable, myMembershipsQuery, type TenantContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -412,7 +412,7 @@ function UserMenu({ ctx, email, userId, tenant, onNavigate }: { ctx: TenantConte
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <p className="mt-1 px-2 font-mono text-[10px] uppercase tracking-[0.14em] text-sidebar-foreground/60">Emerald Rock OS · {ENVIRONMENT_LABEL}</p>
+      <p className="mt-1 px-2 font-mono text-[10px] uppercase tracking-[0.14em] text-sidebar-foreground/60">{APP_NAME}</p>
     </div>
   );
 }

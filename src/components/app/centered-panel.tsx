@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import skyline from "@/assets/art/line-skyline.webp.asset.json";
-import { ENVIRONMENT_LABEL } from "@/lib/labels";
+import { APP_NAME } from "@/lib/labels";
 
 /** Sign-in, password and access pages: black, the Emerald Rock lockup, one centred panel and the skyline along the foot. */
 export function CenteredPanel({ title, description, children }: { title: string; description?: ReactNode; children?: ReactNode }) {
@@ -21,7 +21,7 @@ export function CenteredPanel({ title, description, children }: { title: string;
         {description ? <div className="mt-2 text-center text-[15px] text-sidebar-foreground/85">{description}</div> : null}
         {children ? <div className="mt-7 text-left">{children}</div> : null}
       </div>
-      <p className="mt-4 font-mono text-xs text-sidebar-foreground/60">Emerald Rock OS · {ENVIRONMENT_LABEL}</p>
+      <p className="mt-4 font-mono text-xs text-sidebar-foreground/60">{APP_NAME}</p>
     </main>
   );
 }

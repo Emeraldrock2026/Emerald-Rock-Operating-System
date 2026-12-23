@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { BrandMark } from "@/components/app/brand-mark";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/components/app/sign-out";
-import { ENVIRONMENT_LABEL } from "@/lib/labels";
+import { APP_NAME } from "@/lib/labels";
 
 /** Layout for platform administration. Deliberately separate from any business's workspace. */
 export function AdminFrame({ email, children }: { email: string; children: ReactNode }) {
@@ -36,7 +36,7 @@ export function AdminFrame({ email, children }: { email: string; children: React
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-      <p className="pb-6 text-center font-mono text-xs text-muted-foreground">{ENVIRONMENT_LABEL}</p>
+      <p className="pb-6 text-center font-mono text-xs text-muted-foreground">{APP_NAME}</p>
     </div>
   );
 }

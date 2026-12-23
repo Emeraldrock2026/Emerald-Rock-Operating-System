@@ -13,5 +13,5 @@ export const MEMBERSHIP_STATUS_LABEL: Record<MembershipStatus, string> = {
   removed: "Removed",
 };
 
-/** Only one environment exists today; change this when a separate live environment is set up. */
-export const ENVIRONMENT_LABEL = "Test environment";
+/** Product branding, not a claim about deployment or data isolation. */
+export const APP_NAME = "Emerald Rock OS";
