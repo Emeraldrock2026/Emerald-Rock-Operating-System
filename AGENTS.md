@@ -77,5 +77,5 @@ use the editor.
 - Numbering: settings row = project_numbers register (function-only); else counter.
 - Signing: function-only; demo never unlocks.
 - Fees: function-only; approved variations; guard_invoice_draft_fee(); fee_time_rule().
-- WIP: project_financials(); revision; director.ts arranges.
-- Commission: commission_advance() only; content.commission derives lines; rates/terms per-tenant rows, never JS.
+- WIP: project_financials(); director.ts arranges.
+- Commission: commission_advance() only; content.commission derives lines; rates/terms per-tenant rows.
