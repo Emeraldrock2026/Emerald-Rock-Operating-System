@@ -1,103 +1,85 @@
--- RFIs, early warnings and programmes checks (stage P6). Run through the backend SQL tool; everything rolls back.
--- Uses the Harbour Planning test project HPD-0001 with RFIs, Early warnings and Programmes on. Dan is its project admin.
--- Expected: admin_close=closed, closed_flag=true, ew_first=open, ew_member_close=refused ADMIN_ONLY_STATUS, member_reopen=refused ADMIN_ONLY_STATUS,
---   member_rfi=ok, member_respond_blank=refused RESPONSE_REQUIRED, member_responded=responded, other_business_sees=0, prog_current=current,
---   prog_member_current=refused ADMIN_ONLY_STATUS, prog_no_file=refused PROGRAMME_FILE_REQUIRED, prog_old=superseded, rfi_off_member=0,
---   rfi_off_admin=1, rfi_off_edit=refused, prog_ref=<project>-PRG-000n, viewer_rfi=refused, viewer_comment=refused, member_comment=ok, bad_status=refused BAD_STATUS,
---   rfi_closed_on=set, ew_closed_on=set, ew_reopen_clears=cleared (added stage 10 after shared-rule changes)
-begin;
-create temp table r(k text, v text) on commit drop;
-create temp table ids(k text, v uuid) on commit drop;
-grant all on r, ids to authenticated;
-insert into ids values ('t','8a22502a-072a-4d17-92b2-03f6482ff26a'), ('p','e977adf3-28db-49d1-87e2-caeb01bc14ad'),
-  ('f', gen_random_uuid()), ('mem','10000000-0000-0000-0000-0000000000e1'), ('vw','10000000-0000-0000-0000-0000000000e2'), ('out','10000000-0000-0000-0000-0000000000e3');
-insert into tenant_memberships (tenant_id, user_id, email, role, status) values
-  ((select v from ids where k='t'), (select v from ids where k='mem'), 'mem@test.invalid', 'employee', 'active'),
-  ((select v from ids where k='t'), (select v from ids where k='vw'), 'vw@test.invalid', 'employee', 'active'),
-  ('9dc6a64c-5c2c-4b23-885c-a1fed0adc2a7', (select v from ids where k='out'), 'out@test.invalid', 'owner_admin', 'active');
-insert into employees (tenant_id, full_name, user_id) values
-  ((select v from ids where k='t'), 'Mem', (select v from ids where k='mem')), ((select v from ids where k='t'), 'View', (select v from ids where k='vw'));
-insert into project_team (tenant_id, project_id, employee_id, project_role)
-  select e.tenant_id, (select v from ids where k='p'), e.id, case when e.user_id = (select v from ids where k='mem') then 'member' else 'viewer' end
-  from employees e where e.user_id in ((select v from ids where k='mem'), (select v from ids where k='vw'));
-insert into project_files (id, tenant_id, project_id, module_id, title, current_version) values ((select v from ids where k='f'), (select v from ids where k='t'), (select v from ids where k='p'), 'programmes', 'prog.pdf', 1);
+-- RFIs, early warnings and programmes (untyped, as before the programme types): who may raise, respond, close and reopen; file needed to make a programme current;
+-- same-module supersede; references; comments; another business; a module switched off for the project.
+-- Rewritten 23/12/2026 to use made-up fixtures only (exact ...d9xx ids); the earlier file borrowed a demo project and added a login to a real business.
+-- The final RESULT exception rolls everything back, helpers included. Expect fails empty.
+create function pg_temp.act(_u uuid) returns void language plpgsql as $$
+begin execute 'reset role'; if _u is null then perform set_config('request.jwt.claims','',true); else perform set_config('request.jwt.claims',json_build_object('sub',_u,'role','authenticated')::text,true); execute 'set local role authenticated'; end if; end $$;
+create function pg_temp.refused(_what text, _sql text, _like text) returns text language plpgsql as $$
+begin execute _sql; return _what||': was allowed;'; exception when others then if sqlerrm like _like then return ''; else return _what||': '||sqlerrm||';'; end if; end $$;
+do $$
+declare
+ t uuid:='00000000-0000-0000-0000-00000000d901'; t2 uuid:='00000000-0000-0000-0000-00000000d902';
+ u uuid:='10000000-0000-0000-0000-00000000d901'; mem uuid:='10000000-0000-0000-0000-00000000d902'; vw uuid:='10000000-0000-0000-0000-00000000d903'; o uuid:='10000000-0000-0000-0000-00000000d904';
+ em uuid:='20000000-0000-0000-0000-00000000d902'; ev uuid:='20000000-0000-0000-0000-00000000d903';
+ c uuid:='30000000-0000-0000-0000-00000000d901'; pj uuid:='60000000-0000-0000-0000-00000000d901'; f uuid:='80000000-0000-0000-0000-00000000d901';
+ tq text:=quote_literal('00000000-0000-0000-0000-00000000d901'); pq text:=quote_literal('60000000-0000-0000-0000-00000000d901');
+ rfi uuid; ew uuid; pa uuid; pb uuid; n int; x text; passes int:=0; fails text:='';
+begin
+ perform pg_temp.act(null);
+ insert into tenants(id,business_name,display_name,project_prefix,is_demo) values(t,'Register SQL acceptance','Reg SQL','RGA',true),(t2,'Register SQL other','Reg other','RGO',true);
+ update tenant_modules set enabled=true where tenant_id in(t,t2) and module_id in('clients_projects','resource_planning','rfis','early_warnings','programmes','documents');
+ insert into tenant_memberships(tenant_id,user_id,email,role,status) values(t,u,'owner@rga.test','owner_admin','active'),(t,mem,'mem@rga.test','employee','active'),(t,vw,'vw@rga.test','employee','active'),(t2,o,'owner@rgo.test','owner_admin','active');
+ insert into employees(id,tenant_id,full_name,user_id) values(em,t,'Mem Planner',mem),(ev,t,'Vi Viewer',vw);
+ insert into clients(id,tenant_id,name,active) values(c,t,'Acme Developments',true);
+ insert into projects(id,tenant_id,reference,name,client_id,status,start_date,planned_finish_date) values(pj,t,'RGA-0001','Register test project',c,'active',current_date,current_date+30);
+ insert into project_modules(tenant_id,project_id,module_id) values(t,pj,'rfis'),(t,pj,'early_warnings'),(t,pj,'programmes');
+ insert into project_team(tenant_id,project_id,employee_id,project_role) values(t,pj,em,'member'),(t,pj,ev,'viewer');
+ insert into project_files(id,tenant_id,project_id,module_id,title,current_version) values(f,t,pj,'programmes','prog.pdf',1);
 
--- Member raises an RFI, can respond but not close
-select set_config('request.jwt.claims', json_build_object('sub', (select v from ids where k='mem'), 'role', 'authenticated')::text, true);
-set local role authenticated;
-insert into project_records (tenant_id, project_id, module_id, title, status) values ((select v from ids where k='t'), (select v from ids where k='p'), 'rfis', 'RFI test', 'open');
-insert into r values ('member_rfi','ok');
-insert into ids select 'rfi', id from project_records where title = 'RFI test';
-do $$ begin update project_records set status = 'responded' where id = (select v from ids where k='rfi');
-  insert into r values ('member_respond_blank','ALLOWED'); exception when others then insert into r values ('member_respond_blank','refused ' || sqlerrm); end $$;
-do $$ begin update project_records set status = 'waiting' where id = (select v from ids where k='rfi');
-  insert into r values ('bad_status','ALLOWED'); exception when others then insert into r values ('bad_status','refused ' || sqlerrm); end $$;
-update project_records set status = 'responded', fields = '{"response":"Use detail 4"}' where id = (select v from ids where k='rfi');
-insert into r select 'member_responded', status from project_records where id = (select v from ids where k='rfi');
-insert into record_comments (tenant_id, record_id, body, author_id) values ((select v from ids where k='t'), (select v from ids where k='rfi'), 'Noted', auth.uid());
-insert into r values ('member_comment','ok');
-insert into project_records (tenant_id, project_id, module_id, title, status) values ((select v from ids where k='t'), (select v from ids where k='p'), 'early_warnings', 'EW test', 'draft');
-insert into r select 'ew_first', status from project_records where title = 'EW test';
-do $$ begin update project_records set status = 'closed' where title = 'EW test';
-  insert into r values ('ew_member_close','ALLOWED'); exception when others then insert into r values ('ew_member_close','refused ' || sqlerrm); end $$;
-insert into project_records (tenant_id, project_id, module_id, title, status, fields) values ((select v from ids where k='t'), (select v from ids where k='p'), 'programmes', 'Prog A', 'submitted', json_build_object('file_id', (select v from ids where k='f'))::jsonb);
-do $$ begin update project_records set status = 'current' where title = 'Prog A';
-  insert into r values ('prog_member_current','ALLOWED'); exception when others then insert into r values ('prog_member_current','refused ' || sqlerrm); end $$;
-reset role;
+ -- A member raises an RFI and can respond, but not without a response, not to an unknown status, and cannot close.
+ perform pg_temp.act(mem);
+ insert into project_records(tenant_id,project_id,module_id,title,status) values(t,pj,'rfis','RFI test','open') returning id into rfi;
+ if rfi is not null and (select reference from project_records where id=rfi) like 'RGA-0001-RFI-%' then passes:=passes+1; else fails:=fails||'member raises an RFI with a reference;'; end if;
+ x:=pg_temp.refused('responded without a response','update project_records set status=''responded'' where id='||quote_literal(rfi),'RESPONSE_REQUIRED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('unknown status','update project_records set status=''waiting'' where id='||quote_literal(rfi),'BAD_STATUS%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ update project_records set status='responded', fields='{"response":"Use detail 4"}' where id=rfi;
+ if (select status from project_records where id=rfi)='responded' then passes:=passes+1; else fails:=fails||'member responds;'; end if;
+ insert into record_comments(tenant_id,record_id,body,author_id) values(t,rfi,'Noted',auth.uid());
+ if (select count(*) from record_comments where record_id=rfi)=1 then passes:=passes+1; else fails:=fails||'member comments;'; end if;
+ insert into project_records(tenant_id,project_id,module_id,title,status) values(t,pj,'early_warnings','EW test','draft') returning id into ew;
+ if (select status from project_records where id=ew)='open' then passes:=passes+1; else fails:=fails||'early warning starts open: '||(select status from project_records where id=ew)||';'; end if;
+ x:=pg_temp.refused('member closes an early warning','update project_records set status=''closed'' where id='||quote_literal(ew),'ADMIN_ONLY_STATUS%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ insert into project_records(tenant_id,project_id,module_id,title,status,fields) values(t,pj,'programmes','Prog A','submitted',jsonb_build_object('file_id',f)) returning id into pa;
+ x:=pg_temp.refused('member makes a programme current','update project_records set status=''current'' where id='||quote_literal(pa),'ADMIN_ONLY_STATUS%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
 
--- Viewer can't raise or comment
-select set_config('request.jwt.claims', json_build_object('sub', (select v from ids where k='vw'), 'role', 'authenticated')::text, true);
-set local role authenticated;
-do $$ begin insert into project_records (tenant_id, project_id, module_id, title) values ((select v from ids where k='t'), (select v from ids where k='p'), 'rfis', 'V');
-  insert into r values ('viewer_rfi','ALLOWED'); exception when others then insert into r values ('viewer_rfi','refused'); end $$;
-do $$ begin insert into record_comments (tenant_id, record_id, body, author_id) values ((select v from ids where k='t'), (select v from ids where k='rfi'), 'x', auth.uid());
-  insert into r values ('viewer_comment','ALLOWED'); exception when others then insert into r values ('viewer_comment','refused'); end $$;
-reset role;
+ -- A viewer cannot raise or comment.
+ perform pg_temp.act(vw);
+ x:=pg_temp.refused('viewer raises an RFI','insert into project_records(tenant_id,project_id,module_id,title) values('||tq||','||pq||',''rfis'',''V'')','%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('viewer comments','insert into record_comments(tenant_id,record_id,body,author_id) values('||tq||','||quote_literal(rfi)||',''x'',auth.uid())','%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ if (select count(*) from project_records where project_id=pj)=3 then passes:=passes+1; else fails:=fails||'viewer reads the registers;'; end if;
 
--- Project admin closes, makes programmes current (previous one superseded)
-select set_config('request.jwt.claims', '{"sub":"7f62dbef-3d8c-428c-8f90-904bd01ea448","role":"authenticated"}', true);
-set local role authenticated;
-update project_records set status = 'closed' where id = (select v from ids where k='rfi');
-insert into r select 'admin_close', status from project_records where id = (select v from ids where k='rfi');
-insert into r select 'closed_flag', is_closed::text from project_records where id = (select v from ids where k='rfi');
-insert into r select 'rfi_closed_on', case when completed_on is not null then 'set' else 'missing' end from project_records where id = (select v from ids where k='rfi');
-update project_records set status = 'closed' where title = 'EW test';
-insert into r select 'ew_closed_on', case when completed_on is not null then 'set' else 'missing' end from project_records where title = 'EW test';
-update project_records set status = 'open' where title = 'EW test';
-insert into r select 'ew_reopen_clears', case when completed_on is null then 'cleared' else 'kept' end from project_records where title = 'EW test';
-do $$ begin insert into project_records (tenant_id, project_id, module_id, title, status) values ((select v from ids where k='t'), (select v from ids where k='p'), 'programmes', 'Prog none', 'current');
-  insert into r values ('prog_no_file','ALLOWED'); exception when others then insert into r values ('prog_no_file','refused ' || sqlerrm); end $$;
-update project_records set status = 'current' where title = 'Prog A';
-insert into project_records (tenant_id, project_id, module_id, title, status, fields) values ((select v from ids where k='t'), (select v from ids where k='p'), 'programmes', 'Prog B', 'current', json_build_object('file_id', (select v from ids where k='f'))::jsonb);
-insert into r select 'prog_old', status from project_records where title = 'Prog A';
-insert into r select 'prog_current', status from project_records where title = 'Prog B';
-insert into r select 'prog_ref', reference from project_records where title = 'Prog B';
-reset role;
+ -- The project's admin (here the Owner/Admin) closes, reopens and makes programmes current; the earlier current programme is superseded.
+ perform pg_temp.act(u);
+ update project_records set status='closed' where id=rfi;
+ if (select status='closed' and is_closed and completed_on is not null from project_records where id=rfi) then passes:=passes+1; else fails:=fails||'admin closes the RFI;'; end if;
+ update project_records set status='closed' where id=ew;
+ if (select completed_on is not null from project_records where id=ew) then passes:=passes+1; else fails:=fails||'early warning closed date;'; end if;
+ update project_records set status='open' where id=ew;
+ if (select completed_on is null and not is_closed from project_records where id=ew) then passes:=passes+1; else fails:=fails||'reopening clears the closed date;'; end if;
+ x:=pg_temp.refused('current programme without a file','insert into project_records(tenant_id,project_id,module_id,title,status) values('||tq||','||pq||',''programmes'',''Prog none'',''current'')','PROGRAMME_FILE_REQUIRED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ update project_records set status='current' where id=pa;
+ insert into project_records(tenant_id,project_id,module_id,title,status,fields) values(t,pj,'programmes','Prog B','current',jsonb_build_object('file_id',f)) returning id into pb;
+ if (select status from project_records where id=pa)='superseded' and (select status from project_records where id=pb)='current' and (select reference from project_records where id=pb) like 'RGA-0001-PRG-000_' then passes:=passes+1; else fails:=fails||'programme supersede and reference;'; end if;
+ if (select status from project_records where id=rfi)='closed' and (select status from project_records where id=ew)='open' then passes:=passes+1; else fails:=fails||'a programme change touched another register;'; end if;
 
--- Member can't reopen a closed RFI
-select set_config('request.jwt.claims', json_build_object('sub', (select v from ids where k='mem'), 'role', 'authenticated')::text, true);
-set local role authenticated;
-do $$ begin update project_records set status = 'open' where id = (select v from ids where k='rfi');
-  insert into r values ('member_reopen','ALLOWED'); exception when others then insert into r values ('member_reopen','refused ' || sqlerrm); end $$;
-reset role;
+ -- A member cannot reopen a closed RFI.
+ perform pg_temp.act(mem);
+ x:=pg_temp.refused('member reopens a closed RFI','update project_records set status=''open'' where id='||quote_literal(rfi),'ADMIN_ONLY_STATUS%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
 
--- Another business sees nothing
-select set_config('request.jwt.claims', json_build_object('sub', (select v from ids where k='out'), 'role', 'authenticated')::text, true);
-set local role authenticated;
-insert into r select 'other_business_sees', count(*)::text from project_records where project_id = (select v from ids where k='p');
-reset role;
+ -- Another business sees nothing.
+ perform pg_temp.act(o);
+ if (select count(*) from project_records where project_id=pj)=0 and (select count(*) from record_comments where record_id=rfi)=0 then passes:=passes+1; else fails:=fails||'other business reads records;'; end if;
 
--- RFIs switched off for the project
-delete from project_modules where project_id = (select v from ids where k='p') and module_id = 'rfis';
-select set_config('request.jwt.claims', json_build_object('sub', (select v from ids where k='mem'), 'role', 'authenticated')::text, true);
-set local role authenticated;
-insert into r select 'rfi_off_member', count(*)::text from project_records where id = (select v from ids where k='rfi');
-reset role;
-select set_config('request.jwt.claims', '{"sub":"7f62dbef-3d8c-428c-8f90-904bd01ea448","role":"authenticated"}', true);
-set local role authenticated;
-insert into r select 'rfi_off_admin', count(*)::text from project_records where id = (select v from ids where k='rfi');
-do $$ declare n int; begin update project_records set title = 'changed' where id = (select v from ids where k='rfi'); get diagnostics n = row_count;
-  insert into r values ('rfi_off_edit', case when n = 0 then 'refused' else 'ALLOWED' end); exception when others then insert into r values ('rfi_off_edit','refused'); end $$;
-reset role;
-select string_agg(k||'='||v, ' ; ' order by k) res from r;
-rollback;
+ -- RFIs switched off for this project: members see nothing, the admin keeps read-only history.
+ perform pg_temp.act(null);
+ delete from project_modules where tenant_id=t and project_id=pj and module_id='rfis';
+ perform pg_temp.act(mem);
+ if (select count(*) from project_records where id=rfi)=0 and (select count(*) from project_records where project_id=pj)=3 then passes:=passes+1; else fails:=fails||'member still reads RFIs after switch-off;'; end if;
+ perform pg_temp.act(u);
+ if (select count(*) from project_records where id=rfi)=1 then passes:=passes+1; else fails:=fails||'admin lost the RFI history;'; end if;
+ begin update project_records set title='changed' where id=rfi; get diagnostics n=row_count; if n=0 then passes:=passes+1; else fails:=fails||'admin edited a switched-off RFI;'; end if;
+ exception when others then passes:=passes+1; end;
+ perform pg_temp.act(null);
+ if (select title from project_records where id=rfi)='RFI test' then passes:=passes+1; else fails:=fails||'switched-off RFI changed;'; end if;
+ raise exception 'RESULT passes=% fails=%',passes,fails;
+end $$;
