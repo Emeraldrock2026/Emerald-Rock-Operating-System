@@ -8,6 +8,7 @@ from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright, expect
 from lovable_playwright_defaults import signed_in_context
 from strict import Strict, T as MADE_UP
+import strict
 W=int(sys.argv[1]) if len(sys.argv)>1 else 1280
 PHONE=W<1024
 T=MADE_UP; B="http://localhost:8080"; SES=Strict(modules=("clients_projects","resource_planning","commercial","photos")); STOPPED=[]
@@ -66,6 +67,11 @@ async def handle(route):
     if tail.startswith("rpc/"):
         S.calls.append(name)
         if name in("is_platform_admin","claim_platform_admin"): return await js(False)
+        if name=="workflow_guidance_current": return await js(strict.GUIDANCE)
+        if name=="commission_state":
+            b=r.post_data_json or {}; director=S.role is None
+            if not director and not b.get("_project"): return await js({"code":"P0001","message":"NOT_AUTHORISED: enquiries are for Owner/Admins"},400)
+            return await js(strict.state("appointment" if b.get("_opportunity") else "delivery",opportunity_id=b.get("_opportunity") if director else None,project_id=b.get("_project"),pipeline=director,director=director,can_act=S.role!="employee"))
         if name=="my_project_client_names": return await js([{"project_id":P1,"client_name":"ZZ Harbour Homes"},{"project_id":P2,"client_name":"ZZ Quay Estates"}])
         if name=="approval_summary": return await js({"approver":S.role!="employee","admin":S.role is None,"time_on":True,"timesheets":0,"leave":0})
         if name in("training_matrix",): return await js({"scope":"all" if S.role is None else "none","people":[],"records":[]})

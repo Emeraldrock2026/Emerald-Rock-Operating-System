@@ -316,6 +316,7 @@ function ProjectPage() {
           brand={{ businessName: ctx.tenant!.displayName, colour: ctx.tenant!.brandColour, logoPath: ctx.tenant!.logoPath }}
           canContribute={reportTab.access.canUpload} canIssue={canManageProject} historicOnly={reportTab.access.historicOnly} photosAvailable={photosOn} focus={focus} />
       ) : null}
+      {registerTab?.id === "programmes" ? <ProgrammeMovement tenantId={tenantId} projectId={projectId} /> : null}
       {registerTab ? <RegisterPanel key={registerTab.id} tenantId={tenantId} projectId={projectId} module={registerTab.id} timezone={timezone} canContribute={registerTab.access.canUpload} canManage={canManageProject} historicOnly={registerTab.access.historicOnly} focus={focus} /> : null}
       {tab === "changes" && changeAccess.visible ? <ChangeRegister tenantId={tenantId} projectId={projectId} timezone={timezone} canEdit={canManageProject} historicOnly={changeAccess.historicOnly} focus={focus} /> : null}
       {tab === "setup" ? (

@@ -8,6 +8,16 @@ B="http://localhost:8080"
 T="00000000-0000-4000-8000-00000000f900"
 U=lambda n:str(uuid.UUID(int=0xF900+n))
 WRITE_RPC=re.compile(r"^(save_|log_|set_|confirm_|finalise_|reserve_|receive_|complete_|submit_|verify_|record_|add_|remove_|assign_|register_|decide_|move_|create_|revoke_|approve_|return_|issue_|close_|cancel_|generate_)")
+STAGES=["enquiry","onboarding","proposal","appointment","mobilisation","delivery","closeout","archive"]
+GUIDANCE={k:{"version":0,"content":{"guidance":f"Guidance for {k}.","example":f"Example for {k}.","pitfalls":[f"Pitfall for {k}"],"checklist":[{"key":f"{k}_must","text":f"Mandatory check for {k}","mandatory":True},{"key":f"{k}_may","text":f"Recommended check for {k}","mandatory":False}]}} for k in STAGES}
+# Made-up master settings in the shape the database returns. The rate card figures are the ones Dan gave on 23/12/2026.
+MASTER={"grades":[{"grade":"Managing Director","rate":9900,"max":None},{"grade":"Planning Consultant","rate":7700,"max":None},{"grade":"Forensic Planning","rate":9200,"max":11650}],"founder_rate":7500,
+ "options":{"software":["Primavera P6","Asta Powerproject","Other"]},"contracts":[{"key":"nec","label":"NEC","terms":["Clause 31 – first programme for acceptance","Clause 62 – quotation support for compensation events"],"note":"The client's construction contract."},{"key":"jct","label":"JCT","terms":["Contract Programme"],"note":""}],
+ "defaults":{"invoice":"last_thursday","invoice_detail":"","payment_days":14,"valid_days":14,"vat":"add_20","day_qty":800,"lunch_minutes":60,"overtime":"Hours beyond 8 in a day are overtime, subject to the client's requirements.","mileage_pence":55,"expenses":"Other expenses are charged at cost, with receipts provided."},"services":{}}
+def state(stage, **over):
+    d={"id":U(700),"version":1,"stage":stage,"opportunity_id":None,"project_id":None,"onboarding_id":None,"on_hold":False,"hold_reason":"","action":"","action_owner_id":None,"action_due":None,"evidence":"",
+       "facts":{},"missing":[],"checks_missing":[f"check:{stage}_must"],"ticked":[],"events":[],"can_act":True,"director":True,"pipeline":True}
+    d.update(over); return d
 PGRST116={"code":"PGRST116","details":"The result contains 0 rows","hint":None,"message":"JSON object requested, multiple (or no) rows returned"}
 def refusal(code,msg): return {"code":"P0001","message":f"{code}: {msg}","details":None,"hint":None}
 class Refuse(Exception):
@@ -17,6 +27,13 @@ class Strict:
         s.role=role; s.commercial=commercial; s.modules=list(modules)
         s.tables={}; s.rpcs={}; s.posts={}   # name -> handler; see handle()
         s.calls=[]; s.empty=[]; s.refused=[]; s.forwarded=[]; s.stopped=[]; s.reads=[]
+        # The commission workflow is on every enquiry and project page, so it has made-up answers unless a check supplies its own.
+        s.rpcs["commission_state"]=s.default_state; s.rpcs["workflow_guidance_current"]=lambda b: GUIDANCE
+        s.rpcs["commission_settings_current"]=lambda b: {"settings":MASTER,"version":1}
+    def default_state(s, b):
+        director=s.role=="owner_admin" and s.commercial
+        if not director and not b.get("_project"): raise Refuse(refusal("NOT_AUTHORISED","enquiries are for Owner/Admins"))
+        return state("appointment" if b.get("_opportunity") else "delivery", opportunity_id=b.get("_opportunity") if director else None, project_id=b.get("_project"), pipeline=director, director=s.role=="owner_admin", can_act=s.role!="employee")
     def called(s,name): return [b for n,b in s.calls if n==name]
     def session(s, tail, u, one):
         if tail=="tenant_memberships":

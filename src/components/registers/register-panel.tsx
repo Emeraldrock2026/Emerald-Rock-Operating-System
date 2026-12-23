@@ -19,6 +19,8 @@ import { RecordThread } from "./record-thread";
 interface Props { tenantId: string; projectId: string; module: RegisterModule; timezone: string; canContribute: boolean; canManage: boolean; historicOnly: boolean; focus?: { id: string; n: number } | null }
 type Rec = { id: string; reference: string; title: string; description: string; status: string; is_closed: boolean; due_date: string | null; completed_on: string | null; fields: Record<string, unknown>; version: number };
 
+import { ProgrammeReviewBox } from "@/components/commission/programme-movement";
+
 export function RegisterPanel(p: Props) {
   const c = REGISTERS[p.module];
   const newLabel = `New ${/^[A-Z]{2,}/.test(c.singular) ? c.singular : c.singular.toLowerCase()}`;
@@ -155,7 +157,7 @@ function RecordDialog(p: Props & { rec: Rec; onClose: () => void }) {
               <div key={f.key} className={f.kind === "long" ? "sm:col-span-2" : ""}>
                 <Label htmlFor={`rg-${f.key}`}>{f.label}</Label>
                 {f.kind === "choice"
-                  ? <select id={`rg-${f.key}`} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" value={fields[f.key]} disabled={!editable} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })}><option value="">Choose…</option>{f.options!.map((o) => <option key={o} value={o}>{o}</option>)}</select>
+                  ? <select id={`rg-${f.key}`} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" value={fields[f.key]} disabled={!editable} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })}><option value="">Choose…</option>{f.options!.map((o) => <option key={o} value={o}>{f.optionLabels?.[o] ?? o}</option>)}</select>
                   : f.kind === "long"
                   ? <Textarea id={`rg-${f.key}`} rows={3} maxLength={5000} value={fields[f.key]} disabled={!editable} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })} />
                   : <Input id={`rg-${f.key}`} type={f.kind === "date" ? "date" : "text"} maxLength={200} value={fields[f.key]} disabled={!editable} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })} />}
@@ -177,6 +179,7 @@ function RecordDialog(p: Props & { rec: Rec; onClose: () => void }) {
             ) : null}
           </section>
         ) : null}
+        {p.module === "programmes" ? <ProgrammeReviewBox tenantId={p.tenantId} projectId={p.projectId} recordId={rec.id} version={rec.version} status={rec.status} typed={!!rec.fields["kind"]} dirty={dirty} canManage={p.canManage && !p.historicOnly} timezone={p.timezone} /> : null}
         <RecordThread tenantId={p.tenantId} projectId={p.projectId} recordId={rec.id} timezone={p.timezone} canWrite={p.canContribute && !p.historicOnly} />
       </DialogContent>
     </Dialog>

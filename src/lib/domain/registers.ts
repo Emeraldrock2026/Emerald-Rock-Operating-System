@@ -67,7 +67,7 @@ export const REGISTERS: Record<RegisterModule, RegisterConfig> = {
       { key: "reason", label: "Reason for issue", kind: "long" },
       { key: "notes", label: "Notes", kind: "long" },
     ],
-    notice: "Each revision is its own record. Working, submitted and accepted programmes and target, impact and compensation event programmes are kept apart and never replace each other. Dates are as typed; the app does not read the programme file or analyse its logic.",
+    notice: "Each revision is its own record. Working, submitted and accepted programmes and target, impact and compensation event programmes are kept apart and never replace each other. Dates and float are as typed; the app does not read the programme file and does not analyse its logic, float or the critical path.",
   },
   qa: {
     label: "QA", singular: "Inspection", statuses: ["open", "passed", "failed", "closed"], closed: ["closed"], adminOnly: ["closed"],
