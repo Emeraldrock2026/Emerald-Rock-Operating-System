@@ -263,4 +263,5 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 ## Walkthrough corrections PWR01–11 (23/12/2026)
 - [x] Database: authoritative actions on transition, enquiry-linked onboarding and duplicate stop, final-copy pre-check, archive lifecycle/read-only, selected-version client handover (0112–0114); rolled-back checks workflow 121, onboarding 15, pricing 59.
 - [x] Screens: inline enquiry, connected signing/onboarding, agreement blocked before final generation, workflow summary, launch/appointment prefill, programme new revision and review blocker, handover and feedback.
-- [ ] Finish isolated connected desktop/phone walkthrough, regressions and review; fix findings; save evidence.
+- [x] Isolated connected desktop/phone journey: 26 checks each, 55 grouped action batches vs 78; focused repeatable PWR checks 8 each; register/enquiry/workflow/agreement/delivery regressions 14/7/6/5/10 each; 945 rule tests. Review finding fixed (legacy status-only archive restore), final-copy direct preflight/cleanup tests added, evidence and limitations in docs/pwr-walkthrough.md.
+- [ ] Waiting on Dan: corrected ERSF03 review before any real final copy; no publication or live-service rollout performed.

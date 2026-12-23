@@ -104,7 +104,8 @@ function ProjectPage() {
   const p = projects.data?.find((x) => x.id === projectId);
   const detail = useQuery({ ...projectDetailQuery(tenantId, projectId), enabled: !!p });
   const workflow = useQuery({ ...commissionStateQuery(tenantId, { projectId }), enabled: !!p });
-  const archived = p?.status === "archived" || workflow.data?.stage === "archive";
+  const workflowArchived = !!workflow.data?.id && workflow.data.stage === "archive";
+  const archived = p?.status === "archived" || workflowArchived;
   const canManageProject = !archived && (manage || detail.data?.myRole === "project_admin");
   const projectMods = useQuery(projectModulesQuery(tenantId, projectId));
   const dashboardSettings = useQuery(dashboardSettingsQuery(tenantId));
@@ -261,7 +262,7 @@ function ProjectPage() {
 
       {tab === "details" ? (
         <div className="space-y-4">
-          {manage && p.status === "archived" && workflow.data?.stage !== "archive" ? <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => changeStatus("draft")}>Restore to Draft</Button> : null}
+          {manage && p.status === "archived" && !workflowArchived ? <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => changeStatus("draft")}>Restore to Draft</Button> : null}
           {manage && !archived ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted-foreground">Change status:</span>

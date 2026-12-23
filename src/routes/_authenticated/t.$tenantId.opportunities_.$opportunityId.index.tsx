@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
 import { ActivityDialog } from "@/components/opportunities/activity";
 import { AppointmentDialog, OpportunityDetail, OpportunityFormDialog, ReserveNumberDialog, StageDialog, type Doing, type Lookups } from "@/components/opportunities/opportunity-dialogs";
+import { commissionStateQuery } from "@/lib/commission-data";
 import { CommissionWorkflow } from "@/components/commission/workflow";
 import { RegistrationLink } from "@/components/commission/stage-panels";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,7 @@ function Loaded() {
     return { clients: cs, people: ps, clientName: (id) => cs.find((c) => c.id === id)?.name ?? "Client", person: (id) => ps.find((p) => p.id === id)?.full_name ?? null };
   }, [clients.data, people.data]);
   const o = opps.data?.find((x) => x.id === opportunityId) ?? null;
+  const workflow = useQuery({ ...commissionStateQuery(tenantId, { opportunityId }), enabled: !!o });
   const tracked = useQuery({ ...signingsQuery(tenantId), enabled: doing === "appoint" && !!o });
   const revisions = useQuery({ ...proposalRevisionsQuery(tenantId, opportunityId), enabled: doing === "appoint" && !!o });
   // A link from Approval & signing opens the appointment form here, on the same record. The person still confirms it themselves.
@@ -109,7 +111,7 @@ function Loaded() {
       }}>
         {(st) => st.stage === "onboarding" || st.onboarding_id ? <div className="mt-3"><RegistrationLink tenantId={tenantId} opportunityId={o.id} clientId={o.client_id} linkedId={st.onboarding_id} version={st.version} canAct={st.can_act && st.stage === "onboarding"} /></div> : null}
       </CommissionWorkflow>
-      <OpportunityDetail page staged tenantId={tenantId} opportunity={o} lookups={lookups} onClose={() => {}} onDo={setDoing} />
+      <OpportunityDetail page staged={!!workflow.data?.id} tenantId={tenantId} opportunity={o} lookups={lookups} onClose={() => {}} onDo={setDoing} />
       {doing === "edit" ? <OpportunityFormDialog tenantId={tenantId} existing={o} lookups={lookups} onClose={() => setDoing(null)} /> : null}
       {doing === "stage" ? <StageDialog tenantId={tenantId} opportunity={o} onClose={() => setDoing(null)} /> : null}
       {doing === "number" ? <ReserveNumberDialog tenantId={tenantId} opportunity={o} onClose={() => setDoing(null)} /> : null}

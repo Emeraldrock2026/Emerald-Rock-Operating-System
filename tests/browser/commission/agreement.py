@@ -5,7 +5,7 @@ import asyncio, sys, os, re, copy
 HERE=os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..")); sys.path.insert(0, os.path.join(HERE, "..", "crm")); sys.path.insert(0, HERE)
 from playwright.async_api import async_playwright, expect
-from lovable_playwright_defaults import signed_in_context
+from strict import isolated_context as signed_in_context
 from strict import Refuse, refusal, T, B
 import workflow as wfm
 W=int(sys.argv[1]) if len(sys.argv)>1 else 1280
@@ -107,4 +107,5 @@ async def main():
             await step(b,title,mk,fn)
         print(f"width {W}: {ok} passed of {len(steps) if not only else 1};", "nothing reached the database" if clean else "CHECK THE LISTS ABOVE")
         await b.close()
+        assert clean and ok == (len(steps) if not only else 1), f"{ok} checks passed"
 if __name__=="__main__": asyncio.run(main())

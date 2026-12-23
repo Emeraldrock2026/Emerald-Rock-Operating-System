@@ -6,7 +6,7 @@ import asyncio, sys, os, json, re, uuid
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright, expect
-from lovable_playwright_defaults import signed_in_context
+from strict import isolated_context as signed_in_context
 from strict import Strict, T as MADE_UP
 import strict
 W=int(sys.argv[1]) if len(sys.argv)>1 else 1280
@@ -33,7 +33,9 @@ OPPS=[OPP(O1,"ZZ Quayside enquiry","won",C1,project_id=P1,reference="ERC-26-9001
 async def handle(route):
     r=route.request; u=r.url
     if "/_serverFn/" in u: STOPPED.append(u[-40:]); return await route.abort()
-    if "supabase.co" not in u or "/auth/v1/" in u: return await route.continue_()
+    if "/auth/v1/" in u: return await strict.auth_reply(route)
+    if urlparse(u).hostname in ("localhost","127.0.0.1"): return await route.continue_()
+    if "supabase.co" not in u and not urlparse(u).hostname.endswith(".lovable.cloud"): STOPPED.append(urlparse(u).hostname); return await route.abort()
     m=r.method; pu=urlparse(u); tail=pu.path.split("/v1/")[-1]; q=parse_qs(pu.query); name=tail.replace("rpc/","")
     js=lambda body,status=200: route.fulfill(status=status, content_type="application/json", body=json.dumps(body), headers={"content-range":"0-0/*"})
     one="vnd.pgrst.object" in (r.headers.get("accept") or "")
@@ -71,7 +73,7 @@ async def handle(route):
         if name=="commission_state":
             b=r.post_data_json or {}; director=S.role is None
             if not director and not b.get("_project"): return await js({"code":"P0001","message":"NOT_AUTHORISED: enquiries are for Owner/Admins"},400)
-            return await js(strict.state("appointment" if b.get("_opportunity") else "delivery",opportunity_id=b.get("_opportunity") if director else None,project_id=b.get("_project"),pipeline=director,director=director,can_act=S.role!="employee"))
+            return await js(strict.state("appointment" if b.get("_opportunity") else "delivery",id=None,opportunity_id=b.get("_opportunity") if director else None,project_id=b.get("_project"),pipeline=director,director=director,can_act=S.role!="employee"))
         if name=="my_project_client_names": return await js([{"project_id":P1,"client_name":"ZZ Harbour Homes"},{"project_id":P2,"client_name":"ZZ Quay Estates"}])
         if name=="approval_summary": return await js({"approver":S.role!="employee","admin":S.role is None,"time_on":True,"timesheets":0,"leave":0})
         if name in("training_matrix",): return await js({"scope":"all" if S.role is None else "none","people":[],"records":[]})
@@ -105,7 +107,7 @@ async def main():
             nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","Projects","Resources","People","My Space","Business"])
             await expect(nav.get_by_role("link",name="Projects",exact=True)).to_have_attribute("aria-current","page"); await close()
             await expect(tabs).to_have_count(0); main_=page.get_by_role("main")
-            await expect(main_.get_by_role("link",name="New enquiry")).to_have_count(1); await expect(main_.get_by_role("button",name="New project")).to_have_count(0)
+            await expect(main_.get_by_role("button",name="New enquiry")).to_have_count(1); await expect(main_.get_by_role("button",name="New project")).to_have_count(0)
             await main_.get_by_role("button",name="More project tools").click()
             await expect(page.get_by_role("menuitem")).to_have_text(["Pipeline totals and follow-ups","Clients","Client onboarding","Approval & signing","Workload forecast","Commission benchmark","New project without an enquiry","Project numbering"])
             await page.keyboard.press("Escape"); await expect(page.get_by_role("menu")).to_have_count(0)
@@ -125,7 +127,7 @@ async def main():
             rate=page.get_by_role("status",name="Win rate"); await expect(rate).to_have_text("Win rate 50% · 1 won, 1 lost")
             await page.get_by_label("Search the register").fill("zz price"); await expect(rows).to_have_count(1); await expect(page).to_have_url(re.compile("q=zz"))
             await page.get_by_role("button",name="Clear filters").click(); await expect(rows).to_have_count(4)
-            await page.get_by_role("combobox",name="Stage").click(); await page.get_by_role("option",name="Enquiry: Pricing").click(); await expect(rows).to_have_count(1); await expect(rows).to_contain_text("ZZ Dock road tender"); await expect(page).to_have_url(re.compile("show=e(%3A|:)pricing"))
+            await page.get_by_role("combobox",name="Stage",exact=True).click(); await page.get_by_role("option",name="Enquiry: Pricing").click(); await expect(rows).to_have_count(1); await expect(rows).to_contain_text("ZZ Dock road tender"); await expect(page).to_have_url(re.compile("show=e(%3A|:)pricing"))
             await expect(rate).to_have_text("Win rate: no won or lost enquiries in this view")
             await page.goto(f"{B}/t/{T}/projects?show=closed&client={C2}"); await expect(rows).to_have_count(1,timeout=40000); await expect(rows).to_contain_text("ZZ Old mill programme")
             await page.goto(f"{B}/t/{T}/projects?client={C1}"); await expect(rows).to_have_count(2,timeout=40000); await expect(rate).to_have_text("Win rate 50% · 1 won, 1 lost in this view")
@@ -136,13 +138,13 @@ async def main():
             passed("the win rate counts won and lost enquiries in view only; search, exact stage, client, lead, sector, work type and missing-reference filters work from the address")
             # 4. New enquiry is the one primary action and reserves the official reference when it is logged
             await page.goto(f"{B}/t/{T}/projects"); await expect(rows).to_have_count(4,timeout=40000)
-            await main_.get_by_role("link",name="New enquiry").click(); dlg=page.get_by_role("dialog"); await expect(dlg.get_by_role("heading",name="Add opportunity")).to_be_visible(timeout=40000); await expect(page).not_to_have_url(re.compile("act=new"))
+            await main_.get_by_role("button",name="New enquiry").click(); dlg=page.get_by_role("dialog"); await expect(dlg.get_by_role("heading",name="New enquiry")).to_be_visible(timeout=40000); await expect(page).not_to_have_url(re.compile("act=new"))
             await expect(dlg.get_by_role("group",name="Official reference")).to_be_visible(timeout=40000)
             await dlg.get_by_label("Title",exact=True).fill("ZZ Mill lane enquiry"); await dlg.get_by_label("Client",exact=True).select_option(C1)
-            await dlg.get_by_role("button",name="Add opportunity").click(); await expect(dlg.get_by_text("Choose a sector.")).to_be_visible(); assert S.enquiries==[], S.enquiries
+            await dlg.get_by_role("button",name="Log enquiry").click(); await expect(dlg.get_by_text("Choose a sector.")).to_be_visible(); assert S.enquiries==[], S.enquiries
             await dlg.get_by_label("Sector",exact=True).select_option("RES"); await dlg.get_by_label("Service",exact=True).select_option("TND")
             await expect(dlg.get_by_text(re.compile(r"Reference preview: \S+-9002-RES-TND"))).to_be_visible()
-            await dlg.get_by_role("button",name="Add opportunity").click(); await expect(page.get_by_role("dialog")).to_have_count(0,timeout=40000)
+            await dlg.get_by_role("button",name="Log enquiry").click(); await expect(page.get_by_role("dialog")).to_have_count(0,timeout=40000)
             assert len(S.enquiries)==1 and S.enquiries[0]["_sector"]=="RES" and S.enquiries[0]["_service"]=="TND" and S.enquiries[0]["_tenant"]==T and S.enquiries[0]["_data"]["title"]=="ZZ Mill lane enquiry" and "reference" not in S.enquiries[0]["_data"], S.enquiries
             await expect(tabs).to_have_count(0); await expect(page.get_by_role("link",name="Back to Project Register")).to_be_visible()
             passed("New enquiry asks for sector and service and logs the enquiry with its reference in one checked step; the number is never typed or guessed in the browser")
@@ -151,7 +153,7 @@ async def main():
             await open_.get_by_role("link",name="ZZ Dock road tender",exact=True).click(); await expect(page).to_have_url(re.compile(f"/opportunities/{O2}\\?from=show"),timeout=40000)
             await expect(page.get_by_role("heading",name="ZZ Dock road tender",level=1)).to_be_visible(timeout=40000); wf=page.get_by_role("region",name="Workflow")
             for n in ["Assign reference","Change stage or record outcome","Confirm appointment"]: await expect(wf.get_by_role("button",name=n)).to_be_visible()
-            await expect(wf.get_by_role("link",name="Open proposal")).to_have_attribute("href",re.compile(f"/opportunities/{O2}/proposal\\?from=show")); await expect(wf.get_by_role("link",name="Client onboarding")).to_be_visible()
+            await expect(wf.get_by_role("link",name="Open proposal")).to_have_attribute("href",re.compile(f"/opportunities/{O2}/proposal\\?from=show")); await expect(wf.get_by_role("link",name="Client onboarding for this enquiry",exact=True)).to_be_visible()
             await expect(page.get_by_role("list",name="Opportunities")).to_have_count(0); await expect(page.get_by_role("dialog")).to_have_count(0)
             await wf.get_by_role("button",name="Confirm appointment").click(); await expect(page.get_by_role("dialog").get_by_role("heading",name="Confirm appointment")).to_be_visible(); await page.keyboard.press("Escape"); await expect(page.get_by_role("dialog")).to_have_count(0)
             await page.get_by_role("link",name="Back to Project Register").click(); await expect(page).to_have_url(re.compile("show=enquiry"),timeout=40000); await expect(rows).to_have_count(1)
@@ -179,11 +181,11 @@ async def main():
             await expect(page.get_by_role("region",name="Project overview").get_by_role("link",name="Open the enquiry this project came from")).to_have_attribute("href",re.compile(f"/opportunities/{O1}$"))
             await sec.get_by_role("button",name="Financials").click(); await expect(page.get_by_role("region",name="Fees, budget and financials")).to_be_visible(timeout=40000); await expect(page.get_by_role("region",name="Project overview")).to_have_count(0)
             passed("the project page keeps a small header and section tabs; Team, Appointments, Photos, Details and Financials each open alone, at the top, and survive refresh and back; photos sit only under Photos in date order and reverse")
-            # 5c. A project module switched off: a project admin keeps earlier photos read-only, as before
+            # PWR07. Switched-off sections are hidden even for an Owner/Admin; a direct old link explains the restriction.
             S.pmods=[]
-            await page.goto(f"{B}/t/{T}/projects/{P1}?tab=photos"); await expect(main_.get_by_text("This module is switched off. You can still look at earlier photos as a project admin, but nothing new can be added.")).to_be_visible(timeout=60000)
-            await expect(sec.get_by_role("button",name="Photos")).to_have_attribute("aria-current","page"); await expect(ess).to_have_count(0)
-            passed("with Photos switched off for the project an Owner/Admin still gets the earlier photos read-only, on the Photos section only")
+            await page.goto(f"{B}/t/{T}/projects/{P1}?tab=photos"); await expect(main_.get_by_role("region",name="Section not available",exact=True)).to_be_visible()
+            await expect(sec.get_by_role("button",name="Photos",exact=True)).to_have_count(0); await expect(ess).to_have_count(0)
+            passed("a switched-off section is hidden for an Owner/Admin too, with a clear direct-link restriction")
             # 6. Bell and account menu replace the old menu entries
             await expect(page.get_by_role("link",name=re.compile("^Notifications")).filter(visible=True)).to_have_attribute("href",re.compile("/approvals$"))
             nav=await menu(); await expect(nav.get_by_role("link",name=re.compile("Approvals|Notifications|Settings|Exports|Clients|Timesheets"))).to_have_count(0)
@@ -216,7 +218,7 @@ async def main():
             S.role="resource_manager"; S.commercial=True; S.calls.clear(); S.team.append({"id":U(70),"employee_id":E2,"project_role":"member","version":1,"employees":{"full_name":"ZZ Bea Manager","job_title":"ZZ Planner"}})
             await page.goto(f"{B}/t/{T}/projects"); await expect(page.get_by_role("heading",name="My projects",level=1)).to_be_visible(timeout=60000); await expect(rows).to_have_count(1)
             await expect(tabs).to_have_count(0); await main_.get_by_role("button",name="More project tools").click(); await expect(page.get_by_role("menuitem")).to_have_text(["Clients"]); await page.keyboard.press("Escape"); await expect(page.get_by_role("menu")).to_have_count(0)
-            await expect(page.get_by_role("status",name="Win rate")).to_have_count(0); await expect(page.get_by_role("link",name="New enquiry")).to_have_count(0); await expect(page.get_by_role("button",name="New project")).to_have_count(0)
+            await expect(page.get_by_role("status",name="Win rate")).to_have_count(0); await expect(page.get_by_role("button",name="New enquiry")).to_have_count(0); await expect(page.get_by_role("button",name="New project")).to_have_count(0)
             await expect(rows.filter(has_text="From enquiry")).to_have_count(0); assert "opportunities" not in S.calls, S.calls
             nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","Resources","People","My Space","Business"]); await close()
             await page.goto(f"{B}/t/{T}/opportunities"); await expect(page.get_by_role("main").get_by_text("The pipeline is for Owner/Admins")).to_be_visible(timeout=40000); assert "opportunities" not in S.calls, S.calls
@@ -229,7 +231,7 @@ async def main():
             S.role="employee"; S.calls.clear()
             await page.goto(f"{B}/t/{T}/projects"); await expect(page.get_by_role("heading",name="My projects",level=1)).to_be_visible(timeout=60000); await expect(rows).to_have_count(1)
             nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","My Work","My Space"]); await close()
-            await expect(tabs).to_have_count(0); await expect(page.get_by_role("link",name="New enquiry")).to_have_count(0); await expect(page.get_by_role("button",name="New project")).to_have_count(0)
+            await expect(tabs).to_have_count(0); await expect(page.get_by_role("button",name="New enquiry")).to_have_count(0); await expect(page.get_by_role("button",name="New project")).to_have_count(0)
             assert "opportunities" not in S.calls and "clients" not in S.calls, S.calls
             # Photos is still off for this project: no tab for a team member, and a direct link says so instead of showing photos
             await page.goto(f"{B}/t/{T}/projects/{P1}?tab=photos"); await expect(page.get_by_role("region",name="Section not available")).to_be_visible(timeout=60000)

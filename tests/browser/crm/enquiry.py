@@ -5,7 +5,7 @@ Run: python3 tests/browser/crm/enquiry.py [width] (1280 by default, 390 for a ph
 import asyncio, sys, os, re, json, copy
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from playwright.async_api import async_playwright, expect
-from lovable_playwright_defaults import signed_in_context
+from strict import isolated_context as signed_in_context
 from strict import Strict, Refuse, refusal, T, B, U
 W=int(sys.argv[1]) if len(sys.argv)>1 else 1280
 ok=0
@@ -80,8 +80,8 @@ async def main():
         main_=page.get_by_role("main")
         try:
             # 1. A new enquiry with a brand-new client and contact: refusals explained, sector and service asked for, reference issued by the server step
-            await page.goto(f"{B}/t/{T}/opportunities"); await main_.get_by_role("button",name="Add opportunity").click(timeout=60000)
-            d=page.get_by_role("dialog",name="Add opportunity"); await expect(d.get_by_role("button",name="New contact")).to_be_disabled()
+            await page.goto(f"{B}/t/{T}/opportunities"); await main_.get_by_role("button",name="New enquiry").click(timeout=60000)
+            d=page.get_by_role("dialog",name="New enquiry"); await expect(d.get_by_role("button",name="New contact")).to_be_disabled()
             await d.get_by_role("button",name="New client").click()
             mk.fail["clients"]={"code":"23505","message":'duplicate key value violates unique constraint "clients_tenant_name_idx"',"details":None,"hint":None}
             await d.get_by_label("Name").fill("ZZ Harbour Homes"); await d.get_by_role("button",name="Add client").click()
@@ -94,7 +94,7 @@ async def main():
             await expect(d.locator("#opp-contact option:checked")).to_have_text("ZZ New Contact", timeout=15000); kid=mk.contacts[-1]["id"]
             assert mk.called("client_contacts")[-1]["client_id"]==cid and not mk.called("receive_enquiry")
             passed("a new client and contact are added from the form; a duplicate name and a bad email are explained and nothing else is saved")
-            add=d.get_by_role("button",name="Add opportunity",exact=True)
+            add=d.get_by_role("button",name="Log enquiry",exact=True)
             await add.click(); await expect(d.get_by_text("Give the opportunity a title.")).to_be_visible()
             await d.get_by_label("Title").fill("ZZ quick tender"); await add.click()
             await expect(d.get_by_text("Choose a sector.")).to_be_visible(); await expect(d.get_by_text("Choose a service.")).to_be_visible(); assert not mk.called("receive_enquiry")
@@ -163,19 +163,19 @@ async def main():
             passed("a lost enquiry takes a reference without reopening or changing its outcome; a won enquiry asks for no codes and waits for its project's reference")
             # 5. Onboarding approval: the enquiry it creates is numbered in the same step; approving without one still works
             await page.goto(f"{B}/t/{T}/onboarding"); li=page.get_by_role("listitem").filter(has_text="ZZ Northgate Ltd"); await li.get_by_role("button",name="Review form").click(timeout=60000)
-            rd=page.get_by_role("dialog",name="ZZ Northgate Ltd"); grp=rd.get_by_role("group",name="Official reference"); await expect(grp).to_be_visible(timeout=20000)
+            rd=page.get_by_role("dialog",name="ZZ Northgate Ltd"); await rd.get_by_label(re.compile("^Create a new enquiry for new work")).click(); grp=rd.get_by_role("group",name="Official reference"); await expect(grp).to_be_visible(timeout=20000)
             await rd.get_by_label("I have reviewed this form and want to approve it.").click(); await rd.get_by_role("button",name="Approve",exact=True).click()
             await expect(rd.get_by_role("alert")).to_contain_text("Choose a sector and a service"); assert not mk.called("approve_client_onboarding")
             await pick(grp,"Sector","RAI"); await pick(grp,"Service","TND"); await expect(grp.get_by_text(re.compile(r"Reference preview: ZZT-\d\d-9004-RAI-TND"))).to_be_visible()
-            await rd.get_by_role("button",name="Approve",exact=True).click(); await expect(rd.get_by_text(re.compile(r"an opportunity was created .*\(reference ZZT-26-9004-RAI-TND\)"))).to_be_visible(timeout=15000)
+            await rd.get_by_role("button",name="Approve",exact=True).click(); await expect(rd.get_by_text(re.compile(r"an enquiry was created .*\(reference ZZT-26-9004-RAI-TND\)"))).to_be_visible(timeout=15000)
             a=mk.called("approve_client_onboarding"); assert len(a)==1 and a[0]["_decision"]["create_opportunity"] is True and a[0]["_decision"]["sector"]=="RAI" and a[0]["_decision"]["service"]=="TND" and "number_id" not in a[0]["_decision"], a
             await page.keyboard.press("Escape"); await expect(page.get_by_role("dialog")).to_have_count(0)
             mk.next=None; await page.reload()   # the next number is not confirmed
-            li2=page.get_by_role("listitem").filter(has_text="ZZ Second Co"); await li2.get_by_role("button",name="Review form").click(timeout=60000); rd=page.get_by_role("dialog",name="ZZ Second Co"); grp=rd.get_by_role("group",name="Official reference")
+            li2=page.get_by_role("listitem").filter(has_text="ZZ Second Co"); await li2.get_by_role("button",name="Review form").click(timeout=60000); rd=page.get_by_role("dialog",name="ZZ Second Co"); await rd.get_by_label(re.compile("^Create a new enquiry for new work")).click(); grp=rd.get_by_role("group",name="Official reference")
             await expect(grp.get_by_role("status")).to_contain_text("No new number can be issued yet",timeout=20000); await expect(grp.get_by_label("Sector",exact=True)).to_have_count(0)
             await rd.get_by_label("I have reviewed this form and want to approve it.").click(); await rd.get_by_role("button",name="Approve",exact=True).click()
             await expect(rd.get_by_role("alert")).to_contain_text("No reference can be issued until the next project number is confirmed"); assert len(mk.called("approve_client_onboarding"))==1
-            await rd.get_by_label(re.compile("^Create an opportunity")).click(); await expect(grp).to_have_count(0); await rd.get_by_role("button",name="Approve",exact=True).click()
+            await rd.get_by_label(re.compile("^Create a new enquiry for new work")).click(); await expect(grp).to_have_count(0); await rd.get_by_role("button",name="Approve",exact=True).click()
             await expect(rd.get_by_text(re.compile("^Approved\\."))).to_be_visible(timeout=15000); a=mk.called("approve_client_onboarding")
             assert len(a)==2 and a[1]["_decision"]["create_opportunity"] is False and not {"sector","service","number_id"}&set(a[1]["_decision"]), a
             await expect(rd.get_by_role("link",name="Create proposal")).to_have_count(0)
@@ -189,4 +189,5 @@ async def main():
             print("FAIL", str(e).split("Call log")[0][:700]); print((await page.locator("body").aria_snapshot())[:3500])
         clean=mk.report(); print(f"width {W}: {ok} passed of 7;", "nothing reached the database" if clean else "CHECK THE LISTS ABOVE")
         await page.unroute_all(behavior="ignoreErrors"); await b.close()
+        assert clean and ok == 7, f"{ok} checks passed"
 if __name__=="__main__": asyncio.run(main())

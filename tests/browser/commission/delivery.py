@@ -6,7 +6,7 @@ import asyncio, sys, os, re, json, copy
 HERE=os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..")); sys.path.insert(0, os.path.join(HERE, "..", "crm")); sys.path.insert(0, HERE)
 from playwright.async_api import async_playwright, expect
-from lovable_playwright_defaults import signed_in_context
+from strict import isolated_context as signed_in_context
 import strict
 from strict import Refuse, refusal, T, B, U, state
 import enquiry as crm
@@ -162,7 +162,7 @@ async def delivery(page, mk):
     assert all(c["_project"]==P2 and c["_tenant"]==T for c in mk.called("commission_delivery"))
 
 async def closeout(page, mk):
-    await page.goto(f"{B}/t/{T}/projects/{P2}?tab=workflow"); ho=page.get_by_role("region",name="Handover"); await expect(ho).to_be_visible(timeout=60000)
+    await page.goto(f"{B}/t/{T}/projects/{P2}?tab=workflow"); ho=page.get_by_role("region",name="Handover",exact=True); await expect(ho).to_be_visible(timeout=60000)
     await ho.get_by_role("checkbox",name=re.compile("ZZ Programme PDF")).check(); await expect(ho.get_by_role("button",name="Download ZZ Programme PDF")).to_be_visible(); await expect(ho.get_by_role("button",name="Download ZZ Narrative")).to_have_count(0)
     await page.get_by_label("Feedback requested on").fill("2027-02-03"); await page.get_by_label("Testimonial consent").select_option("consented"); await page.get_by_label("Who consented, how and to what").fill("ZZ Pat Lee by email, for the website")
     await page.get_by_label("Held on").fill("2027-02-02"); await page.get_by_label("What went well").fill("ZZ early strategy workshop"); await page.get_by_label("Lessons for future commissions").fill("ZZ agree an information schedule")
@@ -237,4 +237,5 @@ async def main():
             await step(b,title,mk,fn)
         print(f"width {W}: {ok} passed of {len(steps) if not only else 1};", "nothing reached the database" if clean else "CHECK THE LISTS ABOVE")
         await b.close()
+        assert clean and ok == (len(steps) if not only else 1), f"{ok} checks passed"
 if __name__=="__main__": asyncio.run(main())

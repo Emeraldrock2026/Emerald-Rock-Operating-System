@@ -5,7 +5,7 @@ import asyncio, sys, os, re, json
 HERE=os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, "..")); sys.path.insert(0, os.path.join(HERE, "..", "crm"))
 from playwright.async_api import async_playwright, expect
-from lovable_playwright_defaults import signed_in_context
+from strict import isolated_context as signed_in_context
 import strict
 from strict import Refuse, refusal, T, B, U, state
 import enquiry as crm
@@ -62,9 +62,9 @@ async def main():
             passed("the enquiry shows one workflow of eight named stages, later stages locked with the reason, and what stands before the next stage")
             # 2. Brain crib cards are collapsed, open per stage, and mandatory checks are ticked only on the current stage
             await expect(wf.get_by_role("region",name=re.compile("^Guidance for"))).to_have_count(0)
-            await wf.get_by_role("button",name="Guidance for Delivery").click(); card=wf.get_by_role("region",name="Guidance for Delivery")
+            await wf.get_by_role("button",name="Guidance for Delivery",exact=True).click(); card=wf.get_by_role("region",name="Guidance for Delivery")
             await expect(card).to_contain_text("Guidance for delivery."); await expect(card).to_contain_text("Pitfall for delivery"); await expect(card.get_by_role("checkbox",name=re.compile("Mandatory check for delivery"))).to_be_disabled()
-            await wf.get_by_role("button",name="Guidance for Appointment & PO").click(); await expect(card).to_have_count(0); card=wf.get_by_role("region",name="Guidance for Appointment & PO")
+            await wf.get_by_role("button",name="Guidance and checks").click(); await expect(card).to_have_count(0); card=wf.get_by_role("region",name="Guidance for Appointment & PO")
             await expect(card).to_contain_text("(mandatory)"); await expect(card).to_contain_text("(recommended)")
             box=card.get_by_role("checkbox",name=re.compile("Mandatory check for appointment")); await box.click(); await expect(box).to_be_checked(timeout=40000)
             await expect(before).not_to_contain_text("Mandatory check not ticked"); assert mk.called("commission_tick")[-1]["_key"]=="appointment_must" and mk.called("commission_tick")[-1]["_done"] is True and mk.called("commission_tick")[-1]["_opportunity"]==O2
@@ -153,4 +153,5 @@ async def main():
             print("FAIL", str(e).split("Call log")[0][:900]); print((await page.locator("body").aria_snapshot())[:3000])
         clean=clean and mk.report(); print(f"width {W}: {ok} passed of {TOTAL};", "nothing reached the database" if clean else "CHECK THE LISTS ABOVE")
         await page.unroute_all(behavior="ignoreErrors"); await b.close()
+        assert clean and ok == TOTAL, f"{ok} checks passed"
 if __name__=="__main__": asyncio.run(main())

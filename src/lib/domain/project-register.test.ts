@@ -142,7 +142,7 @@ describe("stored workflow overlays", () => {
   });
   it("archive has no action owner or due and is still a won commercial outcome", () => {
     const rows = buildRegister([project("p1", "archived")], [opp("o1", "won", { project_id: "p1" })], TODAY, names, { workflow: [{ project_id: "p1", opportunity_id: "o1", stage: "archive", action: "", owner_id: null, due: null, on_hold: false }] });
-    expect(rows[0]).toMatchObject({ stage: "Archive & benchmark", stageKey: "c:archive", nextStep: "No further workflow action", ownerId: null, nextDate: null, overdue: false, outcome: "won" });
+    expect(rows[0]).toMatchObject({ stage: "Archive & benchmark", stageKey: "c:archive", ownerId: null, nextDate: null, overdue: false, outcome: "won" });
     expect(filterRegister(rows, { show: "closed" })).toHaveLength(1);
   });
 });

@@ -1,8 +1,7 @@
 """Fully mocked page checks: every data request the browser makes is answered here from made-up records.
 The handler is installed before the first navigation. Nothing is forwarded to the database: an unmocked read is answered
-empty and listed, an unmocked save is refused and listed, and server functions are stopped. Only the sign-in session
-itself (/auth/) and the app's own pages and code from the local dev server go through. Uses a made-up business id."""
-import json, re, uuid
+empty and listed, an unmocked save is refused and listed, and server functions are stopped. Sign-in is synthetic too. Only the app's own pages and code from the local dev server go through. Uses a made-up business id."""
+import json, re, uuid, base64, time
 from urllib.parse import urlparse, parse_qs
 B="http://localhost:8080"
 T="00000000-0000-4000-8000-00000000f900"
@@ -22,6 +21,26 @@ PGRST116={"code":"PGRST116","details":"The result contains 0 rows","hint":None,"
 def refusal(code,msg): return {"code":"P0001","message":f"{code}: {msg}","details":None,"hint":None}
 class Refuse(Exception):
     def __init__(s, body, status=400): s.body=body; s.status=status
+# A fabricated, origin-scoped session. No account is created or authenticated against the real service.
+FAKE_USER = {"id": U(91), "email": "owner@fictional.test", "aud": "authenticated", "role": "authenticated", "app_metadata": {}, "user_metadata": {}, "created_at": "2026-12-23T00:00:00Z"}
+def fake_session():
+    enc=lambda d:base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("=")
+    return {"access_token": enc({"alg":"HS256","typ":"JWT"})+"."+enc({"sub":U(91),"exp":int(time.time())+3600,"role":"authenticated"})+".fictional-signature", "refresh_token":"fictional-refresh", "expires_in":3600,"expires_at":int(time.time())+3600,"token_type":"bearer","user":FAKE_USER}
+async def auth_reply(route):
+    result = FAKE_USER if route.request.url.endswith("/user") else fake_session()
+    await route.fulfill(content_type="application/json", body=json.dumps(result))
+async def isolated_context(browser, **options):
+    ctx=await browser.new_context(**options)
+    session=json.dumps(fake_session())
+    await ctx.add_init_script("""(() => { if (location.origin !== 'http://localhost:8080') return; const old = Storage.prototype.getItem; const s = %s; Storage.prototype.getItem = function(k) { return k.startsWith('sb-') && k.endsWith('-auth-token') ? JSON.stringify(s) : old.call(this,k); }; })();""" % session)
+    # A second safety boundary, before navigation: no outside host and no server-side call can pass an incomplete page mock.
+    async def guard(route):
+        u=urlparse(route.request.url)
+        if u.hostname in ("localhost","127.0.0.1") and "/_serverFn/" not in u.path: return await route.continue_()
+        if u.path.startswith("/auth/v1/"): return await auth_reply(route)
+        return await route.abort()
+    await ctx.route("**/*",guard)
+    return ctx
 class Strict:
     def __init__(s, role="owner_admin", commercial=True, modules=("clients_projects","resource_planning","commercial")):
         s.role=role; s.commercial=commercial; s.modules=list(modules)
@@ -52,10 +71,10 @@ class Strict:
         if host in("localhost","127.0.0.1"):
             if "/_serverFn/" in pu.path: s.stopped.append(pu.path[:60]); return await route.abort()
             return await route.continue_()
-        if "supabase.co" not in host:
-            if host.endswith("googleapis.com") or host.endswith("gstatic.com"): return await route.continue_()
+        if "supabase.co" not in host and not host.endswith(".lovable.cloud"):
+            if host.endswith("googleapis.com") or host.endswith("gstatic.com"): s.stopped.append(host); return await route.abort()
             s.stopped.append(host); return await route.abort()
-        if pu.path.startswith("/auth/"): return await route.continue_()
+        if pu.path.startswith("/auth/"): return await auth_reply(route)
         m=r.method; tail=pu.path.split("/v1/")[-1]; q=parse_qs(pu.query); one="vnd.pgrst.object" in (r.headers.get("accept") or "")
         async def js(body,status=200): await route.fulfill(status=status, content_type="application/json", body=json.dumps(body), headers={"content-range":"0-0/*"})
         async def answer(v):

@@ -76,6 +76,8 @@ export async function checkFinalisable(tenantId: string, opportunityId: string, 
 
 /** Stores the final PDF, then freezes the saved draft as the next revision. The database refuses unless the PDF was built from exactly what it freezes. */
 export async function finaliseProposal(tenantId: string, opportunityId: string, v: { version: number; snapshot: ProposalSnapshot; pdf: Uint8Array; sha256: string; requestId: string }): Promise<string> {
+  // Recheck here too: another caller must not bypass the editor preflight, and the saved draft may have changed while the PDF was being built.
+  await checkFinalisable(tenantId, opportunityId, v.version);
   const path = `${tenantId}/${opportunityId}/${crypto.randomUUID()}.pdf`;
   const up = await supabase.storage.from(PROPOSALS_BUCKET).upload(path, new Blob([v.pdf as BlobPart], { type: "application/pdf" }), { contentType: "application/pdf", upsert: false });
   if (up.error) throw new Error("PROPOSAL_FILE: the PDF was not stored");
@@ -83,7 +85,9 @@ export async function finaliseProposal(tenantId: string, opportunityId: string, 
     _size: v.pdf.byteLength, _request_id: v.requestId, _confirmed: true });
   if (error) {
     // The copy was refused after the PDF was stored: take that file away again so nothing is left behind. A registered final copy can never be removed.
-    await supabase.storage.from(PROPOSALS_BUCKET).remove([path]).catch(() => undefined);
+    let cleaned = false;
+    try { const removal = await supabase.storage.from(PROPOSALS_BUCKET).remove([path]); cleaned = !removal.error; } catch { /* The original refusal still matters; report unsuccessful cleanup as well. */ }
+    if (!cleaned) throw new Error("PROPOSAL_CLEANUP: the final copy was refused and its private upload could not be removed. No issued revision has been changed.", { cause: error });
     throw error;
   }
   return data;
