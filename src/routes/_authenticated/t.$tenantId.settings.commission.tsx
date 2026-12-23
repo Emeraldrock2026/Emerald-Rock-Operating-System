@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { agreementQuery, guidanceQuery, masterQuery, reviewAgreement, saveGuidance, saveMaster } from "@/lib/commission-data";
+import { guidanceQuery, masterQuery, saveGuidance, saveMaster } from "@/lib/commission-data";
+import { AgreementCard } from "@/components/commission/agreement-card";
 import { friendlyError } from "@/lib/db-errors";
 import { STAGES, STAGE_LABEL, type GuidanceContent, type Stage } from "@/lib/domain/commission";
 import { INVOICE_KINDS, INVOICE_LABEL, type MasterSettings } from "@/lib/domain/commission-schedule";
@@ -188,31 +189,3 @@ function GuidanceEditor({ tenantId }: { tenantId: string }) {
   );
 }
 
-function AgreementCard({ tenantId, timezone }: { tenantId: string; timezone: string }) {
-  const qc = useQueryClient();
-  const q = useQuery(agreementQuery(tenantId));
-  const [ok, setOk] = useState(false);
-  const review = useMutation({ mutationFn: async () => { if (q.data) await reviewAgreement(tenantId, q.data.version); }, onSuccess: () => toast.success("Clause numbering confirmed. Proposals can now be finalised with this text."), onError: (e) => toast.error(friendlyError(e)), onSettled: () => qc.invalidateQueries({ queryKey: ["tenant", tenantId] }) });
-  const a = q.data;
-  return (
-    <section className={CARD} aria-label="Agreement text">
-      <h2 className={H2}>Agreement text</h2>
-      {q.error ? <p role="alert" className="mt-2 text-sm text-destructive">{friendlyError(q.error)}</p> : q.isPending ? <p className="mt-2 text-sm text-muted-foreground">Loading…</p> : !a ? <p className="mt-2 text-sm text-muted-foreground">No agreement text is stored for this business. Proposals are made without one.</p> : (
-        <>
-          <div className="mt-1 flex flex-wrap items-center gap-2"><p className="text-sm text-foreground">{a.title} · version {a.version}</p>
-            <StatusBadge tone={a.reviewed_at ? "ok" : "pending"}>{a.reviewed_at ? `Numbering confirmed ${formatTimestamp(a.reviewed_at, timezone)}` : "Clause numbering needs a director's review"}</StatusBadge></div>
-          {a.source_note ? <p className="mt-2 rounded-md border border-warning/50 bg-warning/10 p-2 text-sm text-foreground">{a.source_note}</p> : null}
-          <p className="mt-2 text-sm text-muted-foreground">Words in double braces, such as {"{{invoice_frequency}}"}, are filled in on each proposal from its own invoicing schedule, payment days, project number and client details. The wording itself is not editable on a proposal.</p>
-          <details className="mt-2 text-sm"><summary className="cursor-pointer font-medium text-foreground">Read the {a.clauses.length} clauses</summary>
-            <ol className="mt-2 space-y-1.5" aria-label="Clauses">{a.clauses.map((c, i) => <li key={i} className={c.level === 0 ? "font-medium text-foreground" : c.level === 2 ? "pl-8 text-muted-foreground" : "pl-4 text-muted-foreground"}>{c.ref ? <span className="mr-2 font-mono text-xs text-foreground">{c.ref}</span> : null}{c.text}</li>)}</ol></details>
-          {!a.reviewed_at ? (
-            <div className="mt-3 space-y-2">
-              <label className="flex items-start gap-2 text-sm text-foreground"><input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={ok} onChange={(e) => setOk(e.target.checked)} />I have checked every clause number and cross-reference against the signed master document.</label>
-              <Button size="sm" disabled={!ok || review.isPending} onClick={() => review.mutate()}>Confirm clause numbering</Button>
-            </div>
-          ) : null}
-        </>
-      )}
-    </section>
-  );
-}

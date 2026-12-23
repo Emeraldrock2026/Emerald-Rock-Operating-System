@@ -778,6 +778,13 @@
       "when": 1798020835092,
       "tag": "0110_signing_follows_commission_stage",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1798021663769,
+      "tag": "0111_agreement_newest_version_to_finalise",
+      "breakpoints": true
     }
   ]
 }

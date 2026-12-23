@@ -70,6 +70,24 @@ export const agreementQuery = (tenantId: string) =>
       return data ? { version: data.version, title: data.title, clauses: (data.clauses ?? []) as unknown as AgreementClause[], source_note: data.source_note, reviewed_at: data.numbering_reviewed_at } : null;
     },
   });
+export interface AgreementVersion { version: number; created_at: string; reviewed_at: string | null }
+/** Every stored version of this business's agreement text, newest first. Versions are never changed or removed. */
+export const agreementVersionsQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: [...commissionKey(tenantId), "agreement", "versions"],
+    ...PRIVATE,
+    queryFn: async (): Promise<AgreementVersion[]> => {
+      const { data, error } = await supabase.from("commission_terms").select("version, created_at, numbering_reviewed_at").eq("tenant_id", tenantId).order("version", { ascending: false }).limit(200);
+      if (error) throw error;
+      return (data ?? []).map((r) => ({ version: r.version, created_at: r.created_at, reviewed_at: r.numbering_reviewed_at }));
+    },
+  });
+/** Saves a corrected agreement text as the next version. The earlier versions stay as they are and the new one is not confirmed. */
+export async function saveAgreement(tenantId: string, title: string, clauses: AgreementClause[], note: string, expectedVersion: number): Promise<number> {
+  const { data, error } = await supabase.rpc("save_commission_terms", { _tenant: tenantId, _title: title, _clauses: clauses as unknown as Json, _note: note, _expected_version: expectedVersion });
+  if (error) throw error;
+  return data as number;
+}
 export async function reviewAgreement(tenantId: string, version: number): Promise<void> {
   const { error } = await supabase.rpc("review_commission_terms", { _tenant: tenantId, _version: version, _confirmed: true });
   if (error) throw error;
