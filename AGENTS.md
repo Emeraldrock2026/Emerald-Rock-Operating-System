@@ -78,4 +78,4 @@ use the editor.
 - Signing: function-only; demo never unlocks.
 - Fees: function-only; approved variations; guard_invoice_draft_fee(); fee_time_rule().
 - WIP: project_financials(); director.ts arranges.
-- Commission: commission_advance() only; every draft has content.commission (sole fee source, no other editor); proposal_stage_guard() gates save/final/issue; rates/terms per-tenant rows.
+- Commission: commission_advance() only; content.commission is the sole fee source; proposal_stage_guard(); per-tenant rates/terms.
