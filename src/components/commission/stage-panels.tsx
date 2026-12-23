@@ -204,7 +204,7 @@ export function CloseoutPanel({ tenantId, projectId, canManage, pipeline, people
         <ul className="mt-1 space-y-1.5 text-sm" aria-label="Debrief actions">
           {q.data.actions.map((a) => (
             <li key={a.id} className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-2">
-              <input type="checkbox" id={`act-${a.id}`} className="mt-0.5 size-4 accent-primary" checked={!!a.done_at} disabled={run.isPending} onChange={(e) => run.mutate(() => setActionDone(tenantId, a.id, e.target.checked))} />
+              <input type="checkbox" id={`act-${a.id}`} className="mt-0.5 size-4 accent-primary" checked={!!a.done_at} disabled={run.isPending} onChange={(e) => { const done = e.target.checked; run.mutate(() => setActionDone(tenantId, a.id, done)); }} />
               <label htmlFor={`act-${a.id}`} className="text-foreground">{a.text} <span className="text-muted-foreground">· {name(a.owner_employee_id)}{a.owner_employee_id === me ? " (you)" : ""} · {a.due_on ? `due ${dmy(a.due_on)}` : "no due date"}</span></label>
             </li>
           ))}

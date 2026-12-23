@@ -71,8 +71,8 @@ export function templateKey(prefix: string, taken: ReadonlySet<string>): string 
 /** What stops a business's own templates being saved: every stage needs a title and every exclusion its text. */
 export function templateProblem(own: Record<string, ServiceTemplate>): string | null {
   for (const [code, t] of Object.entries(own)) {
-    if (t.included.some((s) => !s.title.trim())) return `${code}: give every stage a title, or remove it.`;
-    if (t.excluded.some((e) => !e.text.trim())) return `${code}: describe every exclusion, or remove it.`;
+    if (t.included.some((s) => !s.title.trim())) return `Service template ${code}. Give every stage a title, or remove it.`;
+    if (t.excluded.some((e) => !e.text.trim())) return `Service template ${code}. Describe every exclusion, or remove it.`;
   }
   return null;
 }
