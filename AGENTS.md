@@ -73,9 +73,9 @@ use the editor.
 - Business development: bd_access() gate; tables read-only, writes via functions; Won only via confirm_opportunity_appointment(). Proposals: save_proposal_draft()/finalise_proposal() only; pence in domain/proposals.ts.
 - Workload: workload_forecast().
 - Project Register: domain/project-register.ts; project page `?tab=`.
-- Project access: Owner/Admin or project_team only (can_*_project); team writes and bd_access Owner/Admin only; bookings never grant; planner_hidden_bookings().
-- Numbering: project_numbering_settings row = project_numbers register (function-only; numbering_issue() once confirmed); else the counter.
+- Project access: Owner/Admin or project_team only (can_*_project); bd_access Owner/Admin only; bookings never grant.
+- Numbering: settings row = project_numbers register (function-only); else counter.
 - Signing: function-only; demo never unlocks.
 - Fees: function-only; approved variations; guard_invoice_draft_fee(); fee_time_rule().
 - WIP: project_financials(); revision; director.ts arranges.
-- Commission: stage moves only via commission_advance() (gates in commission_missing); proposal schedule lines derive from content.commission (Stage 0 once); rate card and agreement text are per-tenant rows, never in JS.
+- Commission: commission_advance() only; content.commission derives lines; rates/terms per-tenant rows, never JS.
