@@ -219,8 +219,9 @@ begin
  j2:=commission_handover_open(tok);
  if j2->>'state'='open' and jsonb_array_length(j2->'files')=1 and j2#>>'{files,0,file_name}'='a.xer' and j2::text not like '%'||f1::text||'%' and j2::text not like '%'||t::text||'%' and (j2->>'answered')::boolean=false then passes:=passes+1; else fails:=fails||'handover open: '||j2::text||';'; end if;
  if commission_handover_file(tok,0)->>'path'=t||'/'||pj||'/programmes/'||f1||'/a.xer' and commission_handover_file(tok,1) is null and commission_handover_file(repeat('0',64),0) is null and commission_handover_open(repeat('0',64))->>'state'='unavailable' then passes:=passes+1; else fails:=fails||'handover file: only the ticked version;'; end if;
- if commission_handover_answer(tok,'{"name":"P"}')='check' and commission_handover_answer(tok,'{"name":"Pat Lee","rating":"5","comments":"Clear programme","testimonial":"yes","testimonial_text":"Happy to be quoted"}')='submitted'
-    and commission_handover_answer(tok,'{"name":"Pat Lee","rating":"1"}')='answered' and (select feedback->>'rating'='5' and feedback->>'testimonial'='yes' and downloads=1 from commission_handovers where tenant_id=t and id=(j->>'id')::uuid)
+ x:=commission_handover_answer(tok,'{"name":"P"}')||','||commission_handover_answer(tok,'{"name":"Pat Lee","rating":"5","comments":"Clear programme","testimonial":"yes","testimonial_text":"Happy to be quoted"}');
+ x:=x||','||commission_handover_answer(tok,'{"name":"Pat Lee","rating":"1"}');
+ if x='check,submitted,answered' and (select feedback->>'rating'='5' and feedback->>'testimonial'='yes' and downloads=1 from commission_handovers where tenant_id=t and id=(j->>'id')::uuid)
     and (select testimonial='consented' and testimonial_note='Pat Lee agreed by email' from commission_closeouts where project_id=pj) then passes:=passes+1; else fails:=fails||'handover feedback once, close-out untouched;'; end if;
  perform pg_temp.act(rc);
  j2:=create_commission_handover(t,pj,'Pat Lee',7,false,true); tok2:=j2->>'token';
