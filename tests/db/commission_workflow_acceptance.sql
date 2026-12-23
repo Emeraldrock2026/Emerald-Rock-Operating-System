@@ -1,4 +1,4 @@
--- Commission workflow, gates, exceptions, launch pack, programme review and close-out (migrations 0105, 0106 and 0109: review fixes, document links, delivery changes, benchmark list).
+-- Commission workflow, gates, exceptions, launch pack, programme review and close-out (migrations 0105, 0106, 0109 and 0110: review fixes, document links, delivery changes, benchmark list).
 -- Made-up fixtures only (exact ...d8xx ids); the final RESULT exception rolls everything back, helpers included. Expect fails empty.
 create function pg_temp.act(_u uuid) returns void language plpgsql as $$
 begin execute 'reset role'; if _u is null then perform set_config('request.jwt.claims','',true); else perform set_config('request.jwt.claims',json_build_object('sub',_u,'role','authenticated')::text,true); execute 'set local role authenticated'; end if; end $$;
@@ -84,6 +84,8 @@ begin
  x:=pg_temp.refused('hold without reason','select commission_hold('||tq||','||qq||',null,'||v||',true,'''')','COMMISSION_REASON%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  v:=commission_hold(t,q,null,v,true,'Client funding decision awaited');
  x:=pg_temp.refused('advance on hold','select commission_advance('||tq||','||qq||',null,''mobilisation'','||v||','''',''A long enough reason to be an exception.'')','COMMISSION_ON_HOLD%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ -- Recording the issue of the proposal follows the workflow too: refused while the commission is on hold (migration 0110).
+ x:=pg_temp.refused('issue recorded while on hold','select record_signing_issue('||tq||','||quote_literal(sg)||','||(select version from proposal_signings where id=sg)||',current_date,null,'''')','PROPOSAL_HOLD%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  v:=commission_hold(t,q,null,v,false,'');
  perform pg_temp.act(null); update proposal_signings set demo=false,method='manual',po_state='received',po_number='PO-771' where id=sg;
  update opportunities set stage='won',closed_on=current_date,project_id=pj,final_fee=6600,final_budget_hours=88 where id=q; perform pg_temp.act(u);

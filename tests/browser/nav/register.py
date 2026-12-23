@@ -107,7 +107,7 @@ async def main():
             await expect(tabs).to_have_count(0); main_=page.get_by_role("main")
             await expect(main_.get_by_role("link",name="New enquiry")).to_have_count(1); await expect(main_.get_by_role("button",name="New project")).to_have_count(0)
             await main_.get_by_role("button",name="More project tools").click()
-            await expect(page.get_by_role("menuitem")).to_have_text(["Pipeline totals and follow-ups","Clients","Client onboarding","Approval & signing","Workload forecast","New project without an enquiry","Project numbering"])
+            await expect(page.get_by_role("menuitem")).to_have_text(["Pipeline totals and follow-ups","Clients","Client onboarding","Approval & signing","Workload forecast","Commission benchmark","New project without an enquiry","Project numbering"])
             await page.keyboard.press("Escape"); await expect(page.get_by_role("menu")).to_have_count(0)
             passed("director sees six areas, one register with no tab strip, one New enquiry button and the other tools behind More")
             # 2. One row per record with reference, project, client, stage, next action, lead and work type

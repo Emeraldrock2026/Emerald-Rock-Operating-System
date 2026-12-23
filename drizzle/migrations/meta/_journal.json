@@ -771,6 +771,13 @@
       "when": 1798018771169,
       "tag": "0109_commission_default_schedule_and_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1798020835092,
+      "tag": "0110_signing_follows_commission_stage",
+      "breakpoints": true
     }
   ]
 }
