@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
 import { ActivityDialog } from "@/components/opportunities/activity";
 import { AppointmentDialog, OpportunityDetail, OpportunityFormDialog, ReserveNumberDialog, StageDialog, type Doing, type Lookups } from "@/components/opportunities/opportunity-dialogs";
+import { CommissionWorkflow } from "@/components/commission/workflow";
+import { RegistrationLink } from "@/components/commission/stage-panels";
 import { Button } from "@/components/ui/button";
 import { friendlyError } from "@/lib/db-errors";
 import { canSeeOpportunities } from "@/lib/domain/navigation";
@@ -50,8 +52,6 @@ function EnquiryPage() {
   return <Loaded />;
 }
 
-const STEP = "grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 sm:grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:items-center";
-
 function Loaded() {
   const { opportunityId } = Route.useParams();
   const keep = Route.useSearch();
@@ -75,28 +75,27 @@ function Loaded() {
   const open = isOpenStage(o.stage);
   const standard = numberingState(numbering.data?.settings) !== "off";
   const notice = doing === "appoint" ? appointmentNotice((tracked.data ?? []).filter((x) => x.opportunity_id === o.id)) : null;
-  const mark = (done: boolean) => <span aria-hidden className={done ? "font-semibold text-success" : "text-muted-foreground"}>{done ? "✓" : "○"}</span>;
   return (
     <>
       <PageHeader title={o.reference ? `${o.reference} · ${o.title}` : o.title}
         description={<>{lookups.clientName(o.client_id)} · {STAGE_LABEL[o.stage]}{standard && !o.reference ? " · No official reference yet" : ""}</>} />
-      <section aria-label="Workflow" className="mb-6 rounded-lg border bg-card p-4">
-        <h2 className="font-display text-base font-bold text-foreground">Workflow</h2>
-        <ol className="mt-3 space-y-3 text-sm">
-          <li className={STEP}>{mark(!standard || !!o.reference)}<span><span className="font-medium text-foreground">Enquiry logged</span><span className="block text-muted-foreground">{o.reference ? <>Reference <span className="font-mono">{o.reference}</span>, kept whatever the outcome.</> : standard ? (open ? "No official reference has been reserved." : "This older enquiry has no official reference. One can be assigned without reopening it or changing its outcome.") : "Recorded on the register."}</span></span>
-            {standard && !o.reference ? <Button size="sm" className="col-start-2 justify-self-start sm:col-start-3" onClick={() => setDoing("number")}>Assign reference</Button> : null}</li>
-          <li className={STEP}>{mark(false)}<span><span className="font-medium text-foreground">Client onboarding</span><span className="block text-muted-foreground">Send or review this client's onboarding form. Existing clients are reused, never duplicated.</span></span>
-            <Button asChild size="sm" variant="outline" className="col-start-2 justify-self-start sm:col-start-3"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}>Client onboarding</Link></Button></li>
-          <li className={STEP}>{mark(false)}<span><span className="font-medium text-foreground">Proposal</span><span className="block text-muted-foreground">Draft, finalise and track approval. Nothing is sent from here.</span></span>
-            <span className="col-start-2 flex flex-wrap gap-2 sm:col-start-3"><Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }} search={keep}>{open ? "Open proposal" : "View proposal copies"}</Link></Button>
-              <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }}>Approval &amp; signing</Link></Button></span></li>
-          <li className={STEP}>{mark(!open)}<span><span className="font-medium text-foreground">Decision</span><span className="block text-muted-foreground">{open ? "Record the outcome when it is known. Lost and no-bid enquiries stay on the register." : `${STAGE_LABEL[o.stage]}.`}</span></span>
-            {o.stage !== "won" ? <Button size="sm" variant="outline" className="col-start-2 justify-self-start sm:col-start-3" onClick={() => setDoing("stage")}>{open ? "Change stage or record outcome" : "Reopen"}</Button> : null}</li>
-          <li className={STEP}>{mark(!!o.project_id)}<span><span className="font-medium text-foreground">Project</span><span className="block text-muted-foreground">{o.project_id ? "The project created from this enquiry, with the same reference." : "Confirming the appointment marks this won and creates one draft project with the same reference."}</span></span>
-            {o.project_id ? <Button asChild size="sm" className="col-start-2 justify-self-start sm:col-start-3"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: o.project_id }} search={keep}>Open project</Link></Button>
-              : open ? <Button size="sm" className="col-start-2 justify-self-start sm:col-start-3" onClick={() => setDoing("appoint")}>Confirm appointment</Button> : null}</li>
-        </ol>
-      </section>
+      <CommissionWorkflow target={{ opportunityId: o.id }} stageActions={{
+        enquiry: <>
+          <span className="w-full text-sm text-muted-foreground">{o.reference ? <>Reference <span className="font-mono">{o.reference}</span>, kept whatever the outcome.</> : standard ? (open ? "No official reference has been reserved." : "This older enquiry has no official reference. One can be assigned without reopening it or changing its outcome.") : "Recorded on the register."}</span>
+          {standard && !o.reference ? <Button size="sm" onClick={() => setDoing("number")}>Assign reference</Button> : null}
+          {o.stage !== "won" ? <Button size="sm" variant="outline" onClick={() => setDoing("stage")}>{open ? "Change stage or record outcome" : "Reopen"}</Button> : null}
+        </>,
+        onboarding: <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}>Client onboarding</Link></Button>,
+        proposal: <>
+          <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }} search={keep}>{open ? "Open proposal" : "View proposal copies"}</Link></Button>
+          <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }}>Approval &amp; signing</Link></Button>
+        </>,
+        appointment: o.project_id ? <Button asChild size="sm"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: o.project_id }} search={keep}>Open project</Link></Button>
+          : open ? <><span className="w-full text-sm text-muted-foreground">Confirming the appointment marks this won and creates one draft project with the same reference.</span><Button size="sm" onClick={() => setDoing("appoint")}>Confirm appointment</Button></> : null,
+        mobilisation: o.project_id ? <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: o.project_id }} search={{ ...keep, tab: "workflow" }}>Open the project workflow</Link></Button> : null,
+      }}>
+        {(st) => st.stage === "onboarding" || st.onboarding_id ? <div className="mt-3"><RegistrationLink tenantId={tenantId} opportunityId={o.id} clientId={o.client_id} linkedId={st.onboarding_id} version={st.version} canAct={st.can_act && st.stage === "onboarding"} /></div> : null}
+      </CommissionWorkflow>
       <OpportunityDetail page tenantId={tenantId} opportunity={o} lookups={lookups} onClose={() => {}} onDo={setDoing} />
       {doing === "edit" ? <OpportunityFormDialog tenantId={tenantId} existing={o} lookups={lookups} onClose={() => setDoing(null)} /> : null}
       {doing === "stage" ? <StageDialog tenantId={tenantId} opportunity={o} onClose={() => setDoing(null)} /> : null}

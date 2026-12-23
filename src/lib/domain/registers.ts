@@ -7,7 +7,7 @@ import type { DateOnly } from "./dates";
 
 export type RegisterModule = "rfis" | "early_warnings" | "programmes" | "qa" | "handover" | "rams" | "deliveries" | "procurement" | "assets_plant";
 export const REGISTER_MODULES: RegisterModule[] = ["rfis", "early_warnings", "programmes", "qa", "handover", "rams", "deliveries", "procurement", "assets_plant"];
-export interface RegisterField { key: string; label: string; kind: "text" | "long" | "date" | "choice"; options?: string[] }
+export interface RegisterField { key: string; label: string; kind: "text" | "long" | "date" | "choice"; options?: string[]; /** What a choice shows when its stored value is a key. */ optionLabels?: Record<string, string> }
 export interface RegisterConfig {
   label: string; singular: string; statuses: string[]; closed: string[]; adminOnly: string[];
   statusLabel: Record<string, string>; firstStatus: string; fields: RegisterField[]; notice: string; usesDueDate: boolean;
@@ -46,12 +46,28 @@ export const REGISTERS: Record<RegisterModule, RegisterConfig> = {
     label: "Programmes", singular: "Programme", file: { label: "Programme file", requiredFor: ["current"], lockedIn: ["current", "superseded"] }, statuses: ["draft", "submitted", "current", "superseded"], closed: ["superseded"], adminOnly: ["current", "superseded"],
     statusLabel: { draft: "Draft", submitted: "Submitted", current: "Current", superseded: "Superseded" }, firstStatus: "draft", usesDueDate: false,
     fields: [
+      { key: "programme_id", label: "Programme ID", kind: "text" },
       { key: "revision", label: "Programme revision", kind: "text" },
+      { key: "kind", label: "Programme type", kind: "choice", options: ["working", "submission", "accepted", "target", "impact", "compensation_event"],
+        optionLabels: { working: "Working", submission: "Submitted", accepted: "Accepted", target: "Target", impact: "Impact", compensation_event: "Compensation event" } },
+      { key: "reporting_period", label: "Reporting period", kind: "text" },
+      { key: "contract_type", label: "Contract and clause", kind: "text" },
+      { key: "issued_on", label: "Issued on", kind: "date" },
+      { key: "response_due", label: "Response due", kind: "date" },
+      { key: "response_actual", label: "Response received", kind: "date" },
       { key: "data_date", label: "Data date", kind: "date" },
+      { key: "original_completion", label: "Original contractual completion", kind: "date" },
+      { key: "contract_completion", label: "Current contractual completion", kind: "date" },
       { key: "planned_completion", label: "Planned completion shown", kind: "date" },
+      { key: "buffer_days", label: "Buffer (days)", kind: "text" },
+      { key: "float_days", label: "Terminal float (days)", kind: "text" },
+      { key: "pdf_ref", label: "PDF copy (document and version)", kind: "text" },
+      { key: "narrative_ref", label: "Narrative (document and version)", kind: "text" },
+      { key: "correspondence_ref", label: "Correspondence (document and version)", kind: "text" },
+      { key: "reason", label: "Reason for issue", kind: "long" },
       { key: "notes", label: "Notes", kind: "long" },
     ],
-    notice: "Programmes are stored and tracked as submitted. The app does not analyse logic, float or the critical path.",
+    notice: "Each revision is its own record. Working, submitted and accepted programmes and target, impact and compensation event programmes are kept apart and never replace each other. Dates are as typed; the app does not read the programme file or analyse its logic.",
   },
   qa: {
     label: "QA", singular: "Inspection", statuses: ["open", "passed", "failed", "closed"], closed: ["closed"], adminOnly: ["closed"],

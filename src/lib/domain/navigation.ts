@@ -141,7 +141,7 @@ export function backLink(path: string): BackEntry | null {
   return null;
 }
 
-export type SettingsPath = "/t/$tenantId/settings/users" | "/t/$tenantId/settings/modules" | "/t/$tenantId/settings/calendar" | "/t/$tenantId/settings/branding" | "/t/$tenantId/settings/templates" | "/t/$tenantId/settings/dashboard" | "/t/$tenantId/settings/numbering" | "/t/$tenantId/settings/xero" | "/t/$tenantId/settings/appearance";
+export type SettingsPath = "/t/$tenantId/settings/users" | "/t/$tenantId/settings/modules" | "/t/$tenantId/settings/calendar" | "/t/$tenantId/settings/branding" | "/t/$tenantId/settings/templates" | "/t/$tenantId/settings/dashboard" | "/t/$tenantId/settings/numbering" | "/t/$tenantId/settings/xero" | "/t/$tenantId/settings/appearance" | "/t/$tenantId/settings/commission";
 
 /** Settings pages; each appears only to people allowed to use it. */
 export function settingsNav(access: MembershipContext | null): { to: SettingsPath; label: string; about: string }[] {
@@ -152,6 +152,7 @@ export function settingsNav(access: MembershipContext | null): { to: SettingsPat
     ...(projects ? [{ to: "/t/$tenantId/settings/templates" as const, label: "Project templates", about: "Choose which project modules new projects start with." }, { to: "/t/$tenantId/settings/dashboard" as const, label: "Dashboard", about: "Set how project dashboards count and show their figures." },
       { to: "/t/$tenantId/settings/numbering" as const, label: "Project numbering", about: "Review the number register and confirm the next project number." }] : []),
     ...(admin ? [{ to: "/t/$tenantId/settings/calendar" as const, label: "Working calendar", about: "Bank holidays and company shutdowns that close the business." }, { to: "/t/$tenantId/settings/modules" as const, label: "Modules", about: "See which modules are switched on for this business." }] : []),
+    ...(canSeeOpportunities(access) ? [{ to: "/t/$tenantId/settings/commission" as const, label: "Commission settings", about: "Rate card, commercial defaults, contract profiles, stage guidance and agreement text." }] : []),
     ...(canSeeFinance(access) ? [{ to: "/t/$tenantId/settings/xero" as const, label: "Xero", about: "Connect this business to its Xero organisation, read-only." }] : []),
     { to: "/t/$tenantId/settings/appearance", label: "My appearance", about: "Choose light or dark for yourself." },
   ];

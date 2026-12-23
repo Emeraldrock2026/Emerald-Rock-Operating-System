@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Building2, CalendarDays, ChevronRight, Hash, LayoutDashboard, Layers, Link2, ListChecks, SunMoon, Tag, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, Building2, CalendarDays, ChevronRight, Hash, LayoutDashboard, Layers, Link2, ListChecks, SunMoon, Tag, Users, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { settingsNav, type SettingsPath } from "@/lib/domain/navigation";
 import { useTenant } from "@/lib/use-tenant";
@@ -14,6 +14,7 @@ const ICON: Record<SettingsPath, LucideIcon> = {
   "/t/$tenantId/settings/modules": Layers,
   "/t/$tenantId/settings/xero": Link2,
   "/t/$tenantId/settings/appearance": SunMoon,
+  "/t/$tenantId/settings/commission": Briefcase,
 };
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/settings/")({

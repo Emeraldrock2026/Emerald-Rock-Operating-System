@@ -39,6 +39,8 @@ import { dashboardSettingsQuery } from "@/lib/dashboard-settings-data";
 import { returnSearch } from "@/lib/domain/project-register";
 import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { AppointmentsPanel } from '@/components/clients/appointments-panel';
+import { ProjectWorkflow } from "@/components/commission/project-workflow";
+import { ProgrammeMovement } from "@/components/commission/programme-movement";
 
 interface ProjectSearch { tab?: string; more?: true; /** The register view this project was opened from. */ from?: string }
 
@@ -134,6 +136,7 @@ function ProjectPage() {
   })).filter((t) => t.access.visible);
   const tabItems = [
     { value: "dashboard", label: "Dashboard" },
+    { value: "workflow", label: "Workflow" },
     { value: "details", label: "Details" },
     ...(ctx.access && can(ctx.access, "commercial.view") ? [{ value: "financials", label: "Financials" }] : []),
     { value: "team", label: "Project team" },
@@ -203,6 +206,9 @@ function ProjectPage() {
           </section>
         )
       ) : null}
+
+      {tab === "workflow" ? <ProjectWorkflow projectId={projectId} project={p} canManage={canManageProject} people={people.data ?? []} budgetHours={enquiry?.final_budget_hours ?? null} keep={keep}
+        onTab={setTab} tabs={new Set(tabItems.map((t) => t.value))} /> : null}
 
       {tab === "dashboard" ? (
         <div className="space-y-4">

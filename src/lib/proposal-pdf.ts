@@ -2,6 +2,7 @@ import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, 
 import { formatDateGB } from "@/lib/domain/dates";
 import { feeBasisStatement, NO_AGREEMENT, tenderHours, tenderReturn } from "@/lib/domain/tender-template";
 import { KIND_LABEL, formatHundredths, formatPence, lineBasis, listItems, totalLabel, validityStatement, vatStatement, type ProposalSnapshot } from "@/lib/domain/proposals";
+import { agreementValues, feeSummary, mergeAgreement, rateCardText, scheduleRows, termsStatements } from "@/lib/domain/commission-schedule";
 import { wrapText } from "@/lib/domain/reports";
 
 /**
@@ -187,7 +188,8 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
   }
 
   // ---- Fees ----
-  heading(t ? "Estimate of fee" : "Fees", 150);
+  const m = c.commission;
+  heading(t ? "Estimate of fee" : m ? "Schedule of services and fees" : "Fees", 150);
   const amountW = 86, basisW = 132, descW = CW - amountW - basisW - 24;
   const xBasis = M + descW + 12, xAmount = W - M - amountW;
   const tableHead = (continued: boolean) => {
@@ -197,9 +199,22 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
     const a = "AMOUNT"; put(a, W - M - 8 - bold.widthOfTextAtSize(a, 7.5), y - 13.5, 7.5, bold, GREY);
     y -= 26;
   };
-  ensure(70); tableHead(false);
+  if (m) {
+    // One schedule: each stage with its scope, deliverable, hours, rate and fee. Set-up appears once.
+    for (const r of scheduleRows(m)) {
+      const title = lines(r.stage, bold, 10, CW - amountW - 12);
+      ensure(title.length * 13 + 30);
+      title.forEach((l, k) => put(l, M, y - 10 - k * 13, 10, bold));
+      if (r.fee !== null) putFit(formatPence(r.fee), xAmount, y - 10, 10, bold, amountW - 8, INK, "right");
+      y -= title.length * 13 + 3;
+      if (r.qty !== null && r.rate !== null) { put(one(`${formatHundredths(r.qty)} h × ${formatPence(r.rate)} an hour`), M, y - 9, 9, font, GREY); y -= 14; }
+      if (r.scope) para(r.scope, 9.5);
+      if (r.deliverable) para(`Deliverable: ${r.deliverable}`, 9.5, font, GREY);
+      y -= 2; rule(y); y -= 8;
+    }
+  } else { ensure(70); tableHead(false); }
   if (!c.lines.length) para("No fee lines have been entered.", 9.5, font, GREY);
-  c.lines.forEach((l, i) => {
+  if (!m) c.lines.forEach((l, i) => {
     const d = lines(l.description || "(no description)", font, 9.5, descW - 8);
     const b = lines(lineBasis(l), font, 9, basisW);
     const rowH = Math.max(d.length, b.length) * 13 + 9;
@@ -225,6 +240,18 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
   }
   y -= 4;
   para(vatStatement(c), 9, font, GREY);
+  if (m) {
+    y -= 4; para(feeSummary(m), 9.5);
+    heading("Commercial terms");
+    for (const x of termsStatements(m.terms)) { sub(x.label); para(x.text, 9.5); y -= 2; }
+    const contract = [m.contract.form, m.contract.edition, m.contract.options].filter(Boolean).join(", ");
+    if (contract) { sub("Form of contract for the works"); para(contract, 9.5); if (m.contract.amendments) para(`Amendments: ${m.contract.amendments}`, 9.5); if (m.contract.quotation) para(m.contract.quotation, 9.5); }
+    if (m.show_rate_card && m.rate_card.length) {
+      heading("Rate card");
+      para("Hourly rates by grade, excluding VAT. The agreed rate for this commission is shown in the schedule above.", 9, font, GREY);
+      for (const g of m.rate_card) kv(g.grade, `${rateCardText(g)} an hour`);
+    }
+  }
   if (t) {
     y -= 6;
     kv("Basis", t.fee_basis === "estimate" ? "Estimated fee allowance" : "Fixed fee");
@@ -239,6 +266,14 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
 
   heading("Validity");
   para(validityStatement(c));
+  if (m?.agreement) {
+    heading("Consultancy agreement");
+    for (const cl of mergeAgreement(m.agreement.clauses, agreementValues(m, { reference: s.reference, clientName: s.client_name }))) {
+      if (cl.level === 0 && cl.ref) { y -= 4; sub(`${cl.ref}. ${cl.text}`); }
+      else para(cl.ref ? `${cl.ref}  ${cl.text}` : cl.text, 9);
+      y -= 2;
+    }
+  }
   if (t) { heading("Consultancy agreement"); para(t.agreement || NO_AGREEMENT, 9.5); }
   else if (c.terms) { heading("Terms"); para(c.terms, 9.5); }
 

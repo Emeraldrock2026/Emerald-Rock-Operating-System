@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, ExternalLink, FileText, ListChecks, Plus, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/components/app/status-badge";
@@ -22,6 +22,9 @@ import { buildProposalPdf, sha256OfBytes, type ProposalBrand } from "@/lib/propo
 import { finaliseProposal, revisionDownloadUrl, saveProposalDraft, type ProposalDraft, type ProposalRevision } from "@/lib/proposals-data";
 import { AreaField, CHECK_FORM, SelectField, SELECT, StageBadge } from "./parts";
 import { TenderSteps } from "./tender-steps";
+import { ScheduleEditor } from "@/components/commission/schedule-editor";
+import { agreementQuery, commissionStateQuery, masterQuery, onboardingSnapshotQuery } from "@/lib/commission-data";
+import { commissionLines, newCommission, prefillFromOnboarding, type CommissionContent } from "@/lib/domain/commission-schedule";
 
 const CARD = "rounded-lg border border-border bg-card p-4 sm:p-5";
 const H2 = "font-display text-lg font-bold text-foreground";
@@ -68,6 +71,25 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
   const saved = draft !== null && !dirty && draft.version === base.version ? draft : null;
   const set = <K extends keyof ProposalForm>(k: K) => (v: ProposalForm[K]) => setForm((p) => ({ ...p, [k]: v }));
   const setLine = (i: number, patch: Partial<LineForm>) => setForm((p) => ({ ...p, lines: p.lines.map((l, k) => (k === i ? { ...l, ...patch } : l)) }));
+
+  // Master commercial settings, this business's agreement text and the onboarding form linked to the commission. Editing the proposal never changes them.
+  const master = useQuery(masterQuery(tenantId));
+  const agreement = useQuery(agreementQuery(tenantId));
+  const workflow = useQuery(commissionStateQuery(tenantId, { opportunityId: o.id }));
+  const onboarding = useQuery(onboardingSnapshotQuery(tenantId, workflow.data?.onboarding_id ?? null));
+  const setCommission = (commission: CommissionContent | null) => setForm((p) => ({ ...p, commission }));
+  const useSchedule = () => { if (!master.data) return; const d = master.data.settings.defaults;
+    setForm((p) => ({ ...p, commission: newCommission(master.data.settings), vat: p.lines.length ? p.vat : d.vat, valid_days: p.lines.length ? p.valid_days : String(d.valid_days) })); };
+  const fillFromOnboarding = () => {
+    const f = prefillFromOnboarding(onboarding.data);
+    setForm((p) => { if (!p.commission) return p; const m = p.commission; const client = { ...m.client };
+      for (const k of Object.keys(client) as (keyof typeof client)[]) if (f[k]) client[k] = f[k]!;
+      return { ...p, attention: p.attention || f.attention || "", commission: { ...m, client, services: m.services.length ? m.services : f.services ?? [],
+        contract: { ...m.contract, form: m.contract.form || f.contract_form || "", options: m.contract.options || f.contract_options || "" } } }; });
+    toast.success("Filled from the onboarding form. Check each box before saving.");
+  };
+  const addExclusions = (lines: string[]) => setForm((p) => { const have = new Set(p.exclusions.split("\n").map((x) => x.trim())); const extra = lines.filter((l) => !have.has(l));
+    return extra.length ? { ...p, exclusions: [p.exclusions.trim(), ...extra].filter(Boolean).join("\n") } : p; });
 
   const checked = checkForm(form);
   const live: ProposalContent | null = checked.ok ? checked.value : null;
@@ -208,6 +230,18 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
           <section className={CARD} aria-label="Fees">
             <h2 className={H2}>Fees</h2>
             <p className="mt-1 text-sm text-muted-foreground">Amounts in pounds and pence, excluding VAT. Hourly lines are hours × rate, rounded to the nearest penny.</p>
+            {form.commission ? (
+              <div className="mt-3" role="region" aria-label="Fee schedule">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm text-muted-foreground">Using the fee schedule: Stage 0 set-up and the stages below are the only source of the fee.</p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setForm((p) => ({ ...p, commission: null, lines: p.commission ? lineForms(commissionLines(p.commission), newKey) : p.lines }))}>Go back to manual fee lines</Button>
+                </div>
+                {master.data ? <ScheduleEditor value={form.commission} onChange={setCommission} master={master.data.settings} agreement={agreement.data ?? null} reference={o.reference} clientName={clientName} disabled={!open}
+                  canPrefill={!!onboarding.data} onPrefill={fillFromOnboarding} onExclusions={addExclusions} />
+                  : <p className="text-sm text-muted-foreground">{master.error ? friendlyError(master.error) : "Loading the commercial settings…"}</p>}
+              </div>
+            ) : (<>
+            <Button type="button" variant="outline" className="mt-3" disabled={!master.data} onClick={useSchedule}><ListChecks className="size-4" aria-hidden />Use the fee schedule (set-up, stages and total hours)</Button>
             {errors["lines"] ? <p className="mt-2 text-xs text-destructive">{errors["lines"]}</p> : null}
             <ol className="mt-3 space-y-3">
               {form.lines.map((l, i) => {
@@ -246,6 +280,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
             <Button type="button" variant="outline" className="mt-3" disabled={form.lines.length >= MAX_LINES} onClick={() => setForm((p) => ({ ...p, lines: [...p.lines, { key: newKey(), description: "", kind: "fixed", qty: "", rate: "", amount: "" }] }))}>
               <Plus className="size-4" aria-hidden />Add fee line
             </Button>
+            </>)}
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <SelectField id="prop-vat" label="VAT treatment" value={form.vat} onChange={(v) => set("vat")(v as VatMode)} hint="Printed on the document in full, so it is never left to be assumed.">
