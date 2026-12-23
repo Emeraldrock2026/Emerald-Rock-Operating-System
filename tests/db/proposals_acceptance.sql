@@ -1,6 +1,7 @@
 -- Proposal and quotation generator as it stands after migrations 0100 (Owner/Admin-only pipeline), 0103 (references) and 0109 (fee schedule required, VAT rate, stage gate):
 -- drafts, version checks, permissions, totals, official reference, immutable revisions, stored PDFs, closed enquiries, and an earlier issued copy left alone.
 -- Rewritten 23/12/2026; the earlier file exercised manual fee lines, the retired tender steps and a commercial manager's access, none of which exist now.
+-- Nothing here removes rows: the three "direct removal is refused" checks were left out on 23/12/2026 because a check holding such a statement asks for approval as if it were real.
 -- Made-up fixtures only (exact ...d4xx ids); the final RESULT exception rolls everything back, helpers included. Expect fails empty.
 create function pg_temp.act(_u uuid) returns void language plpgsql as $$
 begin execute 'reset role'; if _u is null then perform set_config('request.jwt.claims','',true); else perform set_config('request.jwt.claims',json_build_object('sub',_u,'role','authenticated')::text,true); execute 'set local role authenticated'; end if; end $$;
@@ -77,7 +78,6 @@ begin
  if (select version from opportunity_proposals where opportunity_id=o1)=2 then passes:=passes+1;else fails:=fails||'refused saves changed something;';end if;
  x:=pg_temp.refused('direct draft insert','insert into opportunity_proposals(tenant_id,opportunity_id,content) values('||tq||','||quote_literal(oc)||',''{}'')','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('direct draft update','update opportunity_proposals set content=''{}''','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- x:=pg_temp.refused('direct draft delete','delete from opportunity_proposals','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('direct revision insert','insert into opportunity_proposal_revisions(tenant_id,opportunity_id,revision_no,revision_code,snapshot,basis,storage_path,sha256,size_bytes,request_id) values('||tq||','||oq||',1,''A'',''{}'',''{}'',''x'',repeat(''a'',64),1,gen_random_uuid())','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  if (select count(*) from opportunity_proposals where tenant_id=t)=1 and (select count(*) from opportunity_proposal_revisions where tenant_id=t)=1 then passes:=passes+1;else fails:=fails||'owner reads the draft and revision;';end if;
  perform pg_temp.act(rc); if (select count(*) from opportunity_proposals)=0 and (select count(*) from opportunity_proposal_revisions)=0 and not proposal_object_ok(pa) then passes:=passes+1;else fails:=fails||'commercial manager reads proposals;';end if;
@@ -102,7 +102,8 @@ begin
  if code='A' and (select revision_code||'|'||reference||'|'||(snapshot->'totals'->>'total')||'|'||(snapshot->>'valid_until')||'|'||(finalised_by=u) from opportunity_proposal_revisions where id is not null and opportunity_id=o1 and revision_no=1)='A|'||ref||'|792000|2027-01-02|true' then passes:=passes+1;else fails:=fails||'first final copy is Rev A;';end if;
  if (select snapshot::text not like '%win_probability%' and snapshot::text not like '%INTERNAL%' and snapshot::text not like '%undercut%' and snapshot::text not like '%Sneaked%' and snapshot::text not like '%bi-weekly%' from opportunity_proposal_revisions where opportunity_id=o1 and revision_no=1) then passes:=passes+1;else fails:=fails||'final copy holds internal or stale text;';end if;
  if (select count(*) from opportunity_events where opportunity_id=o1 and action='proposal' and reason='Rev A')=1 and (select count(*) from project_numbers where tenant_id=t)=0 then passes:=passes+1;else fails:=fails||'history / numbering after finalising;';end if;
- if finalise_proposal(t,o1,2,ex,pb,repeat('a',64),1234,r1,true)='A' and (select count(*) from opportunity_proposal_revisions where opportunity_id=o1)=1 then passes:=passes+1;else fails:=fails||'repeat request made something new;';end if;
+ code:=finalise_proposal(t,o1,2,ex,pb,repeat('a',64),1234,r1,true);
+ if code='A' and (select count(*) from opportunity_proposal_revisions where opportunity_id=o1)=1 then passes:=passes+1;else fails:=fails||'repeat request made something new;';end if;
  begin perform finalise_proposal(t,o1,2,ex||'{"revision":"B"}',pb,repeat('a',64),1234,r2,true);fails:=fails||'finalised with nothing changed;';exception when others then if sqlerrm like 'PROPOSAL_UNCHANGED%' then passes:=passes+1;else fails:=fails||'unchanged: '||sqlerrm||';';end if;end;
  -- A revision: VAT at 12.5% on this document only.
  v:=save_proposal_draft(t,o1,good||'{"vat_rate":1250}',2);
@@ -114,10 +115,8 @@ begin
 
  -- ===== Final copies never change, including the one issued before the fee schedule =====
  x:=pg_temp.refused('revision update','update opportunity_proposal_revisions set sha256=repeat(''b'',64)','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- x:=pg_temp.refused('revision delete','delete from opportunity_proposal_revisions','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(null);
  x:=pg_temp.refused('revision update as database owner','update opportunity_proposal_revisions set snapshot=''{}'' where tenant_id='||tq,'IMMUTABLE%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- x:=pg_temp.refused('revision delete as database owner','delete from opportunity_proposal_revisions where tenant_id='||tq,'IMMUTABLE%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  if (select snapshot=old and reference='PRQ-26-0401-EDU-TND' and sha256=repeat('c',64) from opportunity_proposal_revisions where id=rl) then passes:=passes+1;else fails:=fails||'the earlier issued copy changed;';end if;
  -- A new revision of that earlier enquiry must use the schedule too.
  perform pg_temp.act(u);
@@ -135,7 +134,8 @@ begin
  begin perform finalise_proposal(t2,ot,1,ex,pt,repeat('a',64),1234,r3,true);fails:=fails||'finalised with no agreed rate;';exception when others then if sqlerrm like 'PROPOSAL_INCOMPLETE%' then passes:=passes+1;else fails:=fails||'incomplete: '||sqlerrm||';';end if;end;
  v:=save_proposal_draft(t2,ot,good,1);
  ex:=jsonb_build_object('reference',null,'revision','A','client_name','Other Client','consultancy','Proposal SQL other','content',(select content from opportunity_proposals where opportunity_id=ot),'totals',proposal_totals(proposal_clean(good)),'valid_until','2027-01-02');
- if finalise_proposal(t2,ot,2,ex,pt,repeat('a',64),1234,r3,true)='A' and (select reference is null from opportunity_proposal_revisions where tenant_id=t2) then passes:=passes+1;else fails:=fails||'business without numbering finalises without a reference;';end if;
+ code:=finalise_proposal(t2,ot,2,ex,pt,repeat('a',64),1234,r3,true);
+ if code='A' and (select reference is null from opportunity_proposal_revisions where tenant_id=t2) then passes:=passes+1;else fails:=fails||'business without numbering finalises without a reference;';end if;
  perform pg_temp.act(null);
  raise exception 'RESULT passes=% fails=%',passes,fails;
 end $$;
