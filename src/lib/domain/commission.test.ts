@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { benchmarkRows, eventText, explainRefusal, lockReason, nextStep, outcomeNote, readState, stageStatus, STAGES, STAGE_LABEL, type CommissionState } from "./commission";
+import { benchmarkRows, benchmarkTotals, deliveryPosition, filterBenchmarks, readBenchmarkList, readDelivery, eventText, explainRefusal, lockReason, nextStep, outcomeNote, readState, stageStatus, STAGES, STAGE_LABEL, type CommissionState, type Delivery, type DeliveryChange } from "./commission";
 import { dayDiff, movements, programmeHealth, signedDays, toProgrammeRow, trend } from "./programme-register";
 
 const state = (over: Partial<CommissionState> = {}): CommissionState => ({ id: "c", version: 1, stage: "appointment", opportunity_id: "o", project_id: null, onboarding_id: null, on_hold: false, hold_reason: "", action: "", action_owner_id: null, action_due: null, evidence: "",

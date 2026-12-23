@@ -119,3 +119,18 @@ describe("stored shape and onboarding prefill", () => {
     expect(p.vat_no).toBeUndefined(); expect(prefillFromOnboarding(null)).toEqual({});
   });
 });
+
+describe("master service templates", () => {
+  it("a business's own template replaces the starting one for new stages only, and needs every stage titled", async () => {
+    const { serviceTemplates, templateKey, templateProblem } = await import("./service-templates");
+    const own = { TND: { included: [{ key: "own_stage_1", title: "ERC tender review", scope: "Our way.", deliverable: "Note." }], excluded: [] } };
+    const before = combineServices(["TND"], serviceTemplates({})).stages;
+    const after = combineServices(["TND"], serviceTemplates(own)).stages;
+    expect(after.map((s) => s.title)).toEqual(["ERC tender review"]);
+    expect(before.length).toBeGreaterThan(1); // a schedule filled earlier keeps what it copied
+    expect(combineServices(["BAS"], serviceTemplates(own)).stages).toEqual(combineServices(["BAS"], serviceTemplates({})).stages);
+    expect(templateKey("stage", new Set(["own_stage_1"]))).toBe("own_stage_2");
+    expect(templateProblem(own)).toBeNull();
+    expect(templateProblem({ TND: { included: [{ key: "a", title: " ", scope: "", deliverable: "" }], excluded: [] } })).toContain("TND");
+  });
+});
