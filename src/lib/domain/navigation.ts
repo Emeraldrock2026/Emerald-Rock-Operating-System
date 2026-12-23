@@ -67,7 +67,7 @@ export function areaOf(path: string, access: MembershipContext | null): Area {
   }
 }
 
-export type TabPath = NavPath | SettingsPath | "/t/$tenantId/onboarding" | "/t/$tenantId/signing" | "/t/$tenantId/opportunities/forecast"
+export type TabPath = NavPath | SettingsPath | "/t/$tenantId/onboarding" | "/t/$tenantId/signing" | "/t/$tenantId/opportunities/forecast" | "/t/$tenantId/benchmark"
   | "/t/$tenantId/people/absence" | "/t/$tenantId/people/training" | "/t/$tenantId/people/onboarding" | "/t/$tenantId/people/performance" | "/t/$tenantId/people/documents";
 export interface TabEntry { label: string; to: TabPath }
 /** What only the database knows about this person: line-manager duties and which team pages have anything for them. */
@@ -113,7 +113,7 @@ export function projectTools(access: MembershipContext | null): TabEntry[] {
   return [
     ...(bd ? [{ label: "Pipeline totals and follow-ups", to: "/t/$tenantId/opportunities" as const }] : []),
     ...(can(access, "clients.view") ? [{ label: "Clients", to: "/t/$tenantId/clients" as const }] : []),
-    ...(bd ? [{ label: "Client onboarding", to: "/t/$tenantId/onboarding" as const }, { label: "Approval & signing", to: "/t/$tenantId/signing" as const }, { label: "Workload forecast", to: "/t/$tenantId/opportunities/forecast" as const }] : []),
+    ...(bd ? [{ label: "Client onboarding", to: "/t/$tenantId/onboarding" as const }, { label: "Approval & signing", to: "/t/$tenantId/signing" as const }, { label: "Workload forecast", to: "/t/$tenantId/opportunities/forecast" as const }, { label: "Commission benchmark", to: "/t/$tenantId/benchmark" as const }] : []),
   ];
 }
 
@@ -135,7 +135,7 @@ export function backLink(path: string): BackEntry | null {
   const register: BackEntry = { label: "Project Register", to: "/t/$tenantId/projects" };
   if (first === "projects" && second) return register;
   if (first === "clients") return second ? { label: "Clients", to: "/t/$tenantId/clients" } : register;
-  if (first === "onboarding" || first === "signing") return register;
+  if (first === "onboarding" || first === "signing" || first === "benchmark") return register;
   if (first === "opportunities") return second && second !== "forecast" && third === "proposal" ? { label: "the enquiry", to: "/t/$tenantId/opportunities", enquiryId: second } : register;
   if (first === "people" && second && !["me", "absence", "training", "onboarding", "performance", "documents"].includes(second)) return { label: "People", to: "/t/$tenantId/people" };
   return null;

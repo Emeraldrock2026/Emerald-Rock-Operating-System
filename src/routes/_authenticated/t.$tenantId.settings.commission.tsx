@@ -19,6 +19,8 @@ import { INVOICE_KINDS, INVOICE_LABEL, type MasterSettings } from "@/lib/domain/
 import { formatTimestamp } from "@/lib/domain/dates";
 import { canSeeOpportunities } from "@/lib/domain/navigation";
 import { parseHundredths, VAT_LABEL } from "@/lib/domain/proposals";
+import { templateProblem } from "@/lib/domain/service-templates";
+import { ServiceTemplatesEditor } from "@/components/commission/service-templates-editor";
 import { useTenant } from "@/lib/use-tenant";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/settings/commission")({
@@ -60,6 +62,8 @@ function Page() {
       if (!s || !master.data) return;
       const out = grades.map((g) => ({ grade: g.grade.trim(), rate: parseHundredths(g.rate), max: g.max.trim() ? parseHundredths(g.max) : null }));
       if (out.some((g) => !g.grade || !g.rate || (g.max !== null && g.max < g.rate))) throw new Error("Each grade needs a name and an hourly rate above zero; a range runs from the lower to the higher figure.");
+      const bad = templateProblem(s.services);
+      if (bad) throw new Error(bad);
       const f = founder.trim() ? parseHundredths(founder) : null;
       if (founder.trim() && !f) throw new Error("Enter the negotiated rate as an amount, or leave it empty.");
       await saveMaster(tenantId, { ...s, grades: out.map((g) => ({ grade: g.grade, rate: g.rate!, max: g.max })), founder_rate: f }, master.data.version);
@@ -106,6 +110,11 @@ function Page() {
           <div className="space-y-1 sm:col-span-3"><Label htmlFor="cm-overtime">Overtime</Label><Textarea id="cm-overtime" rows={2} value={d.overtime} onChange={(e) => setD({ overtime: e.target.value })} /></div>
           <div className="space-y-1 sm:col-span-3"><Label htmlFor="cm-expenses">Other expenses</Label><Textarea id="cm-expenses" rows={2} value={d.expenses} onChange={(e) => setD({ expenses: e.target.value })} /></div>
         </div>
+      </section>
+      <section className={CARD} aria-label="Service templates">
+        <h2 className={H2}>Service templates</h2>
+        <p className="mt-1 text-sm text-muted-foreground">The stages, scope and deliverables a new proposal starts from for each service, and the work normally excluded. A proposal copies the template when its stages are filled, so changes here never alter a proposal or final copy that already exists.</p>
+        <ServiceTemplatesEditor own={s.services} onChange={(services) => setS({ ...s, services })} />
       </section>
       <section className={CARD} aria-label="Dropdown lists">
         <h2 className={H2}>Dropdown lists</h2>

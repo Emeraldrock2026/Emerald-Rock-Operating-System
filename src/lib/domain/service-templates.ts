@@ -64,3 +64,15 @@ export const SERVICE_TEMPLATES: Record<string, ServiceTemplate> = {
 export const SERVICE_CODES = Object.keys(SERVICE_TEMPLATES);
 /** A business's own templates win over the starting ones, service by service. */
 export const serviceTemplates = (own: Record<string, ServiceTemplate>): Record<string, ServiceTemplate> => ({ ...SERVICE_TEMPLATES, ...own });
+/** A key for a stage or exclusion a person adds, different from every key already in the template. */
+export function templateKey(prefix: string, taken: ReadonlySet<string>): string {
+  for (let n = 1; ; n++) { const k = `own_${prefix}_${n}`; if (!taken.has(k)) return k; }
+}
+/** What stops a business's own templates being saved: every stage needs a title and every exclusion its text. */
+export function templateProblem(own: Record<string, ServiceTemplate>): string | null {
+  for (const [code, t] of Object.entries(own)) {
+    if (t.included.some((s) => !s.title.trim())) return `${code}: give every stage a title, or remove it.`;
+    if (t.excluded.some((e) => !e.text.trim())) return `${code}: describe every exclusion, or remove it.`;
+  }
+  return null;
+}

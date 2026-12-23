@@ -80,6 +80,13 @@ export function ScheduleEditor({ value: m, onChange, master, agreement, referenc
           <ul className="list-disc pl-5">{conflicts.map((c) => <li key={c.key}>“{c.title}” is included, but {c.excludedBy} normally excludes it.</li>)}</ul></div> : null}
       </div>
       <div>
+        <h3 className={H3}>Dates</h3>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1"><Label htmlFor="cs-start" className="text-xs">Commencement</Label><Input id="cs-start" type="date" value={m.dates.commencement} onChange={(e) => set({ dates: { ...m.dates, commencement: e.target.value } })} /></div>
+          <div className="space-y-1"><Label htmlFor="cs-finish" className="text-xs">Completion</Label><Input id="cs-finish" type="date" value={m.dates.completion} onChange={(e) => set({ dates: { ...m.dates, completion: e.target.value } })} /></div>
+        </div>
+      </div>
+      <div>
         <h3 className={H3}>Hours and rate</h3>
         <div className="mt-2 grid gap-3 sm:grid-cols-4">
           <Num id="cs-total" label="Total hours (includes 2 set-up hours)" kind="hours" min={STAGE0.qty} value={m.total_qty} onChange={(v) => set({ total_qty: v })} />

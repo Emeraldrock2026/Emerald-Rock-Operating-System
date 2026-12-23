@@ -7,7 +7,7 @@ import type { DateOnly } from "./dates";
 
 export type RegisterModule = "rfis" | "early_warnings" | "programmes" | "qa" | "handover" | "rams" | "deliveries" | "procurement" | "assets_plant";
 export const REGISTER_MODULES: RegisterModule[] = ["rfis", "early_warnings", "programmes", "qa", "handover", "rams", "deliveries", "procurement", "assets_plant"];
-export interface RegisterField { key: string; label: string; kind: "text" | "long" | "date" | "choice"; options?: string[]; /** What a choice shows when its stored value is a key. */ optionLabels?: Record<string, string> }
+export interface RegisterField { key: string; label: string; kind: "text" | "long" | "date" | "choice" | "document"; options?: string[]; /** What a choice shows when its stored value is a key. */ optionLabels?: Record<string, string> }
 export interface RegisterConfig {
   label: string; singular: string; statuses: string[]; closed: string[]; adminOnly: string[];
   statusLabel: Record<string, string>; firstStatus: string; fields: RegisterField[]; notice: string; usesDueDate: boolean;
@@ -61,9 +61,9 @@ export const REGISTERS: Record<RegisterModule, RegisterConfig> = {
       { key: "planned_completion", label: "Planned completion shown", kind: "date" },
       { key: "buffer_days", label: "Buffer (days)", kind: "text" },
       { key: "float_days", label: "Terminal float (days)", kind: "text" },
-      { key: "pdf_ref", label: "PDF copy (document and version)", kind: "text" },
-      { key: "narrative_ref", label: "Narrative (document and version)", kind: "text" },
-      { key: "correspondence_ref", label: "Correspondence (document and version)", kind: "text" },
+      { key: "pdf_doc", label: "PDF copy", kind: "document" },
+      { key: "narrative_doc", label: "Narrative", kind: "document" },
+      { key: "correspondence_doc", label: "Correspondence", kind: "document" },
       { key: "reason", label: "Reason for issue", kind: "long" },
       { key: "notes", label: "Notes", kind: "long" },
     ],

@@ -20,6 +20,7 @@ interface Props { tenantId: string; projectId: string; module: RegisterModule; t
 type Rec = { id: string; reference: string; title: string; description: string; status: string; is_closed: boolean; due_date: string | null; completed_on: string | null; fields: Record<string, unknown>; version: number };
 
 import { ProgrammeReviewBox } from "@/components/commission/programme-movement";
+import { fileVersionsQuery } from "@/lib/commission-data";
 
 export function RegisterPanel(p: Props) {
   const c = REGISTERS[p.module];
@@ -132,6 +133,15 @@ function RecordDialog(p: Props & { rec: Rec; onClose: () => void }) {
     const { data } = await supabase.storage.from("project-files").createSignedUrl(v.storage_path, 300);
     if (data) window.open(data.signedUrl, "_blank", "noopener");
   };
+  // Document links choose one stored version of a file on this project the person may read; the database checks the choice.
+  const versions = useQuery({ ...fileVersionsQuery(p.tenantId, p.projectId), enabled: c.fields.some((f) => f.kind === "document") });
+  const openVersion = async (value: string) => {
+    const [fileId, no] = value.split(":");
+    const { data: v } = await supabase.from("project_file_versions").select("storage_path").eq("file_id", fileId!).eq("version_no", Number(no)).maybeSingle();
+    const signed = v ? await supabase.storage.from("project-files").createSignedUrl(v.storage_path, 300) : null;
+    if (signed?.data) window.open(signed.data.signedUrl, "_blank", "noopener"); else toast.error("That file isn't available to you.");
+  };
+  const typedEarlier = (key: string) => String(rec.fields[key.replace(/_doc$/, "_ref")] ?? "");
   const moves = p.historicOnly || !p.canContribute ? [] : nextStatuses(p.module, rec.status, p.canManage);
 
   return (
@@ -156,7 +166,15 @@ function RecordDialog(p: Props & { rec: Rec; onClose: () => void }) {
             {c.fields.map((f) => (
               <div key={f.key} className={f.kind === "long" ? "sm:col-span-2" : ""}>
                 <Label htmlFor={`rg-${f.key}`}>{f.label}</Label>
-                {f.kind === "choice"
+                {f.kind === "document"
+                  ? <><div className="flex gap-2"><select id={`rg-${f.key}`} className="flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-sm" value={fields[f.key]} disabled={!editable} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })}>
+                      <option value="">{versions.isPending ? "Loading documents…" : "No document linked"}</option>
+                      {fields[f.key] && !(versions.data ?? []).some((v) => v.value === fields[f.key]) ? <option value={fields[f.key]}>Linked document (not available to you)</option> : null}
+                      {(versions.data ?? []).map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}</select>
+                      {rec.fields[f.key] ? <Button type="button" size="sm" variant="ghost" onClick={() => void openVersion(String(rec.fields[f.key]))} aria-label={`Open ${f.label.toLowerCase()}`}>Open</Button> : null}</div>
+                    {typedEarlier(f.key) ? <p className="text-xs text-muted-foreground">Typed earlier: {typedEarlier(f.key)}</p> : null}
+                    {!versions.isPending && !(versions.data ?? []).length ? <p className="text-xs text-muted-foreground">No documents are stored on this project yet. Add them under Documents first.</p> : null}</>
+                  : f.kind === "choice"
                   ? <select id={`rg-${f.key}`} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" value={fields[f.key]} disabled={!editable} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })}><option value="">Choose…</option>{f.options!.map((o) => <option key={o} value={o}>{f.optionLabels?.[o] ?? o}</option>)}</select>
                   : f.kind === "long"
                   ? <Textarea id={`rg-${f.key}`} rows={3} maxLength={5000} value={fields[f.key]} disabled={!editable} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })} />

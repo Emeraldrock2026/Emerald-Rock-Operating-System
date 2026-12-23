@@ -35,7 +35,7 @@ export const FEE_BASIS_LABEL: Record<FeeBasis, string> = { estimate: "Estimated 
 export const ERC_WORDING = {
   hours_of_work: "The applicable hourly rate is based upon an 8-hour working day excluding lunch. All hours worked will count against the agreed fee allowance at the applicable hourly rate unless otherwise agreed in writing. Due to the nature and timescale of tender commissions, working hours may be undertaken flexibly, including evenings and weekends where reasonably required to maintain the agreed tender programme.",
   disbursements: "Travel will be charged at 55p per mile. Other expenses, such as train fares, tolls, parking, hotel accommodation and subsistence, will be charged at cost, with receipts provided.",
-  payment_terms: "Consultancy Invoices for services rendered will either be submitted for payment bi-weekly or at such other times as the Company may decide. The due date for payment is the date of the invoice. The final date for payment is 14 days from the date of the invoice unless otherwise stated on the invoice.",
+  payment_terms: "Consultancy Invoices for services rendered will either be submitted for payment monthly, on the last Thursday of each month, or at such other times as the Company may decide. The due date for payment is the date of the invoice. The final date for payment is 14 days from the date of the invoice unless otherwise stated on the invoice.",
 } as const;
 
 const stage = (label: string, title: string, objective: string, actions: string, deliverables: string): TenderStage => ({ included: true, label, title, objective, actions, deliverables, resource: "", qty: 0, rate: 0 });

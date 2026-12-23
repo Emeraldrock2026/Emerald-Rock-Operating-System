@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { readBenchmark, readState, STAGES, type Benchmark, type CommissionState, type GuidanceContent, type GuidanceSet, type Stage } from "@/lib/domain/commission";
+import { readBenchmark, readBenchmarkList, readDelivery, readState, STAGES, type Benchmark, type BenchmarkEntry, type Delivery, type CommissionState, type GuidanceContent, type GuidanceSet, type Stage } from "@/lib/domain/commission";
 import { readMaster, type AgreementClause, type MasterSettings } from "@/lib/domain/commission-schedule";
 
 /**
@@ -143,16 +143,16 @@ export const reviewProgramme = (tenantId: string, recordId: string, version: num
   run(supabase.rpc("review_programme", { _tenant: tenantId, _record: recordId, _expected_version: version, _checklist: checklist as unknown as Json, _approve: approve, _note: note }));
 
 export interface Debrief { held_on: string; went_well: string; improve: string; lessons: string }
-export interface Closeout { version: number; handover: { file_id: string; version_no: number }[]; feedback_requested_on: string | null; feedback_note: string; testimonial: "not_asked" | "consented" | "declined"; testimonial_note: string; debrief: Debrief; commercial_closed_at: string | null; commercial_note: string; archived_at: string | null }
+export interface Closeout { version: number; handover: { file_id: string; version_no: number }[]; feedback_requested_on: string | null; feedback_note: string; testimonial: "not_asked" | "consented" | "declined"; testimonial_note: string; debrief: Debrief; commercial_closed_at: string | null; archived_at: string | null }
 export interface CloseoutAction { id: string; text: string; owner_employee_id: string; due_on: string | null; done_at: string | null }
-export const EMPTY_CLOSEOUT: Closeout = { version: 1, handover: [], feedback_requested_on: null, feedback_note: "", testimonial: "not_asked", testimonial_note: "", debrief: { held_on: "", went_well: "", improve: "", lessons: "" }, commercial_closed_at: null, commercial_note: "", archived_at: null };
+export const EMPTY_CLOSEOUT: Closeout = { version: 1, handover: [], feedback_requested_on: null, feedback_note: "", testimonial: "not_asked", testimonial_note: "", debrief: { held_on: "", went_well: "", improve: "", lessons: "" }, commercial_closed_at: null, archived_at: null };
 export const closeoutQuery = (tenantId: string, projectId: string) =>
   queryOptions({
     queryKey: [...commissionKey(tenantId), "closeout", projectId],
     ...PRIVATE,
     queryFn: async (): Promise<{ closeout: Closeout; actions: CloseoutAction[]; files: { file_id: string; version_no: number; title: string; file_name: string }[] }> => {
       const [c, a, f] = await Promise.all([
-        supabase.from("commission_closeouts").select("version, handover, feedback_requested_on, feedback_note, testimonial, testimonial_note, debrief, commercial_closed_at, commercial_note, archived_at").eq("tenant_id", tenantId).eq("project_id", projectId).maybeSingle(),
+        supabase.from("commission_closeouts").select("version, handover, feedback_requested_on, feedback_note, testimonial, testimonial_note, debrief, commercial_closed_at, archived_at").eq("tenant_id", tenantId).eq("project_id", projectId).maybeSingle(),
         supabase.from("commission_actions").select("id, text, owner_employee_id, due_on, done_at").eq("tenant_id", tenantId).eq("project_id", projectId).order("created_at").order("id").limit(200),
         supabase.from("project_files").select("id, title, current_version, project_file_versions(version_no, file_name)").eq("tenant_id", tenantId).eq("project_id", projectId).order("title").order("id").limit(500),
       ]);
@@ -171,10 +171,47 @@ export const benchmarkQuery = (tenantId: string, projectId: string) =>
   queryOptions({
     queryKey: [...commissionKey(tenantId), "benchmark", projectId],
     ...PRIVATE,
-    queryFn: async (): Promise<{ frozen: Benchmark | null; live: Benchmark | null }> => {
+    queryFn: async (): Promise<{ frozen: Benchmark | null; live: Benchmark | null; commercialNote: string }> => {
       const { data, error } = await supabase.rpc("commission_benchmark_read", { _tenant: tenantId, _project: projectId });
       if (error) throw error;
       const r = (data ?? {}) as Record<string, unknown>;
-      return { frozen: readBenchmark(r["frozen"]), live: readBenchmark(r["live"]) };
+      return { frozen: readBenchmark(r["frozen"]), live: readBenchmark(r["live"]), commercialNote: typeof r["commercial_note"] === "string" ? r["commercial_note"] : "" };
+    },
+  });
+/** Archived commissions with the benchmark frozen at archive. The database returns them only to Owner/Admins with commercial access. */
+export const benchmarksQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: [...commissionKey(tenantId), "benchmarks"],
+    ...PRIVATE,
+    queryFn: async (): Promise<BenchmarkEntry[]> => {
+      const { data, error } = await supabase.rpc("commission_benchmarks", { _tenant: tenantId });
+      if (error) throw error;
+      return readBenchmarkList(data);
+    },
+  });
+/** Variations with their reasons, and approved hours and fee against hours worked, for one project. Directors with commercial access only. */
+export const deliveryQuery = (tenantId: string, projectId: string) =>
+  queryOptions({
+    queryKey: [...commissionKey(tenantId), "delivery", projectId],
+    ...PRIVATE,
+    queryFn: async (): Promise<Delivery> => {
+      const { data, error } = await supabase.rpc("commission_delivery", { _tenant: tenantId, _project: projectId });
+      if (error) throw error;
+      const d = readDelivery(data);
+      if (!d) throw new Error("The delivery figures couldn't be read.");
+      return d;
+    },
+  });
+/** Every stored version of every file on a project the signed-in person may read, for linking a programme's PDF, narrative and correspondence. */
+export interface FileVersionOption { value: string; label: string; file_id: string; version_no: number }
+export const fileVersionsQuery = (tenantId: string, projectId: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "project", projectId, "file-versions"],
+    ...PRIVATE,
+    queryFn: async (): Promise<FileVersionOption[]> => {
+      const { data, error } = await supabase.from("project_files").select("id, title, project_file_versions(version_no, file_name)").eq("tenant_id", tenantId).eq("project_id", projectId).order("title").order("id").limit(500);
+      if (error) throw error;
+      return (data ?? []).flatMap((f) => ((f.project_file_versions as unknown as { version_no: number; file_name: string }[] | null) ?? []).sort((a, b) => b.version_no - a.version_no)
+        .map((v) => ({ value: `${f.id}:${v.version_no}`, label: `${f.title} · ${v.file_name} · version ${v.version_no}`, file_id: f.id, version_no: v.version_no })));
     },
   });

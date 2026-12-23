@@ -1,7 +1,7 @@
 import { addDays, formatDateGB, isDateOnly, type DateOnly } from "./dates";
 import type { Opportunity } from "./opportunities";
 import { COMMISSION_PROBLEM, commissionLines, commissionProblems, readCommission, type CommissionContent } from "./commission-schedule";
-import { checkTender, readTender, tenderLines, tenderProblems, tenderToForm, type TenderContent, type TenderForm } from "./tender-template";
+import { checkTender, readTender, tenderLines, tenderToForm, type TenderContent, type TenderForm } from "./tender-template";
 
 /**
  * Proposal and quotation rules: what a document holds, money in whole pence, VAT wording, revisions and readiness.
@@ -17,6 +17,8 @@ export interface ProposalContent {
   kind: ProposalKind; title: string; attention: string; client_address: string; author_name: string; author_role: string;
   scope: string; deliverables: string; assumptions: string; exclusions: string; programme: string;
   issue_date: DateOnly; valid_days: number; lines: FeeLine[]; vat: VatMode; vat_note: string; terms: string;
+  /** VAT rate in hundredths of a percent (2000 is 20%), used when VAT is added. Documents written before the rate could be edited have none and use 20%. */
+  vat_rate?: number;
   /** Present only when the guided ERC tender planning template is used; its stages are then the only source of the fee lines. */
   tender?: TenderContent;
   /** Present when the fee schedule is used: Stage 0 set-up and the schedule are then the only source of the fee lines. */
@@ -25,7 +27,7 @@ export interface ProposalContent {
 
 export const KIND_LABEL: Record<ProposalKind, string> = { proposal: "Proposal", quotation: "Quotation" };
 export const VAT_LABEL: Record<VatMode, string> = {
-  add_20: "Add VAT at 20% and show the total including VAT",
+  add_20: "Add VAT at the rate shown and show the total including VAT",
   excluded: "Fees exclude VAT; say VAT is charged in addition",
   none: "No VAT is charged (give the reason)",
 };
@@ -55,12 +57,16 @@ export function parseHundredths(text: string): number | null {
 /** A line's value in pence: hours × rate rounded to the nearest penny, or the fixed amount. */
 export const linePence = (l: FeeLine): number => (l.kind === "time" ? Math.floor((l.qty * l.rate + 50) / 100) : l.amount);
 
+export const DEFAULT_VAT_RATE = 2000;
+export const vatRate = (c: Pick<ProposalContent, "vat_rate">) => c.vat_rate ?? DEFAULT_VAT_RATE;
+/** "20" from 2000, "12.5" from 1250. */
+export const vatPercent = (c: Pick<ProposalContent, "vat_rate">) => formatHundredths(vatRate(c));
 export interface ProposalTotals { lines: number[]; subtotal: number; vat: number | null; total: number }
-/** VAT is worked out once, on the subtotal, and only when the document says VAT at 20% is added. */
-export function proposalTotals(c: Pick<ProposalContent, "lines" | "vat">): ProposalTotals {
+/** VAT is worked out once, on the subtotal, at the document's own rate, and only when the document says VAT is added. */
+export function proposalTotals(c: Pick<ProposalContent, "lines" | "vat" | "vat_rate">): ProposalTotals {
   const lines = c.lines.map(linePence);
   const subtotal = lines.reduce((a, b) => a + b, 0);
-  const vat = c.vat === "add_20" ? Math.floor((subtotal * 20 + 50) / 100) : null;
+  const vat = c.vat === "add_20" ? Math.floor((subtotal * vatRate(c) + 5000) / 10000) : null;
   return { lines, subtotal, vat, total: subtotal + (vat ?? 0) };
 }
 
@@ -68,8 +74,8 @@ export const validUntil = (c: Pick<ProposalContent, "issue_date" | "valid_days">
 export const lineBasis = (l: FeeLine) => (l.kind === "time" ? `${formatHundredths(l.qty)} h × ${formatPence(l.rate)}` : "Fixed fee");
 
 /** What the document says about VAT, in full, so the treatment is never left to be assumed. */
-export function vatStatement(c: Pick<ProposalContent, "vat" | "vat_note">): string {
-  if (c.vat === "add_20") return "VAT is added at the UK standard rate of 20%.";
+export function vatStatement(c: Pick<ProposalContent, "vat" | "vat_note" | "vat_rate">): string {
+  if (c.vat === "add_20") return vatRate(c) === DEFAULT_VAT_RATE ? "VAT is added at the UK standard rate of 20%." : `VAT is added at ${vatPercent(c)}%.`;
   if (c.vat === "excluded") return "All fees exclude VAT, which will be charged in addition at the rate applying when each invoice is raised.";
   return `No VAT is charged: ${c.vat_note}`;
 }
@@ -117,19 +123,21 @@ export function readContent(raw: unknown): ProposalContent | null {
   if (r["tender"] != null && !tender) return null;
   const commission = r["commission"] == null ? null : readCommission(r["commission"]);
   if (r["commission"] != null && !commission) return null;
-  return { ...(tender ? { tender } : {}), ...(commission ? { commission } : {}), kind, title: text("title"), attention: text("attention"), client_address: text("client_address"), author_name: text("author_name"), author_role: text("author_role"),
+  const rate = r["vat_rate"];
+  if (rate != null && !(Number.isSafeInteger(rate) && (rate as number) >= 0 && (rate as number) <= 10000)) return null;
+  return { ...(tender ? { tender } : {}), ...(commission ? { commission } : {}), ...(rate != null ? { vat_rate: rate as number } : {}), kind, title: text("title"), attention: text("attention"), client_address: text("client_address"), author_name: text("author_name"), author_role: text("author_role"),
     scope: text("scope"), deliverables: text("deliverables"), assumptions: text("assumptions"), exclusions: text("exclusions"), programme: text("programme"),
     issue_date: issue, valid_days: days, lines: out, vat, vat_note: text("vat_note"), terms: text("terms") };
 }
 
 // ---- The form ----
 export interface LineForm { key: string; description: string; kind: "time" | "fixed"; qty: string; rate: string; amount: string }
-export type ProposalForm = Record<TextKey, string> & { kind: ProposalKind; issue_date: string; valid_days: string; vat: VatMode; lines: LineForm[]; tender: TenderForm | null; commission: CommissionContent | null };
+export type ProposalForm = Record<TextKey, string> & { kind: ProposalKind; issue_date: string; valid_days: string; vat: VatMode; vat_rate: string; lines: LineForm[]; tender: TenderForm | null; commission: CommissionContent | null };
 
 const money = (pence: number) => `${Math.floor(pence / 100)}.${pad2(pence % 100)}`;
 export function toForm(c: ProposalContent, key: () => string): ProposalForm {
   return { commission: c.commission ?? null, tender: c.tender ? tenderToForm(c.tender, key) : null, kind: c.kind, title: c.title, attention: c.attention, client_address: c.client_address, author_name: c.author_name, author_role: c.author_role, scope: c.scope, deliverables: c.deliverables,
-    assumptions: c.assumptions, exclusions: c.exclusions, programme: c.programme, vat_note: c.vat_note, terms: c.terms, issue_date: c.issue_date, valid_days: String(c.valid_days), vat: c.vat,
+    assumptions: c.assumptions, exclusions: c.exclusions, programme: c.programme, vat_note: c.vat_note, terms: c.terms, issue_date: c.issue_date, valid_days: String(c.valid_days), vat: c.vat, vat_rate: vatPercent(c),
     lines: lineForms(c.lines, key) };
 }
 export const lineForms = (lines: readonly FeeLine[], key: () => string): LineForm[] =>
@@ -169,6 +177,10 @@ export function checkForm(f: ProposalForm): CheckedForm {
   const days = /^\d{1,3}$/.test(f.valid_days.trim()) ? Number(f.valid_days) : NaN;
   if (Number.isNaN(days) || days < 1 || days > 365) errors["valid_days"] = "Validity is a whole number of days, 1 to 365.";
   if (f.vat === "none" && !f.vat_note.trim()) errors["vat_note"] = "Say why no VAT is charged. It is printed on the document.";
+  const rate = parseHundredths(f.vat_rate.trim() || "20");
+  if (rate === null || rate > 10000) errors["vat_rate"] = "Enter the VAT rate as a percentage from 0 to 100.";
+  // Every proposal uses the fee schedule: Stage 0 set-up once and the schedule are the only source of the fee.
+  if (!f.commission) errors["commission"] = "The fee schedule is missing. Reload the page.";
   // With the guided template the stages are the fee lines, so the hidden manual lines are not checked or used.
   const formLines = f.tender || f.commission ? [] : f.lines;
   if (formLines.length > MAX_LINES) errors["lines"] = `A document can have up to ${MAX_LINES} fee lines.`;
@@ -190,7 +202,7 @@ export function checkForm(f: ProposalForm): CheckedForm {
   const t = (k: TextKey) => f[k].trim();
   return { ok: true, value: { kind: f.kind, title: t("title"), attention: t("attention"), client_address: t("client_address"), author_name: t("author_name"), author_role: t("author_role"), scope: t("scope"),
     deliverables: t("deliverables"), assumptions: t("assumptions"), exclusions: t("exclusions"), programme: t("programme"), issue_date: f.issue_date, valid_days: days, lines: f.commission ? commissionLines(f.commission) : tender ? tenderLines(tender) : lines, vat: f.vat,
-    vat_note: f.vat === "none" ? t("vat_note") : "", terms: t("terms"), ...(tender ? { tender } : {}), ...(f.commission ? { commission: f.commission } : {}) } };
+    vat_note: f.vat === "none" ? t("vat_note") : "", terms: t("terms"), vat_rate: rate ?? DEFAULT_VAT_RATE, ...(tender ? { tender } : {}), ...(f.commission ? { commission: f.commission } : {}) } };
 }
 
 /**
@@ -202,7 +214,7 @@ export function finaliseProblems(c: ProposalContent, v: { standard: boolean; ref
   if (!v.open) out.push("This opportunity is closed, so its proposal can't be changed or finalised.");
   if (v.standard && !v.reference) out.push("No project number is reserved for this opportunity. Reserve it on the opportunity first; nothing is issued from here.");
   if (!c.author_name) out.push("Say who the document is from.");
-  if (c.tender) return [...out, ...tenderProblems(c.tender, printedText(c)).map((p) => p.text)];
+  if (!c.commission) return [...out, "This draft was written before the fee schedule. Check the schedule it has been converted to above, then save it."];
   if (c.commission) return [...out, ...commissionProblems(c.commission).map((k) => COMMISSION_PROBLEM[k] ?? k)];
   if (!c.scope) out.push("Write the scope of services.");
   if (!c.lines.length) out.push("Add at least one fee line.");

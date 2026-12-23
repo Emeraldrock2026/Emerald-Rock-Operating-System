@@ -6,8 +6,8 @@ import { AreaField, SelectField } from "@/components/opportunities/parts";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/db-errors";
-import { acknowledgeLaunchPack, addCloseoutAction, approvedOnboardingsQuery, linkOnboarding, benchmarkQuery, closeCommercial, closeoutQuery, issueLaunchPack, launchPackQuery, saveCloseout, setActionDone, type Closeout, type LaunchContent } from "@/lib/commission-data";
-import { benchmarkRows } from "@/lib/domain/commission";
+import { acknowledgeLaunchPack, addCloseoutAction, approvedOnboardingsQuery, linkOnboarding, benchmarkQuery, closeCommercial, deliveryQuery, closeoutQuery, issueLaunchPack, launchPackQuery, saveCloseout, setActionDone, type Closeout, type LaunchContent } from "@/lib/commission-data";
+import { benchmarkRows, deliveryPosition } from "@/lib/domain/commission";
 import { formatHundredths, parseHundredths } from "@/lib/domain/proposals";
 import { formatGBP } from "@/lib/domain/commercial";
 import { formatDateGB, formatTimestamp, isDateOnly } from "@/lib/domain/dates";
@@ -102,6 +102,50 @@ export function BenchmarkCard({ tenantId, projectId, title }: { tenantId: string
   );
 }
 
+function ClosingNote({ tenantId, projectId }: { tenantId: string; projectId: string }) {
+  const q = useQuery(benchmarkQuery(tenantId, projectId));
+  return q.data?.commercialNote ? <span> {q.data.commercialNote}</span> : null;
+}
+
+/** Delivery changes for directors: every variation with its reason, and the approved hours and fee against the hours actually worked. */
+export function DeliveryChanges({ tenantId, projectId }: { tenantId: string; projectId: string }) {
+  const q = useQuery(deliveryQuery(tenantId, projectId));
+  const hours = (n: number | null) => (n === null ? "Not recorded" : `${n} h`), money = (n: number | null) => (n === null ? "Not recorded" : formatGBP(n));
+  if (q.error) return <p role="alert" className="text-sm text-destructive">{friendlyError(q.error)}</p>;
+  if (!q.data) return <p className="text-sm text-muted-foreground">Loading delivery changes…</p>;
+  const d = q.data, p = deliveryPosition(d);
+  return (
+    <section className={CARD} aria-label="Delivery changes">
+      <h3 className={H3}>Changes, approved budget and hours worked</h3>
+      <p className="mt-1 text-xs text-muted-foreground">Only approved variations change the budget. Hours worked are approved timesheet hours. A figure that was never entered is shown as not recorded, and nothing is worked out from it.</p>
+      <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4" aria-label="Delivery position">
+        <div><dt className="text-muted-foreground">Agreed hours</dt><dd className="font-medium text-foreground">{hours(d.original_hours)}</dd></div>
+        <div><dt className="text-muted-foreground">Approved variation hours</dt><dd className="font-medium text-foreground">{p.approvedHours > 0 ? "+" : ""}{p.approvedHours} h</dd></div>
+        <div><dt className="text-muted-foreground">Approved hours budget</dt><dd className="font-medium text-foreground">{hours(p.budgetHours)}</dd></div>
+        <div><dt className="text-muted-foreground">Hours worked</dt><dd className={`font-medium ${p.over ? "text-destructive" : "text-foreground"}`}>{d.actual_hours} h{p.usedPct !== null ? ` (${p.usedPct}%)` : ""}</dd></div>
+        <div><dt className="text-muted-foreground">Agreed fee excluding VAT</dt><dd className="font-medium text-foreground">{money(d.original_fee)}</dd></div>
+        <div><dt className="text-muted-foreground">Approved variation fee</dt><dd className="font-medium text-foreground">{formatGBP(p.approvedFee)}</dd></div>
+        <div><dt className="text-muted-foreground">Approved fee</dt><dd className="font-medium text-foreground">{money(p.budgetFee)}</dd></div>
+        <div><dt className="text-muted-foreground">Hours remaining</dt><dd className={`font-medium ${p.over ? "text-destructive" : "text-foreground"}`}>{p.remainingHours === null ? "Not available" : p.over ? `Over by ${-p.remainingHours} h` : `${p.remainingHours} h`}</dd></div>
+      </dl>
+      {p.over ? <p role="alert" className="mt-2 text-sm text-destructive">Hours worked are above the approved budget. Raise a variation with its reason before more work is done.</p> : null}
+      {p.pending ? <p className="mt-2 text-sm text-foreground">{p.pending} {p.pending === 1 ? "variation is" : "variations are"} not decided yet and {p.pending === 1 ? "is" : "are"} not in the budget.</p> : null}
+      <ul className="mt-3 space-y-2 text-sm" aria-label="Variations">
+        {d.changes.map((c) => (
+          <li key={c.id} className="rounded-md border border-border p-3">
+            <p className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs">{c.reference}</span><span className="font-medium text-foreground">{c.title}</span><span className="rounded-full border border-border px-2 py-0.5 text-xs capitalize text-foreground">{c.status.replace(/_/g, " ")}</span></p>
+            <p className="mt-1 whitespace-pre-wrap text-foreground"><span className="text-muted-foreground">Reason: </span>{c.reason || "No reason recorded"}</p>
+            <p className="mt-1 text-muted-foreground">{c.requested_by ? `Requested by ${c.requested_by}` : "Requester not recorded"}{c.requested_on ? ` on ${dmy(c.requested_on)}` : ""} · asked {hours(c.hours)} and {money(c.price)}
+              {c.status === "approved" ? ` · approved ${hours(c.approved_hours)} and ${money(c.approved_price)}${c.decided_on ? ` on ${dmy(c.decided_on)}` : ""}` : ""}{c.programme_days ? ` · programme ${c.programme_days > 0 ? "+" : ""}${c.programme_days} days` : ""}</p>
+            {c.decision_note ? <p className="mt-1 text-muted-foreground">Decision: {c.decision_note}</p> : null}
+          </li>
+        ))}
+        {!d.changes.length ? <li className="text-muted-foreground">No variations have been raised on this project.</li> : null}
+      </ul>
+    </section>
+  );
+}
+
 /** Close-out: selected handover files, feedback request, testimonial consent, Hot Debrief with actions and owners, and the commercial close. Nothing is sent to the client. */
 export function CloseoutPanel({ tenantId, projectId, canManage, pipeline, people, me }: { tenantId: string; projectId: string; canManage: boolean; pipeline: boolean; people: { id: string; full_name: string; active?: boolean }[]; me: string | null }) {
   const q = useQuery({ ...closeoutQuery(tenantId, projectId), enabled: canManage });
@@ -171,7 +215,7 @@ export function CloseoutPanel({ tenantId, projectId, canManage, pipeline, people
       {!locked ? <Button disabled={run.isPending} onClick={() => run.mutate(() => saveCloseout(tenantId, projectId, c.version, c), { onSuccess: () => toast.success("Close-out saved. Nothing has been sent.") })}>Save close-out</Button> : <p className="text-sm text-muted-foreground">Archived: this close-out is read-only.</p>}
       <section className={CARD} aria-label="Commercial close">
         <h3 className={H3}>Commercial close</h3>
-        {c.commercial_closed_at ? <p className="mt-1 text-sm text-foreground">Closed. {c.commercial_note}</p> : <p className="mt-1 text-sm text-muted-foreground">Not closed. An Owner/Admin with commercial access confirms the final hours, fee and invoicing position.</p>}
+        {c.commercial_closed_at ? <p className="mt-1 text-sm text-foreground">Closed.{pipeline ? <ClosingNote tenantId={tenantId} projectId={projectId} /> : " The closing position is recorded for Owner/Admins with commercial access."}</p> : <p className="mt-1 text-sm text-muted-foreground">Not closed. An Owner/Admin with commercial access confirms the final hours, fee and invoicing position.</p>}
         {pipeline && !c.commercial_closed_at && !locked ? <Button size="sm" className="mt-2" onClick={() => setClosing(true)}>Close commercial position</Button> : null}
       </section>
       {pipeline ? <BenchmarkCard tenantId={tenantId} projectId={projectId} title="Benchmark: estimated against actual" /> : null}

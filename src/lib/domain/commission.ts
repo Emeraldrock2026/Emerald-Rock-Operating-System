@@ -53,6 +53,7 @@ export const MISSING_TEXT: Record<string, string> = {
   project_active: "The project is not live yet.",
   debrief: "The Hot Debrief has not been recorded.",
   commercial_close: "The commercial position has not been closed.",
+  proposal_stage: "The proposal opens when the commission reaches the Proposal stage.",
 };
 /** The few things a director's written exception may stand in for. */
 export const WAIVABLE = new Set(["registration", "signed", "purchase_order", "acknowledgements"]);
@@ -133,4 +134,50 @@ export function benchmarkRows(b: Benchmark): { label: string; estimated: number 
     return { label, estimated, actual, variance, pct: variance !== null && estimated ? Math.round((variance / estimated) * 1000) / 10 : null, money };
   };
   return [row("Hours", b.estimated_hours === null ? null : b.estimated_hours + (b.approved_variation_hours ?? 0), b.actual_hours, false), row("Fee excluding VAT", b.estimated_fee, b.invoiced_net, true)];
+}
+
+/** One archived commission in the cross-project benchmark, as frozen when it was archived. */
+export interface BenchmarkEntry { project_id: string; reference: string; name: string; client: string; sector: string; service: string; archived_at: string; benchmark: Benchmark }
+export function readBenchmarkList(raw: unknown): BenchmarkEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((x) => { const r = (x ?? {}) as Record<string, unknown>, b = readBenchmark(r["benchmark"]), t = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : "");
+    return b && t("project_id") ? [{ project_id: t("project_id"), reference: t("reference"), name: t("name"), client: t("client"), sector: t("sector"), service: t("service"), archived_at: t("archived_at"), benchmark: b }] : []; });
+}
+export interface BenchmarkFilter { sector?: string; service?: string; q?: string }
+export function filterBenchmarks(rows: readonly BenchmarkEntry[], f: BenchmarkFilter): BenchmarkEntry[] {
+  const q = (f.q ?? "").trim().toLowerCase();
+  return rows.filter((r) => (!f.sector || r.sector === f.sector) && (!f.service || r.service === f.service) && (!q || `${r.reference} ${r.name} ${r.client}`.toLowerCase().includes(q)));
+}
+/** Totals over the commissions in view. A commission with a figure missing is left out of that total and counted, never treated as zero. */
+export function benchmarkTotals(rows: readonly BenchmarkEntry[]): { hours: { estimated: number; actual: number; counted: number }; fee: { estimated: number; actual: number; counted: number }; of: number } {
+  const hours = { estimated: 0, actual: 0, counted: 0 }, fee = { estimated: 0, actual: 0, counted: 0 };
+  for (const r of rows) { const [h, f] = benchmarkRows(r.benchmark);
+    if (h && h.estimated !== null && h.actual !== null) { hours.estimated += h.estimated; hours.actual += h.actual; hours.counted += 1; }
+    if (f && f.estimated !== null && f.actual !== null) { fee.estimated += f.estimated; fee.actual += f.actual; fee.counted += 1; } }
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  return { hours: { ...hours, estimated: r2(hours.estimated), actual: r2(hours.actual) }, fee: { ...fee, estimated: r2(fee.estimated), actual: r2(fee.actual) }, of: rows.length };
+}
+
+/** Delivery changes (PW10): each variation with its reason, and approved hours and fee against the hours actually worked. */
+export interface DeliveryChange { id: string; reference: string; title: string; reason: string; requested_by: string; requested_on: string | null; status: string; price: number | null; hours: number | null; approved_price: number | null; approved_hours: number | null; decided_on: string | null; decision_note: string; programme_days: number | null }
+export interface Delivery { original_hours: number | null; original_fee: number | null; actual_hours: number; changes: DeliveryChange[] }
+export function readDelivery(raw: unknown): Delivery | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>, n = (o: Record<string, unknown>, k: string) => (o[k] == null || Number.isNaN(Number(o[k])) ? null : Number(o[k])), t = (o: Record<string, unknown>, k: string) => (typeof o[k] === "string" ? (o[k] as string) : "");
+  const changes = (Array.isArray(r["changes"]) ? r["changes"] : []).map((x): DeliveryChange => { const o = (x ?? {}) as Record<string, unknown>;
+    return { id: t(o, "id"), reference: t(o, "reference"), title: t(o, "title"), reason: t(o, "reason"), requested_by: t(o, "requested_by"), requested_on: t(o, "requested_on") || null, status: t(o, "status"), price: n(o, "price"), hours: n(o, "hours"),
+      approved_price: n(o, "approved_price"), approved_hours: n(o, "approved_hours"), decided_on: t(o, "decided_on") || null, decision_note: t(o, "decision_note"), programme_days: n(o, "programme_days") }; });
+  return { original_hours: n(r, "original_hours"), original_fee: n(r, "original_fee"), actual_hours: n(r, "actual_hours") ?? 0, changes };
+}
+/**
+ * Where delivery stands: the agreed hours and fee, what approved variations added, and hours worked against the approved total.
+ * Only approved variations change the budget. An original figure that was never entered stays unknown, so no remaining figure is worked out from it.
+ */
+export function deliveryPosition(d: Delivery): { approvedHours: number; approvedFee: number; budgetHours: number | null; budgetFee: number | null; remainingHours: number | null; usedPct: number | null; over: boolean; pending: number } {
+  const ok = d.changes.filter((c) => c.status === "approved"), r2 = (n: number) => Math.round(n * 100) / 100;
+  const approvedHours = r2(ok.reduce((a, c) => a + (c.approved_hours ?? 0), 0)), approvedFee = r2(ok.reduce((a, c) => a + (c.approved_price ?? 0), 0));
+  const budgetHours = d.original_hours === null ? null : r2(d.original_hours + approvedHours), budgetFee = d.original_fee === null ? null : r2(d.original_fee + approvedFee);
+  const remainingHours = budgetHours === null ? null : r2(budgetHours - d.actual_hours);
+  return { approvedHours, approvedFee, budgetHours, budgetFee, remainingHours, usedPct: budgetHours ? Math.round((d.actual_hours / budgetHours) * 1000) / 10 : null, over: remainingHours !== null && remainingHours < 0,
+    pending: d.changes.filter((c) => !["approved", "rejected", "withdrawn", "cancelled", "declined"].includes(c.status)).length };
 }

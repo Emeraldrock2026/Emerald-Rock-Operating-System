@@ -1,7 +1,7 @@
 import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { formatDateGB } from "@/lib/domain/dates";
 import { feeBasisStatement, NO_AGREEMENT, tenderHours, tenderReturn } from "@/lib/domain/tender-template";
-import { KIND_LABEL, formatHundredths, formatPence, lineBasis, listItems, totalLabel, validityStatement, vatStatement, type ProposalSnapshot } from "@/lib/domain/proposals";
+import { KIND_LABEL, formatHundredths, formatPence, lineBasis, listItems, totalLabel, validityStatement, vatPercent, vatStatement, type ProposalSnapshot } from "@/lib/domain/proposals";
 import { agreementValues, feeSummary, mergeAgreement, rateCardText, scheduleRows, termsStatements } from "@/lib/domain/commission-schedule";
 import { wrapText } from "@/lib/domain/reports";
 
@@ -179,6 +179,13 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
     }
     const extras = t.extras.filter((x) => x.included && x.text);
     if (extras.length) { sub("Additional deliverables"); bullets(extras.map((x) => x.text).join("\n")); }
+  } else if (c.commission) {
+    // Schedule 1 holds the dates, scope, deliverables and fee together, once.
+    heading("Schedule 1 – Services, dates and fee");
+    kv("Commencement", c.commission.dates.commencement ? formatDateGB(c.commission.dates.commencement) : "");
+    kv("Completion", c.commission.dates.completion ? formatDateGB(c.commission.dates.completion) : "");
+    if (c.scope) { sub("Project summary"); para(c.scope); y -= 4; }
+    if (c.programme) { para(c.programme, 9.5); y -= 4; }
   } else {
     if (c.scope) { heading("Scope of services"); para(c.scope); }
     if (listItems(c.deliverables).length) { heading("Deliverables"); bullets(c.deliverables); }
@@ -189,7 +196,7 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
 
   // ---- Fees ----
   const m = c.commission;
-  heading(t ? "Estimate of fee" : m ? "Schedule of services and fees" : "Fees", 150);
+  if (m) { y -= 4; sub("Stages, scope, deliverables and fee"); } else heading(t ? "Estimate of fee" : "Fees", 150);
   const amountW = 86, basisW = 132, descW = CW - amountW - basisW - 24;
   const xBasis = M + descW + 12, xAmount = W - M - amountW;
   const tableHead = (continued: boolean) => {
@@ -225,7 +232,7 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
     y -= rowH; rule(y + 3);
   });
   const totals: [string, string, boolean][] = [["Subtotal excluding VAT", formatPence(s.totals.subtotal), false]];
-  if (s.totals.vat !== null) totals.push(["VAT at 20%", formatPence(s.totals.vat), false]);
+  if (s.totals.vat !== null) totals.push([`VAT at ${vatPercent(c)}%`, formatPence(s.totals.vat), false]);
   totals.push([totalLabel(c.vat), formatPence(s.totals.total), true]);
   const vatLines = lines(vatStatement(c), font, 9, CW);
   ensure(totals.length * 18 + 22 + vatLines.length * 12.8);
@@ -242,6 +249,9 @@ export async function buildProposalPdf(s: ProposalSnapshot, opts: { draft: boole
   para(vatStatement(c), 9, font, GREY);
   if (m) {
     y -= 4; para(feeSummary(m), 9.5);
+    if (listItems(c.deliverables).length) { heading("Additional deliverables"); bullets(c.deliverables); }
+    if (listItems(c.assumptions).length) { heading("Assumptions"); bullets(c.assumptions); }
+    if (listItems(c.exclusions).length) { heading("Exclusions"); bullets(c.exclusions); }
     heading("Commercial terms");
     for (const x of termsStatements(m.terms)) { sub(x.label); para(x.text, 9.5); y -= 2; }
     const contract = [m.contract.form, m.contract.edition, m.contract.options].filter(Boolean).join(", ");

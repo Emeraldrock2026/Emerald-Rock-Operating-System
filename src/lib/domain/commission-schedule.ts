@@ -28,6 +28,8 @@ export const CLIENT_LABEL: Record<ClientKey, string> = { company_no: "Company nu
 export interface AgreementClause { ref: string; text: string; level: number }
 export interface CommissionContent {
   services: string[]; mode: ScheduleMode; total_qty: number; rate: number; rate_label: string; stage0_scope: string; stage0_deliverable: string; stages: ScheduleStage[];
+  /** Schedule 1 dates: when the services start and are due to finish. Both are needed before a final copy. */
+  dates: { commencement: string; completion: string };
   terms: CommissionTerms; show_rate_card: boolean; rate_card: RateCardRow[]; contract: ContractDetails; client: Record<ClientKey, string>;
   agreement?: { version: number; clauses: AgreementClause[] };
 }
@@ -122,6 +124,9 @@ export const COMMISSION_PROBLEM: Record<string, string> = {
   commission_stage_title: "Name every stage that has hours.",
   commission_invoice: "Describe the invoicing schedule.",
   commission_lines: "The fee lines no longer match the schedule. Save the draft again.",
+  commission_dates: "Enter the commencement and completion dates in Schedule 1.",
+  commission_dates_order: "Completion can't be before commencement.",
+  commission_scope: "Describe the delivery work: add at least one stage with a title and scope.",
 };
 /** What stops a schedule being issued, as the database's keys. A draft may be saved with any of these. */
 export function commissionProblems(m: CommissionContent): string[] {
@@ -132,6 +137,9 @@ export function commissionProblems(m: CommissionContent): string[] {
   if (m.mode === "detailed" && m.stages.some((s) => s.qty > 0 && s.rate <= 0)) out.push("commission_stage_price");
   if (m.mode === "detailed" && m.stages.some((s) => s.qty > 0 && !s.title.trim())) out.push("commission_stage_title");
   if (m.terms.invoice === "custom" && !m.terms.invoice_detail.trim()) out.push("commission_invoice");
+  if (!m.dates.commencement || !m.dates.completion) out.push("commission_dates");
+  else if (m.dates.completion < m.dates.commencement) out.push("commission_dates_order");
+  if (m.total_qty > STAGE0.qty && !m.stages.some((s) => s.title.trim() && s.scope.trim())) out.push("commission_scope");
   return out;
 }
 
@@ -156,10 +164,10 @@ export function rateChoices(s: Pick<MasterSettings, "grades" | "founder_rate">):
 export const rateCardText = (g: RateCardRow) => (g.max !== null && g.max > g.rate ? `${gbp(g.rate)} to ${gbp(g.max)}` : gbp(g.rate));
 
 /** A new schedule from the master settings: total hours start at the two set-up hours and no rate is assumed. */
-export function newCommission(s: MasterSettings): CommissionContent {
+export function newCommission(s: MasterSettings, dates: { commencement?: string | null; completion?: string | null } = {}): CommissionContent {
   const { valid_days: _v, vat: _t, ...terms } = s.defaults;
   return { services: [], mode: "simple", total_qty: STAGE0.qty, rate: 0, rate_label: "", stage0_scope: "Client onboarding, contract confirmation and project set-up, charged once for the commission.", stage0_deliverable: "Signed appointment and project set-up.",
-    stages: [], terms: { ...terms }, show_rate_card: s.grades.length > 0, rate_card: s.grades.map((g) => ({ ...g })), contract: { form: "", edition: "", options: "", amendments: "", quotation: "" },
+    stages: [], dates: { commencement: dates.commencement ?? "", completion: dates.completion ?? "" }, terms: { ...terms }, show_rate_card: s.grades.length > 0, rate_card: s.grades.map((g) => ({ ...g })), contract: { form: "", edition: "", options: "", amendments: "", quotation: "" },
     client: { company_no: "", registered_address: "", vat_no: "", accounts_contact: "", timesheet_approver: "", po_number: "", location: "", software: "" } };
 }
 
@@ -208,7 +216,8 @@ export function readCommission(raw: unknown): CommissionContent | null {
   for (const s of r["stages"]) { const o = obj(s); if (!o || !isInt(o["qty"], 0, 10_000_000) || !isInt(o["rate"], 0, 100_000_000)) return null; stages.push({ label: str(o, "label"), title: str(o, "title"), scope: str(o, "scope"), deliverable: str(o, "deliverable"), grade: str(o, "grade"), qty: o["qty"], rate: o["rate"] }); }
   const ag = r["agreement"] == null ? null : obj(r["agreement"]);
   if (r["agreement"] != null && (!ag || !isInt(ag["version"], 1, 100_000) || !Array.isArray(ag["clauses"]))) return null;
-  return { services: (r["services"] as unknown[]).filter((x): x is string => typeof x === "string"), mode: r["mode"], total_qty: r["total_qty"], rate: r["rate"], rate_label: str(r, "rate_label"), stage0_scope: str(r, "stage0_scope"), stage0_deliverable: str(r, "stage0_deliverable"), stages, terms,
+  const dt = obj(r["dates"]) ?? {}, day = (k: string) => (isDateOnly(str(dt, k)) ? str(dt, k) : "");
+  return { services: (r["services"] as unknown[]).filter((x): x is string => typeof x === "string"), mode: r["mode"], total_qty: r["total_qty"], rate: r["rate"], rate_label: str(r, "rate_label"), stage0_scope: str(r, "stage0_scope"), stage0_deliverable: str(r, "stage0_deliverable"), stages, dates: { commencement: day("commencement"), completion: day("completion") }, terms,
     show_rate_card: r["show_rate_card"] === true, rate_card: card, contract: { form: str(contract, "form"), edition: str(contract, "edition"), options: str(contract, "options"), amendments: str(contract, "amendments"), quotation: str(contract, "quotation") },
     client: Object.fromEntries(CLIENT_KEYS.map((k) => [k, str(client, k)])) as Record<ClientKey, string>,
     ...(ag ? { agreement: { version: ag["version"] as number, clauses: (ag["clauses"] as unknown[]).map((c) => { const o = obj(c) ?? {}; return { ref: str(o, "ref"), text: str(o, "text"), level: isInt(o["level"], 0, 2) ? (o["level"] as number) : 0 }; }) } } : {}) };
