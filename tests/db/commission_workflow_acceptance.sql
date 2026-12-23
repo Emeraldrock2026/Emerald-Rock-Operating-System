@@ -14,7 +14,7 @@ declare
  c uuid:='30000000-0000-0000-0000-00000000d801'; q uuid:='50000000-0000-0000-0000-00000000d801'; q2 uuid:='50000000-0000-0000-0000-00000000d802'; pj uuid:='60000000-0000-0000-0000-00000000d801';
  rv uuid:='70000000-0000-0000-0000-00000000d801'; sg uuid:='70000000-0000-0000-0000-00000000d802'; f1 uuid:='80000000-0000-0000-0000-00000000d801'; f2 uuid:='80000000-0000-0000-0000-00000000d802';
  ts uuid:='90000000-0000-0000-0000-00000000d801'; fv uuid:='a0000000-0000-0000-0000-00000000d801'; r1 uuid; r2 uuid; r3 uuid; r4 uuid; r5 uuid; pk uuid; ac uuid;
- j jsonb; v int; n int; x text; passes int:=0; fails text:=''; k text;
+ j jsonb; j2 jsonb; tok text; tok2 text; v int; n int; x text; passes int:=0; fails text:=''; k text;
  tq text:=quote_literal('00000000-0000-0000-0000-00000000d801'); qq text:=quote_literal('50000000-0000-0000-0000-00000000d801'); pq text:=quote_literal('60000000-0000-0000-0000-00000000d801');
  allok text:='{"logic_complete":true,"constraints_justified":true,"calendars_checked":true,"critical_path":true,"progress_to_data_date":true,"key_dates_match":true,"narrative_agrees":true,"files_match":true}';
 begin
@@ -50,6 +50,15 @@ begin
  x:=pg_temp.refused('stale advance','select commission_advance('||tq||','||qq||',null,''onboarding'','||(v-1)||','''','''')','STALE_RECORD%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  j:=commission_advance(t,q,null,'onboarding',v,'',''); v:=(j->>'version')::int;
  if j->>'stage'='onboarding' and (select count(*) from commission_events e join commissions k on k.id=e.commission_id where k.opportunity_id=q and e.action='advance' and e.from_stage='enquiry' and e.to_stage='onboarding' and e.actor_id=u)=1 then passes:=passes+1; else fails:=fails||'advance audited;'; end if;
+ -- PWR01 (migration 0112): moving on replaces the leftover action with the new stage's default, keeps the owner, sets a due date, and records what it replaced.
+ j:=commission_state(t,q,null);
+ if j->>'action'=commission_default_action('onboarding') and j->>'action_owner_id'=eu::text and j->>'action_due'=(tenant_today(t)+7)::text and j->>'evidence'=''
+    and exists (select 1 from jsonb_array_elements(j->'events') e where e.value->>'action'='advance' and e.value#>>'{detail,replaced_action}'='Call the client') then passes:=passes+1; else fails:=fails||'default action after a move: '||j::text||';'; end if;
+ j:=commission_overview(t);
+ if jsonb_array_length(j)=1 and j#>>'{0,stage}'='onboarding' and j#>>'{0,opportunity_id}'=q::text and j#>>'{0,action}'=commission_default_action('onboarding') and j#>>'{0,owner_id}'=eu::text then passes:=passes+1; else fails:=fails||'overview for a director: '||j::text||';'; end if;
+ perform pg_temp.act(w); if commission_overview(t)='[]'::jsonb then passes:=passes+1; else fails:=fails||'overview shown to an employee with no project;'; end if;
+ perform pg_temp.act(o); if commission_overview(t)='[]'::jsonb then passes:=passes+1; else fails:=fails||'overview shown to another business;'; end if;
+ perform pg_temp.act(u);
  -- Onboarding: no linked form. Only a director's written exception gets past, and it is kept with what it stood in for.
  perform commission_tick(t,q,null,'entity_checked',true); perform commission_tick(t,q,null,'contacts_named',true);
  x:=pg_temp.refused('no registration','select commission_advance('||tq||','||qq||',null,''proposal'','||v||','''','''')','COMMISSION_LOCKED: registration%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
@@ -62,7 +71,7 @@ begin
  -- Proposal: a final copy and internal approval are hard requirements; an exception cannot stand in for them.
  x:=pg_temp.refused('no final copy','select commission_advance('||tq||','||qq||',null,''appointment'','||v||','''',''A long enough reason to be an exception.'')','COMMISSION_LOCKED: final_copy, internal_approval%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(null);
- insert into opportunity_proposal_revisions(id,tenant_id,opportunity_id,revision_no,revision_code,snapshot,basis,storage_path,sha256,size_bytes,request_id) values(rv,t,q,1,'A','{}','{}',t||'/'||q||'/'||rv||'.pdf',repeat('a',64),10,gen_random_uuid());
+ insert into opportunity_proposal_revisions(id,tenant_id,opportunity_id,revision_no,revision_code,snapshot,basis,storage_path,sha256,size_bytes,request_id) values(rv,t,q,1,'A','{"revision":"A","content":{"scope":"Tender planning support","commission":{"total_qty":8800,"rate":7500,"dates":{"commencement":"2027-01-04","completion":"2027-02-01"},"stages":[{"label":"Stage 1","title":"Tender programme","scope":"Build the tender programme","deliverable":"Programme and narrative","qty":0,"rate":7500}]}}}','{}',t||'/'||q||'/'||rv||'.pdf',repeat('a',64),10,gen_random_uuid());
  insert into proposal_signings(id,tenant_id,opportunity_id,revision_id,request_id,status,revision_code,signer_name,signer_email) values(sg,t,q,rv,gen_random_uuid(),'review','A','Pat Lee','pat@acme.test');
  perform pg_temp.act(u);
  if commission_state(t,q,null)->'missing'='["internal_approval"]'::jsonb then passes:=passes+1; else fails:=fails||'awaiting approval: '||(commission_state(t,q,null)->'missing')::text||';'; end if;
@@ -106,10 +115,10 @@ begin
  if j->>'stage'='mobilisation' and j->'opportunity_id'='null'::jsonb and not (j->'facts' ? 'po_number') and not (j->'facts' ? 'signed') and not (j->>'can_act')::boolean and not (j->>'pipeline')::boolean
     and not exists (select 1 from jsonb_array_elements(j->'events') e where e.value->>'to' in ('enquiry','onboarding','proposal','appointment') or e.value->>'from' in ('enquiry','onboarding','proposal','appointment'))
     and (select count(*) from commission_events where tenant_id in(t,t2))=0 and (select count(*) from commissions where tenant_id in(t,t2))=0 and (select count(*) from commission_checks where tenant_id in(t,t2))=0
-    and j->>'action'='' and j->>'evidence'='' and j->'action_owner_id'='null'::jsonb and j::text not like '%Call the client%' and j::text not like '%Email of 23/12%' and j::text not like '%funding decision%' and j::text not like '%Existing client%' then passes:=passes+1; else fails:=fails||'assigned viewer sees too much or too little: '||j::text||';'; end if;
+    and j->>'action'=commission_default_action('mobilisation') and j->>'evidence'='' and j->>'action_owner_id'=eu::text and commission_overview(t)#>>'{0,stage}'='mobilisation' and commission_overview(t)#>'{0,opportunity_id}'='null'::jsonb and j::text not like '%Obtain the signed copy%' and j::text not like '%Call the client%' and j::text not like '%Email of 23/12%' and j::text not like '%funding decision%' and j::text not like '%Existing client%' then passes:=passes+1; else fails:=fails||'assigned viewer sees too much or too little: '||j::text||';'; end if;
  -- The action and evidence recorded before the project were cleared on moving to mobilisation; the director still has the full history.
  perform pg_temp.act(u); j:=commission_state(t,q,null);
- if j->>'action'='' and j->>'evidence'='' and exists (select 1 from jsonb_array_elements(j->'events') e where e.value->>'action'='exception') and (select count(*) from commission_events where tenant_id in(t,t2))>=6 then passes:=passes+1; else fails:=fails||'director history after mobilisation: '||j::text||';'; end if;
+ if j->>'action'=commission_default_action('mobilisation') and j->>'evidence'='' and exists (select 1 from jsonb_array_elements(j->'events') e where e.value->>'action'='exception') and (select count(*) from commission_events where tenant_id in(t,t2))>=6 then passes:=passes+1; else fails:=fails||'director history after mobilisation: '||j::text||';'; end if;
  perform pg_temp.act(w);
  x:=pg_temp.refused('viewer issues pack','select issue_launch_pack('||tq||','||pq||',''{"scope":"s","deliverables":"d"}'',0)','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('viewer advances','select commission_advance('||tq||',null,'||pq||',''delivery'','||v||','''','''')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
@@ -159,6 +168,8 @@ begin
  insert into project_records(tenant_id,project_id,module_id,status,title,fields) values(t,pj,'programmes','draft','Accepted programme B',jsonb_build_object('kind','accepted','programme_id','PRG-1','revision','B','file_id',f1,'file_version',1)) returning id into r3;
  perform review_programme(t,r3,1,allok::jsonb,true,''); update project_records set status='current' where id=r3 and tenant_id=t;
  if (select status from project_records where id=r1)='superseded' and (select status from project_records where id=r2)='current' and (select fields->>'revision' from project_records where id=r1)='A' then passes:=passes+1; else fails:=fails||'same-type supersede;'; end if;
+ -- PWR08 (migration 0112): the same programme, type and revision is registered once; another type with the same letter is its own chain.
+ x:=pg_temp.refused('same programme, type and revision twice','insert into project_records(tenant_id,project_id,module_id,status,title,fields) values('||tq||','||pq||',''programmes'',''draft'',''Again'',''{"kind":"accepted","programme_id":"prg-1 ","revision":"b"}'')','PROGRAMME_DUPLICATE%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  -- Review fixes: a type cannot be added after issue, and an approved review covers exactly what was reviewed.
  insert into project_records(tenant_id,project_id,module_id,status,title,fields) values(t,pj,'programmes','draft','Untyped note','{}'::jsonb) returning id into r4;
  update project_records set status='submitted' where id=r4 and tenant_id=t;
@@ -189,6 +200,39 @@ begin
  n:=save_closeout(t,pj,(select version from commission_closeouts where project_id=pj),jsonb_build_object('handover',jsonb_build_array(jsonb_build_object('file_id',f1,'version_no',1)),'feedback_requested_on','2027-02-03','testimonial','consented','testimonial_note','Pat Lee agreed by email',
    'debrief',jsonb_build_object('held_on','2027-02-02','went_well','Early strategy workshop','improve','Information arrived late','lessons','Agree an information schedule at the start')));
  if (select handover->0->>'file_id'=f1::text and testimonial='consented' and debrief->>'held_on'='2027-02-02' from commission_closeouts where project_id=pj) then passes:=passes+1; else fails:=fails||'close-out saved;'; end if;
+ -- PWR06 (migration 0112): the launch pack can be filled from the accepted proposal copy, without any fee or rate.
+ j:=commission_launch_prefill(t,pj);
+ if j->>'scope' like '%Tender planning support%' and j->>'scope' like '%Stage 1 – Tender programme: Build the tender programme%' and j->>'deliverables'='Stage 1: Programme and narrative' and (j->>'budget_qty')::int=8800 and j->>'start'='2027-01-04'
+    and not j ? 'rate' and j::text not like '%7500%' then passes:=passes+1; else fails:=fails||'launch prefill: '||j::text||';'; end if;
+ perform pg_temp.act(w); x:=pg_temp.refused('viewer reads the launch prefill','select commission_launch_prefill('||tq||','||pq||')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ -- PWR09 (migration 0112): a handover link is made by a person, lists only the ticked file versions, takes feedback once, expires and can be withdrawn.
+ x:=pg_temp.refused('viewer makes a handover link','select create_commission_handover('||tq||','||pq||',''Pat Lee'',14,true,true)','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ perform pg_temp.act(rc);
+ x:=pg_temp.refused('handover link without confirmation','select create_commission_handover('||tq||','||pq||',''Pat Lee'',14,true,false)','HANDOVER_CONFIRM%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('handover link for too long','select create_commission_handover('||tq||','||pq||',''Pat Lee'',90,true,true)','HANDOVER_DAYS%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ j:=create_commission_handover(t,pj,'Pat Lee',14,true,true); tok:=j->>'token';
+ if tok ~ '^[0-9a-f]{64}$' and (select count(*) from commission_handovers where tenant_id in(t,t2))=1 and (select files->0->>'file_name'='a.xer' and jsonb_array_length(files)=1 and feedback is null from commission_handovers where tenant_id=t and id=(j->>'id')::uuid) then passes:=passes+1; else fails:=fails||'handover link made;'; end if;
+ x:=pg_temp.refused('signed-in person uses the client side','select commission_handover_open('||quote_literal(tok)||')','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('link fingerprint read','select token_hash from commission_handovers where tenant_id='||tq,'permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('handover link written directly','update commission_handovers set recipient_name=''x'' where tenant_id='||tq||' and id='||quote_literal(j->>'id'),'permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ perform pg_temp.act(null);
+ j2:=commission_handover_open(tok);
+ if j2->>'state'='open' and jsonb_array_length(j2->'files')=1 and j2#>>'{files,0,file_name}'='a.xer' and j2::text not like '%'||f1::text||'%' and j2::text not like '%'||t::text||'%' and (j2->>'answered')::boolean=false then passes:=passes+1; else fails:=fails||'handover open: '||j2::text||';'; end if;
+ if commission_handover_file(tok,0)->>'path'=t||'/'||pj||'/programmes/'||f1||'/a.xer' and commission_handover_file(tok,1) is null and commission_handover_file(repeat('0',64),0) is null and commission_handover_open(repeat('0',64))->>'state'='unavailable' then passes:=passes+1; else fails:=fails||'handover file: only the ticked version;'; end if;
+ if commission_handover_answer(tok,'{"name":"P"}')='check' and commission_handover_answer(tok,'{"name":"Pat Lee","rating":"5","comments":"Clear programme","testimonial":"yes","testimonial_text":"Happy to be quoted"}')='submitted'
+    and commission_handover_answer(tok,'{"name":"Pat Lee","rating":"1"}')='answered' and (select feedback->>'rating'='5' and feedback->>'testimonial'='yes' and downloads=1 from commission_handovers where tenant_id=t and id=(j->>'id')::uuid)
+    and (select testimonial='consented' and testimonial_note='Pat Lee agreed by email' from commission_closeouts where project_id=pj) then passes:=passes+1; else fails:=fails||'handover feedback once, close-out untouched;'; end if;
+ perform pg_temp.act(rc);
+ j2:=create_commission_handover(t,pj,'Pat Lee',7,false,true); tok2:=j2->>'token';
+ perform pg_temp.act(null);
+ if commission_handover_open(tok)->>'state'='unavailable' and commission_handover_file(tok,0) is null and commission_handover_open(tok2)->>'state'='open' and commission_handover_answer(tok2,'{"name":"Pat Lee","rating":"4"}')='unavailable' then passes:=passes+1; else fails:=fails||'a newer link did not cancel the earlier one;'; end if;
+ perform pg_temp.act(rc);
+ x:=pg_temp.refused('withdraw without a reason','select revoke_commission_handover('||tq||','||quote_literal(j2->>'id')||','''')','HANDOVER_REASON%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ perform revoke_commission_handover(t,(j2->>'id')::uuid,'Sent to the wrong person');
+ perform pg_temp.act(null);
+ if commission_handover_open(tok2)->>'state'='unavailable' and commission_handover_file(tok2,0) is null then passes:=passes+1; else fails:=fails||'withdrawn link still works;'; end if;
+ perform pg_temp.act(o); if (select count(*) from commission_handovers where tenant_id in(t,t2))=0 then passes:=passes+1; else fails:=fails||'other business read handover links;'; end if;
+ perform pg_temp.act(rc);
  x:=pg_temp.refused('action without owner','select save_closeout_action('||tq||','||pq||',''Agree schedule'',null,null)','COMMISSION_INPUT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  ac:=save_closeout_action(t,pj,'Agree an information schedule at kick-off',ew,current_date+14);
  x:=pg_temp.refused('manager closes commercial','select close_commercial('||tq||','||pq||','||n||',''All invoiced'',true)','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
@@ -233,6 +277,14 @@ begin
  x:=pg_temp.refused('archived back','select commission_advance('||tq||',null,'||pq||',''delivery'','||(commission_state(t,null,pj)->>'version')::int||',''Reopen for more work'','''')','COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('archived close-out','select save_closeout('||tq||','||pq||','||(select version from commission_closeouts where project_id=pj)||',''{}'')','COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('archived pack','select issue_launch_pack('||tq||','||pq||',''{"scope":"s","deliverables":"d"}'',1)','COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ -- PWR05 (migration 0112): the archive shows on the project itself and the project is read-only on direct paths; reading still works.
+ if (select status from projects where id=pj)='archived' and commission_overview(t)#>>'{0,stage}'='archive' and commission_overview(t)#>>'{0,action}'='' and commission_overview(t)#>'{0,due}'='null'::jsonb then passes:=passes+1; else fails:=fails||'archive not shown on the project: '||commission_overview(t)::text||';'; end if;
+ x:=pg_temp.refused('archived project edited directly','update projects set name=''Changed'' where id='||pq||' and tenant_id='||tq,'COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('archived project reopened directly','update projects set status=''draft'' where id='||pq||' and tenant_id='||tq,'COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('archived team changed directly','delete from project_team where project_id='||pq||' and tenant_id='||tq,'COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('archived record changed directly','update project_records set title=''Changed'' where id='||quote_literal(r5)||' and tenant_id='||tq,'COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('handover link after archive without files check','select create_commission_handover('||tq||','||pq||',''Pat Lee'',14,true,false)','HANDOVER_CONFIRM%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ if (select count(*) from project_records where tenant_id=t and project_id=pj)>=5 and (select count(*) from project_team where tenant_id=t and project_id=pj)=2 and jsonb_array_length(commission_state(t,null,pj)->'events')>0 then passes:=passes+1; else fails:=fails||'archived history not readable;'; end if;
  -- Lost: the reason stays with the enquiry and the workflow cannot move on.
  j:=commission_state(t,q2,null);
  if j->'missing' @> '["closed"]'::jsonb and j#>>'{facts,close_reason}'='Price' and j#>>'{facts,opp_stage}'='lost' then passes:=passes+1; else fails:=fails||'lost enquiry: '||j::text||';'; end if;
@@ -243,9 +295,9 @@ begin
  x:=pg_temp.refused('direct check write','insert into commission_checks(tenant_id,commission_id,stage,item_key) select tenant_id,id,''archive'',''x'' from commissions where tenant_id='||tq||' and project_id='||pq||' limit 1','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(null);
  x:=pg_temp.refused('history edit','update commission_events set reason=''changed'' where tenant_id='||tq||' and id='||quote_literal((select e.id from commission_events e where e.tenant_id=t order by e.occurred_at,e.id limit 1)),'APPEND_ONLY%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- if (select stage from opportunities where id=q)='won' and (select status from projects where id=pj)='active' then passes:=passes+1; else fails:=fails||'workflow changed the enquiry or project;'; end if;
+ if (select stage from opportunities where id=q)='won' and (select status from projects where id=pj)='archived' then passes:=passes+1; else fails:=fails||'workflow changed the enquiry or did not archive the project;'; end if;
  perform pg_temp.act(o);
- if (select count(*) from commissions where tenant_id in(t,t2))+(select count(*) from commission_events where tenant_id in(t,t2))+(select count(*) from commission_launch_packs where tenant_id in(t,t2))+(select count(*) from programme_reviews where tenant_id in(t,t2))+(select count(*) from commission_actions where tenant_id in(t,t2))+(select count(*) from commission_closeouts where tenant_id in(t,t2))=0 then passes:=passes+1; else fails:=fails||'other business read rows;'; end if;
+ if (select count(*) from commissions where tenant_id in(t,t2))+(select count(*) from commission_events where tenant_id in(t,t2))+(select count(*) from commission_launch_packs where tenant_id in(t,t2))+(select count(*) from programme_reviews where tenant_id in(t,t2))+(select count(*) from commission_actions where tenant_id in(t,t2))+(select count(*) from commission_closeouts where tenant_id in(t,t2))+(select count(*) from commission_handovers where tenant_id in(t,t2))=0 then passes:=passes+1; else fails:=fails||'other business read rows;'; end if;
  perform pg_temp.act(null);
  raise exception 'RESULT passes=% fails=%',passes,fails;
 end $$;

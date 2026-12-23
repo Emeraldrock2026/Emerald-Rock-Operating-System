@@ -1154,6 +1154,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           expires_at: string | null
+          for_opportunity_id: string | null
           id: string
           invitee_company: string
           invitee_email: string
@@ -1181,6 +1182,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           expires_at?: string | null
+          for_opportunity_id?: string | null
           id?: string
           invitee_company: string
           invitee_email: string
@@ -1207,6 +1209,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           expires_at?: string | null
+          for_opportunity_id?: string | null
           id?: string
           invitee_company?: string
           invitee_email?: string
@@ -1239,6 +1242,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_onboardings_tenant_id_for_opportunity_id_fkey"
+            columns: ["tenant_id", "for_opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
           },
           {
             foreignKeyName: "client_onboardings_tenant_id_result_client_id_fkey"
@@ -1741,6 +1751,85 @@ export type Database = {
             columns: ["tenant_id", "commission_id"]
             isOneToOne: false
             referencedRelation: "commissions"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      commission_handovers: {
+        Row: {
+          answered_at: string | null
+          ask_feedback: boolean
+          created_at: string
+          created_by: string | null
+          downloads: number
+          expires_at: string
+          feedback: Json | null
+          files: NonNullable<Json>
+          id: string
+          opened_at: string | null
+          project_id: string
+          recipient_name: string
+          revoke_reason: string
+          revoked_at: string | null
+          revoked_by: string | null
+          status: string
+          tenant_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          ask_feedback?: boolean
+          created_at?: string
+          created_by?: string | null
+          downloads?: number
+          expires_at: string
+          feedback?: Json | null
+          files: NonNullable<Json>
+          id?: string
+          opened_at?: string | null
+          project_id: string
+          recipient_name: string
+          revoke_reason?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+          tenant_id: string
+          token_hash: string
+        }
+        Update: {
+          answered_at?: string | null
+          ask_feedback?: boolean
+          created_at?: string
+          created_by?: string | null
+          downloads?: number
+          expires_at?: string
+          feedback?: Json | null
+          files?: NonNullable<Json>
+          id?: string
+          opened_at?: string | null
+          project_id?: string
+          recipient_name?: string
+          revoke_reason?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+          tenant_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_handovers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_handovers_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["tenant_id", "id"]
           },
         ]
@@ -9246,6 +9335,7 @@ export type Database = {
         Returns: string[]
       }
       commission_clauses_clean: { Args: { _v: Json }; Returns: Json }
+      commission_default_action: { Args: { _stage: string }; Returns: string }
       commission_delivery: {
         Args: { _project: string; _tenant: string }
         Returns: Json
@@ -9327,6 +9417,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      commission_handover_answer: {
+        Args: { _data: Json; _token: string }
+        Returns: string
+      }
+      commission_handover_file: {
+        Args: { _index: number; _token: string }
+        Returns: Json
+      }
+      commission_handover_open: { Args: { _token: string }; Returns: Json }
       commission_hold: {
         Args: {
           _expected_version: number
@@ -9337,6 +9436,10 @@ export type Database = {
           _tenant: string
         }
         Returns: number
+      }
+      commission_launch_prefill: {
+        Args: { _project: string; _tenant: string }
+        Returns: Json
       }
       commission_link_onboarding: {
         Args: {
@@ -9351,6 +9454,7 @@ export type Database = {
         Args: { _stage: string; f: Json }
         Returns: string[]
       }
+      commission_overview: { Args: { _tenant: string }; Returns: Json }
       commission_rate_card_clean: { Args: { _v: Json }; Returns: Json }
       commission_settings_clean: { Args: { _s: Json }; Returns: Json }
       commission_settings_current: { Args: { _tenant: string }; Returns: Json }
@@ -9467,6 +9571,28 @@ export type Database = {
           _project: string
           _tenant: string
           _to: string
+        }
+        Returns: Json
+      }
+      create_commission_handover: {
+        Args: {
+          _ask_feedback: boolean
+          _confirmed: boolean
+          _days: number
+          _name: string
+          _project: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      create_enquiry_onboarding: {
+        Args: {
+          _company: string
+          _days: number
+          _email: string
+          _name: string
+          _opportunity: string
+          _tenant: string
         }
         Returns: Json
       }
@@ -10096,6 +10222,14 @@ export type Database = {
       proposal_commission_clean: { Args: { _m: Json }; Returns: Json }
       proposal_commission_lines: { Args: { _m: Json }; Returns: Json }
       proposal_commission_problems: { Args: { _c: Json }; Returns: string[] }
+      proposal_final_check: {
+        Args: {
+          _expected_version: number
+          _opportunity: string
+          _tenant: string
+        }
+        Returns: boolean
+      }
       proposal_object_ok: { Args: { _name: string }; Returns: boolean }
       proposal_problems: { Args: { _c: Json }; Returns: string[] }
       proposal_revision_code: { Args: { _n: number }; Returns: string }
@@ -10368,6 +10502,10 @@ export type Database = {
       }
       revoke_client_review: {
         Args: { _reason: string; _review: string; _tenant: string }
+        Returns: undefined
+      }
+      revoke_commission_handover: {
+        Args: { _handover: string; _reason: string; _tenant: string }
         Returns: undefined
       }
       save_cash_outflow: {
