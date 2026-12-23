@@ -7,8 +7,8 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { friendlyError } from "@/lib/db-errors";
 import { commissionStateQuery, guidanceQuery, moveStage, setHold, tickCheck, updateAction, type Target } from "@/lib/commission-data";
-import { actionLine, actionOverdue, eventText, explainRefusal, lockReason, nextStep, outcomeNote, STAGES, STAGE_LABEL, stageNo, stageStatus, type CommissionState, type GuidanceContent, type Stage } from "@/lib/domain/commission";
-import { formatTimestamp, todayIn } from "@/lib/domain/dates";
+import { actionOverdue, currentAction, eventText, explainRefusal, lockReason, nextStep, outcomeNote, stagePosition, STAGES, STAGE_LABEL, stageNo, stageStatus, type CommissionState, type GuidanceContent, type Stage } from "@/lib/domain/commission";
+import { formatDateGB, formatTimestamp, todayIn } from "@/lib/domain/dates";
 import { employeesQuery } from "@/lib/people";
 import { useTenant } from "@/lib/use-tenant";
 
@@ -50,6 +50,25 @@ export function CribCard({ stage, content, version, state, onTick, busy }: { sta
   );
 }
 
+/** Where the commission stands, in one line each: stage, action, owner and due date. The same reading on the enquiry, the proposal and the project. */
+export function WorkflowSummary({ target, children }: { target: Target; children?: ReactNode }) {
+  const { tenantId, ctx } = useTenant();
+  const q = useQuery(commissionStateQuery(tenantId, target));
+  const s = q.data;
+  const people = useQuery({ ...employeesQuery(tenantId), enabled: !!s?.action_owner_id });
+  if (!s || !s.id) return null;
+  const today = todayIn(ctx.tenant?.timezone ?? "Europe/London"), late = actionOverdue(s, today);
+  const owner = people.data?.find((p) => p.id === s.action_owner_id)?.full_name ?? null;
+  return (
+    <section aria-label="Workflow summary" className="mb-4 grid gap-x-6 gap-y-2 rounded-lg border bg-card p-4 text-sm sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
+      <p className="font-display text-base font-bold text-foreground">{stagePosition(s.stage)}{s.on_hold ? " · on hold" : ""}</p>
+      <p className="min-w-0 break-words text-foreground"><span className="text-muted-foreground">Next action: </span>{currentAction(s)}
+        {s.stage !== "archive" ? <span className={late ? "font-semibold text-destructive" : "text-muted-foreground"}> · {owner ?? "no owner"}{s.action_due ? ` · ${late ? "overdue since" : "due"} ${formatDateGB(s.action_due)}` : " · no due date"}</span> : null}</p>
+      {children ? <div className="flex flex-wrap gap-2">{children}</div> : null}
+    </section>
+  );
+}
+
 /**
  * The one connected workflow for a commission, shown on the enquiry and on its project. Later stages are locked with the reason,
  * and every change is written to the history by the database.
@@ -81,20 +100,24 @@ export function CommissionWorkflow({ target, stageActions, children }: { target:
       </div>
       {s.on_hold ? <p className="mt-2 text-sm text-foreground">On hold: {s.hold_reason}</p> : null}
       <div className="mt-3 rounded-md border border-border p-3 text-sm" role="group" aria-label="Current action">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Now · {STAGE_LABEL[s.stage]}</p>
-        <p className={`mt-1 font-medium ${actionOverdue(s, today) ? "text-destructive" : "text-foreground"}`}>{actionLine(s, owner)}{actionOverdue(s, today) ? " · overdue" : ""}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Now · {stagePosition(s.stage)}</p>
+        <p className={`mt-1 font-medium ${actionOverdue(s, today) ? "text-destructive" : "text-foreground"}`}>{currentAction(s)}{actionOverdue(s, today) ? " · overdue" : ""}</p>
+        {s.stage !== "archive" ? <p className="mt-0.5 text-muted-foreground">Owner: <span className="text-foreground">{owner ?? "not set"}</span> · Due: <span className="text-foreground">{s.action_due ? formatDateGB(s.action_due) : "not set"}</span></p> : null}
         {s.evidence ? <p className="mt-1 text-muted-foreground">Evidence: {s.evidence}</p> : null}
-        {n.next && n.blockers.length ? <><p className="mt-2 font-medium text-foreground">Before {STAGE_LABEL[n.next]}</p><ul className="list-disc pl-5 text-muted-foreground" aria-label="Before the next stage">{n.blockers.map((b) => <li key={b}>{b}</li>)}</ul></> : null}
+        {stageActions?.[s.stage] ? <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Continue">{stageActions[s.stage]}</div> : null}
+        {n.next && n.blockers.length ? <><p className="mt-3 font-medium text-foreground">Before {STAGE_LABEL[n.next]}</p><ul className="list-disc pl-5 text-muted-foreground" aria-label="Before the next stage">{n.blockers.map((b) => <li key={b}>{b}</li>)}</ul></> : null}
         {s.stage === "archive" ? <p className="mt-2 text-muted-foreground">This commission is archived and read-only.</p> : null}
         {s.can_act && s.stage !== "archive" ? (
           <div className="mt-3 flex flex-wrap gap-2">
+            {n.next ? <Button size="sm" variant={n.ready ? "default" : "outline"} disabled={!n.ready || act.isPending} onClick={() => setDoing({ kind: "advance", exception: false })}>Move to {STAGE_LABEL[n.next]}</Button> : null}
             <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "action" })}>Update action</Button>
-            {n.next ? <Button size="sm" disabled={!n.ready || act.isPending} onClick={() => setDoing({ kind: "advance", exception: false })}>Move to {STAGE_LABEL[n.next]}</Button> : null}
+            <Button size="sm" variant="outline" aria-expanded={open === s.stage} onClick={() => setOpen(open === s.stage ? null : s.stage)}><span aria-hidden>🧠</span> Guidance and checks</Button>
             {n.next && n.exception ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "advance", exception: true })}>Record director's exception</Button> : null}
             {stageNo(s.stage) > 0 ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "back" })}>Send back</Button> : null}
             <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "hold" })}>{s.on_hold ? "Take off hold" : "Put on hold"}</Button>
           </div>
         ) : null}
+        {open === s.stage && guidance.data?.[s.stage] ? <CribCard stage={s.stage} content={guidance.data[s.stage].content} version={guidance.data[s.stage].version} state={s} busy={act.isPending} onTick={(key, done) => act.mutate(() => tickCheck(tenantId, t, key, done))} /> : null}
       </div>
       <ol className="mt-3 space-y-2 text-sm" aria-label="Stages">
         {STAGES.map((stage, i) => {
@@ -109,8 +132,8 @@ export function CommissionWorkflow({ target, stageActions, children }: { target:
                   <span className="block text-xs text-muted-foreground">{st === "done" ? "Complete" : st === "current" ? "Current stage" : lock}</span></span>
                 <Button type="button" size="sm" variant="ghost" className="shrink-0 px-2" aria-expanded={open === stage} aria-label={`Guidance for ${STAGE_LABEL[stage]}`} onClick={() => setOpen(open === stage ? null : stage)}><span aria-hidden>🧠</span></Button>
               </div>
-              {stageActions?.[stage] && st !== "locked" ? <div className="mt-2 flex flex-wrap gap-2 pl-8">{stageActions[stage]}</div> : null}
-              {open === stage && gd ? <CribCard stage={stage} content={gd.content} version={gd.version} state={s} busy={act.isPending} onTick={(key, done) => act.mutate(() => tickCheck(tenantId, t, key, done))} /> : null}
+              {stageActions?.[stage] && st === "done" ? <div className="mt-2 flex flex-wrap gap-2 pl-8">{stageActions[stage]}</div> : null}
+              {open === stage && gd && stage !== s.stage ? <CribCard stage={stage} content={gd.content} version={gd.version} state={s} busy={act.isPending} onTick={(key, done) => act.mutate(() => tickCheck(tenantId, t, key, done))} /> : null}
             </li>
           );
         })}

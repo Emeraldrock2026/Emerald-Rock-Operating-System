@@ -27,6 +27,9 @@ import { projectTemplatesQuery } from "@/lib/project-setup-data";
 import { CodeFields, ReferencePreview } from "@/components/numbering/code-fields";
 import { numberingState, previewNextReference, SECTORS, SERVICES } from "@/lib/domain/project-numbering";
 import { numberingQuery, registerQuery } from "@/lib/numbering-data";
+import { OpportunityFormDialog } from "@/components/opportunities/opportunity-dialogs";
+import { overviewQuery } from "@/lib/commission-data";
+import { STAGES as WORKFLOW_STAGES, STAGE_LABEL as WORKFLOW_LABEL, stageShort } from "@/lib/domain/commission";
 
 type RegisterSearch = RegisterFilter;
 
@@ -78,11 +81,15 @@ function ProjectsPage() {
   const numbering = useQuery({ ...numberingQuery(tenantId), enabled: admin });
   const standard = admin && numberingState(numbering.data?.settings) !== "off";
   const [creating, setCreating] = useState(false);
+  const [enquiring, setEnquiring] = useState(false);
+  const goTo = useNavigate();
+  // One read of every workflow this person may see: the stage, action, owner and due date shown here are the same ones the enquiry and the project show.
+  const workflow = useQuery(overviewQuery(tenantId));
   const today = todayIn(ctx.tenant?.timezone ?? "Europe/London");
   const loading = projects.isPending || (pipeline && opps.isPending);
   const error = projects.error ?? (pipeline ? opps.error : null);
-  const all = useMemo(() => buildRegister(projects.data ?? [], pipeline ? opps.data ?? [] : null, today, (id) => clients.data?.find((c) => c.id === id)?.name ?? null, { standard, keyDates: keyDates.data ?? [] }),
-    [projects.data, opps.data, pipeline, today, clients.data, standard, keyDates.data]);
+  const all = useMemo(() => buildRegister(projects.data ?? [], pipeline ? opps.data ?? [] : null, today, (id) => clients.data?.find((c) => c.id === id)?.name ?? null, { standard, keyDates: keyDates.data ?? [], workflow: workflow.data ?? [] }),
+    [projects.data, opps.data, pipeline, today, clients.data, standard, keyDates.data, workflow.data]);
   const counts = registerCounts(all);
   const show = search.show ?? "all";
   const rows = filterRegister(all, search);
@@ -113,7 +120,7 @@ function ProjectsPage() {
         description={pipeline ? "Every enquiry and project in one place, from the day it arrives to the day it is archived. Unsuccessful enquiries stay on the register."
           : viewAll ? "Every project in this business. References are given automatically and never reused." : "Projects an Owner/Admin has added you to. Being booked on a project does not show it here."}
         actions={<>
-          {pipeline ? <Button asChild><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ act: "new" }}><Plus aria-hidden /> New enquiry</Link></Button> : null}
+          {pipeline ? <Button onClick={() => setEnquiring(true)}><Plus aria-hidden /> New enquiry</Button> : null}
           {primaryNewProject ? <Button onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button> : null}
           {tools.length || (manage && pipeline) || (admin && standard) ? (
             <DropdownMenu>
@@ -128,7 +135,7 @@ function ProjectsPage() {
           ) : null}
         </>}
       />
-      <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-6" role="search" aria-label="Filter the register">
+      <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-7" role="search" aria-label="Filter the register">
         <Input aria-label="Search the register" placeholder="Search reference, name, client" className="col-span-2 lg:col-span-1" value={search.q ?? ""} onChange={(e) => set({ q: e.target.value })} />
         <Select value={show} onValueChange={(v) => set({ show: v })}>
           <SelectTrigger aria-label="Stage" className="w-full"><SelectValue /></SelectTrigger>
@@ -136,6 +143,13 @@ function ProjectsPage() {
             <SelectItem value="all">All stages ({all.length})</SelectItem>
             {groups.map((g) => <SelectItem key={g} value={g}>{REGISTER_GROUP_LABEL[g]} ({counts[g]})</SelectItem>)}
             {stages.map((k) => <SelectItem key={k} value={k}>{stageKeyLabel(k)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={search.wf ?? ALL} onValueChange={(v) => set({ wf: v === ALL ? undefined : v })}>
+          <SelectTrigger aria-label="Workflow stage" className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Any workflow stage</SelectItem>
+            {WORKFLOW_STAGES.filter((s) => s === search.wf || all.some((r) => r.workflow === s)).map((s) => <SelectItem key={s} value={s}>{WORKFLOW_LABEL[s]} ({all.filter((r) => r.workflow === s).length})</SelectItem>)}
           </SelectContent>
         </Select>
         {named ? (
@@ -219,10 +233,13 @@ function ProjectsPage() {
                   {r.projectId && r.opportunityId && pipeline ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} search={from} className="text-xs text-muted-foreground underline underline-offset-4" aria-label={`Open the enquiry behind ${r.title}`}>{r.origin ?? "Linked enquiry"}</Link> : null}
                 </div>
                 <p className="min-w-0 break-words"><span className={CELL_LABEL}>Client </span>{r.clientName ?? <span className="text-muted-foreground">{r.clientId ? "Not shown" : "No client"}</span>}</p>
-                <p className="min-w-0"><span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold", PILL[r.group])}>{r.stage}</span></p>
+                <p className="min-w-0"><span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold", PILL[r.group])}>{r.stage}</span>
+                  {r.workflow ? <span className="mt-1 block text-xs text-foreground" title="Workflow stage">{stageShort(r.workflow)}{r.onHold ? " · on hold" : ""}</span> : null}</p>
                 <div className="min-w-0 break-words">
                   <span className={CELL_LABEL}>Next action </span>
-                  {r.needsNext && r.projectId ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} search={{ tab: "setup", ...from }} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link>
+                  {r.workflow && r.workflow !== "archive" && r.projectId ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} search={{ tab: "workflow", ...from }} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link>
+                    : r.workflow && r.workflow !== "archive" && r.opportunityId ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} search={from} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link>
+                    : r.needsNext && r.projectId ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: r.projectId }} search={{ tab: "setup", ...from }} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link>
                     : r.needsNext && r.opportunityId ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} search={from} className="font-medium text-primary underline underline-offset-4">{r.nextStep}</Link> : r.nextStep}
                   {r.nextDate ? <span className={cn("block text-xs", r.overdue ? "font-semibold text-destructive" : "text-muted-foreground")}>{r.overdue ? "Overdue: " : ""}{formatDateGB(r.nextDate)}</span> : null}
                 </div>
@@ -235,6 +252,9 @@ function ProjectsPage() {
         </ul>
       ) : null}
       {manage ? <NewProject open={creating} onOpenChange={setCreating} /> : null}
+      {pipeline && enquiring ? <OpportunityFormDialog tenantId={tenantId} existing={null} submitLabel="Log enquiry"
+        lookups={{ clients: clients.data ?? [], people: people.data ?? [], clientName: (id) => clients.data?.find((c) => c.id === id)?.name ?? "Client", person: (id) => people.data?.find((e) => e.id === id)?.full_name ?? null }}
+        onClose={() => setEnquiring(false)} onSaved={(id) => { setEnquiring(false); void goTo({ to: "/t/$tenantId/opportunities/$opportunityId", params: { tenantId, opportunityId: id }, search: from }); }} /> : null}
     </>
   );
 }

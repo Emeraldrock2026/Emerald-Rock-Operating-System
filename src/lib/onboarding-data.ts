@@ -17,8 +17,9 @@ export interface Onboarding {
   id: string; kind: OnboardingKind; client_id: string | null; invitee_name: string; invitee_company: string; invitee_email: string; expires_at: string | null; status: StoredStatus;
   form: OnboardingForm | null; submission_no: number; submitted_at: string | null; correction_note: string; revoke_reason: string; result_client_id: string | null; result_opportunity_id: string | null;
   approved_at: string | null; created_at: string; version: number;
+  /** The enquiry this form was sent from, when it was started on an enquiry. */ for_opportunity_id: string | null;
 }
-const COLS = "id, kind, client_id, invitee_name, invitee_company, invitee_email, expires_at, status, submission, submission_no, submitted_at, correction_note, revoke_reason, result_client_id, result_opportunity_id, approved_at, created_at, version";
+const COLS = "id, kind, client_id, invitee_name, invitee_company, invitee_email, expires_at, status, submission, submission_no, submitted_at, correction_note, revoke_reason, result_client_id, result_opportunity_id, approved_at, created_at, version, for_opportunity_id";
 export const onboardingsQuery = (tenantId: string) =>
   queryOptions({
     queryKey: [...onboardingKey(tenantId), "list"],
@@ -76,6 +77,12 @@ export async function createOnboarding(tenantId: string, v: { kind: OnboardingKi
   if (error) throw error;
   return issued(data);
 }
+/** Starts onboarding from one enquiry: the form is tied to that enquiry and its client, and approving it links back there. */
+export async function createEnquiryOnboarding(tenantId: string, opportunityId: string, v: { name: string; company: string; email: string; days: number }): Promise<IssuedLink> {
+  const { data, error } = await supabase.rpc("create_enquiry_onboarding", { _tenant: tenantId, _opportunity: opportunityId, _name: v.name, _company: v.company, _email: v.email, _days: v.days });
+  if (error) throw error;
+  return issued(data);
+}
 export async function issueOnboardingLink(tenantId: string, id: string, days: number): Promise<IssuedLink> {
   const { data, error } = await supabase.rpc("issue_onboarding_link", { _tenant: tenantId, _onboarding: id, _days: days });
   if (error) throw error;
@@ -90,13 +97,13 @@ export async function returnOnboarding(tenantId: string, id: string, version: nu
   if (error) throw error;
   return issued(data);
 }
-export interface Decision { client_id?: string; client_name?: string; accept_duplicates?: boolean; apply_fields?: string[]; create_opportunity: boolean; opportunity_title?: string;
+export interface Decision { client_id?: string; client_name?: string; accept_duplicates?: boolean; apply_fields?: string[]; create_opportunity: boolean; opportunity_title?: string; /** Link the form to an enquiry that already exists instead of creating one. */ link_opportunity_id?: string; /** The reviewer says this is new work although the client has an open enquiry. */ accept_duplicate_enquiry?: boolean;
   /** On the numbering standard the new enquiry takes its official reference in the same step. */ sector?: string; service?: string; number_id?: string }
-export interface ApprovalResult { clientId: string; clientCreated: boolean; opportunityId: string | null; reference: string | null; contactsAdded: number; contactsExisting: number }
+export interface ApprovalResult { linked: boolean; clientId: string; clientCreated: boolean; opportunityId: string | null; reference: string | null; contactsAdded: number; contactsExisting: number }
 export async function approveOnboarding(tenantId: string, id: string, version: number, decision: Decision): Promise<ApprovalResult> {
   const { data, error } = await supabase.rpc("approve_client_onboarding", { _tenant: tenantId, _onboarding: id, _expected_version: version, _decision: decision as never, _confirmed: true });
   if (error) throw error;
   const d = (data ?? {}) as Obj;
-  return { clientId: String(d["client_id"]), clientCreated: d["client_created"] === true, opportunityId: typeof d["opportunity_id"] === "string" ? d["opportunity_id"] : null, reference: typeof d["reference"] === "string" ? d["reference"] : null,
+  return { linked: d["linked"] === true, clientId: String(d["client_id"]), clientCreated: d["client_created"] === true, opportunityId: typeof d["opportunity_id"] === "string" ? d["opportunity_id"] : null, reference: typeof d["reference"] === "string" ? d["reference"] : null,
     contactsAdded: Number(d["contacts_added"] ?? 0), contactsExisting: Number(d["contacts_existing"] ?? 0) };
 }

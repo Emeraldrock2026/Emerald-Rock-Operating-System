@@ -120,7 +120,7 @@ export function Pipeline({ search }: { search: PipelineSearch }) {
           <option value="week">Due in the next 7 days</option>
           <option value="undated">No date set</option>
         </select>
-        <Button onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Add opportunity</Button>
+        <Button onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />New enquiry</Button>
       </div>
 
       <p className="mt-4 text-sm text-muted-foreground" role="status">{count(shown.length, "opportunity", "opportunities")} shown{filtered ? " with these filters" : ""}.

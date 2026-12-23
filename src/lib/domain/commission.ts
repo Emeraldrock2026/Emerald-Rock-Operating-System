@@ -9,6 +9,45 @@ export const STAGES = ["enquiry", "onboarding", "proposal", "appointment", "mobi
 export type Stage = (typeof STAGES)[number];
 export const STAGE_LABEL: Record<Stage, string> = { enquiry: "Enquiry", onboarding: "Onboarding", proposal: "Proposal", appointment: "Appointment & PO", mobilisation: "Mobilisation", delivery: "Delivery", closeout: "Close-out", archive: "Archive & benchmark" };
 export const stageNo = (s: Stage) => STAGES.indexOf(s);
+/** "Stage 3 of 8 · Proposal": the same wording on the register, the enquiry, the proposal and the project. */
+export const stagePosition = (s: Stage) => `Stage ${stageNo(s) + 1} of ${STAGES.length} · ${STAGE_LABEL[s]}`;
+export const stageShort = (s: Stage) => `${stageNo(s) + 1}/${STAGES.length} ${STAGE_LABEL[s]}`;
+/** The action each stage starts with (the database holds the same wording in commission_default_action). */
+export const DEFAULT_ACTION: Record<Stage, string> = {
+  enquiry: "Qualify the enquiry and confirm its official reference", onboarding: "Send the client onboarding form and approve it when it is returned",
+  proposal: "Prepare the proposal, make the final copy and approve it internally", appointment: "Obtain the signed copy and the purchase order, then confirm the appointment",
+  mobilisation: "Allocate the team, issue the launch pack and make the project live", delivery: "Deliver the agreed scope and keep programmes and variations up to date",
+  closeout: "Hand over, hold the Hot Debrief and close the commercial position", archive: "",
+};
+/** What to show as the current action: the recorded one, else the stage's own default. An archived commission has none. */
+export const currentAction = (s: { stage: Stage; action: string }) => (s.stage === "archive" ? "Archived: no further action" : s.action.trim() || DEFAULT_ACTION[s.stage]);
+
+/** One workflow as the register and people's own action lists see it. People who are not directors get no enquiry id and nothing from before the project. */
+export interface OverviewRow { opportunity_id: string | null; project_id: string | null; stage: Stage; on_hold: boolean; action: string; owner_id: string | null; due: DateOnly | null }
+export function readOverview(raw: unknown): OverviewRow[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((x) => { const r = (x ?? {}) as Record<string, unknown>, id = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : null), due = r["due"];
+    return isStage(r["stage"]) && (id("opportunity_id") || id("project_id")) ? [{ opportunity_id: id("opportunity_id"), project_id: id("project_id"), stage: r["stage"], on_hold: r["on_hold"] === true, action: typeof r["action"] === "string" ? r["action"] : "",
+      owner_id: id("owner_id"), due: typeof due === "string" && isDateOnly(due) ? due : null }] : []; });
+}
+/** A person's own workflow actions, soonest first. Archived commissions and ones on hold are left out. */
+export function myWorkflowActions(rows: readonly OverviewRow[], employeeId: string): OverviewRow[] {
+  return rows.filter((r) => r.owner_id === employeeId && r.stage !== "archive" && !r.on_hold).sort((a, b) => (a.due ?? "9999-12-31").localeCompare(b.due ?? "9999-12-31"));
+}
+
+/**
+ * Why the agreement text in a draft stops a final copy, before anything is made or stored. Null when there is no agreement in the draft or nothing is wrong.
+ * The database refuses the same two cases (PROPOSAL_TERMS_REVIEW, PROPOSAL_TERMS_SUPERSEDED).
+ */
+export type AgreementBlock = { kind: "unconfirmed" | "superseded" | "changed" | "missing"; text: string };
+export function agreementBlock(draft: { version: number; clauses: unknown } | undefined | null, newest: { version: number; clauses: unknown; reviewed_at: string | null } | null): AgreementBlock | null {
+  if (!draft) return null;
+  if (!newest) return { kind: "missing", text: "This draft includes an agreement text that this business no longer holds. Untick the agreement in the schedule, or ask a director to restore it in Commission settings." };
+  if (draft.version !== newest.version) return { kind: "superseded", text: `This draft holds version ${draft.version} of the agreement text and version ${newest.version} has since been saved. In the schedule, untick the agreement and tick it again to take the newer version, then save.` };
+  if (JSON.stringify(draft.clauses) !== JSON.stringify(newest.clauses)) return { kind: "changed", text: "The agreement text in this draft is not the stored version. In the schedule, untick the agreement and tick it again, then save." };
+  if (!newest.reviewed_at) return { kind: "unconfirmed", text: `A director has not confirmed the clause numbering of agreement version ${newest.version}. No final copy can be made until that is done in Settings > Commission settings. A draft preview is still available.` };
+  return null;
+}
 export const isStage = (v: unknown): v is Stage => typeof v === "string" && (STAGES as readonly string[]).includes(v);
 
 export interface ChecklistItem { key: string; text: string; mandatory: boolean }
@@ -98,12 +137,32 @@ export function outcomeNote(f: CommissionFacts): string | null {
   if (f.opp_stage === "no_bid") return `No bid${f.close_reason ? `: ${f.close_reason}` : ""}`;
   return null;
 }
+/** The next letter for a programme revision: A to B, Z to AA, 3 to 4. Anything else is left for the person to type. */
+export function nextRevision(rev: string): string {
+  const r = rev.trim();
+  if (/^\d{1,4}$/.test(r)) return String(Number(r) + 1);
+  if (!/^[A-Za-z]{1,3}$/.test(r)) return "";
+  const up = r.toUpperCase().split(""); let i = up.length - 1;
+  while (i >= 0) { if (up[i] === "Z") { up[i] = "A"; i -= 1; } else { up[i] = String.fromCharCode(up[i]!.charCodeAt(0) + 1); return up.join(""); } }
+  return `A${up.join("")}`;
+}
+/** A new programme revision started from an earlier one: identity, contract and contractual dates carried, its own dates, status, files and evidence left empty. */
+export const REVISION_CARRIED = ["programme_id", "kind", "contract_type", "reporting_period", "original_completion", "contract_completion", "buffer_days"] as const;
+export function newRevisionFields(fields: Record<string, unknown>, previousReference: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of REVISION_CARRIED) { const v = fields[k]; if (typeof v === "string" && v.trim()) out[k] = v; }
+  out["revision"] = nextRevision(typeof fields["revision"] === "string" ? fields["revision"] : "");
+  out["previous_ref"] = previousReference;
+  return out;
+}
+
 const EVENT_LABEL: Record<string, string> = { opened: "Workflow started", advance: "Moved on", back: "Sent back", exception: "Moved on by director's exception", hold: "Put on hold", resume: "Taken off hold", action: "Action updated", check: "Check ticked", uncheck: "Check unticked", registration: "Onboarding form linked" };
 export function eventText(e: CommissionEvent): string {
   const label = EVENT_LABEL[e.action] ?? e.action;
   const move = e.from && e.to && e.from !== e.to && isStage(e.from) && isStage(e.to) ? ` (${STAGE_LABEL[e.from]} → ${STAGE_LABEL[e.to]})` : "";
   const waived = e.detail?.waived?.length ? ` In place of: ${e.detail.waived.map((k) => (isCheck(k) ? `check “${k.slice(6)}”` : (MISSING_TEXT[k] ?? k).replace(/\.$/, ""))).join("; ")}.` : "";
-  return `${label}${move}${e.reason ? `: ${e.reason}` : ""}${waived}`;
+  const replaced = (e.detail as { replaced_action?: string } | undefined)?.replaced_action;
+  return `${label}${move}${e.reason ? `: ${e.reason}` : ""}${waived}${replaced ? ` Replaced the earlier action “${replaced}”.` : ""}`;
 }
 export const actionOverdue = (s: Pick<CommissionState, "action_due" | "stage">, today: DateOnly) => s.stage !== "archive" && s.action_due !== null && s.action_due < today;
 export const actionLine = (s: Pick<CommissionState, "action" | "action_due">, owner: string | null) =>

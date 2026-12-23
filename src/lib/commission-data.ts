@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { readBenchmark, readBenchmarkList, readDelivery, readState, STAGES, type Benchmark, type BenchmarkEntry, type Delivery, type CommissionState, type GuidanceContent, type GuidanceSet, type Stage } from "@/lib/domain/commission";
+import { readBenchmark, readBenchmarkList, readDelivery, readOverview, readState, STAGES, type OverviewRow, type Benchmark, type BenchmarkEntry, type Delivery, type CommissionState, type GuidanceContent, type GuidanceSet, type Stage } from "@/lib/domain/commission";
 import { readMaster, type AgreementClause, type MasterSettings } from "@/lib/domain/commission-schedule";
 
 /**
@@ -23,6 +23,17 @@ export const commissionStateQuery = (tenantId: string, t: Target) =>
       const s = readState(data);
       if (!s) throw new Error("The workflow couldn't be read.");
       return s;
+    },
+  });
+/** Every workflow the signed-in person may see, for the register and their own actions. The database decides what each person gets. */
+export const overviewQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: [...commissionKey(tenantId), "overview"],
+    ...PRIVATE,
+    queryFn: async (): Promise<OverviewRow[]> => {
+      const { data, error } = await supabase.rpc("commission_overview", { _tenant: tenantId });
+      if (error) throw error;
+      return readOverview(data);
     },
   });
 export const guidanceQuery = (tenantId: string) =>
@@ -125,6 +136,43 @@ export const moveStage = (tenantId: string, t: Target, version: number, to: Stag
   run(supabase.rpc("commission_advance", { ...args(tenantId, t), _to: to, _expected_version: version, _reason: reason, _exception: exception }));
 export const linkOnboarding = (tenantId: string, opportunityId: string, onboardingId: string, version: number) =>
   run(supabase.rpc("commission_link_onboarding", { _tenant: tenantId, _opportunity: opportunityId, _onboarding: onboardingId, _expected_version: version }));
+
+/** The accepted scope, deliverables, hours and dates from the signed proposal copy, for the launch pack. Never a fee or a rate. */
+export const launchPrefillQuery = (tenantId: string, projectId: string, enabled: boolean) =>
+  queryOptions({
+    queryKey: [...commissionKey(tenantId), "launch-prefill", projectId],
+    ...PRIVATE, enabled,
+    queryFn: async (): Promise<Partial<LaunchContent> & { revision?: string }> => {
+      const { data, error } = await supabase.rpc("commission_launch_prefill", { _tenant: tenantId, _project: projectId });
+      if (error) throw error;
+      const r = (data ?? {}) as Record<string, unknown>, t = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : "");
+      return { ...(t("scope") ? { scope: t("scope") } : {}), ...(t("deliverables") ? { deliverables: t("deliverables") } : {}), ...(typeof r["budget_qty"] === "number" ? { budget_qty: r["budget_qty"] } : {}),
+        ...(t("start") ? { start: t("start") } : {}), ...(t("finish") ? { finish: t("finish") } : {}), ...(t("revision") ? { revision: t("revision") } : {}) };
+    },
+  });
+
+export interface HandoverFile { title: string; file_name: string; version_no: number }
+export interface HandoverFeedback { name: string; rating: number | null; comments: string; testimonial: "yes" | "no" | "not_answered"; testimonial_text: string }
+export interface HandoverLink { id: string; recipient_name: string; expires_at: string; files: HandoverFile[]; ask_feedback: boolean; status: "open" | "revoked"; opened_at: string | null; downloads: number; feedback: HandoverFeedback | null; answered_at: string | null; revoke_reason: string; created_at: string }
+/** Client handover links for a project, newest first. Only the people who manage the project get them. */
+export const handoversQuery = (tenantId: string, projectId: string, enabled: boolean) =>
+  queryOptions({
+    queryKey: [...commissionKey(tenantId), "handovers", projectId],
+    ...PRIVATE, enabled,
+    queryFn: async (): Promise<HandoverLink[]> => {
+      const { data, error } = await supabase.from("commission_handovers").select("id, recipient_name, expires_at, files, ask_feedback, status, opened_at, downloads, feedback, answered_at, revoke_reason, created_at").eq("tenant_id", tenantId).eq("project_id", projectId).order("created_at", { ascending: false }).order("id").limit(50);
+      if (error) throw error;
+      return (data ?? []) as unknown as HandoverLink[];
+    },
+  });
+/** Makes a handover link for exactly the saved handover files. The link is returned once; only its fingerprint is stored. Nothing is sent. */
+export async function createHandover(tenantId: string, projectId: string, v: { name: string; days: number; askFeedback: boolean }): Promise<{ token: string; expiresAt: string }> {
+  const { data, error } = await supabase.rpc("create_commission_handover", { _tenant: tenantId, _project: projectId, _name: v.name, _days: v.days, _ask_feedback: v.askFeedback, _confirmed: true });
+  if (error) throw error;
+  const r = (data ?? {}) as Record<string, unknown>;
+  return { token: String(r["token"] ?? ""), expiresAt: String(r["expires_at"] ?? "") };
+}
+export const revokeHandover = (tenantId: string, handoverId: string, reason: string) => run(supabase.rpc("revoke_commission_handover", { _tenant: tenantId, _handover: handoverId, _reason: reason }));
 
 export interface LaunchContent { scope: string; deliverables: string; risks: string; standards: string; budget_qty: number | null; start: string; finish: string }
 export interface LaunchPack { id: string; version_no: number; content: LaunchContent; issued_at: string; acks: { employee_id: string; acknowledged_at: string }[] }

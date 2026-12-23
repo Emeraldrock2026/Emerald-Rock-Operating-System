@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { NotPermitted } from "@/components/app/not-permitted";
 import { PageHeader } from "@/components/app/page-header";
@@ -33,6 +33,8 @@ import { checkDocusign, docusignState, sendWithDocusign, voidDocusign } from "@/
 import { useTenant } from "@/lib/use-tenant";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/signing")({
+  // Opened from one enquiry, the page shows that enquiry's copies only and leads back to it.
+  validateSearch: (search: Record<string, unknown>): { for?: string } => (typeof search["for"] === "string" && /^[0-9a-f-]{36}$/i.test(search["for"]) ? { for: search["for"] } : {}),
   head: () => ({
     meta: [
       { title: "Proposal approval and signing — Emerald Rock OS" },
@@ -59,6 +61,7 @@ const day = (d: string | null) => (d ? formatDateGB(d) : "");
 function SigningPage() {
   const { ctx, tenantId } = useTenant();
   const allowed = canSeeOpportunities(ctx.access);
+  const only = Route.useSearch().for;
   const qc = useQueryClient();
   const signings = useQuery({ ...signingsQuery(tenantId), enabled: allowed });
   const copies = useQuery({ ...finalCopiesQuery(tenantId), enabled: allowed });
@@ -71,10 +74,12 @@ function SigningPage() {
   const today = todayIn(timezone);
   const isAdmin = ctx.access ? can(ctx.access, "tenant.settings.manage") : false;
   const refresh = () => qc.invalidateQueries({ queryKey: ["tenant", tenantId] });
-  const list = signings.data ?? [];
+  const every = signings.data ?? [];
+  const list = only ? every.filter((x) => x.opportunity_id === only) : every;
+  const enquiry = only ? (opps.data ?? []).find((x) => x.id === only) ?? null : null;
   const summary = useMemo(() => signingSummary(list, today), [list, today]);
   const open = useMemo(() => new Set((opps.data ?? []).filter((o) => isOpenStage(o.stage)).map((o) => o.id)), [opps.data]);
-  const ready = useMemo(() => readyToStart(copies.data ?? [], list, open), [copies.data, list, open]);
+  const ready = useMemo(() => readyToStart(copies.data ?? [], every, open).filter((c) => !only || c.opportunity_id === only), [copies.data, every, open, only]);
   const docusignOn = !!ds.data && ds.data.missing.length === 0 && ds.data.enabled;
   const toggle = useMutation({ mutationFn: (on: boolean) => setDocusignEnabled(tenantId, on), onSuccess: () => void refresh(), onError: (e) => toast.error(friendlyError(e)) });
   const sync = useMutation({
@@ -96,9 +101,10 @@ function SigningPage() {
   ];
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Proposal approval and signing" breadcrumb={<Link to="/t/$tenantId/opportunities" params={{ tenantId }} className="hover:underline">Opportunities</Link>}
+      <PageHeader title="Proposal approval and signing" breadcrumb={only ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: only }} className="hover:underline">← Back to the enquiry</Link> : <Link to="/t/$tenantId/projects" params={{ tenantId }} className="hover:underline">Project Register</Link>}
         description="Each final proposal copy is approved internally, issued to the client's authorised signer and kept with its signed copy. Nothing here sends anything unless you explicitly send through DocuSign, and nothing activates a project." />
       {error ? <p role="alert" className="mb-3 text-sm text-destructive">{friendlyError(error)}</p> : null}
+      {only ? <p role="status" className="mb-3 rounded-md border bg-card px-3 py-2 text-sm text-foreground">Showing {enquiry ? <span className="font-medium">{enquiry.reference ? `${enquiry.reference} · ` : ""}{enquiry.title}</span> : "one enquiry"} only. <Link to="/t/$tenantId/signing" params={{ tenantId }} className="font-medium underline underline-offset-4">Show every proposal</Link></p> : null}
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Signing summary">
         {stats.map(([label, value, note]) => (
           <div key={label} className="rounded-lg border bg-card p-3"><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="mt-1 font-display text-2xl font-bold tabular-nums text-foreground">{value}</dd><dd className="text-xs text-muted-foreground">{note}</dd></div>
@@ -154,8 +160,9 @@ function SigningPage() {
                   {s.revision_path ? <Button size="sm" variant="outline" onClick={() => void openFile("proposals", s.revision_path, `${name}.pdf`)}>Original PDF</Button> : null}
                   {s.signed_pdf_path ? <Button size="sm" variant="outline" onClick={() => void openFile(SIGNED_BUCKET, s.signed_pdf_path!, `${name} signed.pdf`)}>Signed PDF</Button> : null}
                   {s.certificate_path ? <Button size="sm" variant="outline" onClick={() => void openFile(SIGNED_BUCKET, s.certificate_path!, `${name} certificate.pdf`)}>Certificate</Button> : null}
-                  {s.status === "signed" && !hold && open.has(s.opportunity_id) ? <Button asChild size="sm"><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ open: s.opportunity_id, act: "appoint" }}>Confirm appointment…</Link></Button> : null}
+                  {s.status === "signed" && !hold && open.has(s.opportunity_id) ? <Button asChild size="sm"><Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: s.opportunity_id }} search={{ act: "appoint" }}>Confirm appointment…</Link></Button> : null}
                   {["review", "revise", "approved", "declined"].includes(s.status) && s.envelope_status !== "sending" || (s.status === "issued" && s.method === "manual") || (s.status === "signed" && s.demo) ? <Button size="sm" variant="outline" onClick={() => act("withdrawn")}>Withdraw</Button> : null}
+                  {!only ? <Button asChild size="sm" variant="ghost"><Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: s.opportunity_id }}>Open the enquiry</Link></Button> : null}
                   <Button size="sm" variant="ghost" onClick={() => act("history")}>History</Button>
                 </div>
               </li>
@@ -222,6 +229,8 @@ function ActionDialog({ tenantId, doing, today, timezone, onClose, onDone }: { t
   const [problem, setProblem] = useState<string | null>(null);
   const signers = useMemo(() => (doing.mode !== "start" ? [] : (onboardings.data ?? []).filter((o) => o.status === "approved" && o.result_opportunity_id === doing.copy.opportunity_id && o.form)
     .flatMap((o) => o.form!.contacts.filter((c) => c.roles.includes("signer")).map((c) => ({ name: c.name, email: c.email })))), [doing, onboardings.data]);
+  // One authorised signer on the approved onboarding form: their name and email are filled in, and can still be changed.
+  useEffect(() => { if (signers.length === 1 && !name && !email) { setName(signers[0]!.name); setEmail(signers[0]!.email); } }, [signers]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = useMutation({
     mutationFn: async (): Promise<void> => {
       if (doing.mode === "start") return startSigning(tenantId, doing.copy.id, name.trim(), email.trim(), requestId);
@@ -265,7 +274,7 @@ function ActionDialog({ tenantId, doing, today, timezone, onClose, onDone }: { t
           <form className="grid gap-4" noValidate onSubmit={(e) => { e.preventDefault(); go(); }}>
             {mode === "start" ? (
               <>
-                {signers.length ? <div className="grid gap-1.5"><p className="text-sm text-muted-foreground">Authorised signer named on the client's onboarding form:</p>
+                {signers.length ? <div className="grid gap-1.5"><p className="text-sm text-muted-foreground">{signers.length === 1 ? "Filled from the authorised signer named on the client's onboarding form. Change it if someone else will sign." : "Authorised signers named on the client's onboarding form:"}</p>
                   <div className="flex flex-wrap gap-2">{signers.map((g) => <Button key={g.email} type="button" size="sm" variant="outline" onClick={() => { setName(g.name); setEmail(g.email); clear(); }}>Use {g.name}</Button>)}</div></div>
                   : <p className="text-sm text-muted-foreground">No onboarding form names an authorised signer for this opportunity, so enter them here.</p>}
                 <div className="grid gap-1"><Label htmlFor="sg-name">Authorised signer</Label><Input id="sg-name" maxLength={120} value={name} onChange={(e) => { setName(e.target.value); clear(); }} /></div>

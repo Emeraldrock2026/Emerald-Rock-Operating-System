@@ -129,8 +129,8 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
     return receiveEnquiry(tenantId, r.value, requestId, { sector, service });
   }, existing ? "Opportunity saved." : "Enquiry logged.", (id) => (onSaved ? onSaved(id) : onClose()));
   return (
-    <FormDialog title={existing ? "Change opportunity" : "Add opportunity"} description="Prospective work only. It never reaches the planner, finance or cash until an appointment is confirmed and a project exists."
-      submit={existing ? "Save changes" : submitLabel ?? "Add opportunity"} pending={save.isPending} onClose={onClose} onSubmit={() => { if (blocked) toast.error(state === "awaiting" ? "No reference can be issued until the next project number is confirmed in Settings > Project numbering." : "The numbering settings are still loading. Try again in a moment."); else save.mutate(); }}>
+    <FormDialog title={existing ? "Change enquiry" : "New enquiry"} description="Prospective work only. It never reaches the planner, finance or cash until an appointment is confirmed and a project exists."
+      submit={existing ? "Save changes" : submitLabel ?? "Log enquiry"} pending={save.isPending} onClose={onClose} onSubmit={() => { if (blocked) toast.error(state === "awaiting" ? "No reference can be issued until the next project number is confirmed in Settings > Project numbering." : "The numbering settings are still loading. Try again in a moment."); else save.mutate(); }}>
       {!existing && numbering.error ? <p role="alert" className="text-sm text-destructive">The numbering settings couldn't be loaded: {friendlyError(numbering.error)}</p> : null}
       {!existing && state !== "off" ? (
         <fieldset className="space-y-3 rounded-md border border-border p-3" aria-label="Official reference">
@@ -187,6 +187,7 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
         )}
       </div>
       <AreaField id="opp-scope" label="Scope" value={f.scope} onChange={set("scope")} maxLength={2000} error={errors.scope} />
+      {existing ? null : <p className="text-sm text-muted-foreground">The next action, its owner and its due date are set on the enquiry's workflow, which opens as soon as this is logged.</p>}
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField id="opp-fee" label="Fee excl. VAT (£)" value={f.fee} onChange={set("fee")} inputMode="decimal" error={errors.fee} />
         <TextField id="opp-hours" label="Estimated hours" value={f.estimated_hours} onChange={set("estimated_hours")} inputMode="decimal" error={errors.estimated_hours} />
@@ -197,8 +198,9 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
         <TextField id="opp-dec" label="Decision date" type="date" value={f.decision_date} onChange={set("decision_date")} error={errors.decision_date} />
         <TextField id="opp-ds" label="Expected delivery from" type="date" value={f.delivery_start} onChange={set("delivery_start")} error={errors.delivery_start} />
         <TextField id="opp-de" label="Expected delivery to" type="date" value={f.delivery_end} onChange={set("delivery_end")} error={errors.delivery_end} />
-        <TextField id="opp-next" label="Next action" value={f.next_action} onChange={set("next_action")} maxLength={300} error={errors.next_action} />
-        <TextField id="opp-next-date" label="Next action date" type="date" value={f.next_action_date} onChange={set("next_action_date")} error={errors.next_action_date} />
+        {existing ? <>
+          <TextField id="opp-next" label="Next action" value={f.next_action} onChange={set("next_action")} maxLength={300} error={errors.next_action} />
+          <TextField id="opp-next-date" label="Next action date" type="date" value={f.next_action_date} onChange={set("next_action_date")} error={errors.next_action_date} /></> : null}
       </div>
     </FormDialog>
   );
@@ -228,9 +230,13 @@ export function StageDialog({ tenantId, opportunity, onClose }: { tenantId: stri
 }
 
 /** The one step that marks an opportunity Won: the final fee and budget hours are typed, and one linked draft project is created with them. */
-export function AppointmentDialog({ tenantId, opportunity, clientName, notice, onClose, onDone }: { tenantId: string; opportunity: Opportunity; clientName: string; notice?: { hold: string | null; text: string } | null; onClose: () => void; onDone: (projectId: string) => void }) {
+export interface AgreedFigures { revision: string; signed: boolean; feePence: number; hoursQty: number | null }
+const plain = (hundredths: number) => (hundredths / 100).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+export function AppointmentDialog({ tenantId, opportunity, clientName, notice, agreed, onClose, onDone }: { tenantId: string; opportunity: Opportunity; clientName: string; notice?: { hold: string | null; text: string } | null;
+  /** The fee and hours on the accepted proposal copy. They fill the form once; anything typed stays as typed, and a difference is pointed out. */ agreed?: AgreedFigures | null; onClose: () => void; onDone: (projectId: string) => void }) {
   const [requestId] = useState(() => crypto.randomUUID());
-  const [f, setF] = useState<AppointmentForm>({ project_name: opportunity.title, start_date: opportunity.delivery_start ?? "", finish_date: opportunity.delivery_end ?? "", final_fee: "", budget_hours: "", confirmed: false });
+  const [f, setF] = useState<AppointmentForm>({ project_name: opportunity.title, start_date: opportunity.delivery_start ?? "", finish_date: opportunity.delivery_end ?? "", final_fee: agreed ? plain(agreed.feePence) : "", budget_hours: agreed && agreed.hoursQty !== null ? plain(agreed.hoursQty) : "", confirmed: false });
+  const differs = !!agreed && ((f.final_fee.trim() !== "" && Number(f.final_fee) !== agreed.feePence / 100) || (agreed.hoursQty !== null && f.budget_hours.trim() !== "" && Number(f.budget_hours) !== agreed.hoursQty / 100));
   const [errors, setErrors] = useState<Partial<Record<keyof AppointmentForm, string>>>({});
   const set = (k: Exclude<keyof AppointmentForm, "confirmed">) => (v: string) => setF((p) => ({ ...p, [k]: v }));
   const [baseVersion] = useState(opportunity.version);
@@ -260,10 +266,12 @@ export function AppointmentDialog({ tenantId, opportunity, clientName, notice, o
         <TextField id="app-start" label="Project start" type="date" value={f.start_date} onChange={set("start_date")} error={errors.start_date} />
         <TextField id="app-finish" label="Planned finish" type="date" value={f.finish_date} onChange={set("finish_date")} error={errors.finish_date} />
         <TextField id="app-fee" label="Final agreed fee excl. VAT (£)" value={f.final_fee} onChange={set("final_fee")} inputMode="decimal" error={errors.final_fee}
-          hint={opportunity.fee === null ? "No fee was estimated on the opportunity." : `Estimated on the opportunity: ${money(opportunity.fee)}.`} />
+          hint={agreed ? `Filled from ${agreed.signed ? "the signed copy" : "the newest final copy"}, Rev ${agreed.revision}: ${money(agreed.feePence / 100)} excluding VAT.` : opportunity.fee === null ? "No fee was estimated on the opportunity." : `Estimated on the opportunity: ${money(opportunity.fee)}.`} />
         <TextField id="app-hours" label="Budget hours" value={f.budget_hours} onChange={set("budget_hours")} inputMode="decimal" error={errors.budget_hours}
-          hint={opportunity.estimated_hours === null ? "No hours were estimated on the opportunity." : `Estimated on the opportunity: ${opportunity.estimated_hours} h.`} />
+          hint={agreed && agreed.hoursQty !== null ? `Filled from Rev ${agreed.revision}: ${plain(agreed.hoursQty)} h including the two set-up hours.` : opportunity.estimated_hours === null ? "No hours were estimated on the opportunity." : `Estimated on the opportunity: ${opportunity.estimated_hours} h.`} />
       </div>
+      {differs && agreed ? <p role="alert" className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }}>
+        These figures differ from proposal Rev {agreed.revision} ({money(agreed.feePence / 100)}{agreed.hoursQty !== null ? `, ${plain(agreed.hoursQty)} h` : ""}). Check them against the purchase order before confirming; what you type here is what the project is created with.</p> : null}
       {reserved ? <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground">The project takes the number already reserved for this opportunity: <span className="font-mono font-semibold">{reserved}</span>.</p> : null}
       {needCodes && state === "live" ? (
         <>
@@ -342,7 +350,8 @@ export function ReserveNumberDialog({ tenantId, opportunity, onClose }: { tenant
 export type Doing = "edit" | "stage" | "appoint" | "activity" | "number";
 
 /** Everything about one opportunity: its figures, what is missing, its kept history, and its client activity. */
-export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, onDo, page = false }: { tenantId: string; opportunity: Opportunity; lookups: Lookups; onClose: () => void; onDo: (d: Doing) => void;
+export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, onDo, page = false, staged = false }: { tenantId: string; opportunity: Opportunity; lookups: Lookups; onClose: () => void; onDo: (d: Doing) => void;
+  /** On the enquiry's page the workflow above owns the next action, the proposal and the appointment, so they are not offered a second time here. */ staged?: boolean;
   /** On the enquiry's own page the same content is drawn full width instead of in a dialog. */ page?: boolean }) {
   const { ctx } = useTenant();
   const timeZone = ctx.tenant?.timezone ?? "Europe/London";
@@ -383,17 +392,17 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
           <Row label="Submission deadline">{dateOr(o.submission_deadline)}</Row>
           <Row label="Decision date">{dateOr(o.decision_date)}</Row>
           <Row label="Expected delivery">{o.delivery_start || o.delivery_end ? `${dateOr(o.delivery_start)} to ${dateOr(o.delivery_end)}` : "Not set"}</Row>
-          <Row label="Next action">{o.next_action || "Not recorded"}{o.next_action_date ? ` · ${formatDateGB(o.next_action_date)}` : ""}</Row>
+          {staged ? null : <Row label="Next action">{o.next_action || "Not recorded"}{o.next_action_date ? ` · ${formatDateGB(o.next_action_date)}` : ""}</Row>}
         </dl>
         {o.scope ? <div><h3 className="text-xs text-muted-foreground">Scope</h3><p className="whitespace-pre-wrap break-words text-sm text-foreground">{o.scope}</p></div> : null}
         <div className="flex flex-wrap gap-2">
-          {open ? <Button size="sm" onClick={() => onDo("appoint")}>Confirm appointment</Button> : null}
+          {open && !staged ? <Button size="sm" onClick={() => onDo("appoint")}>Confirm appointment</Button> : null}
           {open ? <Button size="sm" variant="outline" onClick={() => onDo("edit")}>Change details</Button> : null}
           {standard && !o.reference ? <Button size="sm" variant="outline" onClick={() => onDo("number")}>{open ? "Reserve project number" : "Assign reference"}</Button> : null}
           {o.stage !== "won" ? <Button size="sm" variant="outline" onClick={() => onDo("stage")}>{open ? "Change stage" : "Reopen"}</Button> : null}
           <Button size="sm" variant="outline" onClick={() => onDo("activity")}>Record activity</Button>
         </div>
-        <section aria-label="Proposal and quotation" className="rounded-md border border-border p-3">
+        <section aria-label="Proposal and quotation" hidden={staged} className="rounded-md border border-border p-3">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <div className="min-w-0">
               <h3 className="font-display text-base font-bold text-foreground">Proposal and quotation</h3>

@@ -1,3 +1,4 @@
+import { currentAction, isStage as isWorkflowStage, type OverviewRow, type Stage as WorkflowStage } from "./commission";
 import type { DateOnly } from "./dates";
 import { STAGE_LABEL, STAGES, dueState, isOpenStage, keyDates, type Opportunity, type Stage } from "./opportunities";
 import { parseProjectReference } from "./project-numbering";
@@ -48,6 +49,8 @@ export interface RegisterRow {
   nextStep: string; nextDate: DateOnly | null; overdue: boolean;
   /** True when the next step is a prompt to add one, not a recorded action. */
   needsNext: boolean;
+  /** The commission workflow stage, when this record has a workflow. Older records without one keep null and show as before. */
+  workflow: WorkflowStage | null; onHold: boolean;
 }
 
 const LIVE: readonly ProjectStatus[] = ["draft", "active", "on_hold"];
@@ -81,6 +84,8 @@ const codes = (reference: string | null) => { const p = reference ? parseProject
 export interface RegisterOptions {
   /** True when this business uses the numbering standard and the viewer may see it, so missing official references can be flagged. */
   standard?: boolean; keyDates?: readonly RegisterKeyDate[];
+  /** The workflows the viewer may see. Where a record has one, its stage, action, owner and due date are the ones shown, so every screen agrees. */
+  workflow?: readonly OverviewRow[];
 }
 
 /**
@@ -94,6 +99,12 @@ export function buildRegister(projects: readonly RegisterProject[], opportunitie
   const datesBy = new Map<string, RegisterKeyDate[]>();
   for (const d of opts.keyDates ?? []) datesBy.set(d.project_id, [...(datesBy.get(d.project_id) ?? []), d]);
   const seen = new Set(projects.map((p) => p.id));
+  const wfProject = new Map<string, OverviewRow>(), wfEnquiry = new Map<string, OverviewRow>();
+  for (const w of opts.workflow ?? []) { if (w.project_id) wfProject.set(w.project_id, w); if (w.opportunity_id) wfEnquiry.set(w.opportunity_id, w); }
+  // One authoritative next action: the workflow's own, with its owner and due date. A closed enquiry keeps its outcome and reason instead.
+  const fromWorkflow = (w: OverviewRow | undefined, ownerId: string | null): Partial<RegisterRow> & Pick<RegisterRow, "workflow" | "onHold"> => (!w ? { workflow: null, onHold: false } : {
+    workflow: w.stage, onHold: w.on_hold, ownerId: w.owner_id ?? ownerId, nextStep: `${w.on_hold ? "On hold: " : ""}${currentAction(w)}`, nextDate: w.stage === "archive" ? null : w.due,
+    overdue: w.stage !== "archive" && !!w.due && w.due < today, needsNext: false });
   const rows: RegisterRow[] = projects.map((p) => {
     const from = byProject.get(p.id) ?? null;
     const parsed = codes(p.reference);
@@ -104,6 +115,7 @@ export function buildRegister(projects: readonly RegisterProject[], opportunitie
       outcome: from && !isOpenStage(from.stage) ? from.stage : null,
       refGap: opts.standard && !p.number_id && !parseProjectReference(p.reference) ? "legacy" : null,
       ...projectNext(p.status, datesBy.get(p.id) ?? [], today),
+      ...fromWorkflow(wfProject.get(p.id) ?? (from ? wfEnquiry.get(from.id) : undefined), p.project_manager_id),
     };
   });
   for (const o of opportunities ?? []) {
@@ -112,6 +124,7 @@ export function buildRegister(projects: readonly RegisterProject[], opportunitie
       key: o.id, projectId: null, opportunityId: o.id, reference: o.reference, aliases: [], title: o.title, clientId: o.client_id, clientName: clientName(o.client_id),
       group: isOpenStage(o.stage) ? "enquiry" : o.stage === "won" ? "won" : "unsuccessful", stage: STAGE_LABEL[o.stage], stageKey: `e:${o.stage}`, origin: null, ownerId: o.owner_employee_id,
       ...codes(o.reference), outcome: isOpenStage(o.stage) ? null : o.stage, refGap: opts.standard && !o.reference ? "none" : null, ...enquiryNext(o, today),
+      ...(isOpenStage(o.stage) || o.stage === "won" ? fromWorkflow(wfEnquiry.get(o.id), o.owner_employee_id) : { workflow: wfEnquiry.get(o.id)?.stage ?? null, onHold: false }),
     });
   }
   const order = (g: RegisterGroup) => REGISTER_GROUPS.indexOf(g);
@@ -127,6 +140,8 @@ export interface RegisterFilter {
   lead?: string; sector?: string; service?: string;
   /** Only records with no official reference. */
   ref?: "missing"; q?: string;
+  /** Only records at this workflow stage. */
+  wf?: WorkflowStage;
 }
 
 /** Filters by stage, client, lead, sector, service and free text (reference, former references, name, client, stage and next step). */
@@ -139,6 +154,7 @@ export function filterRegister(rows: readonly RegisterRow[], f: RegisterFilter):
     if (f.sector && r.sector !== f.sector) return false;
     if (f.service && r.service !== f.service) return false;
     if (f.ref === "missing" && !r.refGap) return false;
+    if (f.wf && r.workflow !== f.wf) return false;
     return !q || [r.reference ?? "", ...r.aliases, r.title, r.clientName ?? "", r.stage, r.nextStep].some((t) => t.toLowerCase().includes(q));
   });
 }
@@ -163,6 +179,7 @@ const FILTER_ID = /^[0-9a-f-]{36}$/i;
 const FILTER_CODE = /^[A-Z]{2,4}$/;
 /** Keeps only register filters that are well formed; anything else in an address is dropped. */
 export function validRegisterFilter(search: Record<string, unknown>): RegisterFilter {
+  const wf = search["wf"];
   const show = search["show"], client = search["client"], q = search["q"], lead = search["lead"], sector = search["sector"], service = search["service"];
   return {
     ...(isRegisterGroup(show) || isStageKey(show) ? { show } : {}),
@@ -171,6 +188,7 @@ export function validRegisterFilter(search: Record<string, unknown>): RegisterFi
     ...(typeof sector === "string" && FILTER_CODE.test(sector) ? { sector } : {}),
     ...(typeof service === "string" && FILTER_CODE.test(service) ? { service } : {}),
     ...(search["ref"] === "missing" ? { ref: "missing" as const } : {}),
+    ...(isWorkflowStage(wf) ? { wf } : {}),
     ...(typeof q === "string" && q.trim() ? { q: q.slice(0, 100) } : {}),
   };
 }

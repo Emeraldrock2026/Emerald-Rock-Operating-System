@@ -68,6 +68,12 @@ export async function saveProposalDraft(tenantId: string, opportunityId: string,
   return data;
 }
 
+/** Asks the database whether a final copy would be refused, before any PDF is built or stored. Throws the same refusal finalising would. */
+export async function checkFinalisable(tenantId: string, opportunityId: string, version: number): Promise<void> {
+  const { error } = await supabase.rpc("proposal_final_check", { _tenant: tenantId, _opportunity: opportunityId, _expected_version: version });
+  if (error) throw error;
+}
+
 /** Stores the final PDF, then freezes the saved draft as the next revision. The database refuses unless the PDF was built from exactly what it freezes. */
 export async function finaliseProposal(tenantId: string, opportunityId: string, v: { version: number; snapshot: ProposalSnapshot; pdf: Uint8Array; sha256: string; requestId: string }): Promise<string> {
   const path = `${tenantId}/${opportunityId}/${crypto.randomUUID()}.pdf`;
@@ -75,7 +81,11 @@ export async function finaliseProposal(tenantId: string, opportunityId: string, 
   if (up.error) throw new Error("PROPOSAL_FILE: the PDF was not stored");
   const { data, error } = await supabase.rpc("finalise_proposal", { _tenant: tenantId, _opportunity: opportunityId, _expected_version: v.version, _expected: v.snapshot as unknown as Json, _path: path, _sha256: v.sha256,
     _size: v.pdf.byteLength, _request_id: v.requestId, _confirmed: true });
-  if (error) throw error;
+  if (error) {
+    // The copy was refused after the PDF was stored: take that file away again so nothing is left behind. A registered final copy can never be removed.
+    await supabase.storage.from(PROPOSALS_BUCKET).remove([path]).catch(() => undefined);
+    throw error;
+  }
   return data;
 }
 
