@@ -1,8 +1,9 @@
 -- Proposal and quotation generator as it stands after migrations 0100 (Owner/Admin-only pipeline), 0103 (references) and 0109 (fee schedule required, VAT rate, stage gate):
 -- drafts, version checks, permissions, totals, official reference, immutable revisions, stored PDFs, closed enquiries, and an earlier issued copy left alone.
 -- Rewritten 23/12/2026; the earlier file exercised manual fee lines, the retired tender steps and a commercial manager's access, none of which exist now.
--- Nothing here removes rows: the three "direct removal is refused" checks were left out on 23/12/2026 because a check holding such a statement asks for approval as if it were real.
--- Made-up fixtures only (exact ...d4xx ids); the final RESULT exception rolls everything back, helpers included. Expect fails empty.
+-- Scope (23/12/2026): every change and removal names an exact made-up record AND its made-up business (...d4xx ids), every count is limited to the two made-up businesses,
+-- and the run stops before its first write if any of those ids is already in use. The three "direct removal is refused" checks are back as plain statements on exact ids.
+-- One transaction: the final RESULT exception, or any earlier failure, rolls everything back, helpers included. tests/db/check_scoped.py checks the scoping. Expect fails empty.
 create function pg_temp.act(_u uuid) returns void language plpgsql as $$
 begin execute 'reset role'; if _u is null then perform set_config('request.jwt.claims','',true); else perform set_config('request.jwt.claims',json_build_object('sub',_u,'role','authenticated')::text,true); execute 'set local role authenticated'; end if; end $$;
 create function pg_temp.refused(_what text, _sql text, _like text) returns text language plpgsql as $$
@@ -15,9 +16,11 @@ declare
  o1 uuid:='60000000-0000-0000-0000-00000000d401'; ot uuid:='60000000-0000-0000-0000-00000000d402'; oc uuid:='60000000-0000-0000-0000-00000000d403'; ol uuid:='60000000-0000-0000-0000-00000000d404';
  r1 uuid:='40000000-0000-0000-0000-00000000d401'; r2 uuid:='40000000-0000-0000-0000-00000000d402'; r3 uuid:='40000000-0000-0000-0000-00000000d403'; rl uuid:='40000000-0000-0000-0000-00000000d404';
  tq text:=quote_literal('00000000-0000-0000-0000-00000000d401'); oq text:=quote_literal('60000000-0000-0000-0000-00000000d401');
- m jsonb; good jsonb; gq text; ex jsonb; pa text; pb text; pt text; pl text; x text; v int; code text; ref text:='PRQ-26-0560-EDU-TND'; old jsonb; passes int:=0; fails text:='';
+ m jsonb; good jsonb; gq text; ex jsonb; pa text; pb text; pt text; pl text; x text; v int; rid uuid; code text; ref text:='PRQ-26-0560-EDU-TND'; old jsonb; passes int:=0; fails text:='';
 begin
  perform pg_temp.act(null);
+ -- Stop before any write if a made-up id is already in use.
+ if exists(select 1 from tenants where id in(t,t2)) or exists(select 1 from tenant_memberships where user_id in(u,rc,w,o)) or exists(select 1 from clients where id in(c,c2)) or exists(select 1 from opportunities where id in(o1,ot,oc,ol)) or exists(select 1 from opportunity_proposal_revisions where id=rl or request_id in(r1,r2,r3)) then raise exception 'FIXTURE_COLLISION: a made-up id used by this check already exists; nothing was written'; end if;
  insert into tenants(id,business_name,display_name,project_prefix,is_demo) values(t,'Proposal SQL acceptance','Prop SQL','PRQ',true),(t2,'Proposal SQL other','Prop other','PRO',true);
  update tenant_modules set enabled=true where tenant_id in(t,t2) and module_id in('clients_projects','resource_planning','commercial');
  insert into tenant_memberships(tenant_id,user_id,email,role,status,commercial_access) values
@@ -77,19 +80,19 @@ begin
  x:=pg_temp.refused('second Stage 0','select save_proposal_draft('||tq||','||oq||',jsonb_set('||gq||',''{commission,stages}'',''[{"label":"Stage 0","title":"Again","qty":0,"rate":0}]''),2)','PROPOSAL_STAGE0%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  if (select version from opportunity_proposals where opportunity_id=o1)=2 then passes:=passes+1;else fails:=fails||'refused saves changed something;';end if;
  x:=pg_temp.refused('direct draft insert','insert into opportunity_proposals(tenant_id,opportunity_id,content) values('||tq||','||quote_literal(oc)||',''{}'')','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- x:=pg_temp.refused('direct draft update','update opportunity_proposals set content=''{}''','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('direct draft update','update opportunity_proposals set content=''{}'' where tenant_id='||tq||' and opportunity_id='||oq,'permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('direct revision insert','insert into opportunity_proposal_revisions(tenant_id,opportunity_id,revision_no,revision_code,snapshot,basis,storage_path,sha256,size_bytes,request_id) values('||tq||','||oq||',1,''A'',''{}'',''{}'',''x'',repeat(''a'',64),1,gen_random_uuid())','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  if (select count(*) from opportunity_proposals where tenant_id=t)=1 and (select count(*) from opportunity_proposal_revisions where tenant_id=t)=1 then passes:=passes+1;else fails:=fails||'owner reads the draft and revision;';end if;
- perform pg_temp.act(rc); if (select count(*) from opportunity_proposals)=0 and (select count(*) from opportunity_proposal_revisions)=0 and not proposal_object_ok(pa) then passes:=passes+1;else fails:=fails||'commercial manager reads proposals;';end if;
- perform pg_temp.act(w);  if (select count(*) from opportunity_proposals)=0 and (select count(*) from opportunity_proposal_revisions)=0 and not proposal_object_ok(pa) then passes:=passes+1;else fails:=fails||'employee reads proposals;';end if;
- perform pg_temp.act(o);  if (select count(*) from opportunity_proposals)=0 and (select count(*) from opportunity_proposal_revisions)=0 and not proposal_object_ok(pa) then passes:=passes+1;else fails:=fails||'other business reads proposals;';end if;
+ perform pg_temp.act(rc); if (select count(*) from opportunity_proposals where tenant_id in(t,t2))=0 and (select count(*) from opportunity_proposal_revisions where tenant_id in(t,t2))=0 and not proposal_object_ok(pa) then passes:=passes+1;else fails:=fails||'commercial manager reads proposals;';end if;
+ perform pg_temp.act(w);  if (select count(*) from opportunity_proposals where tenant_id in(t,t2))=0 and (select count(*) from opportunity_proposal_revisions where tenant_id in(t,t2))=0 and not proposal_object_ok(pa) then passes:=passes+1;else fails:=fails||'employee reads proposals;';end if;
+ perform pg_temp.act(o);  if (select count(*) from opportunity_proposals where tenant_id in(t,t2))=0 and (select count(*) from opportunity_proposal_revisions where tenant_id in(t,t2))=0 and not proposal_object_ok(pa) then passes:=passes+1;else fails:=fails||'other business reads proposals;';end if;
 
  -- ===== Official reference: needed to finalise, never issued from here =====
  perform pg_temp.act(u);
  ex:=jsonb_build_object('reference',null,'revision','A','client_name','Acme Developments','consultancy','Proposal SQL acceptance','content',(select content from opportunity_proposals where opportunity_id=o1),'totals',proposal_totals(proposal_clean(good)),'valid_until','2027-01-02');
  x:=pg_temp.refused('no reference','select finalise_proposal('||tq||','||oq||',2,'||quote_literal(ex::text)||',''x'',repeat(''a'',64),1234,gen_random_uuid(),true)','PROPOSAL_NEEDS_REFERENCE%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  if (select count(*) from project_numbers where tenant_id=t)=0 and (select reference is null from opportunities where id=o1) then passes:=passes+1;else fails:=fails||'the generator issued a number;';end if;
- perform pg_temp.act(null); update opportunities set reference=ref where id=o1; insert into storage.objects(bucket_id,name) values('proposals',pb),('proposals',pt); perform pg_temp.act(u);
+ perform pg_temp.act(null); update opportunities set reference=ref where id=o1 and tenant_id=t; insert into storage.objects(bucket_id,name) values('proposals',pb),('proposals',pt); perform pg_temp.act(u);
  ex:=ex||jsonb_build_object('reference',ref);
  begin perform finalise_proposal(t,o1,2,ex,pa,repeat('a',64),1234,r1,true);fails:=fails||'finalised before the PDF was stored;';exception when others then if sqlerrm like 'PROPOSAL_FILE%' then passes:=passes+1;else fails:=fails||'before PDF: '||sqlerrm||';';end if;end;
  perform pg_temp.act(null); insert into storage.objects(bucket_id,name) values('proposals',pa); perform pg_temp.act(u);
@@ -114,9 +117,16 @@ begin
  if proposal_object_ok(pa) and proposal_object_ok(t||'/'||o1||'/'||gen_random_uuid()||'.pdf') and not proposal_object_ok('x/y/z.pdf') and not proposal_object_ok(t||'/'||o1||'/notes.pdf') and not proposal_object_ok(t||'/'||ot||'/'||gen_random_uuid()||'.pdf') and not proposal_object_ok(null) then passes:=passes+1;else fails:=fails||'stored PDF paths;';end if;
 
  -- ===== Final copies never change, including the one issued before the fee schedule =====
- x:=pg_temp.refused('revision update','update opportunity_proposal_revisions set sha256=repeat(''b'',64)','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ -- r1 and r2 are request ids; the first final copy's own id is read from the made-up enquiry.
+ select r.id into rid from opportunity_proposal_revisions r where r.tenant_id=t and r.opportunity_id=o1 and r.revision_no=1;
+ if rid is not null then passes:=passes+1; else fails:=fails||'no first final copy to test against;'; end if;
+ x:=pg_temp.refused('revision update','update opportunity_proposal_revisions set sha256=repeat(''b'',64) where id='||quote_literal(rid)||' and tenant_id='||tq,'permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ begin delete from opportunity_proposals where tenant_id=t and opportunity_id=o1; fails:=fails||'a signed-in director removed a draft directly;'; exception when insufficient_privilege then passes:=passes+1; when others then fails:=fails||'draft removal: '||sqlerrm||';'; end;
+ begin delete from opportunity_proposal_revisions where id=rid and tenant_id=t; fails:=fails||'a signed-in director removed a final copy directly;'; exception when insufficient_privilege then passes:=passes+1; when others then fails:=fails||'final copy removal: '||sqlerrm||';'; end;
  perform pg_temp.act(null);
- x:=pg_temp.refused('revision update as database owner','update opportunity_proposal_revisions set snapshot=''{}'' where tenant_id='||tq,'IMMUTABLE%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('revision update as database owner','update opportunity_proposal_revisions set snapshot=''{}'' where id='||quote_literal(rid)||' and tenant_id='||tq,'IMMUTABLE%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ begin delete from opportunity_proposal_revisions where id=rid and tenant_id=t; fails:=fails||'the database owner removed a final copy;'; exception when others then if sqlerrm like 'IMMUTABLE%' then passes:=passes+1; else fails:=fails||'final copy removal as owner: '||sqlerrm||';'; end if; end;
+ if (select count(*) from opportunity_proposal_revisions where tenant_id=t and opportunity_id=o1)=2 and (select count(*) from opportunity_proposals where tenant_id=t and opportunity_id=o1)=1 then passes:=passes+1; else fails:=fails||'a refused removal took something;'; end if;
  if (select snapshot=old and reference='PRQ-26-0401-EDU-TND' and sha256=repeat('c',64) from opportunity_proposal_revisions where id=rl) then passes:=passes+1;else fails:=fails||'the earlier issued copy changed;';end if;
  -- A new revision of that earlier enquiry must use the schedule too.
  perform pg_temp.act(u);
@@ -124,7 +134,7 @@ begin
  if save_proposal_draft(t,ol,good)=1 then passes:=passes+1;else fails:=fails||'revision of an earlier enquiry with the schedule;';end if;
 
  -- ===== A closed enquiry =====
- perform pg_temp.act(null); update opportunities set stage='lost',closed_on=current_date,close_reason='Price' where id=oc; perform pg_temp.act(u);
+ perform pg_temp.act(null); update opportunities set stage='lost',closed_on=current_date,close_reason='Price' where id=oc and tenant_id=t; perform pg_temp.act(u);
  x:=pg_temp.refused('draft on a closed enquiry','select save_proposal_draft('||tq||','||quote_literal(oc)||','||gq||')','PROPOSAL_CLOSED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
 
  -- ===== A business without the numbering standard: no reference needed, same schedule rules =====

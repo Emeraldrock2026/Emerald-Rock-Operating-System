@@ -1,5 +1,5 @@
 -- Commission pricing, master settings, agreement text and stage guidance (migrations 0104 and 0109: schedule required, VAT rate, Schedule 1 dates, proposal stage gate).
--- Made-up fixtures only (two businesses, exact ...d7xx ids); the final RESULT exception rolls everything back. Run through the privileged database query tool. Expect fails empty.
+-- Made-up fixtures only (two businesses, exact ...d7xx ids); the final RESULT exception, or any earlier failure, rolls everything back. Every change names an exact made-up record and business; counts are limited to the two made-up businesses; the run stops before its first write if a made-up id is already in use. Run through the privileged database query tool. Expect fails empty.
 do $$
 declare
  t uuid:='00000000-0000-0000-0000-00000000d701'; t2 uuid:='00000000-0000-0000-0000-00000000d702';
@@ -12,6 +12,8 @@ declare
 begin
  owner:=json_build_object('sub',u,'role','authenticated')::text; emp:=json_build_object('sub',w,'role','authenticated')::text; rmc:=json_build_object('sub',rc,'role','authenticated')::text; other:=json_build_object('sub',o,'role','authenticated')::text;
  perform set_config('request.jwt.claims','',true);
+ -- Stop before any write if a made-up id is already in use.
+ if exists(select 1 from tenants where id in(t,t2)) or exists(select 1 from tenant_memberships where user_id in(u,rc,w,o)) or exists(select 1 from clients where id in(c)) or exists(select 1 from opportunities where id in(q,q2,q3)) then raise exception 'FIXTURE_COLLISION: a made-up id used by this check already exists; nothing was written'; end if;
  insert into tenants(id,business_name,display_name,project_prefix,is_demo) values(t,'Commission SQL acceptance','Com SQL','CMA',true),(t2,'Commission SQL other','Com other','CMO',true);
  update tenant_modules set enabled=true where tenant_id in(t,t2) and module_id in('clients_projects','resource_planning','commercial');
  insert into tenant_memberships(tenant_id,user_id,email,role,status,commercial_access) values
@@ -100,21 +102,21 @@ begin
  begin perform save_workflow_guidance(t,'enquiry','{"guidance":"x","checklist":[{"key":"a","text":"A","mandatory":true},{"key":"a","text":"B","mandatory":true}]}'::jsonb,1);fails:=fails||'duplicate checklist key accepted;';exception when others then if sqlerrm like 'GUIDANCE_INPUT%' then passes:=passes+1;else fails:=fails||'dup key: '||sqlerrm||';';end if;end;
  -- An employee reads guidance but nothing commercial, and edits nothing.
  execute 'reset role'; perform set_config('request.jwt.claims',emp,true); execute 'set local role authenticated';
- if workflow_guidance_current(t)#>>'{enquiry,content,guidance}'='Our way' and (select count(*) from commission_settings)=0 and (select count(*) from commission_settings_history)=0 and (select count(*) from commission_terms)=0 then passes:=passes+1;else fails:=fails||'employee read;';end if;
+ if workflow_guidance_current(t)#>>'{enquiry,content,guidance}'='Our way' and (select count(*) from commission_settings where tenant_id in(t,t2))=0 and (select count(*) from commission_settings_history where tenant_id in(t,t2))=0 and (select count(*) from commission_terms where tenant_id in(t,t2))=0 then passes:=passes+1;else fails:=fails||'employee read;';end if;
  begin perform commission_settings_current(t);fails:=fails||'employee read settings;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||'emp settings: '||sqlerrm||';';end if;end;
  begin perform save_workflow_guidance(t,'enquiry','{"guidance":"x"}'::jsonb,1);fails:=fails||'employee saved guidance;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||'emp guidance: '||sqlerrm||';';end if;end;
  -- A manager with commercial access is not a director: no rate card, no agreement text.
  execute 'reset role'; perform set_config('request.jwt.claims',rmc,true); execute 'set local role authenticated';
- if (select count(*) from commission_settings)=0 and (select count(*) from commission_terms)=0 then passes:=passes+1;else fails:=fails||'manager read rate card or terms;';end if;
+ if (select count(*) from commission_settings where tenant_id in(t,t2))=0 and (select count(*) from commission_terms where tenant_id in(t,t2))=0 then passes:=passes+1;else fails:=fails||'manager read rate card or terms;';end if;
  begin perform save_commission_settings(t,'{}'::jsonb,1);fails:=fails||'manager saved settings;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||'rm settings: '||sqlerrm||';';end if;end;
  -- Another business sees none of it and cannot use this business's agreement text.
  execute 'reset role'; perform set_config('request.jwt.claims',other,true); execute 'set local role authenticated';
- if (select count(*) from commission_settings)=0 and (select count(*) from commission_terms)=0 and (select count(*) from workflow_guidance)=0 and commission_settings_current(t2)#>'{settings,grades}'='[]'::jsonb then passes:=passes+1;else fails:=fails||'other business read;';end if;
+ if (select count(*) from commission_settings where tenant_id in(t,t2))=0 and (select count(*) from commission_terms where tenant_id in(t,t2))=0 and (select count(*) from workflow_guidance where tenant_id in(t,t2))=0 and commission_settings_current(t2)#>'{settings,grades}'='[]'::jsonb then passes:=passes+1;else fails:=fails||'other business read;';end if;
  begin perform commission_settings_current(t);fails:=fails||'other business read settings;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||'other settings: '||sqlerrm||';';end if;end;
  begin perform review_commission_terms(t,1,true);fails:=fails||'other business reviewed terms;';exception when others then if sqlerrm like 'NOT_AUTHORISED%' then passes:=passes+1;else fails:=fails||'other review: '||sqlerrm||';';end if;end;
  execute 'reset role'; perform set_config('request.jwt.claims','',true);
  -- Kept as written.
- begin update commission_terms set clauses='[]'::jsonb where tenant_id=t;fails:=fails||'agreement version edited;';exception when others then if sqlerrm like 'COMMISSION_TERMS%' then passes:=passes+1;else fails:=fails||'terms edit: '||sqlerrm||';';end if;end;
- begin delete from workflow_guidance where tenant_id=t;fails:=fails||'guidance version deleted;';exception when others then if sqlerrm like 'APPEND_ONLY%' then passes:=passes+1;else fails:=fails||'guidance delete: '||sqlerrm||';';end if;end;
+ begin update commission_terms set clauses='[]'::jsonb where tenant_id=t and version=1;fails:=fails||'agreement version edited;';exception when others then if sqlerrm like 'COMMISSION_TERMS%' then passes:=passes+1;else fails:=fails||'terms edit: '||sqlerrm||';';end if;end;
+ begin delete from workflow_guidance where tenant_id=t and stage='enquiry' and version=1;fails:=fails||'guidance version deleted;';exception when others then if sqlerrm like 'APPEND_ONLY%' then passes:=passes+1;else fails:=fails||'guidance delete: '||sqlerrm||';';end if;end;
  raise exception 'RESULT passes=% fails=%',passes,fails;
 end $$;

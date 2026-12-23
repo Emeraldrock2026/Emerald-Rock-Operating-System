@@ -1,14 +1,16 @@
 -- Proposal approval and signing (migrations 0078, 0079): who may start, newest copy only, no duplicates, the appointment gate, manual archive, DocuSign demo never unlocking an appointment.
--- Last full run 20/12/2026: 21 passed, 0 failed. Stand-in businesses only; the final RESULT exception rolls everything back. Run with a privileged database connection.
+-- Last full run 20/12/2026: 21 passed, 0 failed. Stand-in business only, exact ...f6xx ids; every change names an exact made-up record and business; the run stops before its first write if a made-up id is already in use. The final RESULT exception, or any earlier failure, rolls everything back. Run with a privileged database connection.
 do $$
 declare
  t uuid:='00000000-0000-0000-0000-00000000f601'; u uuid:='10000000-0000-0000-0000-00000000f601'; w uuid:='10000000-0000-0000-0000-00000000f602';
- c uuid:='30000000-0000-0000-0000-00000000f601'; o1 uuid:=gen_random_uuid(); o2 uuid:=gen_random_uuid(); ra uuid:=gen_random_uuid(); rb uuid:=gen_random_uuid(); rd uuid:=gen_random_uuid();
- rq uuid:=gen_random_uuid(); a uuid; b uuid; d uuid; v int; s text; j jsonb; p1 text; p2 text; p3 text; p4 text; td date:=(now() at time zone 'Europe/London')::date; passes int:=0; fails text:='';
+ c uuid:='30000000-0000-0000-0000-00000000f601'; o1 uuid:='60000000-0000-0000-0000-00000000f601'; o2 uuid:='60000000-0000-0000-0000-00000000f602'; ra uuid:='40000000-0000-0000-0000-00000000f601'; rb uuid:='40000000-0000-0000-0000-00000000f602'; rd uuid:='40000000-0000-0000-0000-00000000f603';
+ rq uuid:='70000000-0000-0000-0000-00000000f601'; a uuid; b uuid; d uuid; v int; s text; j jsonb; p1 text; p2 text; p3 text; p4 text; td date:=(now() at time zone 'Europe/London')::date; passes int:=0; fails text:='';
  as_u text; as_w text;
 begin
  as_u:=json_build_object('sub',u,'role','authenticated')::text; as_w:=json_build_object('sub',w,'role','authenticated')::text;
  perform set_config('request.jwt.claims','',true);
+ -- Stop before any write if a made-up id is already in use.
+ if exists(select 1 from tenants where id in(t)) or exists(select 1 from tenant_memberships where user_id in(u,w)) or exists(select 1 from clients where id in(c)) or exists(select 1 from opportunities where id in(o1,o2)) or exists(select 1 from opportunity_proposal_revisions where id in(ra,rb,rd)) then raise exception 'FIXTURE_COLLISION: a made-up id used by this check already exists; nothing was written'; end if;
  insert into tenants(id,business_name,display_name,project_prefix,is_demo) values(t,'Signing SQL acceptance','Sign SQL','SGQ',true);
  update tenant_modules set enabled=true where tenant_id=t and module_id in('clients_projects','resource_planning','commercial');
  insert into tenant_memberships(tenant_id,user_id,email,role,status,commercial_access) values(t,u,'owner@sgq.test','owner_admin','active',true),(t,w,'emp@sgq.test','employee','active',false);
@@ -30,7 +32,7 @@ begin
  if (select count(*) from proposal_signings where revision_id=rb)=1 and (select status||'|'||demo from proposal_signings where id=a)='review|false' then passes:=passes+1;else fails:=fails||'one review record;';end if;
 
  -- ===== Gate: tracked but unsigned holds the appointment =====
- begin update opportunities set stage='won' where id=o1; raise exception 'UNDO'; exception when others then if sqlerrm like 'SIGNING_REQUIRED%' then passes:=passes+1;else fails:=fails||'unsigned gate: '||sqlerrm||';';end if;end;
+ begin update opportunities set stage='won' where id=o1 and tenant_id=t; raise exception 'UNDO'; exception when others then if sqlerrm like 'SIGNING_REQUIRED%' then passes:=passes+1;else fails:=fails||'unsigned gate: '||sqlerrm||';';end if;end;
 
  -- ===== Manual route: approve, issue, archive; labelled unverified; gate opens; no auto-win =====
  perform set_config('request.jwt.claims',as_u,true); execute 'set local role authenticated';
@@ -51,7 +53,7 @@ begin
  execute 'reset role';
  if (select status||'|'||method||'|'||verified||'|'||demo||'|'||po_state from proposal_signings where id=a)='signed|manual|false|false|pending' then passes:=passes+1;else fails:=fails||'manual archive is signed, unverified, not demo, PO pending;';end if;
  if (select stage from opportunities where id=o1)<>'won' then passes:=passes+1;else fails:=fails||'signing won the opportunity by itself;';end if;
- begin update opportunities set stage='won' where id=o1; raise exception 'UNDO'; exception when others then if sqlerrm not like 'SIGNING_%' then passes:=passes+1;else fails:=fails||'manual signed copy with pending PO still held: '||sqlerrm||';';end if;end;
+ begin update opportunities set stage='won' where id=o1 and tenant_id=t; raise exception 'UNDO'; exception when others then if sqlerrm not like 'SIGNING_%' then passes:=passes+1;else fails:=fails||'manual signed copy with pending PO still held: '||sqlerrm||';';end if;end;
  if (select count(*) from proposal_signing_events where signing_id=a)>=5 then passes:=passes+1;else fails:=fails||'history recorded;';end if;
 
  -- ===== DocuSign demo: marked demo, never opens the gate, can be withdrawn and replaced by a hand-archived copy =====
@@ -66,13 +68,13 @@ begin
  insert into storage.objects(bucket_id,name) values('signed-proposals',p3),('signed-proposals',p4);
  s:=signing_docusign_apply(t,b,'completed',td,p3,repeat('3',64),p4,repeat('4',64),null,u);
  if s='signed' and (select status||'|'||verified||'|'||demo from proposal_signings where id=b)='signed|true|true' then passes:=passes+1;else fails:=fails||'demo completion stored as demo;';end if;
- begin update opportunities set stage='won' where id=o2; raise exception 'UNDO'; exception when others then if sqlerrm like 'SIGNING_DEMO%' then passes:=passes+1;else fails:=fails||'demo signature gate: '||sqlerrm||';';end if;end;
+ begin update opportunities set stage='won' where id=o2 and tenant_id=t; raise exception 'UNDO'; exception when others then if sqlerrm like 'SIGNING_DEMO%' then passes:=passes+1;else fails:=fails||'demo signature gate: '||sqlerrm||';';end if;end;
  perform set_config('request.jwt.claims',as_u,true); execute 'set local role authenticated';
  select version into v from proposal_signings where id=b; perform close_proposal_signing(t,b,v,'withdrawn','demo test only');
  d:=start_proposal_signing(t,rd,'Sam Roe','sam@acme.test',gen_random_uuid());
  execute 'reset role';
  if d<>b and (select status||'|'||demo from proposal_signings where id=d)='review|false' and (select status from proposal_signings where id=b)='withdrawn' then passes:=passes+1;else fails:=fails||'demo record withdrawn and copy put forward again;';end if;
- begin update opportunities set stage='won' where id=o2; raise exception 'UNDO'; exception when others then if sqlerrm like 'SIGNING_REQUIRED%' then passes:=passes+1;else fails:=fails||'re-tracked gate: '||sqlerrm||';';end if;end;
+ begin update opportunities set stage='won' where id=o2 and tenant_id=t; raise exception 'UNDO'; exception when others then if sqlerrm like 'SIGNING_REQUIRED%' then passes:=passes+1;else fails:=fails||'re-tracked gate: '||sqlerrm||';';end if;end;
 
  raise exception 'RESULT passes=% fails=[%]',passes,fails;
 end $$;

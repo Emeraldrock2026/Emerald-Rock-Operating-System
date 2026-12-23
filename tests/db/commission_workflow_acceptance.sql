@@ -1,5 +1,6 @@
 -- Commission workflow, gates, exceptions, launch pack, programme review and close-out (migrations 0105, 0106, 0109 and 0110: review fixes, document links, delivery changes, benchmark list).
--- Made-up fixtures only (exact ...d8xx ids); the final RESULT exception rolls everything back, helpers included. Expect fails empty.
+-- Made-up fixtures only (exact ...d8xx ids); the final RESULT exception, or any earlier failure, rolls everything back, helpers included.
+-- Every change names an exact made-up record and business; counts are limited to the two made-up businesses; the run stops before its first write if a made-up id is already in use. Expect fails empty.
 create function pg_temp.act(_u uuid) returns void language plpgsql as $$
 begin execute 'reset role'; if _u is null then perform set_config('request.jwt.claims','',true); else perform set_config('request.jwt.claims',json_build_object('sub',_u,'role','authenticated')::text,true); execute 'set local role authenticated'; end if; end $$;
 -- '' when the statement fails with the expected message, otherwise what went wrong.
@@ -18,6 +19,8 @@ declare
  allok text:='{"logic_complete":true,"constraints_justified":true,"calendars_checked":true,"critical_path":true,"progress_to_data_date":true,"key_dates_match":true,"narrative_agrees":true,"files_match":true}';
 begin
  perform pg_temp.act(null);
+ -- Stop before any write if a made-up id is already in use.
+ if exists(select 1 from tenants where id in(t,t2)) or exists(select 1 from tenant_memberships where user_id in(u,rc,w,o)) or exists(select 1 from employees where id in(eu,er,ew)) or exists(select 1 from clients where id in(c)) or exists(select 1 from opportunities where id in(q,q2)) or exists(select 1 from projects where id in(pj)) or exists(select 1 from opportunity_proposal_revisions where id in(rv)) or exists(select 1 from proposal_signings where id in(sg)) or exists(select 1 from project_files where id in(f1,f2)) or exists(select 1 from timesheets where id in(ts)) or exists(select 1 from fee_variations where id in(fv)) then raise exception 'FIXTURE_COLLISION: a made-up id used by this check already exists; nothing was written'; end if;
  insert into tenants(id,business_name,display_name,project_prefix,is_demo) values(t,'Workflow SQL acceptance','Wf SQL','WFA',true),(t2,'Workflow SQL other','Wf other','WFO',true);
  update tenant_modules set enabled=true where tenant_id in(t,t2) and module_id in('clients_projects','resource_planning','commercial','programmes','documents');
  insert into tenant_memberships(tenant_id,user_id,email,role,status,commercial_access) values
@@ -63,7 +66,7 @@ begin
  insert into proposal_signings(id,tenant_id,opportunity_id,revision_id,request_id,status,revision_code,signer_name,signer_email) values(sg,t,q,rv,gen_random_uuid(),'review','A','Pat Lee','pat@acme.test');
  perform pg_temp.act(u);
  if commission_state(t,q,null)->'missing'='["internal_approval"]'::jsonb then passes:=passes+1; else fails:=fails||'awaiting approval: '||(commission_state(t,q,null)->'missing')::text||';'; end if;
- perform pg_temp.act(null); update proposal_signings set status='approved' where id=sg; perform pg_temp.act(u);
+ perform pg_temp.act(null); update proposal_signings set status='approved' where id=sg and tenant_id=t; perform pg_temp.act(u);
  foreach k in array array['scope_checked','fee_checked','terms_checked','internal_approval'] loop perform commission_tick(t,q,null,k,true); end loop;
  j:=commission_advance(t,q,null,'appointment',v,'',''); v:=(j->>'version')::int;
  -- Rejected and revised: going back needs a reason and clears the checks so they are done again.
@@ -76,7 +79,7 @@ begin
  x:=pg_temp.refused('no project even with exception','select commission_advance('||tq||','||qq||',null,''mobilisation'','||v||','''',''A long enough reason to be an exception.'')','COMMISSION_LOCKED: project%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(null);
  insert into projects(id,tenant_id,reference,name,client_id,status,start_date,planned_finish_date) values(pj,t,'WFA-0001','Station tender',c,'draft',current_date,current_date+30);
- update proposal_signings set status='signed',signed_on=current_date,signed_pdf_path='x/'||sg,demo=true,method='docusign' where id=sg;
+ update proposal_signings set status='signed',signed_on=current_date,signed_pdf_path='x/'||sg,demo=true,method='docusign' where id=sg and tenant_id=t;
  perform pg_temp.act(u);
  j:=commission_state(t,q,null);
  if j->'missing'='["signed","purchase_order","project"]'::jsonb and (j#>>'{facts,signed_demo}')::boolean then passes:=passes+1; else fails:=fails||'demo signature counted: '||(j->'missing')::text||';'; end if;
@@ -87,8 +90,8 @@ begin
  -- Recording the issue of the proposal follows the workflow too: refused while the commission is on hold (migration 0110).
  x:=pg_temp.refused('issue recorded while on hold','select record_signing_issue('||tq||','||quote_literal(sg)||','||(select version from proposal_signings where id=sg)||',current_date,null,'''')','PROPOSAL_HOLD%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  v:=commission_hold(t,q,null,v,false,'');
- perform pg_temp.act(null); update proposal_signings set demo=false,method='manual',po_state='received',po_number='PO-771' where id=sg;
- update opportunities set stage='won',closed_on=current_date,project_id=pj,final_fee=6600,final_budget_hours=88 where id=q; perform pg_temp.act(u);
+ perform pg_temp.act(null); update proposal_signings set demo=false,method='manual',po_state='received',po_number='PO-771' where id=sg and tenant_id=t;
+ update opportunities set stage='won',closed_on=current_date,project_id=pj,final_fee=6600,final_budget_hours=88 where id=q and tenant_id=t; perform pg_temp.act(u);
  foreach k in array array['signed_matches','po_reconciled','appointment_confirmed'] loop perform commission_tick(t,q,null,k,true); end loop;
  if commission_state(t,q,null)->'missing'='[]'::jsonb then passes:=passes+1; else fails:=fails||'signed and PO not recognised;'; end if;
  j:=commission_advance(t,q,null,'mobilisation',v,'',''); v:=(j->>'version')::int;
@@ -96,17 +99,17 @@ begin
 
  -- Mobilisation: allocated team only.
  perform pg_temp.act(w); x:=pg_temp.refused('unassigned employee','select commission_state('||tq||',null,'||pq||')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- if (select count(*) from commissions)=0 and (select count(*) from commission_events)=0 then passes:=passes+1; else fails:=fails||'unassigned employee read rows;'; end if;
+ if (select count(*) from commissions where tenant_id in(t,t2))=0 and (select count(*) from commission_events where tenant_id in(t,t2))=0 then passes:=passes+1; else fails:=fails||'unassigned employee read rows;'; end if;
  perform pg_temp.act(null); insert into project_team(tenant_id,project_id,employee_id,project_role) values(t,pj,ew,'viewer'),(t,pj,er,'project_admin');
  perform pg_temp.act(w);
  j:=commission_state(t,null,pj);
  if j->>'stage'='mobilisation' and j->'opportunity_id'='null'::jsonb and not (j->'facts' ? 'po_number') and not (j->'facts' ? 'signed') and not (j->>'can_act')::boolean and not (j->>'pipeline')::boolean
     and not exists (select 1 from jsonb_array_elements(j->'events') e where e.value->>'to' in ('enquiry','onboarding','proposal','appointment') or e.value->>'from' in ('enquiry','onboarding','proposal','appointment'))
-    and (select count(*) from commission_events)=0 and (select count(*) from commissions)=0 and (select count(*) from commission_checks)=0
+    and (select count(*) from commission_events where tenant_id in(t,t2))=0 and (select count(*) from commissions where tenant_id in(t,t2))=0 and (select count(*) from commission_checks where tenant_id in(t,t2))=0
     and j->>'action'='' and j->>'evidence'='' and j->'action_owner_id'='null'::jsonb and j::text not like '%Call the client%' and j::text not like '%Email of 23/12%' and j::text not like '%funding decision%' and j::text not like '%Existing client%' then passes:=passes+1; else fails:=fails||'assigned viewer sees too much or too little: '||j::text||';'; end if;
  -- The action and evidence recorded before the project were cleared on moving to mobilisation; the director still has the full history.
  perform pg_temp.act(u); j:=commission_state(t,q,null);
- if j->>'action'='' and j->>'evidence'='' and exists (select 1 from jsonb_array_elements(j->'events') e where e.value->>'action'='exception') and (select count(*) from commission_events)>=6 then passes:=passes+1; else fails:=fails||'director history after mobilisation: '||j::text||';'; end if;
+ if j->>'action'='' and j->>'evidence'='' and exists (select 1 from jsonb_array_elements(j->'events') e where e.value->>'action'='exception') and (select count(*) from commission_events where tenant_id in(t,t2))>=6 then passes:=passes+1; else fails:=fails||'director history after mobilisation: '||j::text||';'; end if;
  perform pg_temp.act(w);
  x:=pg_temp.refused('viewer issues pack','select issue_launch_pack('||tq||','||pq||',''{"scope":"s","deliverables":"d"}'',0)','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('viewer advances','select commission_advance('||tq||',null,'||pq||',''delivery'','||v||','''','''')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
@@ -119,7 +122,7 @@ begin
  x:=pg_temp.refused('unacknowledged','select commission_advance('||tq||',null,'||pq||',''delivery'','||(commission_state(t,null,pj)->>'version')::int||','''','''')','COMMISSION_LOCKED: project_active%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform acknowledge_launch_pack(t,pk);
  perform pg_temp.act(u); x:=pg_temp.refused('owner not on team acknowledges','select acknowledge_launch_pack('||tq||','||quote_literal(pk)||')','LAUNCH_PACK_TEAM%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- perform pg_temp.act(null); update projects set status='active' where id=pj;
+ perform pg_temp.act(null); update projects set status='active' where id=pj and tenant_id=t;
  perform pg_temp.act(rc);
  if commission_state(t,null,pj)->'missing'='["acknowledgements"]'::jsonb then passes:=passes+1; else fails:=fails||'acknowledgements gate: '||(commission_state(t,null,pj)->'missing')::text||';'; end if;
  perform pg_temp.act(w); perform acknowledge_launch_pack(t,pk); perform acknowledge_launch_pack(t,pk);
@@ -137,43 +140,43 @@ begin
  insert into project_records(tenant_id,project_id,module_id,status,title,fields) values(t,pj,'programmes','draft','Accepted programme',jsonb_build_object('kind','accepted','programme_id','PRG-1','revision','A','file_id',f1,'file_version',1)) returning id into r1;
  x:=pg_temp.refused('inserted as issued','insert into project_records(tenant_id,project_id,module_id,title,status,fields) values('||tq||','||pq||',''programmes'',''Sneak'',''submitted'',''{"kind":"accepted"}'')','PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('bad type','insert into project_records(tenant_id,project_id,module_id,status,title,fields) values('||tq||','||pq||',''programmes'',''draft'',''Bad'',''{"kind":"guess"}'')','PROGRAMME_KIND%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- x:=pg_temp.refused('issued unreviewed','update project_records set status=''submitted'' where id='||quote_literal(r1),'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('issued unreviewed','update project_records set status=''submitted'' where id='||quote_literal(r1)||' and tenant_id='||tq,'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('author reviews own','select review_programme('||tq||','||quote_literal(r1)||',1,'||quote_literal(allok)||',true,'''')','PROGRAMME_REVIEW: a programme is reviewed by someone other%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(w); x:=pg_temp.refused('viewer reviews','select review_programme('||tq||','||quote_literal(r1)||',1,'||quote_literal(allok)||',true,'''')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(u);
  x:=pg_temp.refused('approved with a failed item','select review_programme('||tq||','||quote_literal(r1)||',1,'||quote_literal(replace(allok,'"critical_path":true','"critical_path":false'))||',true,'''')','PROGRAMME_REVIEW: every item%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform review_programme(t,r1,1,replace(allok,'"critical_path":true','"critical_path":false')::jsonb,false,'Critical path is broken at handover');
- x:=pg_temp.refused('issued after a returned review','update project_records set status=''submitted'' where id='||quote_literal(r1),'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('issued after a returned review','update project_records set status=''submitted'' where id='||quote_literal(r1)||' and tenant_id='||tq,'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform review_programme(t,r1,1,allok::jsonb,true,'');
- update project_records set status='current' where id=r1 and version=1;
+ update project_records set status='current' where id=r1 and tenant_id=t and version=1;
  if (select status='current' from project_records where id=r1) and (select count(*) from programme_reviews where record_id=r1)=2 then passes:=passes+1; else fails:=fails||'reviewed programme not issued;'; end if;
- x:=pg_temp.refused('identity changed','update project_records set fields=fields||''{"kind":"target"}'' where id='||quote_literal(r1),'PROGRAMME_IDENTITY%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('identity changed','update project_records set fields=fields||''{"kind":"target"}'' where id='||quote_literal(r1)||' and tenant_id='||tq,'PROGRAMME_IDENTITY%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  insert into project_records(tenant_id,project_id,module_id,status,title,fields) values(t,pj,'programmes','draft','Target programme',jsonb_build_object('kind','target','programme_id','PRG-1','revision','T1','file_id',f2,'file_version',1)) returning id into r2;
  perform review_programme(t,r2,1,allok::jsonb,true,'');
  if (select self_review from programme_reviews where record_id=r2) then passes:=passes+1; else fails:=fails||'own review by an Owner/Admin not marked;'; end if;
- update project_records set status='current' where id=r2;
+ update project_records set status='current' where id=r2 and tenant_id=t;
  if (select status from project_records where id=r1)='current' and (select status from project_records where id=r2)='current' then passes:=passes+1; else fails:=fails||'target programme superseded the accepted one;'; end if;
  insert into project_records(tenant_id,project_id,module_id,status,title,fields) values(t,pj,'programmes','draft','Accepted programme B',jsonb_build_object('kind','accepted','programme_id','PRG-1','revision','B','file_id',f1,'file_version',1)) returning id into r3;
- perform review_programme(t,r3,1,allok::jsonb,true,''); update project_records set status='current' where id=r3;
+ perform review_programme(t,r3,1,allok::jsonb,true,''); update project_records set status='current' where id=r3 and tenant_id=t;
  if (select status from project_records where id=r1)='superseded' and (select status from project_records where id=r2)='current' and (select fields->>'revision' from project_records where id=r1)='A' then passes:=passes+1; else fails:=fails||'same-type supersede;'; end if;
  -- Review fixes: a type cannot be added after issue, and an approved review covers exactly what was reviewed.
  insert into project_records(tenant_id,project_id,module_id,status,title,fields) values(t,pj,'programmes','draft','Untyped note','{}'::jsonb) returning id into r4;
- update project_records set status='submitted' where id=r4;
+ update project_records set status='submitted' where id=r4 and tenant_id=t;
  if (select status from project_records where id=r4)='submitted' then passes:=passes+1; else fails:=fails||'untyped record could not be issued as before;'; end if;
- x:=pg_temp.refused('type added after issue','update project_records set fields=fields||''{"kind":"accepted"}'' where id='||quote_literal(r4),'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('type added after issue','update project_records set fields=fields||''{"kind":"accepted"}'' where id='||quote_literal(r4)||' and tenant_id='||tq,'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  insert into project_records(tenant_id,project_id,module_id,status,title,fields) values(t,pj,'programmes','draft','Impact programme',jsonb_build_object('kind','impact','programme_id','PRG-1','revision','I1','file_id',f2,'file_version',1)) returning id into r5;
  -- Document links: only a stored version of a file on this project.
- update project_records set fields=fields||jsonb_build_object('pdf_doc',f1::text||':1','narrative_doc',f1::text||':1') where id=r5;
+ update project_records set fields=fields||jsonb_build_object('pdf_doc',f1::text||':1','narrative_doc',f1::text||':1') where id=r5 and tenant_id=t;
  if (select fields->>'pdf_doc' from project_records where id=r5)=f1::text||':1' then passes:=passes+1; else fails:=fails||'document link not saved;'; end if;
- x:=pg_temp.refused('link to a version that does not exist','update project_records set fields=fields||'||quote_literal(jsonb_build_object('correspondence_doc',f1::text||':9')::text)||'::jsonb where id='||quote_literal(r5),'PROGRAMME_DOCUMENT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- x:=pg_temp.refused('link to a file on another project','update project_records set fields=fields||''{"pdf_doc":"80000000-0000-0000-0000-00000000d8ff:1"}''::jsonb where id='||quote_literal(r5),'PROGRAMME_DOCUMENT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- x:=pg_temp.refused('typed text as a link','update project_records set fields=fields||''{"pdf_doc":"see email"}''::jsonb where id='||quote_literal(r5),'PROGRAMME_DOCUMENT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('link to a version that does not exist','update project_records set fields=fields||'||quote_literal(jsonb_build_object('correspondence_doc',f1::text||':9')::text)||'::jsonb where id='||quote_literal(r5)||' and tenant_id='||tq,'PROGRAMME_DOCUMENT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('link to a file on another project','update project_records set fields=fields||''{"pdf_doc":"80000000-0000-0000-0000-00000000d8ff:1"}''::jsonb where id='||quote_literal(r5)||' and tenant_id='||tq,'PROGRAMME_DOCUMENT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('typed text as a link','update project_records set fields=fields||''{"pdf_doc":"see email"}''::jsonb where id='||quote_literal(r5)||' and tenant_id='||tq,'PROGRAMME_DOCUMENT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform review_programme(t,r5,(select version from project_records where id=r5),allok::jsonb,true,'');
- x:=pg_temp.refused('issued with changes made in the same step','update project_records set status=''submitted'', title=''Impact programme, changed'' where id='||quote_literal(r5),'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- x:=pg_temp.refused('issued with fields changed in the same step','update project_records set status=''submitted'', fields=fields||''{"planned_completion":"2027-09-01"}''::jsonb where id='||quote_literal(r5),'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- update project_records set status='submitted' where id=r5;
+ x:=pg_temp.refused('issued with changes made in the same step','update project_records set status=''submitted'', title=''Impact programme, changed'' where id='||quote_literal(r5)||' and tenant_id='||tq,'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('issued with fields changed in the same step','update project_records set status=''submitted'', fields=fields||''{"planned_completion":"2027-09-01"}''::jsonb where id='||quote_literal(r5)||' and tenant_id='||tq,'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ update project_records set status='submitted' where id=r5 and tenant_id=t;
  if (select status from project_records where id=r5)='submitted' then passes:=passes+1; else fails:=fails||'reviewed programme could not be issued by a status-only change;'; end if;
- x:=pg_temp.refused('review edited','update programme_reviews set outcome=''approved''','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('review edited','update programme_reviews set outcome=''approved'' where tenant_id='||tq||' and record_id='||quote_literal(r1),'permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
 
  -- Delivery to close-out.
  perform pg_temp.act(rc);
@@ -195,7 +198,7 @@ begin
  x:=pg_temp.refused('benchmark column','select benchmark from commission_closeouts','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('manager reads benchmark','select commission_benchmark_read('||tq||','||pq||')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(w); perform set_closeout_action_done(t,ac,true);
- if (select done_at is not null and done_by=w from commission_actions where id=ac) and (select count(*) from commission_closeouts)=0 then passes:=passes+1; else fails:=fails||'owner closes own action / viewer reads close-out;'; end if;
+ if (select done_at is not null and done_by=w from commission_actions where id=ac) and (select count(*) from commission_closeouts where tenant_id in(t,t2))=0 then passes:=passes+1; else fails:=fails||'owner closes own action / viewer reads close-out;'; end if;
  perform pg_temp.act(u);
  if commission_state(t,null,pj)->'missing'='["commercial_close"]'::jsonb then passes:=passes+1; else fails:=fails||'close-out gate: '||(commission_state(t,null,pj)->'missing')::text||';'; end if;
  x:=pg_temp.refused('commercial close unconfirmed','select close_commercial('||tq||','||pq||','||n||',''All invoiced'',false)','COMMISSION_CONFIRM%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
@@ -203,7 +206,7 @@ begin
  perform pg_temp.act(null);
  begin insert into timesheets(id,tenant_id,employee_id,week_start,status) values(ts,t,ew,date_trunc('week',current_date)::date,'draft');
    insert into timesheet_lines(tenant_id,timesheet_id,work_date,kind,project_id,actual_hours) values(t,ts,date_trunc('week',current_date)::date,'project_chargeable',pj,24),(t,ts,date_trunc('week',current_date)::date+1,'project_chargeable',pj,23),(t,ts,date_trunc('week',current_date)::date+2,'project_chargeable',pj,24),(t,ts,date_trunc('week',current_date)::date+3,'project_chargeable',pj,23);
-   update timesheets set status='submitted',submitted_at=now(),submitted_by=w where id=ts; update timesheets set status='approved',decided_at=now(),decided_by=u where id=ts;
+   update timesheets set status='submitted',submitted_at=now(),submitted_by=w where id=ts and tenant_id=t; update timesheets set status='approved',decided_at=now(),decided_by=u where id=ts and tenant_id=t;
  exception when others then fails:=fails||'timesheet fixture: '||sqlerrm||';'; end;
  begin insert into project_fee_agreements(tenant_id,project_id,basis,original_fee,original_hours) values(t,pj,'hourly',6600,88);
    insert into fee_variations(id,tenant_id,project_id,reference,request_id,title,request_details,requested_by,requested_on,price,extra_hours,status,approved_price,approved_hours,decided_on)
@@ -236,13 +239,13 @@ begin
  perform commission_tick(t,q2,null,'lead_named',true); perform commission_tick(t,q2,null,'need_understood',true);
  x:=pg_temp.refused('lost advances','select commission_advance('||tq||','||quote_literal(q2)||',null,''onboarding'',1,'''','''')','COMMISSION_LOCKED: closed%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  -- History is kept as written; nothing is writable directly; another business sees nothing.
- x:=pg_temp.refused('direct stage write','update commissions set stage=''archive''','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- x:=pg_temp.refused('direct check write','insert into commission_checks(tenant_id,commission_id,stage,item_key) select tenant_id,id,''archive'',''x'' from commissions limit 1','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('direct stage write','update commissions set stage=''archive'' where tenant_id='||tq||' and project_id='||pq,'permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('direct check write','insert into commission_checks(tenant_id,commission_id,stage,item_key) select tenant_id,id,''archive'',''x'' from commissions where tenant_id='||tq||' and project_id='||pq||' limit 1','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(null);
- x:=pg_temp.refused('history edit','update commission_events set reason=''changed''','APPEND_ONLY%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('history edit','update commission_events set reason=''changed'' where tenant_id='||tq||' and id='||quote_literal((select e.id from commission_events e where e.tenant_id=t order by e.occurred_at,e.id limit 1)),'APPEND_ONLY%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  if (select stage from opportunities where id=q)='won' and (select status from projects where id=pj)='active' then passes:=passes+1; else fails:=fails||'workflow changed the enquiry or project;'; end if;
  perform pg_temp.act(o);
- if (select count(*) from commissions)+(select count(*) from commission_events)+(select count(*) from commission_launch_packs)+(select count(*) from programme_reviews)+(select count(*) from commission_actions)+(select count(*) from commission_closeouts)=0 then passes:=passes+1; else fails:=fails||'other business read rows;'; end if;
+ if (select count(*) from commissions where tenant_id in(t,t2))+(select count(*) from commission_events where tenant_id in(t,t2))+(select count(*) from commission_launch_packs where tenant_id in(t,t2))+(select count(*) from programme_reviews where tenant_id in(t,t2))+(select count(*) from commission_actions where tenant_id in(t,t2))+(select count(*) from commission_closeouts where tenant_id in(t,t2))=0 then passes:=passes+1; else fails:=fails||'other business read rows;'; end if;
  perform pg_temp.act(null);
  raise exception 'RESULT passes=% fails=%',passes,fails;
 end $$;
