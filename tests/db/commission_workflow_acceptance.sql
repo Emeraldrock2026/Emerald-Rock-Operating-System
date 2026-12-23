@@ -1,4 +1,4 @@
--- Commission workflow, gates, exceptions, launch pack, programme review and close-out (migration 0105 and 0106).
+-- Commission workflow, gates, exceptions, launch pack, programme review and close-out (migrations 0105, 0106 and 0109: review fixes, document links, delivery changes, benchmark list).
 -- Made-up fixtures only (exact ...d8xx ids); the final RESULT exception rolls everything back, helpers included. Expect fails empty.
 create function pg_temp.act(_u uuid) returns void language plpgsql as $$
 begin execute 'reset role'; if _u is null then perform set_config('request.jwt.claims','',true); else perform set_config('request.jwt.claims',json_build_object('sub',_u,'role','authenticated')::text,true); execute 'set local role authenticated'; end if; end $$;
@@ -12,7 +12,7 @@ declare
  eu uuid:='20000000-0000-0000-0000-00000000d801'; er uuid:='20000000-0000-0000-0000-00000000d802'; ew uuid:='20000000-0000-0000-0000-00000000d803';
  c uuid:='30000000-0000-0000-0000-00000000d801'; q uuid:='50000000-0000-0000-0000-00000000d801'; q2 uuid:='50000000-0000-0000-0000-00000000d802'; pj uuid:='60000000-0000-0000-0000-00000000d801';
  rv uuid:='70000000-0000-0000-0000-00000000d801'; sg uuid:='70000000-0000-0000-0000-00000000d802'; f1 uuid:='80000000-0000-0000-0000-00000000d801'; f2 uuid:='80000000-0000-0000-0000-00000000d802';
- ts uuid:='90000000-0000-0000-0000-00000000d801'; r1 uuid; r2 uuid; r3 uuid; pk uuid; ac uuid;
+ ts uuid:='90000000-0000-0000-0000-00000000d801'; fv uuid:='a0000000-0000-0000-0000-00000000d801'; r1 uuid; r2 uuid; r3 uuid; r4 uuid; r5 uuid; pk uuid; ac uuid;
  j jsonb; v int; n int; x text; passes int:=0; fails text:=''; k text;
  tq text:=quote_literal('00000000-0000-0000-0000-00000000d801'); qq text:=quote_literal('50000000-0000-0000-0000-00000000d801'); pq text:=quote_literal('60000000-0000-0000-0000-00000000d801');
  allok text:='{"logic_complete":true,"constraints_justified":true,"calendars_checked":true,"critical_path":true,"progress_to_data_date":true,"key_dates_match":true,"narrative_agrees":true,"files_match":true}';
@@ -51,8 +51,11 @@ begin
  perform commission_tick(t,q,null,'entity_checked',true); perform commission_tick(t,q,null,'contacts_named',true);
  x:=pg_temp.refused('no registration','select commission_advance('||tq||','||qq||',null,''proposal'','||v||','''','''')','COMMISSION_LOCKED: registration%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('short exception','select commission_advance('||tq||','||qq||',null,''proposal'','||v||','''',''ok'')','COMMISSION_REASON%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ -- An exception stands in for the missing form only: a mandatory check still has to be ticked.
+ x:=pg_temp.refused('exception with an unticked mandatory check','select commission_advance('||tq||','||qq||',null,''proposal'','||v||','''',''Existing client; details held from the last commission and checked by phone.'')','COMMISSION_LOCKED: check:po_route%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ perform commission_tick(t,q,null,'po_route',true);
  j:=commission_advance(t,q,null,'proposal',v,'','Existing client; details held from the last commission and checked by phone.'); v:=(j->>'version')::int;
- if (select e.detail->'waived' @> '["registration","check:po_route"]'::jsonb and e.reason like 'Existing client%' from commission_events e join commissions k on k.id=e.commission_id where k.opportunity_id=q and e.action='exception') then passes:=passes+1; else fails:=fails||'exception not recorded with what it waived;'; end if;
+ if (select e.detail->'waived' = '["registration"]'::jsonb and e.reason like 'Existing client%' from commission_events e join commissions k on k.id=e.commission_id where k.opportunity_id=q and e.action='exception') then passes:=passes+1; else fails:=fails||'exception not recorded with what it waived;'; end if;
  -- Proposal: a final copy and internal approval are hard requirements; an exception cannot stand in for them.
  x:=pg_temp.refused('no final copy','select commission_advance('||tq||','||qq||',null,''appointment'','||v||','''',''A long enough reason to be an exception.'')','COMMISSION_LOCKED: final_copy, internal_approval%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(null);
@@ -96,7 +99,13 @@ begin
  perform pg_temp.act(w);
  j:=commission_state(t,null,pj);
  if j->>'stage'='mobilisation' and j->'opportunity_id'='null'::jsonb and not (j->'facts' ? 'po_number') and not (j->'facts' ? 'signed') and not (j->>'can_act')::boolean and not (j->>'pipeline')::boolean
-    and not exists (select 1 from jsonb_array_elements(j->'events') e where e.value->>'to' in ('enquiry','onboarding','proposal','appointment')) and (select count(*) from commission_events)=1 then passes:=passes+1; else fails:=fails||'assigned viewer sees too much or too little: '||j::text||';'; end if;
+    and not exists (select 1 from jsonb_array_elements(j->'events') e where e.value->>'to' in ('enquiry','onboarding','proposal','appointment') or e.value->>'from' in ('enquiry','onboarding','proposal','appointment'))
+    and (select count(*) from commission_events)=0 and (select count(*) from commissions)=0 and (select count(*) from commission_checks)=0
+    and j->>'action'='' and j->>'evidence'='' and j->'action_owner_id'='null'::jsonb and j::text not like '%Call the client%' and j::text not like '%Email of 23/12%' and j::text not like '%funding decision%' and j::text not like '%Existing client%' then passes:=passes+1; else fails:=fails||'assigned viewer sees too much or too little: '||j::text||';'; end if;
+ -- The action and evidence recorded before the project were cleared on moving to mobilisation; the director still has the full history.
+ perform pg_temp.act(u); j:=commission_state(t,q,null);
+ if j->>'action'='' and j->>'evidence'='' and exists (select 1 from jsonb_array_elements(j->'events') e where e.value->>'action'='exception') and (select count(*) from commission_events)>=6 then passes:=passes+1; else fails:=fails||'director history after mobilisation: '||j::text||';'; end if;
+ perform pg_temp.act(w);
  x:=pg_temp.refused('viewer issues pack','select issue_launch_pack('||tq||','||pq||',''{"scope":"s","deliverables":"d"}'',0)','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('viewer advances','select commission_advance('||tq||',null,'||pq||',''delivery'','||v||','''','''')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(rc);
@@ -105,7 +114,7 @@ begin
  select id into pk from commission_launch_packs where project_id=pj and version_no=1;
  if n=1 and (select content->>'budget_qty'='8800' and not content ? 'fee' from commission_launch_packs where id=pk) then passes:=passes+1; else fails:=fails||'launch pack;'; end if;
  perform commission_tick(t,null,pj,'team_allocated',true); perform commission_tick(t,null,pj,'pack_issued',true); perform commission_tick(t,null,pj,'pack_acknowledged',true);
- x:=pg_temp.refused('unacknowledged','select commission_advance('||tq||',null,'||pq||',''delivery'','||(select version from commissions where project_id=pj)||','''','''')','COMMISSION_LOCKED: project_active%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('unacknowledged','select commission_advance('||tq||',null,'||pq||',''delivery'','||(commission_state(t,null,pj)->>'version')::int||','''','''')','COMMISSION_LOCKED: project_active%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform acknowledge_launch_pack(t,pk);
  perform pg_temp.act(u); x:=pg_temp.refused('owner not on team acknowledges','select acknowledge_launch_pack('||tq||','||quote_literal(pk)||')','LAUNCH_PACK_TEAM%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(null); update projects set status='active' where id=pj;
@@ -114,7 +123,7 @@ begin
  perform pg_temp.act(w); perform acknowledge_launch_pack(t,pk); perform acknowledge_launch_pack(t,pk);
  if (select count(*) from commission_launch_acks where pack_id=pk)=2 then passes:=passes+1; else fails:=fails||'acknowledgements;'; end if;
  perform pg_temp.act(rc);
- j:=commission_advance(t,null,pj,'delivery',(select version from commissions where project_id=pj),'','');
+ j:=commission_advance(t,null,pj,'delivery',(commission_state(t,null,pj)->>'version')::int,'','');
  if j->>'stage'='delivery' then passes:=passes+1; else fails:=fails||'manager could not start delivery;'; end if;
  x:=pg_temp.refused('manager goes back before the project','select commission_advance('||tq||',null,'||pq||',''proposal'','||(j->>'version')||',''Going back to pricing'','''')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
 
@@ -145,12 +154,29 @@ begin
  insert into project_records(tenant_id,project_id,module_id,status,title,fields) values(t,pj,'programmes','draft','Accepted programme B',jsonb_build_object('kind','accepted','programme_id','PRG-1','revision','B','file_id',f1,'file_version',1)) returning id into r3;
  perform review_programme(t,r3,1,allok::jsonb,true,''); update project_records set status='current' where id=r3;
  if (select status from project_records where id=r1)='superseded' and (select status from project_records where id=r2)='current' and (select fields->>'revision' from project_records where id=r1)='A' then passes:=passes+1; else fails:=fails||'same-type supersede;'; end if;
+ -- Review fixes: a type cannot be added after issue, and an approved review covers exactly what was reviewed.
+ insert into project_records(tenant_id,project_id,module_id,status,title,fields) values(t,pj,'programmes','draft','Untyped note','{}'::jsonb) returning id into r4;
+ update project_records set status='submitted' where id=r4;
+ if (select status from project_records where id=r4)='submitted' then passes:=passes+1; else fails:=fails||'untyped record could not be issued as before;'; end if;
+ x:=pg_temp.refused('type added after issue','update project_records set fields=fields||''{"kind":"accepted"}'' where id='||quote_literal(r4),'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ insert into project_records(tenant_id,project_id,module_id,status,title,fields) values(t,pj,'programmes','draft','Impact programme',jsonb_build_object('kind','impact','programme_id','PRG-1','revision','I1','file_id',f2,'file_version',1)) returning id into r5;
+ -- Document links: only a stored version of a file on this project.
+ update project_records set fields=fields||jsonb_build_object('pdf_doc',f1::text||':1','narrative_doc',f1::text||':1') where id=r5;
+ if (select fields->>'pdf_doc' from project_records where id=r5)=f1::text||':1' then passes:=passes+1; else fails:=fails||'document link not saved;'; end if;
+ x:=pg_temp.refused('link to a version that does not exist','update project_records set fields=fields||'||quote_literal(jsonb_build_object('correspondence_doc',f1::text||':9')::text)||'::jsonb where id='||quote_literal(r5),'PROGRAMME_DOCUMENT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('link to a file on another project','update project_records set fields=fields||''{"pdf_doc":"80000000-0000-0000-0000-00000000d8ff:1"}''::jsonb where id='||quote_literal(r5),'PROGRAMME_DOCUMENT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('typed text as a link','update project_records set fields=fields||''{"pdf_doc":"see email"}''::jsonb where id='||quote_literal(r5),'PROGRAMME_DOCUMENT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ perform review_programme(t,r5,(select version from project_records where id=r5),allok::jsonb,true,'');
+ x:=pg_temp.refused('issued with changes made in the same step','update project_records set status=''submitted'', title=''Impact programme, changed'' where id='||quote_literal(r5),'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('issued with fields changed in the same step','update project_records set status=''submitted'', fields=fields||''{"planned_completion":"2027-09-01"}''::jsonb where id='||quote_literal(r5),'PROGRAMME_REVIEW%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ update project_records set status='submitted' where id=r5;
+ if (select status from project_records where id=r5)='submitted' then passes:=passes+1; else fails:=fails||'reviewed programme could not be issued by a status-only change;'; end if;
  x:=pg_temp.refused('review edited','update programme_reviews set outcome=''approved''','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
 
  -- Delivery to close-out.
  perform pg_temp.act(rc);
  foreach k in array array['programmes_registered','integrity_reviewed','changes_recorded'] loop perform commission_tick(t,null,pj,k,true); end loop;
- j:=commission_advance(t,null,pj,'closeout',(select version from commissions where project_id=pj),'','');
+ j:=commission_advance(t,null,pj,'closeout',(commission_state(t,null,pj)->>'version')::int,'','');
  perform pg_temp.act(w); x:=pg_temp.refused('viewer saves close-out','select save_closeout('||tq||','||pq||',1,''{}'')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(rc);
  x:=pg_temp.refused('handover file from elsewhere','select save_closeout('||tq||','||pq||',1,''{"handover":[{"file_id":"80000000-0000-0000-0000-00000000d8ff","version_no":1}]}'')','CLOSEOUT_FILE%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
@@ -161,6 +187,9 @@ begin
  x:=pg_temp.refused('action without owner','select save_closeout_action('||tq||','||pq||',''Agree schedule'',null,null)','COMMISSION_INPUT%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  ac:=save_closeout_action(t,pj,'Agree an information schedule at kick-off',ew,current_date+14);
  x:=pg_temp.refused('manager closes commercial','select close_commercial('||tq||','||pq||','||n||',''All invoiced'',true)','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('manager reads the closing commercial note','select commercial_note from commission_closeouts','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('manager reads delivery changes','select commission_delivery('||tq||','||pq||')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('manager reads the benchmark list','select commission_benchmarks('||tq||')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('benchmark column','select benchmark from commission_closeouts','permission denied%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('manager reads benchmark','select commission_benchmark_read('||tq||','||pq||')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  perform pg_temp.act(w); perform set_closeout_action_done(t,ac,true);
@@ -174,14 +203,29 @@ begin
    insert into timesheet_lines(tenant_id,timesheet_id,work_date,kind,project_id,actual_hours) values(t,ts,date_trunc('week',current_date)::date,'project_chargeable',pj,24),(t,ts,date_trunc('week',current_date)::date+1,'project_chargeable',pj,23),(t,ts,date_trunc('week',current_date)::date+2,'project_chargeable',pj,24),(t,ts,date_trunc('week',current_date)::date+3,'project_chargeable',pj,23);
    update timesheets set status='submitted',submitted_at=now(),submitted_by=w where id=ts; update timesheets set status='approved',decided_at=now(),decided_by=u where id=ts;
  exception when others then fails:=fails||'timesheet fixture: '||sqlerrm||';'; end;
+ begin insert into project_fee_agreements(tenant_id,project_id,basis,original_fee,original_hours) values(t,pj,'hourly',6600,88);
+   insert into fee_variations(id,tenant_id,project_id,reference,request_id,title,request_details,requested_by,requested_on,price,extra_hours,status,approved_price,approved_hours,decided_on)
+     values(fv,t,pj,'WFA-0001-FV-001',gen_random_uuid(),'Second tender option','Client asked for a second phasing option after the workshop.','Pat Lee',current_date,600,8,'approved',600,8,current_date);
+ exception when others then fails:=fails||'variation fixture: '||sqlerrm||';'; end;
  perform pg_temp.act(u);
+ -- Delivery changes: the reason for each variation, and approved hours and fee against hours worked, for directors only.
+ j:=commission_delivery(t,pj);
+ if (j->>'original_hours')::numeric=88 and (j->>'original_fee')::numeric=6600 and (j->>'actual_hours')::numeric=94 and jsonb_array_length(j->'changes')=1 and j#>>'{changes,0,reason}' like 'Client asked for a second phasing option%'
+    and (j#>>'{changes,0,approved_hours}')::numeric=8 and j#>>'{changes,0,status}'='approved' then passes:=passes+1; else fails:=fails||'delivery changes: '||j::text||';'; end if;
+ if commission_benchmarks(t)='[]'::jsonb and commission_benchmark_read(t,pj)->>'commercial_note' like 'All hours invoiced%' then passes:=passes+1; else fails:=fails||'benchmark list before archive / closing note;'; end if;
  foreach k in array array['handover_selected','debrief_held','commercial_closed'] loop perform commission_tick(t,null,pj,k,true); end loop;
- j:=commission_advance(t,null,pj,'archive',(select version from commissions where project_id=pj),'','');
+ j:=commission_advance(t,null,pj,'archive',(commission_state(t,null,pj)->>'version')::int,'','');
  j:=commission_benchmark_read(t,pj);
  if (j#>>'{frozen,estimated_hours}')::numeric=88 and (j#>>'{frozen,actual_hours}')::numeric=94 and (j#>>'{frozen,estimated_fee}')::numeric=6600 and j#>>'{frozen,outcome}'='won' and (select archived_at is not null from commission_closeouts where project_id=pj) then passes:=passes+1; else fails:=fails||'benchmark: '||j::text||';'; end if;
+ j:=commission_benchmarks(t);
+ if jsonb_array_length(j)=1 and j#>>'{0,reference}'='WFA-0001' and j#>>'{0,client}'='Acme Developments' and (j#>>'{0,benchmark,estimated_hours}')::numeric=88 and (j#>>'{0,benchmark,approved_variation_hours}')::numeric=8 then passes:=passes+1; else fails:=fails||'benchmark list: '||j::text||';'; end if;
+ perform pg_temp.act(o);
+ x:=pg_temp.refused('other business reads the benchmark list','select commission_benchmarks('||tq||')','NOT_AUTHORISED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ if commission_benchmarks(t2)='[]'::jsonb then passes:=passes+1; else fails:=fails||'other business benchmark list not empty;'; end if;
+ perform pg_temp.act(u);
  -- Archive is read-only.
- x:=pg_temp.refused('archived update','select commission_update('||tq||',null,'||pq||','||(select version from commissions where project_id=pj)||',''x'',null,null,'''')','COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
- x:=pg_temp.refused('archived back','select commission_advance('||tq||',null,'||pq||',''delivery'','||(select version from commissions where project_id=pj)||',''Reopen for more work'','''')','COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('archived update','select commission_update('||tq||',null,'||pq||','||(commission_state(t,null,pj)->>'version')::int||',''x'',null,null,'''')','COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
+ x:=pg_temp.refused('archived back','select commission_advance('||tq||',null,'||pq||',''delivery'','||(commission_state(t,null,pj)->>'version')::int||',''Reopen for more work'','''')','COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('archived close-out','select save_closeout('||tq||','||pq||','||(select version from commission_closeouts where project_id=pj)||',''{}'')','COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  x:=pg_temp.refused('archived pack','select issue_launch_pack('||tq||','||pq||',''{"scope":"s","deliverables":"d"}'',1)','COMMISSION_ARCHIVED%'); if x='' then passes:=passes+1; else fails:=fails||x; end if;
  -- Lost: the reason stays with the enquiry and the workflow cannot move on.
