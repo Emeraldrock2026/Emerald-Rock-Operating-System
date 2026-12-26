@@ -275,6 +275,7 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 ## Programme integrity checker (26/12/2026)
 - [x] Native engine, XER/JSON import, session assessment UI, project entry points, comparison, contract review and safe exports
 - [x] Synthetic desktop/phone checks (24 each), original 16 engine regressions, 1,001 rule tests and existing People/core regressions; clean build; docs/programme-integrity/verification.md
+- [x] Own Programme Integrity menu item (desktop and phone) at its own address; branded downloadable PDF report from the on-screen result, session-local; 33 synthetic checks at 1280 and 390
 - [ ] Immutable history design/source only — waits for Dan’s approval to apply; binary formats and scheduler evidence remain unavailable
 
 ## People login access (23/12/2026, Development & Testing draft)

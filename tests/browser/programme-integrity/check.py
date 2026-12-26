@@ -15,6 +15,7 @@ DEMO=json.loads((FX/'demo.json').read_text())
 P=U(77)
 PROJECT={'id':P,'tenant_id':T,'reference':'ZZ-26-0001','name':'Synthetic quay works','client_id':None,'project_manager_id':None,'status':'active','start_date':'2026-12-14','planned_finish_date':'2027-03-05','scope':'Synthetic','version':1,'number_id':None,'sector_code':None,'service_code':None}
 OK=0
+MENU='Menu'
 
 def passed(s):
     global OK
@@ -27,6 +28,22 @@ async def section(page,name):
     nav=page.get_by_role('navigation',name='Programme integrity sections',exact=True)
     # Existing section tabs scroll horizontally on phones.
     await nav.get_by_role('button',name=name,exact=True).click()
+async def open_from_menu(page):
+    if W<1024:
+        await page.get_by_role('button',name=MENU,exact=True).click()
+        nav=page.get_by_role('dialog').get_by_role('navigation',name='Main',exact=True)
+    else: nav=page.get_by_role('navigation',name='Main',exact=True).filter(visible=True)
+    link=nav.get_by_role('link',name='Programme Integrity',exact=True)
+    await expect(link).to_be_visible(); await link.hover(trial=True); box=await link.bounding_box()  # the drawer has finished sliding in
+    assert box and box['x']>=0 and box['x']+box['width']<=W+1,box
+    await link.click()
+    await expect(page.get_by_role('button',name='Run check',exact=True)).to_be_visible()
+    if W>=1024: await expect(nav.get_by_role('link',name='Programme Integrity',exact=True)).to_have_attribute('aria-current','page')
+def read_pdf(path):
+    from pypdf import PdfReader
+    raw=Path(path).read_bytes(); assert raw[:5]==b'%PDF-' and b'%%EOF' in raw[-1024:], raw[:20]
+    r=PdfReader(str(path)); pages=[pg.extract_text() for pg in r.pages]
+    return r,pages,'\n'.join(pages)
 async def download(page,name,ext):
     async with page.expect_download() as d:
         await page.get_by_role('button',name=name,exact=True).click()
@@ -48,22 +65,22 @@ async def start(browser,role='owner_admin',modules=('clients_projects','programm
 async def journey(browser):
     world,ctx,page,errors=await start(browser)
     try:
-        # Use the actual register's More menu, not a detached demo page.
-        await page.goto(f'{B}/t/{T}/projects',wait_until='domcontentloaded')
-        await expect(page.get_by_role('button',name='More project tools',exact=True)).to_be_visible()
-        await page.get_by_role('button',name='More project tools',exact=True).click()
-        await page.get_by_role('menuitem',name='Programme integrity check',exact=True).click()
+        # Its own item in the OS menu (the right-hand drawer on a phone), reached from Home without opening the Project Register.
+        await page.goto(f'{B}/t/{T}',wait_until='domcontentloaded')
+        await open_from_menu(page)
+        assert not [u for u in world.urls if u.startswith('projects?')], 'the menu route must not read the project register'
         await expect(page.get_by_role('button',name='Run check',exact=True)).to_be_visible()
         await expect(page.get_by_role('heading',name='No check has been run in this session',exact=True)).to_be_visible()
         await expect(page.get_by_text('Session only',exact=False).first).to_be_visible()
-        assert 'projects/integrity' in page.url
+        assert page.url.split('?')[0].endswith(f'/t/{T}/integrity'), page.url
         if W==1280: await expect(page.locator('html')).to_have_class(re.compile(r'\bdark\b'))
-        passed('Projects tools opens the native checker, with an honest empty and session-only state')
+        passed('the dedicated Programme Integrity menu item opens the standalone checker, highlighted, with an honest empty and session-only state')
         await screenshot(page,'blank')
         await page.get_by_role('button',name='Run check',exact=True).click()
         await expect(page.get_by_role('alert').filter(has_text='Choose the current programme file first.')).to_be_visible()
         await page.get_by_label('Current programme',exact=True).set_input_files(upload('demo.json',DEMO))
         await expect(page.get_by_text('5 activities · 4 relationships',exact=True)).to_be_visible()
+        await page.get_by_label('Revision (optional)',exact=True).fill('Rev B')
         await page.get_by_label('Legitimate open starts',exact=True).fill('A100')
         await page.get_by_label('Legitimate open finishes',exact=True).fill('A140')
         await page.get_by_role('switch',name='Resource loading is required',exact=True).click()
@@ -94,6 +111,19 @@ async def journey(browser):
         assert j['report']['summary']['score']==64.96 and j['audit']['persisted'] is False and len(j['report']['checks'])==28
         csv=(await download(page,'Spreadsheet (CSV)','.csv')).read_text(encoding='utf-8-sig')
         assert 'Activity UID' in csv and 'notAssessed' in csv and 'A130' in csv
+        pdf_path=await download(page,'PDF report','.pdf')
+        r,pages,text=read_pdf(pdf_path)
+        assert len(pages)>=3 and len(pages)==len(r.pages), len(pages)
+        for want in ['ERC Programme Integrity Assessment','Synthetic construction demonstration','demo.json','No project selected','Revision','Rev B','Source format','Data date','Run date','64.96','90.13%','Provisional','not a DCMA certification',
+                     'Profile and thresholds','Working hours per day','Check results','Findings and evidence by check','Critical path test','Not assessed','Total float: 400 h','Baseline comparison','About this report']:
+            assert want in text,(want,text[:400])
+        assert 'A130' in '\n'.join(pages[2:]), 'activity evidence should run onto later pages'
+        for n,pg in enumerate(pages): assert f'Page {n+1} of {len(pages)}' in pg,(n,pg[-200:])
+        # No logo is configured for this synthetic business: the business name is printed instead, and no image is embedded.
+        assert 'ZZ Test Business' in pages[0] and not list(r.pages[0].images), 'typographic fallback expected'
+        assert j['report']['summary']['score']==64.96 and str(j['report']['summary']['coverage']) in text
+        await expect(page.get_by_text('PDF report downloaded. It has not been saved or sent to anyone.',exact=True)).to_be_visible()
+        passed(f'PDF report is a genuine {len(pages)}-page PDF from the same result: header details, score, coverage, thresholds, every check, activity evidence, page numbers and name fallback')
         await page.evaluate("window.print = () => { window.__printed = true }")
         await page.get_by_role('button',name='Print',exact=True).click()
         assert await page.evaluate('window.__printed')
@@ -135,7 +165,10 @@ async def journey(browser):
         await section(page,'Revision comparison')
         await expect(page.get_by_role('heading',name='Activities changed (1)',exact=True)).to_be_visible()
         await expect(page.get_by_text('2026-12-24T17:00:00 → 2027-02-19T17:00:00',exact=False)).to_be_visible()
-        passed('separate baseline confirmation and stable-ID revision comparison work, with original dates')
+        await section(page,'Assessment')
+        r,pages,text=read_pdf(await download(page,'PDF report','.pdf'))
+        for want in ['accepted-a.json','Activities changed (1)','2026-12-24T17:00:00','Manual contract review (NEC4)','Synthetic NEC4 clause 31, reviewed by the planner','64.96']: assert want in text,want
+        passed('separate baseline confirmation and stable-ID revision comparison work, with original dates, and both appear in the PDF with the recorded contract review')
         await screenshot(page,'comparison')
         await section(page,'Assessment')
         # A new source file discards the earlier score; it can never be shown for another file.
@@ -181,7 +214,7 @@ async def journey(browser):
         await expect(page.get_by_role('button',name=re.compile('^Missing resources'))).to_contain_text('Not assessed')
         passed('multi-project XER asks which project, reads only the selected one and shows import warnings and unassessed coverage')
         # Mobile controls are never off-screen.
-        for name in ['Run check again','Spreadsheet (CSV)','Full report (JSON)','Print']:
+        for name in ['Run check again','PDF report','Spreadsheet (CSV)','Full report (JSON)','Print']:
             b=page.get_by_role('button',name=name,exact=True); await b.scroll_into_view_if_needed(); box=await b.bounding_box()
             assert box and box['x']>=0 and box['x']+box['width']<=W+1,(name,box)
         assert await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'horizontal overflow'
@@ -196,18 +229,76 @@ async def journey(browser):
     except Exception:
         print('FAILED at',page.url,errors); print(await page.locator('body').aria_snapshot()); await screenshot(page,'failure'); raise
     finally: await ctx.close()
+async def branded(browser):
+    """The business's own logo, read through the app's existing private branding path (answered here by a synthetic PNG), is placed in the PDF."""
+    import base64
+    png=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')
+    for kind in ['logo','unreadable logo']:
+        world,ctx,page,errors=await start(browser,role='employee',project=True)
+        original=world.session
+        def session(tail,u,one):
+            v=original(tail,u,one)
+            if tail=='tenants' and isinstance(v,dict) and 'logo_path' in v: v={**v,'logo_path':f'{T}/logo-synthetic.png'}
+            return v
+        world.session=session; asked=[]
+        async def logo(route):
+            asked.append(route.request.url)
+            if '/object/sign/' in route.request.url: return await route.fulfill(status=200,content_type='application/json',body=json.dumps({'signedURL':f'/object/sign/tenant-branding/{T}/logo-synthetic.png?token=synthetic'}))
+            await route.fulfill(status=200,content_type='image/png',body=png if kind=='logo' else b'not an image')
+        await ctx.route('**/storage/v1/object/**',logo)
+        try:
+            # The old address still works and lands on the new one, keeping the project.
+            await page.goto(f'{B}/t/{T}/projects/integrity?project={P}',wait_until='domcontentloaded')
+            await expect(page.get_by_role('button',name='Run check',exact=True)).to_be_visible()
+            assert f'/t/{T}/integrity?project={P}' in page.url, page.url
+            await page.get_by_label('Current programme',exact=True).set_input_files(upload('demo.json',DEMO))
+            await expect(page.get_by_text('5 activities · 4 relationships',exact=True)).to_be_visible()
+            await page.get_by_role('button',name='Run check',exact=True).click()
+            await expect(page.get_by_role('region',name='Assessment result',exact=True)).to_be_visible()
+            r,pages,text=read_pdf(await download(page,'PDF report','.pdf'))
+            images=list(r.pages[0].images)
+            assert all(T in u and 'logo-synthetic.png' in u for u in asked) and asked, asked
+            assert 'ZZ-26-0001' in text and 'Synthetic quay works' in text and 'Not stated' in text
+            if kind=='logo': assert len(images)==1 and all(list(pg.images) for pg in r.pages), 'logo expected on every page'
+            else: assert not images and 'ZZ Test Business' in pages[0], 'name fallback expected when the logo cannot be read'
+            assert not errors,errors
+            assert world.report()
+            passed(f'{kind}: old address redirects with the project; PDF carries the selected project reference and {"the business logo on every page" if kind=="logo" else "falls back to the business name"}')
+        except Exception:
+            print('FAILED at',page.url,errors); print(await page.locator('body').aria_snapshot()); raise
+        finally: await ctx.close()
+async def menu_gates(browser):
+    # The menu item follows the Programmes switch and is no longer a Project Register tool.
+    for role in ['owner_admin','resource_manager','employee']:
+        for modules in [('clients_projects','programmes'),('clients_projects',)]:
+            w,c,p,errs=await start(browser,role=role,modules=modules)
+            try:
+                await p.goto(f'{B}/t/{T}',wait_until='domcontentloaded')
+                if 'programmes' in modules: await open_from_menu(p); await expect(p.get_by_role('button',name='Run check',exact=True)).to_be_visible()
+                else:
+                    if W<1024:
+                        await p.get_by_role('button',name=MENU,exact=True).click(); nav=p.get_by_role('dialog').get_by_role('navigation',name='Main',exact=True)
+                    else: nav=p.get_by_role('navigation',name='Main',exact=True).filter(visible=True)
+                    await expect(nav.get_by_role('link',name='Home',exact=True)).to_be_visible()
+                    await expect(nav.get_by_role('link',name='Programme Integrity',exact=True)).to_have_count(0)
+                assert not errs,errs
+                assert w.report()
+                passed(f'{role}, Programmes {"on" if "programmes" in modules else "off"}: menu item {"shown and opens the checker" if "programmes" in modules else "absent"}')
+            except Exception:
+                print('FAILED at',p.url,errs);print(await p.locator('body').aria_snapshot());raise
+            finally: await c.close()
 async def gates(browser):
     for role in ['owner_admin','resource_manager','employee']:
         w,c,p,errs=await start(browser,role=role,project=True)
         try:
-            await p.goto(f'{B}/t/{T}/projects/integrity?project={P}',wait_until='domcontentloaded')
+            await p.goto(f'{B}/t/{T}/integrity?project={P}',wait_until='domcontentloaded')
             await expect(p.get_by_role('button',name='Run check',exact=True)).to_be_visible()
             await expect(p.get_by_role('link',name='← ZZ-26-0001 Synthetic quay works · Programmes',exact=True)).to_be_visible()
             assert not errs,errs
             reads=[u for u in w.urls if u.startswith('projects?')]
             assert reads and all('tenant_id=eq.'+T in u and 'id=eq.'+P in u and ('select=id%2Creference%2Cname' in u or 'select=id%2C+reference%2C+name' in u) for u in reads), reads
             # Another tenant / unassigned project returns nothing through the same mocked restricted read.
-            await p.goto(f'{B}/t/{T}/projects/integrity?project={U(78)}',wait_until='domcontentloaded')
+            await p.goto(f'{B}/t/{T}/integrity?project={U(78)}',wait_until='domcontentloaded')
             await expect(p.get_by_role('heading',name="This project isn't available to you",exact=True)).to_be_visible()
             await expect(p.get_by_role('button',name='Run check',exact=True)).to_have_count(0)
             await expect(p.get_by_label('Current programme',exact=True)).to_have_count(0)
@@ -220,7 +311,7 @@ async def gates(browser):
         w,c,p,errs=await start(browser,modules=modules,project=True)
         if 'programmes' in modules: w.tables['project_modules']=[]
         try:
-            await p.goto(f'{B}/t/{T}/projects/integrity?project={P}',wait_until='domcontentloaded')
+            await p.goto(f'{B}/t/{T}/integrity?project={P}',wait_until='domcontentloaded')
             title="Programmes isn't switched on" if 'programmes' not in modules else "Programmes isn't switched on for this project"
             await expect(p.get_by_role('heading',name=title,exact=True)).to_be_visible()
             await expect(p.get_by_role('button',name='Run check',exact=True)).to_have_count(0)
@@ -241,7 +332,7 @@ async def restricted(browser):
             return v
         w.session=session
         try:
-            await p.goto(f'{B}/t/{T}/projects/integrity',wait_until='domcontentloaded')
+            await p.goto(f'{B}/t/{T}/integrity',wait_until='domcontentloaded')
             await expect(p.get_by_role('heading',name=re.compile("You can't use|Access|Business suspended|This business|not available",re.I)).first).to_be_visible()
             await expect(p.get_by_label('Current programme',exact=True)).to_have_count(0)
             assert w.report()
@@ -255,7 +346,7 @@ async def restricted(browser):
     await c.route('**/*',w.handle)
     p=await c.new_page()
     try:
-        await p.goto(f'{B}/t/{T}/projects/integrity',wait_until='domcontentloaded')
+        await p.goto(f'{B}/t/{T}/integrity',wait_until='domcontentloaded')
         await expect(p.get_by_role('button',name='Sign in',exact=True)).to_be_visible()
         await expect(p.get_by_label('Current programme',exact=True)).to_have_count(0)
         assert '/auth' in p.url and w.report()
@@ -267,6 +358,6 @@ async def restricted(browser):
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(headless=True)
-        await journey(b);await gates(b);await restricted(b);await b.close()
+        await journey(b);await branded(b);await menu_gates(b);await gates(b);await restricted(b);await b.close()
     print(f'{OK} checks passed at {W}')
 asyncio.run(main())

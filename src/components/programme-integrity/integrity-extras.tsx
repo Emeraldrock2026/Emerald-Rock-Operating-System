@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/components/app/status-badge";
 import { CONTRACT_FORMS, contractReviewChecklist, type ReviewEntry } from "@/lib/domain/programme-integrity/contract-review";
 import { riverContext, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
-import { downloadText, fileStamp, hours, safeName } from "./integrity-results";
+import { COMPARED_FIELD_LABEL, comparedValue } from "@/lib/domain/programme-integrity/presentation";
+import { downloadText, fileStamp, safeName } from "./integrity-results";
 
 const Empty = ({ title, children }: { title: string; children: string }) => (
   <div className="rounded-lg border border-dashed border-border p-6">
@@ -15,8 +16,6 @@ const Empty = ({ title, children }: { title: string; children: string }) => (
     <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{children}</p>
   </div>
 );
-const FIELD: Record<string, string> = { name: "Name", kind: "Activity type", start: "Start", finish: "Finish", durationHours: "Duration", remainingDurationHours: "Remaining duration", status: "Status", actualStart: "Actual start", actualFinish: "Actual finish", totalFloatHours: "Total float", constraint: "Constraint", calendarId: "Calendar", wbs: "WBS" };
-const HOURS = new Set(["durationHours", "remainingDurationHours", "totalFloatHours"]);
 const SHOWN = 200;
 const more = (n: number) => (n > SHOWN ? <p className="mt-2 text-xs text-muted-foreground">Showing the first {SHOWN} of {n}. The full report download has them all.</p> : null);
 
@@ -25,7 +24,7 @@ export function RevisionComparisonPanel({ result, hoursPerDay }: { result: Sessi
   if (!result) return <Empty title="No comparison yet">Run a check with an accepted baseline file on the Assessment section, then come back here to see what changed between the two.</Empty>;
   if (!result.audit.baseline) return <Empty title="No baseline was supplied">The last check was run without a baseline file. Add the accepted baseline on the Assessment section and run the check again to compare the two revisions.</Empty>;
   if (!result.comparison) return <div role="alert" className="rounded-lg border border-border bg-card p-5"><h2 className="font-display text-base font-bold text-foreground">These two files can't be compared</h2><p className="mt-1 text-sm text-muted-foreground">{result.comparisonIssue}</p></div>;
-  const c = result.comparison, val = (f: string, v: unknown) => (v === null || v === undefined || v === "" ? "None" : HOURS.has(f) ? hours(v, hoursPerDay) : String(v));
+  const c = result.comparison, val = (f: string, v: unknown) => comparedValue(f, v, hoursPerDay);
   const link = (l: readonly [string, string, string | null, number | null]) => `${l[0]} → ${l[1]} · ${l[2] ?? "type unknown"} · lag ${l[3] === null ? "unknown" : `${l[3]} h`}`;
   const list = (title: string, items: string[]) => (
     <section aria-label={title} className="rounded-lg border border-border bg-card p-4">
@@ -54,7 +53,7 @@ export function RevisionComparisonPanel({ result, hoursPerDay }: { result: Sessi
             {c.changed.slice(0, SHOWN).map((a) => (
               <li key={a.code} className="rounded-md border border-border p-3 text-sm">
                 <p className="break-words font-semibold text-foreground">{a.code}{a.name ? ` · ${a.name}` : ""}</p>
-                <ul className="mt-1 space-y-0.5 text-muted-foreground">{a.changes.map((ch) => <li key={ch.field} className="break-words"><span className="text-foreground">{FIELD[ch.field] ?? ch.field}:</span> {val(ch.field, ch.previous)} → {val(ch.field, ch.current)}</li>)}</ul>
+                <ul className="mt-1 space-y-0.5 text-muted-foreground">{a.changes.map((ch) => <li key={ch.field} className="break-words"><span className="text-foreground">{COMPARED_FIELD_LABEL[ch.field] ?? ch.field}:</span> {val(ch.field, ch.previous)} → {val(ch.field, ch.current)}</li>)}</ul>
               </li>
             ))}
           </ul>

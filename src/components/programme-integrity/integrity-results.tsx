@@ -1,12 +1,15 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, Download, Printer, Search } from "lucide-react";
+import { ChevronDown, Download, FileText, Printer, Search } from "lucide-react";
+import { toast } from "sonner";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { downloadCsv } from "@/lib/exports";
+import { loadPageLogo, savePdf } from "@/lib/pdf-brand";
+import { buildIntegrityPdf } from "@/lib/programme-integrity-pdf";
 import { contractReviewChecklist, type ReviewEntry } from "@/lib/domain/programme-integrity/contract-review";
-import { CHECK_GROUPS, CHECK_HELP, describeLimit, describeResult, describeWeight } from "@/lib/domain/programme-integrity/presentation";
+import { CHECK_GROUPS, CHECK_HELP, describeFinding, describeLimit, describeResult, describeWeight, type ActivityLabels } from "@/lib/domain/programme-integrity/presentation";
 import { findingsCsv } from "@/lib/domain/programme-integrity/reports";
 import { assessmentJson, STATUS_LABEL, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
 import type { CheckResult, CheckStatus, Finding } from "@/lib/domain/programme-integrity/types";
@@ -15,10 +18,7 @@ import { cn } from "@/lib/utils";
 const TONE: Record<CheckStatus, "ok" | "danger" | "paused" | "off"> = { pass: "ok", fail: "danger", notAssessed: "paused", notApplicable: "off" };
 const FILTERS: { value: CheckStatus | "all"; label: string }[] = [{ value: "all", label: "All" }, { value: "fail", label: "Fail" }, { value: "notAssessed", label: "Not assessed" }, { value: "pass", label: "Pass" }, { value: "notApplicable", label: "Not applicable" }];
 const SHOWN = 200;
-const HOUR_KEYS = new Set(["durationHours", "totalFloatHours", "lagHours"]);
-const HIDDEN = new Set(["uid", "code", "name", "reason", "from", "to", "cycleMembers"]);
-const KEY_LABEL: Record<string, string> = { durationHours: "Duration", totalFloatHours: "Total float", lagHours: "Lag", constraint: "Constraint", type: "Link type", field: "Field", observed: "Value in file", cycleGroup: "Loop", baselineFinish: "Baseline finish", actualFinish: "Actual finish", requiredFinish: "Required by", finish: "Finish in file", calendarDaysLate: "Calendar days late" };
-export type ActivityLabels = Map<string, { code: string; name: string }>;
+export type { ActivityLabels };
 export const fileStamp = (iso: string) => iso.slice(0, 10);
 export const safeName = (s: string) => s.normalize("NFKD").replace(/[^\w\-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "programme";
 export function downloadText(text: string, filename: string, type: string) {
@@ -28,20 +28,13 @@ export function downloadText(text: string, filename: string, type: string) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
-/** Hours exactly as in the file, with the profile's day conversion alongside for reading. */
-export const hours = (v: unknown, perDay: number) => (typeof v === "number" ? `${v} h (${Math.round((v / perDay) * 100) / 100} days at ${perDay} h/day)` : "Not in file");
-const plain = (v: unknown): string => (v === null || v === undefined || v === "" ? "None" : typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v));
-
 function FindingRow({ f, labels, perDay }: { f: Finding; labels: ActivityLabels; perDay: number }) {
-  const link = typeof f.from === "string" && typeof f.to === "string";
-  const act = (uid: string) => { const a = labels.get(uid); return a ? `${a.code}${a.name ? ` ${a.name}` : ""}` : `${uid} (not in this file)`; };
-  const title = link ? `${act(f.from as string)} → ${act(f.to as string)}` : `${f.code ?? f.uid ?? "Unknown activity"}${f.name ? ` · ${f.name}` : ""}`;
-  const extras = Object.entries(f).filter(([k, v]) => !HIDDEN.has(k) && v !== undefined);
+  const d = describeFinding(f, labels, perDay);
   return (
     <li className="rounded-md border border-border bg-background p-2.5 text-sm">
-      <p className="break-words font-semibold text-foreground">{title}</p>
-      {f.reason ? <p className="text-muted-foreground">{f.reason}</p> : null}
-      {extras.length ? <p className="mt-0.5 break-words text-xs text-muted-foreground">{extras.map(([k, v]) => `${KEY_LABEL[k] ?? k}: ${HOUR_KEYS.has(k) ? hours(v, perDay) : plain(v)}`).join(" · ")}</p> : null}
+      <p className="break-words font-semibold text-foreground">{d.title}</p>
+      {d.reason ? <p className="text-muted-foreground">{d.reason}</p> : null}
+      {d.detail ? <p className="mt-0.5 break-words text-xs text-muted-foreground">{d.detail}</p> : null}
     </li>
   );
 }
@@ -76,7 +69,7 @@ function CheckRow({ c, labels, perDay, find }: { c: CheckResult; labels: Activit
   );
 }
 
-export function IntegrityResults({ result, query, filter, onQuery, onFilter, stale, labels, businessName, project, contractForm, review }: { result: SessionAssessment; query: string; filter: CheckStatus | "all"; onQuery: (q: string) => void; onFilter: (s: CheckStatus | "all") => void; stale: boolean; labels: ActivityLabels; businessName: string; project: { reference: string; name: string } | null; contractForm: string; review: Record<string, ReviewEntry> }) {
+export function IntegrityResults({ result, query, filter, onQuery, onFilter, stale, labels, businessName, brand, revision, project, contractForm, review }: { brand: { colour: string; logoPath: string | null; timezone: string }; revision: string; result: SessionAssessment; query: string; filter: CheckStatus | "all"; onQuery: (q: string) => void; onFilter: (s: CheckStatus | "all") => void; stale: boolean; labels: ActivityLabels; businessName: string; project: { reference: string; name: string } | null; contractForm: string; review: Record<string, ReviewEntry> }) {
   const { report, audit } = result, s = report.summary, perDay = report.profile.hoursPerDay;
   const find = query.trim().toLowerCase();
   const byId = useMemo(() => new Map(report.checks.map((c) => [c.id, c])), [report]);
@@ -84,6 +77,19 @@ export function IntegrityResults({ result, query, filter, onQuery, onFilter, sta
   const groups = CHECK_GROUPS.map((g) => ({ title: g.title, checks: g.ids.map((id) => byId.get(id)).filter((c): c is CheckResult => !!c && visible(c)) })).filter((g) => g.checks.length);
   const base = `programme-integrity-${safeName(report.programme.name)}-${fileStamp(audit.createdAt)}`;
   const hasReview = Object.values(review).some((e) => e.evidence?.trim());
+  const [making, setMaking] = useState(false);
+  // Built in the browser from this exact result. The logo is the business's own; without one the name is printed instead.
+  const pdf = async () => {
+    if (making) return;
+    setMaking(true);
+    try {
+      const logo = await loadPageLogo(brand.logoPath).catch(() => null);
+      const out = await buildIntegrityPdf({ result, labels, businessName, colour: brand.colour, logo, project, revision, timezone: brand.timezone, contractReview: hasReview ? contractReviewChecklist(contractForm, review) : null });
+      savePdf(out.bytes, `${base}.pdf`);
+      toast.success("PDF report downloaded. It has not been saved or sent to anyone.");
+    } catch { toast.error("The PDF report couldn't be prepared. The spreadsheet and full report downloads are still available."); }
+    finally { setMaking(false); }
+  };
   const counts: [CheckStatus, number][] = [["pass", s.passed], ["fail", s.failed], ["notAssessed", s.notAssessed], ["notApplicable", s.notApplicable]];
   return (
     <section aria-label="Assessment result">
@@ -100,6 +106,7 @@ export function IntegrityResults({ result, query, filter, onQuery, onFilter, sta
             <p className="mt-0.5 break-all text-sm text-muted-foreground">{audit.source.fileName} · data date {report.programme.dataDate ?? "none"} ({audit.dataDateSource === "file" ? "from the file" : "confirmed by you"}){audit.baseline ? ` · baseline ${audit.baseline.fileName}` : ""}</p>
           </div>
           <div className="flex flex-wrap gap-2 print:hidden">
+            <Button type="button" className="h-11" disabled={making} onClick={() => void pdf()}><FileText aria-hidden /> {making ? "Preparing PDF…" : "PDF report"}</Button>
             <Button type="button" variant="outline" className="h-11" onClick={() => downloadCsv(findingsCsv(report), `${base}.csv`)}><Download aria-hidden /> Spreadsheet (CSV)</Button>
             <Button type="button" variant="outline" className="h-11" onClick={() => downloadText(assessmentJson(result, hasReview ? contractReviewChecklist(contractForm, review) : null), `${base}.json`, "application/json")}><Download aria-hidden /> Full report (JSON)</Button>
             <Button type="button" variant="outline" className="h-11" onClick={() => window.print()}><Printer aria-hidden /> Print</Button>

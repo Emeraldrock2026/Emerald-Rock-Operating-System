@@ -1,7 +1,7 @@
 // How results are grouped and worded on screen, and how the profile form becomes an engine profile. Wording only: every number
 // shown comes from the engine's report and nothing here changes a result.
 import { DEFAULT_PROFILE, OTHER_THRESHOLDS, PERCENT_THRESHOLDS } from "./integrity";
-import type { CheckResult, ProfileOverrides, Programme } from "./types";
+import type { CheckResult, Finding, ProfileOverrides, Programme } from "./types";
 
 export const CHECK_GROUPS: { title: string; ids: string[] }[] = [
   { title: "Logic and relationships", ids: ["logic", "predecessorLogic", "successorLogic", "leads", "lags", "relationshipTypes", "danglingLinks", "circularLogic", "milestoneLogic", "outOfSequence"] },
@@ -102,3 +102,23 @@ export function buildProfile(form: ProfileForm, programme: Programme): { ok: tru
   if (adjusted) profile.id = `${DEFAULT_PROFILE.id}-adjusted`;
   return { ok: true, profile };
 }
+
+export type ActivityLabels = Map<string, { code: string; name: string }>;
+const HOUR_KEYS = new Set(["durationHours", "totalFloatHours", "lagHours"]);
+const HIDDEN = new Set(["uid", "code", "name", "reason", "from", "to", "cycleMembers"]);
+const KEY_LABEL: Record<string, string> = { durationHours: "Duration", totalFloatHours: "Total float", lagHours: "Lag", constraint: "Constraint", type: "Link type", field: "Field", observed: "Value in file", cycleGroup: "Loop", baselineFinish: "Baseline finish", actualFinish: "Actual finish", requiredFinish: "Required by", finish: "Finish in file", calendarDaysLate: "Calendar days late" };
+/** Hours exactly as in the file, with the profile's day conversion alongside for reading. */
+export const hours = (v: unknown, perDay: number) => (typeof v === "number" ? `${v} h (${Math.round((v / perDay) * 100) / 100} days at ${perDay} h/day)` : "Not in file");
+const plain = (v: unknown): string => (v === null || v === undefined || v === "" ? "None" : typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v));
+/** One piece of evidence in words, the same on screen and in the PDF report. Values are the file's own. */
+export function describeFinding(f: Finding, labels: ActivityLabels, perDay: number): { title: string; reason: string; detail: string } {
+  const act = (uid: string) => { const a = labels.get(uid); return a ? `${a.code}${a.name ? ` ${a.name}` : ""}` : `${uid} (not in this file)`; };
+  const link = typeof f.from === "string" && typeof f.to === "string";
+  const title = link ? `${act(f.from as string)} → ${act(f.to as string)}` : `${f.code ?? f.uid ?? "Unknown activity"}${f.name ? ` · ${f.name}` : ""}`;
+  const detail = Object.entries(f).filter(([k, v]) => !HIDDEN.has(k) && v !== undefined).map(([k, v]) => `${KEY_LABEL[k] ?? k}: ${HOUR_KEYS.has(k) ? hours(v, perDay) : plain(v)}`).join(" · ");
+  return { title, reason: typeof f.reason === "string" ? f.reason : "", detail };
+}
+export const COMPARED_FIELD_LABEL: Record<string, string> = { name: "Name", kind: "Activity type", start: "Start", finish: "Finish", durationHours: "Duration", remainingDurationHours: "Remaining duration", status: "Status", actualStart: "Actual start", actualFinish: "Actual finish", totalFloatHours: "Total float", constraint: "Constraint", calendarId: "Calendar", wbs: "WBS" };
+const COMPARED_HOURS = new Set(["durationHours", "remainingDurationHours", "totalFloatHours"]);
+/** A compared value in words. */
+export const comparedValue = (field: string, v: unknown, perDay: number) => (v === null || v === undefined || v === "" ? "None" : COMPARED_HOURS.has(field) ? hours(v, perDay) : String(v));

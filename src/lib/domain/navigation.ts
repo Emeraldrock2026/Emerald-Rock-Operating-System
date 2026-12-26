@@ -5,10 +5,10 @@ import { canUseProgrammeIntegrity } from "./programme-integrity/access";
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
  * the database remains the source of truth for the data behind each one.
  */
-export type NavKey = "home" | "projects" | "resources" | "people" | "space" | "business";
+export type NavKey = "home" | "projects" | "resources" | "integrity" | "people" | "space" | "business";
 export type NavPath =
   | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
-  | "/t/$tenantId/time" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
+  | "/t/$tenantId/time" | "/t/$tenantId/integrity" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
 export interface NavEntry { key: NavKey; label: string; to: NavPath }
 
 /** My Business is for Owner/Admins and managers: the people who can see everyone in the business. */
@@ -41,6 +41,8 @@ export function mainNav(access: MembershipContext | null, approver = false): Nav
   if (can(access, "projects.view_allocated")) items.push({ key: "projects", label: can(access, "projects.view_all") ? "Projects" : "My Projects", to: "/t/$tenantId/projects" });
   if (can(access, "allocations.view_own")) items.push({ key: "resources", label: can(access, "allocations.view_all") ? "Resources" : "My Work", to: "/t/$tenantId/planner" });
   else if (can(access, "time.own")) items.push({ key: "resources", label: everyone ? "Resources" : "My Work", to: "/t/$tenantId/time" });
+  // Its own place in the menu: a standalone check of a programme file, following the Programmes module for every role.
+  if (canUseProgrammeIntegrity(access)) items.push({ key: "integrity", label: "Programme Integrity", to: "/t/$tenantId/integrity" });
   const active = access.status === "active" && access.tenantActive;
   if (active && (everyone || approver)) items.push({ key: "people", label: everyone ? "People" : "My Team", to: "/t/$tenantId/people" });
   if (can(access, "hr.own")) items.push({ key: "space", label: "My Space", to: "/t/$tenantId/people/me" });
@@ -58,6 +60,7 @@ export function areaOf(path: string, access: MembershipContext | null): Area {
     case "": return "home";
     case "projects": case "opportunities": case "clients": case "onboarding": case "signing": return "projects";
     case "planner": case "team": case "time": return "resources";
+    case "integrity": return "integrity";
     case "people": return second === "me" ? "space" : "people";
     case "overview": case "finance": return "business";
     // Exports follow whoever may use them: a business tool for managers, part of their own work for everyone else.
@@ -68,7 +71,7 @@ export function areaOf(path: string, access: MembershipContext | null): Area {
   }
 }
 
-export type TabPath = NavPath | SettingsPath | "/t/$tenantId/projects/integrity" | "/t/$tenantId/onboarding" | "/t/$tenantId/signing" | "/t/$tenantId/opportunities/forecast" | "/t/$tenantId/benchmark"
+export type TabPath = NavPath | SettingsPath | "/t/$tenantId/onboarding" | "/t/$tenantId/signing" | "/t/$tenantId/opportunities/forecast" | "/t/$tenantId/benchmark"
   | "/t/$tenantId/people/absence" | "/t/$tenantId/people/training" | "/t/$tenantId/people/onboarding" | "/t/$tenantId/people/performance" | "/t/$tenantId/people/documents";
 export interface TabEntry { label: string; to: TabPath }
 /** What only the database knows about this person: line-manager duties and which team pages have anything for them. */
@@ -114,8 +117,6 @@ export function projectTools(access: MembershipContext | null): TabEntry[] {
   return [
     ...(bd ? [{ label: "Pipeline totals and follow-ups", to: "/t/$tenantId/opportunities" as const }] : []),
     ...(can(access, "clients.view") ? [{ label: "Clients", to: "/t/$tenantId/clients" as const }] : []),
-    // Follows the Programmes module; the checker reads no stored records.
-    ...(canUseProgrammeIntegrity(access) ? [{ label: "Programme integrity check", to: "/t/$tenantId/projects/integrity" as const }] : []),
     ...(bd ? [{ label: "Client onboarding", to: "/t/$tenantId/onboarding" as const }, { label: "Approval & signing", to: "/t/$tenantId/signing" as const }, { label: "Workload forecast", to: "/t/$tenantId/opportunities/forecast" as const }, { label: "Commission benchmark", to: "/t/$tenantId/benchmark" as const }] : []),
   ];
 }

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef } from "react";
 
 /** Sections of the page being viewed, shown as a row of tabs under the page heading. `group` clusters a long run. */
 export interface SectionGroup {
-  parent: "projects" | "clients" | "people";
+  parent: "projects" | "clients" | "people" | "integrity";
   title: string;
   items: { value: string; label: string; group?: string }[];
   active: string;

@@ -83,7 +83,7 @@ function FileSlot({ id, label, hint, s }: { id: string; label: string; hint: str
   );
 }
 
-export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenantId, userId, reviewer, businessName, project }: { view: View; query: string; filter: CheckStatus | "all"; onQuery: (q: string) => void; onFilter: (s: CheckStatus | "all") => void; tenantId: string; userId: string; reviewer: string; businessName: string; project: { id: string; reference: string; name: string } | null }) {
+export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenantId, userId, reviewer, businessName, brand, project }: { brand: { colour: string; logoPath: string | null; timezone: string }; view: View; query: string; filter: CheckStatus | "all"; onQuery: (q: string) => void; onFilter: (s: CheckStatus | "all") => void; tenantId: string; userId: string; reviewer: string; businessName: string; project: { id: string; reference: string; name: string } | null }) {
   const [result, setResult] = useState<SessionAssessment | null>(null);
   const [stale, setStale] = useState(false);
   const touched = () => setStale(true);
@@ -92,6 +92,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
   const [form, setFormState] = useState<ProfileForm>(emptyProfileForm);
   const setForm = (patch: Partial<ProfileForm>) => { setFormState((f) => ({ ...f, ...patch })); touched(); };
   const [dataDate, setDataDate] = useState("");
+  const [revision, setRevision] = useState("");
   const [milestones, setMilestones] = useState<{ id: string; date: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
@@ -159,6 +160,12 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
         <div className="mt-4 grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">
           <p><span className="font-semibold text-foreground">Can be read:</span> {SUPPORTED_FORMATS.map((f) => f.label).join("; ")}. Up to 50 MB.</p>
           <p><span className="font-semibold text-foreground">Not available yet:</span> {UNAVAILABLE_FORMATS.map((f) => f.label).join("; ")}. These need a separate conversion service that has not been deployed or validated, so they are refused rather than converted.</p>
+        </div>
+
+        <div className="mt-5 max-w-sm space-y-1.5">
+          <Label htmlFor="pic-revision" className="font-semibold">Revision (optional)</Label>
+          <p className="text-xs text-muted-foreground">A label for the PDF report, such as Rev B. The file itself carries no revision, so this is printed exactly as you type it.</p>
+          <Input disabled={running} id="pic-revision" className="h-11" maxLength={40} value={revision} onChange={(e) => setRevision(e.target.value)} />
         </div>
 
         {needsDate ? (
@@ -234,7 +241,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
         {error ? <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
       </section>
 
-      {result ? <IntegrityResults result={result} query={query} filter={filter} onQuery={onQuery} onFilter={onFilter} stale={stale} labels={labels} businessName={businessName} project={project} contractForm={contractForm} review={review} /> : (
+      {result ? <IntegrityResults result={result} query={query} filter={filter} onQuery={onQuery} onFilter={onFilter} stale={stale} labels={labels} businessName={businessName} brand={brand} revision={revision} project={project} contractForm={contractForm} review={review} /> : (
         <div className="rounded-lg border border-dashed border-border p-6 text-center print:hidden">
           <FileUp className="mx-auto size-8 text-muted-foreground" aria-hidden />
           <h2 className="mt-2 font-display text-base font-bold text-foreground">No check has been run in this session</h2>

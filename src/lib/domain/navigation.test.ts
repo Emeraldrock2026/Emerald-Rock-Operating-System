@@ -57,12 +57,26 @@ describe("Area tabs", () => {
     expect(tools(ctx("employee"))).toEqual([]);
     expect(tools(ctx("owner_admin", ["clients_projects"]))).toEqual(["Clients"]);
     expect(projectTools(null)).toEqual([]);
-    // The programme integrity check follows the Programmes module, for every role, and sits after Clients.
+    // Programme Integrity is no longer a project tool: it has its own menu item.
     const withProgrammes: ModuleId[] = [...ALL, "programmes"];
-    expect(tools(ctx("owner_admin", withProgrammes)).slice(0, 3)).toEqual(["Pipeline totals and follow-ups", "Clients", "Programme integrity check"]);
-    expect(tools(ctx("resource_manager", withProgrammes))).toEqual(["Clients", "Programme integrity check"]);
-    expect(tools(ctx("employee", withProgrammes))).toEqual(["Programme integrity check"]);
-    expect(tools(ctx("employee", ["programmes"]))).toEqual([]);
+    for (const r of ["owner_admin", "resource_manager", "employee"] as const) expect(tools(ctx(r, withProgrammes))).not.toContain("Programme integrity check");
+  });
+  it("gives Programme Integrity its own menu item, following the Programmes module for every role", () => {
+    const withProgrammes: ModuleId[] = [...ALL, "programmes"];
+    const entry = (c: MembershipContext | null) => mainNav(c).find((i) => i.key === "integrity");
+    for (const r of ["owner_admin", "resource_manager", "employee"] as const) {
+      expect(entry(ctx(r, withProgrammes))).toEqual({ key: "integrity", label: "Programme Integrity", to: "/t/$tenantId/integrity" });
+      expect(entry(ctx(r))).toBeUndefined();
+      expect(entry(ctx(r, ["programmes"]))).toBeUndefined();
+      expect(entry({ ...ctx(r, withProgrammes), status: "suspended" })).toBeUndefined();
+      expect(entry({ ...ctx(r, withProgrammes), tenantActive: false })).toBeUndefined();
+    }
+    expect(entry(null)).toBeUndefined();
+    const o = ctx("owner_admin", withProgrammes);
+    expect(mainNav(o).map((i) => i.key)).toEqual(["home", "projects", "resources", "integrity", "people", "space", "business"]);
+    // It is its own area with no way "back" to the register: it does not depend on a project.
+    expect(areaOf("/integrity", o)).toBe("integrity");
+    expect(backLink("/integrity")).toBeNull();
   });
   it("groups planner, team workload and timesheets under Resources", () => {
     expect(tabs("resources", ctx("owner_admin"), { hasExports: true })).toEqual(["Planner", "Team workload", "Timesheets"]);

@@ -60,3 +60,17 @@ Commands: `bun run test --maxWorkers=2`; `python3 tests/browser/programme-integr
 - **No River call.** The permitted bounded JSON is available to review/download; an authenticated project-scoped integration would need separate implementation/approval.
 - **Synthetic validation only.** No real P6 files, large real schedules, iOS Safari downloads, external scheduler, real clients or published deployment checked. XER mapping still requires validation against known-good/defective native exports before relying on it professionally. Baseline identity is a human confirmation, not proof of contractual acceptance.
 - **Shared backend unchanged.** No migration execution, deletion, live record write, role change, email, publishing, seed data, purchases or external activation. Live/archive separation and prior People code remain intact. The feature reaches the published app only after Dan's release review and publication.
+
+## Follow-up, 26/12/2026: own menu item and PDF report
+
+Built on top of `b2b0f46` and the later People commit `ef0b3b4`; the engine, fixtures and earlier tests are unchanged.
+
+| Change | Files |
+| --- | --- |
+| Programme Integrity is a main-menu item (rail and phone drawer) at `/t/$tenantId/integrity`, for active members with Projects and Programmes on; removed from Projects > More; old address redirects | `src/lib/domain/navigation.ts` (+ test), `src/components/app/app-shell.tsx`, `masthead.tsx`, `section-nav.tsx`, `src/routes/_authenticated/t.$tenantId.integrity.tsx`, `t.$tenantId.projects.integrity.tsx` (redirect), `t.$tenantId.projects.$projectId.tsx` (link) |
+| Downloadable PDF report from the exact on-screen result; optional typed revision label | `src/lib/programme-integrity-pdf.ts` (+ test), `src/components/programme-integrity/integrity-checker.tsx`, `integrity-results.tsx` |
+| Evidence and comparison wording shared by the screen and the PDF | `src/lib/domain/programme-integrity/presentation.ts`, `integrity-extras.tsx` |
+
+Checked, synthetic data only, every request intercepted before first navigation (`tests/browser/programme-integrity/check.py`, 33 checks at 1280 and at 390): menu item opens the checker without reading the project register; shown or absent by Programmes switch for Owner/Admin, Resource Manager and Employee; the downloaded file starts `%PDF-`, has 8 pages for the package fixture, each numbered "Page n of N", and its extracted text holds the header details, 64.96 / 90.13%, thresholds, every section and activity evidence on later pages; the baseline comparison and a recorded NEC4 review appear; a synthetic PNG logo is embedded on every page, and no logo or an unreadable logo falls back to the business name; PDF, CSV, JSON and Print controls fit at 390. Rule tests in `src/lib/programme-integrity-pdf.test.ts` add a 1,200-activity programme (over 20 pages, 500-item cap note, 900-character name wrapped, unsupported characters replaced).
+
+Limits: the PDF uses the standard Helvetica print font, so characters outside Western European text print as "?". Only PNG and JPEG logos can be placed; an SVG logo prints the business name. The real business logo was not read during testing. The revision label is typed, not read from the file. Each evidence list prints its first 500 items; the CSV holds all. Nothing is saved: the earlier gates (history migration unapplied, PP/MPP/XML unavailable, critical path test and CPLI not assessed, no River call) are unchanged.

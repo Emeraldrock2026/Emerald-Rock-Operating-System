@@ -15,7 +15,8 @@ Emerald Rock Programme Integrity Checker v0.1 built into Emerald Rock OS as nati
 | Wording and profile form | `…/presentation.ts` |
 | Page | `/t/$tenantId/projects/integrity` (`src/routes/_authenticated/t.$tenantId.projects.integrity.tsx`), sections `?view=comparison|contract|river`, project label `?project=<id>` |
 | Screen | `src/components/programme-integrity/` |
-| Entry points | Project Register > More > Programme integrity check; a project's Programmes section > Check a programme file |
+| Entry points | Main menu > Programme Integrity (`/t/$tenantId/integrity`, also in the phone menu); a project's Programmes section > Check a programme file. The old `/projects/integrity` address redirects |
+| PDF report | `src/lib/programme-integrity-pdf.ts`: real PDF built in the browser from the on-screen result, business logo or name, session-local download |
 
 The engine is a typed port preserving the package’s calculations. `fixtures/reference-v0.1.json` holds the output of the unmodified JavaScript package for the
 synthetic fixture and a synthetic XER; `integrity.test.ts` requires the native engine to reproduce it exactly, alongside the package's own 16 regression tests.

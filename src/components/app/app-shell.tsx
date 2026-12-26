@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Bell, CalendarRange, Check, Clock, Folder, Home, Layers, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, CalendarRange, Check, Clock, Folder, Home, Layers, LogOut, Menu, Monitor, Moon, Search, Settings, ShieldCheck, Sun, UserRound, Users, type LucideIcon } from "lucide-react";
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
 import { registerReturn } from "@/lib/register-return";
@@ -36,7 +36,7 @@ import { APP_NAME, ROLE_LABEL } from "@/lib/labels";
 import { forgetOtherTenants, isUsable, myMembershipsQuery, type TenantContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<NavKey, LucideIcon> = { home: Home, projects: Folder, resources: CalendarRange, people: Users, space: UserRound, business: Layers };
+const ICONS: Record<NavKey, LucideIcon> = { home: Home, projects: Folder, resources: CalendarRange, integrity: ShieldCheck, people: Users, space: UserRound, business: Layers };
 const AREA_LABEL: Partial<Record<Area, string>> = { projects: "Projects", resources: "Resources", people: "People", business: "Business", settings: "Settings" };
 
 const FOCUS = "outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring";
