@@ -77,7 +77,7 @@ export function AbsenceCalendarView({ tenantId, today, monday, onMonday }: { ten
                       <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-2 text-left font-normal">{name(p)}</th>
                       {dates.map((d) => {
                         const c = absenceCell(cal, p.id, d, closed);
-                        return <td key={d} className="px-1.5 py-1.5 align-top" aria-label={`${p.full_name}, ${dayLabelGB(d)}: ${c ? cellLabel(c) : "nothing recorded"}`}>{c ? <span className={cn("block truncate rounded px-1.5 py-1 text-xs font-semibold", TONE[c.kind])} title={cellLabel(c)}>{c.kind === "closed" ? "Closed" : ABSENCE_LABEL[c.kind]}</span> : <span className="block px-1.5 py-1 text-xs text-muted-foreground" aria-hidden>–</span>}</td>;
+                        return <td key={d} className="px-1.5 py-1.5 align-top" aria-label={`${p.full_name}, ${dayLabelGB(d)}: ${c ? cellLabel(c) : "nothing recorded"}`}>{c ? <span className={cn("block truncate rounded px-1.5 py-1 text-xs font-semibold", TONE[c.kind])} title={cellLabel(c)}>{c.kind === "closed" ? "Closed" : `${ABSENCE_LABEL[c.kind]}${c.part === "am" ? " · AM" : c.part === "pm" ? " · PM" : ""}`}</span> : <span className="block px-1.5 py-1 text-xs text-muted-foreground" aria-hidden>–</span>}</td>;
                       })}
                     </tr>
                   ))}

@@ -209,7 +209,7 @@ function LeaveItem({ tenantId, r }: { tenantId: string; r: InboxLeave }) {
       </div>
       {r.days.length ? (
         <ul className="flex flex-wrap gap-1.5 px-4 pb-3 text-xs" aria-label="Working hours used each day">
-          {r.days.map((d) => <li key={d.date} className="rounded-md border px-2 py-1 tabular-nums text-muted-foreground">{dayLabelGB(d.date)} · {hrs(d.hours)}</li>)}
+          {r.days.map((d) => <li key={d.date} className="rounded-md border px-2 py-1 tabular-nums text-muted-foreground">{dayLabelGB(d.date)}{d.part === "am" ? " · Morning" : d.part === "pm" ? " · Afternoon" : ""} · {hrs(d.hours)}</li>)}
         </ul>
       ) : null}
       {r.note ? <p className="px-4 pb-3 text-sm text-foreground"><span className="text-muted-foreground">Note from {r.person}: </span>{r.note}</p> : null}

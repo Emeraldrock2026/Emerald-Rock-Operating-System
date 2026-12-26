@@ -33,30 +33,66 @@ export function closedDays(closures: readonly Pick<Closure, "name" | "starts_on"
   return new Map([...names.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, n]) => [d, n.join(", ")]));
 }
 
-/** What the planner needs to know about availability and nothing more: closure days and (person, day) pairs. */
-export interface Availability { closed: ReadonlyMap<DateOnly, string>; away: ReadonlySet<string> }
-export const NO_AVAILABILITY: Availability = { closed: new Map(), away: new Set() };
+/** A booked half day: which half, and the hours it takes out of the day. */
+export type HalfDay = { part: "am" | "pm"; hours: number };
+/** What the planner needs to know about availability and nothing more: closure days, whole days away and half days away. */
+export interface Availability { closed: ReadonlyMap<DateOnly, string>; away: ReadonlySet<string>; part: ReadonlyMap<string, HalfDay> }
+export const NO_AVAILABILITY: Availability = { closed: new Map(), away: new Set(), part: new Map() };
 export const awayKey = (employeeId: string, date: DateOnly) => `${employeeId}|${date}`;
+export interface AvailabilityBlock { employee_id: string; day: DateOnly; part?: string | null; hours?: number | string | null }
 
-export function availability(closures: readonly Pick<Closure, "name" | "starts_on" | "ends_on">[], blocks: readonly { employee_id: string; day: DateOnly }[], from: DateOnly, to: DateOnly): Availability {
-  return { closed: closedDays(closures, from, to), away: new Set(blocks.map((b) => awayKey(b.employee_id, b.day))) };
+/**
+ * Reads what the database returns. A row is a half day only when it says "am" or "pm" AND gives the hours taken; anything else
+ * (no part, as before half days existed, or a half with no usable hours) is read as the whole day away, which is the cautious reading.
+ * A morning and an afternoon for the same person and day are a whole day.
+ */
+export function availability(closures: readonly Pick<Closure, "name" | "starts_on" | "ends_on">[], blocks: readonly AvailabilityBlock[], from: DateOnly, to: DateOnly): Availability {
+  const away = new Set<string>(), part = new Map<string, HalfDay>();
+  for (const b of blocks) {
+    const k = awayKey(b.employee_id, b.day), hours = Number(b.hours);
+    if (away.has(k)) continue;
+    const half = (b.part === "am" || b.part === "pm") && Number.isFinite(hours) && hours > 0 ? { part: b.part, hours } as HalfDay : null;
+    const had = part.get(k);
+    if (!half || (had && had.part !== half.part)) { away.add(k); part.delete(k); }
+    else part.set(k, had ? { part: half.part, hours: had.hours + half.hours } : half);
+  }
+  return { closed: closedDays(closures, from, to), away, part };
 }
 
 export type DayBlock = { kind: "closed"; name: string } | { kind: "away" };
 
-/** Why a person cannot be given new work on a day, or null. A closure is reported before absence. */
+/** Why a person cannot be given new work on a day at all, or null. A closure is reported before absence. A half day is not a block. */
 export function dayBlock(av: Availability, employeeId: string, date: DateOnly): DayBlock | null {
   const name = av.closed.get(date);
   if (name !== undefined) return { kind: "closed", name };
   return av.away.has(awayKey(employeeId, date)) ? { kind: "away" } : null;
 }
 
-/** Working hours actually available: the person's pattern, or 0 on a closure day or a day they are away. */
+/** The half of a working day a person is away for, or null. Never reported on a closure day or a whole day away. */
+export function dayPart(av: Availability, employeeId: string, date: DateOnly): HalfDay | null {
+  return dayBlock(av, employeeId, date) ? null : av.part.get(awayKey(employeeId, date)) ?? null;
+}
+export const partLabel = (h: HalfDay) => `Unavailable ${h.part === "am" ? "Morning" : "Afternoon"}`;
+
+/** Working hours actually available: the person's pattern, 0 on a closure day or a day they are away, and the rest of the day on a half day. */
 export function availableHours(patterns: readonly WorkingPattern[], av: Availability, employeeId: string, date: DateOnly): number {
-  return dayBlock(av, employeeId, date) ? 0 : capacityOn(patterns, date);
+  if (dayBlock(av, employeeId, date)) return 0;
+  const cap = capacityOn(patterns, date);
+  return Math.max(0, Math.round((cap - (av.part.get(awayKey(employeeId, date))?.hours ?? 0)) * 100) / 100);
 }
 
 export const blockLabel = (b: DayBlock) => (b.kind === "closed" ? `Closed: ${b.name}` : "Unavailable");
+
+/**
+ * Whether bank holidays are known for a date. GOV.UK publishes whole years, so an import is taken to cover up to 31 December of
+ * its last year and nothing after: a later year is unknown, never assumed to have the same dates.
+ */
+export type HolidayCover = { state: "covered" } | { state: "not_imported" } | { state: "beyond"; knownTo: DateOnly };
+export function holidayCover(settings: { holiday_region: string | null; holidays_from: string | null; holidays_to: string | null } | null | undefined, to: DateOnly): HolidayCover {
+  if (!settings || !settings.holiday_region || !settings.holidays_to || !isDateOnly(settings.holidays_to)) return { state: "not_imported" };
+  const knownTo = `${settings.holidays_to.slice(0, 4)}-12-31`;
+  return to <= knownTo ? { state: "covered" } : { state: "beyond", knownTo };
+}
 
 export function shutdownProblem(name: string, from: string, to: string): string | null {
   if (!name.trim() || name.trim().length > 120) return "Give the shutdown a name of up to 120 characters.";

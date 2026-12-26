@@ -103,7 +103,9 @@ export function sicknessEventText(e: SicknessEvent): string {
 export type AbsenceKind = "sickness" | "leave" | "unavailable" | "pending";
 export type AbsenceScope = "all" | "reports" | "own" | "none";
 export interface AbsencePerson { id: string; full_name: string }
-export interface AbsenceCalendar { scope: AbsenceScope; me: string | null; people: AbsencePerson[]; days: ReadonlyMap<string, AbsenceKind> }
+export type AbsencePart = "full" | "am" | "pm";
+export interface AbsenceDay { kind: AbsenceKind; part: AbsencePart }
+export interface AbsenceCalendar { scope: AbsenceScope; me: string | null; people: AbsencePerson[]; days: ReadonlyMap<string, AbsenceDay> }
 
 const KIND_ORDER: readonly AbsenceKind[] = ["sickness", "leave", "unavailable", "pending"];
 const isKind = (v: unknown): v is AbsenceKind => typeof v === "string" && (KIND_ORDER as readonly string[]).includes(v);
@@ -113,13 +115,16 @@ export function parseAbsenceCalendar(raw: unknown): AbsenceCalendar {
   const o = obj(raw);
   const scope = o["scope"];
   const people = arr(o["people"]).flatMap((x): AbsencePerson[] => { const p = obj(x); const id = str(p["id"]); return id ? [{ id, full_name: str(p["full_name"]) || "Unnamed" }] : []; });
-  const days = new Map<string, AbsenceKind>();
+  const days = new Map<string, AbsenceDay>();
   for (const x of arr(o["days"])) {
     const d = obj(x); const id = str(d["employee_id"]); const date = day(d["day"]); const kind = d["kind"];
     if (!id || !date || !isKind(kind)) continue;
+    // No part (a database from before half days) means the whole day.
+    const part: AbsencePart = d["part"] === "am" || d["part"] === "pm" ? d["part"] : "full";
     const had = days.get(cellKey(id, date));
-    // An actual absence always wins over a request that is still waiting.
-    if (!had || KIND_ORDER.indexOf(kind) < KIND_ORDER.indexOf(had)) days.set(cellKey(id, date), kind);
+    // An actual absence always wins over a request that is still waiting; a morning and an afternoon of the same kind make the day.
+    if (!had || KIND_ORDER.indexOf(kind) < KIND_ORDER.indexOf(had.kind)) days.set(cellKey(id, date), { kind, part });
+    else if (had.kind === kind && had.part !== part) days.set(cellKey(id, date), { kind, part: "full" });
   }
   const me = str(o["me"]) || null;
   // The viewer first, then everyone else by name.
@@ -127,18 +132,19 @@ export function parseAbsenceCalendar(raw: unknown): AbsenceCalendar {
   return { scope: scope === "all" || scope === "reports" || scope === "own" ? scope : "none", me, people, days };
 }
 
-export type AbsenceCell = { kind: "closed"; name: string } | { kind: AbsenceKind } | null;
+export type AbsenceCell = { kind: "closed"; name: string } | { kind: AbsenceKind; part: AbsencePart } | null;
 
 /** One person's day. A closure day is shown as closed for everyone and is never also counted as leave. */
 export function absenceCell(cal: AbsenceCalendar, employeeId: string, date: DateOnly, closed: ReadonlyMap<DateOnly, string>): AbsenceCell {
   const name = closed.get(date);
   if (name !== undefined) return { kind: "closed", name };
-  const kind = cal.days.get(cellKey(employeeId, date));
-  return kind ? { kind } : null;
+  const day = cal.days.get(cellKey(employeeId, date));
+  return day ? { kind: day.kind, part: day.part } : null;
 }
 
 export const ABSENCE_LABEL: Record<AbsenceKind | "closed", string> = { sickness: "Sickness", leave: "Holiday", unavailable: "Unavailable", pending: "Holiday requested", closed: "Closed" };
-export const cellLabel = (c: AbsenceCell): string => (c === null ? "" : c.kind === "closed" ? `Closed: ${c.name}` : ABSENCE_LABEL[c.kind]);
+const PART_SUFFIX: Record<AbsencePart, string> = { full: "", am: " (Morning)", pm: " (Afternoon)" };
+export const cellLabel = (c: AbsenceCell): string => (c === null ? "" : c.kind === "closed" ? `Closed: ${c.name}` : `${ABSENCE_LABEL[c.kind]}${PART_SUFFIX[c.part]}`);
 
 export interface AbsenceSpan { from: DateOnly; to: DateOnly; label: string; kind: AbsenceKind | "closed" }
 

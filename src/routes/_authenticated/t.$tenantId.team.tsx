@@ -18,7 +18,7 @@ import { canSeeTeam } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
 import { dayLabelGB } from "@/lib/domain/home";
 import { teamWeek, type TeamRow } from "@/lib/domain/team";
-import { dayBlock } from "@/lib/domain/calendar";
+import { dayBlock, dayPart } from "@/lib/domain/calendar";
 import { capacityOn } from "@/lib/domain/capacity";
 import { dayKey, formatPlanHours, indexEntries, INTERNAL_ACTIVITIES, isLookahead, lookaheadEnd, lookaheadWeeks, planDay, planTotals, rangeLabel, type Lookahead, type PlanEntry } from "@/lib/domain/planner-view";
 import { indexWhereabouts, placeLabel, whereKey } from "@/lib/domain/whereabouts";
@@ -110,7 +110,7 @@ function TeamPage() {
   const entriesOf = (employeeId: string, date: DateOnly) => byDay.get(dayKey(employeeId, date)) ?? NONE;
   const av = avq.av;
   const dayOf = (employeeId: string, date: DateOnly) =>
-    planDay(capacityOn(patterns.data?.get(employeeId) ?? [], date), av ? dayBlock(av, employeeId, date) : null, entriesOf(employeeId, date).map((e) => e.hours));
+    planDay(capacityOn(patterns.data?.get(employeeId) ?? [], date), av ? dayBlock(av, employeeId, date) : null, entriesOf(employeeId, date).map((e) => e.hours), av ? dayPart(av, employeeId, date) : null);
   // Whereabouts are an extra: if they fail to load the workload is still shown, and the day view says so.
   const placeOf = (employeeId: string, date: DateOnly) => { const w = places.get(whereKey(employeeId, date)); return w ? placeLabel(w.place, w.detail) : null; };
 

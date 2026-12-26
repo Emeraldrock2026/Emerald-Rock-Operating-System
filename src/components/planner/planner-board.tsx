@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DAY_LABELS } from "@/lib/people";
 import { formatDateGB, type DateOnly } from "@/lib/domain/dates";
+import { partLabel } from "@/lib/domain/calendar";
 import { activityOf, formatPlanHours, groupDay, keyMatches, parsePick, pickKey, planTotals, projectColour, shortCode, type Pick, type PlanDay, type PlanEntry, type PlanTotals } from "@/lib/domain/planner-view";
 import { cn } from "@/lib/utils";
 
@@ -120,6 +121,7 @@ const weekday = (d: DateOnly, i: number) => `${DAY_LABELS[i % 7]} ${formatDateGB
 function dayAria(name: string, d: DateOnly, i: number, x: PlanDay, armed: Look | null, place: string | null = null): string {
   const parts = [`${name}, ${DAY_LABELS[i % 7]} ${formatDateGB(d)}`];
   if (x.block) parts.push(x.block.kind === "closed" ? `closed: ${x.block.name}` : "unavailable");
+  if (x.part) parts.push(`unavailable in the ${x.part.part === "am" ? "morning" : "afternoon"}`);
   parts.push(x.block || x.available > 0 || x.booked > 0 ? `${x.booked} of ${x.available} hours booked` : "not a working day");
   if (x.free > 0) parts.push(`${x.free} hours free`);
   if (x.over > 0) parts.push(`over-booked by ${x.over} hours`);
@@ -156,11 +158,12 @@ export const GAP_CHIP = "rounded border border-dashed border-destructive bg-dest
 /** One day in full: every kind of work with its code and hours, leave or closure, the red gap and any clash. */
 export function DayDetail(props: { x: PlanDay; groups: ReturnType<typeof groupDay>; lookOf: LookOf; filter: string; wide?: boolean; place?: string | null }) {
   const { x, groups } = props;
-  const empty = !x.block && groups.length === 0 && x.free === 0 && !props.place;
+  const empty = !x.block && !x.part && groups.length === 0 && x.free === 0 && !props.place;
   return (
     <span className={cn("flex gap-1", props.wide ? "flex-row flex-wrap items-center" : "flex-col")}>
       {x.block?.kind === "closed" ? <span className="plan-closed rounded border px-1 py-0.5 text-[10px] font-semibold uppercase leading-4 tracking-wide" title={x.block.name}>Closed</span> : null}
       {x.block?.kind === "away" ? <span className="rounded bg-plan-leave px-1 py-0.5 text-[10px] font-semibold uppercase leading-4 tracking-wide text-plan-leave-fg">Leave</span> : null}
+      {x.part ? <span className="rounded bg-plan-leave px-1 py-0.5 text-[10px] font-semibold uppercase leading-4 tracking-wide text-plan-leave-fg" title={`${partLabel(x.part)}: ${formatPlanHours(x.part.hours)} of the day is leave or absence`}>{x.part.part === "am" ? "AM Away" : "PM Away"}</span> : null}
       {groups.map((g) => { const l = props.lookOf(g.kind, g.ref); return (
         <span key={g.key} style={l.style} title={`${l.full}: ${formatPlanHours(g.hours)}`}
           className={cn("flex items-center justify-between gap-1 rounded px-1 py-0.5 font-mono text-[11px] leading-4", props.filter && props.filter !== g.key && "opacity-30")}>

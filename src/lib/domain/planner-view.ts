@@ -1,4 +1,4 @@
-import type { DayBlock } from "./calendar";
+import type { DayBlock, HalfDay } from "./calendar";
 import { roundHours } from "./capacity";
 import { addDays, formatDateGB, startOfWeek, type DateOnly } from "./dates";
 
@@ -76,14 +76,16 @@ export interface PlanDay {
   /** Work sitting on a closure day or on approved leave. Reported apart from over-booking. */
   clash: boolean;
   block: DayBlock | null;
+  /** A booked half day: the rest of the day is still available. Null on a whole day away or a closure day. */
+  part: HalfDay | null;
 }
 
 /** One person's day. `hours` must be every booking that day, whatever filter the screen is showing. */
-export function planDay(patternHours: number, block: DayBlock | null, hours: readonly number[]): PlanDay {
+export function planDay(patternHours: number, block: DayBlock | null, hours: readonly number[], part: HalfDay | null = null): PlanDay {
   const booked = roundHours(hours.reduce((s, h) => s + h, 0));
-  if (block) return { available: 0, booked, free: 0, over: 0, clash: booked > 0, block };
-  const available = Math.max(0, patternHours);
-  return { available, booked, free: Math.max(0, roundHours(available - booked)), over: Math.max(0, roundHours(booked - available)), clash: false, block: null };
+  if (block) return { available: 0, booked, free: 0, over: 0, clash: booked > 0, block, part: null };
+  const available = Math.max(0, roundHours(patternHours - (part?.hours ?? 0)));
+  return { available, booked, free: Math.max(0, roundHours(available - booked)), over: Math.max(0, roundHours(booked - available)), clash: false, block: null, part: part && patternHours > 0 ? part : null };
 }
 
 export interface PlanTotals { available: number; booked: number; free: number; over: number; gapDays: number; overDays: number; clashDays: number }

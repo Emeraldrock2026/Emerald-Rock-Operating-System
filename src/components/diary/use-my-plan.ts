@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { makeLook } from "@/components/planner/planner-board";
 import { useAvailability } from "@/lib/calendar-data";
 import { whereaboutsQuery } from "@/lib/diary-data";
-import { dayBlock } from "@/lib/domain/calendar";
+import { dayBlock, dayPart } from "@/lib/domain/calendar";
 import { capacityOn } from "@/lib/domain/capacity";
 import type { DateOnly } from "@/lib/domain/dates";
 import { planDay, type PlanDay, type PlanEntry } from "@/lib/domain/planner-view";
@@ -49,7 +49,7 @@ export function useMyPlan(tenantId: string, employeeId: string, from: DateOnly, 
     noPattern: can.plan && patterns.data !== undefined && !own.some((p) => p.effectiveFrom <= to),
     lookOf, entriesOf,
     blockOf: (d: DateOnly) => (av ? dayBlock(av, employeeId, d) : null),
-    dayOf: (d: DateOnly): PlanDay => planDay(capacityOn(own, d), av ? dayBlock(av, employeeId, d) : null, entriesOf(d).map((e) => e.hours)),
+    dayOf: (d: DateOnly): PlanDay => planDay(capacityOn(own, d), av ? dayBlock(av, employeeId, d) : null, entriesOf(d).map((e) => e.hours), av ? dayPart(av, employeeId, d) : null),
     placeOf: (d: DateOnly): Whereabouts | undefined => places.get(d),
     refetch: () => { for (const q of [plan, patterns, where]) if (q.error) void q.refetch(); if (avq.error) avq.refetch(); },
   };

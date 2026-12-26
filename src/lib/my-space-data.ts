@@ -44,7 +44,7 @@ export const leaveQuery = (tenantId: string, employeeId: string) => queryOptions
   queryFn: async () => {
     const [p, r] = await Promise.all([
       supabase.from("leave_periods").select("id, starts_on, ends_on, entitlement_hours, note, version").eq("tenant_id", tenantId).eq("employee_id", employeeId).order("starts_on", { ascending: false }).limit(100),
-      supabase.from("leave_requests").select("id, period_id, starts_on, ends_on, hours, status, note, decision_note, requested_at, decided_at, version").eq("tenant_id", tenantId).eq("employee_id", employeeId).order("starts_on", { ascending: false }).order("id").limit(1000),
+      supabase.from("leave_requests").select("id, period_id, starts_on, ends_on, hours, day_hours, status, note, decision_note, requested_at, decided_at, version").eq("tenant_id", tenantId).eq("employee_id", employeeId).order("starts_on", { ascending: false }).order("id").limit(1000),
     ]);
     return {
       periods: (must(p) ?? []).map((x) => ({ ...x, entitlement_hours: Number(x.entitlement_hours) })),

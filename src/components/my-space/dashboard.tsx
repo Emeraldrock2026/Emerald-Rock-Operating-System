@@ -71,6 +71,7 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
                 <p className="flex flex-wrap items-center gap-2" aria-label="Today's summary">
                   {today.block?.kind === "closed" ? <span className="plan-closed rounded border px-1.5 py-0.5 text-xs font-semibold">Closed: {today.block.name}</span> : null}
                   {today.block?.kind === "away" ? <span className="rounded bg-plan-leave px-1.5 py-0.5 text-xs font-semibold text-plan-leave-fg">Unavailable (leave or absence)</span> : null}
+                  {today.part ? <span className="rounded bg-plan-leave px-1.5 py-0.5 text-xs font-semibold text-plan-leave-fg">{today.part.part === "am" ? "Unavailable This Morning" : "Unavailable This Afternoon"} (leave)</span> : null}
                   {!p.planOn ? <span className="text-muted-foreground">Planned work isn't shown because planning isn't switched on for you.</span>
                     : p.noPattern ? <span className="text-muted-foreground">Your working hours aren't set, so free hours can't be shown.</span>
                     : today.block || today.available > 0 || today.booked > 0 ? <span className="font-medium">{today.booked} of {today.available} h planned</span>

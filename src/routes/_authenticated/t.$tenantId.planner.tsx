@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useTenant } from "@/lib/use-tenant";
 import { can } from "@/lib/domain/permissions";
 import { isDateOnly, startOfWeek, todayIn, type DateOnly } from "@/lib/domain/dates";
-import { dayBlock, NO_AVAILABILITY } from "@/lib/domain/calendar";
+import { dayBlock, dayPart, NO_AVAILABILITY } from "@/lib/domain/calendar";
 import { useAvailability } from "@/lib/calendar-data";
 import { capacityOn } from "@/lib/domain/capacity";
 import { canReceiveAllocations } from "@/lib/domain/planner";
@@ -102,7 +102,7 @@ function Planner() {
   const entriesOf = (employeeId: string, date: DateOnly) => byDay.get(dayKey(employeeId, date)) ?? NONE;
   // Gaps and clashes always use every booking of the day, whatever filter is showing: a filter must never invent free hours.
   const dayOf = (employeeId: string, date: DateOnly) =>
-    planDay(capacityOn(patterns.data?.get(employeeId) ?? [], date), dayBlock(av, employeeId, date), entriesOf(employeeId, date).map((e) => e.hours));
+    planDay(capacityOn(patterns.data?.get(employeeId) ?? [], date), dayBlock(av, employeeId, date), entriesOf(employeeId, date).map((e) => e.hours), dayPart(av, employeeId, date));
 
   const loading = people.isLoading || patterns.isLoading || projects.isLoading || plan.isLoading || (!avq.av && !avq.error);
   const err = people.error || patterns.error || projects.error || plan.error || avq.error;

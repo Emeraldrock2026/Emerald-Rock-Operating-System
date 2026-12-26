@@ -1,4 +1,4 @@
-import { dayBlock, NO_AVAILABILITY, type Availability } from "./calendar";
+import { availableHours, dayBlock, NO_AVAILABILITY, type Availability } from "./calendar";
 import { capacityOn, dayFigures, roundHours, type WorkingPattern } from "./capacity";
 import type { DateOnly } from "./dates";
 
@@ -52,7 +52,7 @@ export function teamWeek(
     let clashDays = 0, clashHours = 0, awayDays = 0;
     const figs = days.map((d) => {
       const hours = allocations.filter((a) => a.employee_id === p.id && a.allocation_date === d && a.hours > 0).map((a) => a.hours);
-      if (!dayBlock(av, p.id, d)) return dayFigures(hours, capacityOn(own, d));
+      if (!dayBlock(av, p.id, d)) return dayFigures(hours, availableHours(own, av, p.id, d));
       const f = dayFigures(hours, 0);
       if (f.allocated > 0) { clashDays += 1; clashHours += f.allocated; }
       if (capacityOn(own, d) > 0) awayDays += 1;

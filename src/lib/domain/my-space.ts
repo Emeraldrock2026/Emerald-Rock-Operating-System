@@ -1,5 +1,6 @@
 import { capacityOn, roundHours, type WorkingPattern } from "./capacity";
 import { addDays, isDateOnly, type DateOnly } from "./dates";
+import { leaveParts, PART_PROBLEM_TEXT, partsClash, requestEnds, requestParts, type DayPart, type LeavePartDay } from "./leave-days";
 
 /**
  * My space: the eight personal sections. These rules mirror the database, which is the source of truth
@@ -39,7 +40,7 @@ export function quarterOf(date: DateOnly): { year: number; quarter: number } {
 
 // ---- Annual leave ----
 export interface LeavePeriod { id: string; starts_on: DateOnly; ends_on: DateOnly; entitlement_hours: number }
-export interface LeaveRequest { id: string; period_id: string; starts_on: DateOnly; ends_on: DateOnly; hours: number; status: string }
+export interface LeaveRequest { id: string; period_id: string; starts_on: DateOnly; ends_on: DateOnly; hours: number; status: string; day_hours?: unknown }
 
 const COUNTED = ["pending", "approved"];
 
@@ -72,31 +73,36 @@ export function leaveBalance(period: LeavePeriod, requests: readonly LeaveReques
   return { entitlement: period.entitlement_hours, booked, pending, remaining: roundHours(period.entitlement_hours - booked - pending) };
 }
 
-export type LeaveProblem = "bad_dates" | "outside_period" | "no_pattern" | "no_hours" | "overlap" | "overbooked";
+export type LeaveProblem = "bad_dates" | "outside_period" | "no_pattern" | "no_hours" | "overlap" | "overbooked" | "first_part" | "last_part" | "part_not_working";
 
 export const LEAVE_PROBLEM_TEXT: Record<LeaveProblem, string> = {
   bad_dates: "Choose a first and last day, with the last day on or after the first (up to a year).",
   outside_period: "Those dates aren't inside one of your leave periods. An Owner/Admin sets leave periods.",
   no_pattern: "Working hours aren't set for some of those dates, so the leave can't be counted.",
   no_hours: "You have no working hours on those dates once closure days are left out.",
-  overlap: "You already have leave requested or booked on some of those dates.",
+  overlap: "You already have leave requested or booked on some of those dates. Two requests can share a day only as a morning and an afternoon.",
   overbooked: "That is more than the hours remaining in this leave period.",
+  first_part: PART_PROBLEM_TEXT.first_part, last_part: PART_PROBLEM_TEXT.last_part, part_not_working: PART_PROBLEM_TEXT.part_not_working,
 };
 
-/** The same checks the database makes, so the form can explain a refusal before sending. */
-export function leaveRequestCheck(input: { from: string; to: string; periods: readonly LeavePeriod[]; requests: readonly LeaveRequest[]; patterns: readonly WorkingPattern[]; closed?: ReadonlyMap<DateOnly, string> }):
-  { problem: LeaveProblem | null; hours: number; days: { date: DateOnly; hours: number }[]; closed: { date: DateOnly; name: string }[]; period: LeavePeriod | null; remainingAfter: number | null } {
+/** The same checks the database makes, so the form can explain a refusal before sending. `first` and `last` are the parts of the first and last day. */
+export function leaveRequestCheck(input: { from: string; to: string; periods: readonly LeavePeriod[]; requests: readonly LeaveRequest[]; patterns: readonly WorkingPattern[]; closed?: ReadonlyMap<DateOnly, string>; first?: DayPart; last?: DayPart }):
+  { problem: LeaveProblem | null; hours: number; days: LeavePartDay[]; dayCount: number; closed: { date: DateOnly; name: string }[]; period: LeavePeriod | null; remainingAfter: number | null } {
   const { from, to, periods, requests, patterns } = input;
-  const none = { hours: 0, days: [], closed: [], period: null, remainingAfter: null };
+  const none = { hours: 0, days: [], dayCount: 0, closed: [], period: null, remainingAfter: null };
   if (!isDateOnly(from) || !isDateOnly(to) || to < from || addDays(from, 365) < to) return { problem: "bad_dates", ...none };
+  const first = input.first ?? "full", last = from === to ? first : input.last ?? "full";
   const period = periods.find((p) => p.starts_on <= from && p.ends_on >= to) ?? null;
   if (!period) return { problem: "outside_period", ...none };
   const d = leaveDays(patterns, from, to, input.closed);
   if (d.missing.length) return { problem: "no_pattern", ...none, period };
-  const remainingAfter = roundHours(leaveBalance(period, requests).remaining - d.total);
-  const base = { hours: d.total, days: d.days, closed: d.closed, period, remainingAfter };
-  if (d.total <= 0) return { problem: "no_hours", ...base };
-  if (requests.some((r) => COUNTED.includes(r.status) && r.starts_on <= to && r.ends_on >= from)) return { problem: "overlap", ...base };
+  const parts = leaveParts(d.days, from, to, first, last);
+  if (parts.problem && parts.problem !== "no_hours") return { problem: parts.problem, ...none, closed: d.closed, period };
+  const remainingAfter = roundHours(leaveBalance(period, requests).remaining - parts.hours);
+  const base = { hours: parts.hours, days: parts.days, dayCount: parts.dayCount, closed: d.closed, period, remainingAfter };
+  if (parts.hours <= 0) return { problem: "no_hours", ...base };
+  const mine = requestParts({ starts_on: from, ends_on: to, first, last });
+  if (requests.some((r) => COUNTED.includes(r.status) && r.starts_on <= to && r.ends_on >= from && partsClash(mine, requestParts({ starts_on: r.starts_on, ends_on: r.ends_on, ...requestEnds(r) })))) return { problem: "overlap", ...base };
   if (remainingAfter < 0) return { problem: "overbooked", ...base };
   return { problem: null, ...base };
 }

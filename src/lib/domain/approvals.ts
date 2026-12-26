@@ -57,7 +57,7 @@ export function parseInbox(json: unknown): ApprovalInbox {
     leave: list(o["leave"]).filter((r) => str(r["id"])).map((r) => ({
       id: str(r["id"]), version: count(r["version"]), employee_id: str(r["employee_id"]), person: str(r["person"]) || "Unknown person",
       starts_on: str(r["starts_on"]), ends_on: str(r["ends_on"]), hours: round2(num(r["hours"])),
-      days: list(r["day_hours"]).map((d) => ({ date: str(d["date"]), hours: round2(num(d["hours"])) })).filter((d) => d.date && d.hours > 0),
+      days: list(r["day_hours"]).map((d) => ({ date: str(d["date"]), hours: round2(num(d["hours"])), part: (d["part"] === "am" || d["part"] === "pm" ? d["part"] : "full") as "full" | "am" | "pm" })).filter((d) => d.date && d.hours > 0),
       note: str(r["note"]).trim(), requested_at: str(r["requested_at"]) || null,
     })),
   };

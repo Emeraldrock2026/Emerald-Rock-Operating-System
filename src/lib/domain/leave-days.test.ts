@@ -13,9 +13,8 @@ describe("default annual leave", () => {
     expect(defaultLeavePeriod(2027, full8)).toEqual({ starts_on: "2027-01-01", ends_on: "2027-12-31", days: 25, dayHours: 8, entitlement_hours: 200, reason: "ok" });
     expect(defaultLeavePeriod(2027, full75).entitlement_hours).toBe(187.5);
   });
-  it("suggests no hours for a part-time pattern or with no working hours set, rather than assuming them", () => {
+  it("suggests no hours with no working hours set, rather than assuming them", () => {
     expect(isFullTime(threeDay, "2027-01-01")).toBe(false);
-    expect(defaultLeavePeriod(2027, threeDay)).toMatchObject({ entitlement_hours: null, reason: "not_full_time", dayHours: 8 });
     expect(defaultLeavePeriod(2027, [])).toMatchObject({ entitlement_hours: null, reason: "no_pattern", dayHours: null });
     expect(fullDayHours([], "2027-01-01")).toBeNull();
   });

@@ -1,6 +1,6 @@
 import { addDays, type DateOnly } from "./dates";
 import { capacityOn, type WorkingPattern } from "./capacity";
-import { dayBlock, type Availability } from "./calendar";
+import { dayBlock, dayPart, type Availability } from "./calendar";
 
 /**
  * Project hours review: lifetime APPROVED project hours against the project's budget hours.
@@ -92,9 +92,11 @@ export function weekAvailable(patterns: readonly WorkingPattern[], av: Availabil
     const d = addDays(weekStart, i);
     const b = dayBlock(av, employeeId, d);
     const pattern = capacityOn(patterns, d);
+    // A booked half day takes its hours out of the day; the rest is still working time.
+    const half = Math.min(pattern, dayPart(av, employeeId, d)?.hours ?? 0);
     blocked.push(b ? (b.kind === "closed" ? b.name : "Booked leave") : null);
-    days.push(b ? 0 : pattern);
-    if (b) blockedHours += pattern;
+    days.push(b ? 0 : round2(pattern - half));
+    blockedHours += b ? pattern : half;
   }
   return { days, total: round2(days.reduce((s, h) => s + h, 0)), blocked, blockedHours: round2(blockedHours) };
 }
