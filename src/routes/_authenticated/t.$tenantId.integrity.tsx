@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { CheckStatus } from "@/lib/domain/programme-integrity/types";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
 import { useSectionNav } from "@/components/app/section-nav";
@@ -10,6 +10,8 @@ import { canUseProgrammeIntegrity, projectBinding } from "@/lib/domain/programme
 import { integrityProjectQuery, integrityProjectModuleQuery } from "@/lib/programme-integrity-data";
 import { friendlyError } from "@/lib/db-errors";
 import { useTenant } from "@/lib/use-tenant";
+import { useEffect, useState } from "react";
+import { integritySession } from "@/lib/integrity-session";
 
 const VIEWS = ["comparison", "contract", "river"] as const;
 export type IntegrityView = (typeof VIEWS)[number] | "assessment";
@@ -57,6 +59,27 @@ function IntegrityPage() {
     items: canUse ? [{ value: "assessment", label: "Assessment" }, { value: "comparison", label: "Revision comparison" }, { value: "contract", label: "Contract review" }, { value: "river", label: "For River" }] : [],
     onSelect: (v) => void navigate({ to: ".", search: v === "assessment" ? keep : { ...keep, view: v as (typeof VIEWS)[number] } }),
   });
+  // Arriving with a project in the address always asks the database again, rather than trusting an earlier answer still in memory,
+  // so a result kept from earlier is only shown again to someone who can still open that project with Programmes on.
+  const qc = useQueryClient();
+  const [rechecked, setRechecked] = useState<string | null>(null);
+  const wanted = canUse ? search.project ?? null : null;
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    void (async () => {
+      try { if (await qc.fetchQuery({ ...integrityProjectQuery(tenantId, wanted), staleTime: 0 })) await qc.fetchQuery({ ...integrityProjectModuleQuery(tenantId, wanted), staleTime: 0 }); }
+      catch { /* the queries above hold the error and it is shown below */ }
+      if (live) setRechecked(wanted);
+    })();
+    return () => { live = false; };
+  }, [qc, tenantId, wanted]);
+  const loading = !!search.project && (rechecked !== search.project || projects.isLoading || (!!project && modules.isLoading));
+  const error = projects.error ?? modules.error;
+  const binding = search.project ? projectBinding({ canUse, projectReadable: !!project, programmesOnForProject: modules.data ?? false }) : "allowed";
+  // A kept result is shown only after these same checks pass again; once they say no, it is dropped rather than left waiting.
+  const lost = !canUse || (!loading && !error && binding !== "allowed");
+  useEffect(() => { if (lost) integritySession.drop(tenantId, user.id, search.project ?? null); }, [lost, tenantId, user.id, search.project]);
   if (!canUse) return (
     <div className="max-w-lg rounded-lg border border-border bg-card p-6">
       <h1 className="text-lg font-semibold text-foreground">You can't use the programme integrity check</h1>
@@ -64,9 +87,6 @@ function IntegrityPage() {
       <Button asChild className="mt-4"><Link to="/t/$tenantId" params={{ tenantId }}>Back to Home</Link></Button>
     </div>
   );
-  const loading = !!search.project && (projects.isLoading || (!!project && modules.isLoading));
-  const error = projects.error ?? modules.error;
-  const binding = search.project ? projectBinding({ canUse, projectReadable: !!project, programmesOnForProject: modules.data ?? false }) : "allowed";
   const header = (
     <PageHeader
       title="Programme Integrity"

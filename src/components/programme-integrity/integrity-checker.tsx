@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileUp, Play, Plus, Trash2 } from "lucide-react";
+import { FileUp, Play, Plus, Trash2, X } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { riverSession } from "@/lib/river-session";
+import { integritySession } from "@/lib/integrity-session";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -86,31 +87,42 @@ function FileSlot({ id, label, hint, s }: { id: string; label: string; hint: str
 }
 
 export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenantId, userId, reviewer, businessName, brand, project }: { brand: { colour: string; logoPath: string | null; timezone: string }; view: View; query: string; filter: CheckStatus | "all"; onQuery: (q: string) => void; onFilter: (s: CheckStatus | "all") => void; tenantId: string; userId: string; reviewer: string; businessName: string; project: { id: string; reference: string; name: string } | null }) {
-  const [result, setResult] = useState<SessionAssessment | null>(null);
+  const projectId = project?.id ?? null;
+  // A check finished earlier in this tab, for this same person, business and project. The page that renders this has just rechecked access.
+  const [kept] = useState(() => integritySession.read(tenantId, userId, projectId));
+  const [result, setResult] = useState<SessionAssessment | null>(kept?.result ?? null);
+  const [restored, setRestored] = useState(!!kept);
   const [stale, setStale] = useState(false);
   const touched = () => setStale(true);
   const [sameProgramme, setSameProgramme] = useState(false);
-  const current = useSlot(() => { setResult(null); setStale(false); }), baseline = useSlot(() => { setSameProgramme(false); touched(); });
+  const current = useSlot(() => { setResult(null); setRestored(false); setStale(false); }), baseline = useSlot(() => { setSameProgramme(false); touched(); });
   const [form, setFormState] = useState<ProfileForm>(emptyProfileForm);
   const setForm = (patch: Partial<ProfileForm>) => { setFormState((f) => ({ ...f, ...patch })); touched(); };
   const [dataDate, setDataDate] = useState("");
-  const [revision, setRevision] = useState("");
+  const [revision, setRevision] = useState(kept?.revision ?? "");
   const [milestones, setMilestones] = useState<{ id: string; date: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const activeCheck = useRef<(() => void) | null>(null);
   useEffect(() => () => activeCheck.current?.(), []);
-  const [contractForm, setContractForm] = useState("NEC4");
-  const [review, setReview] = useState<Record<string, ReviewEntry>>({});
+  const [contractForm, setContractForm] = useState(kept?.contractForm ?? "NEC4");
+  const [review, setReview] = useState<Record<string, ReviewEntry>>(kept?.review ?? {});
   const ready = current.slot.loaded?.state === "ready" ? current.slot.loaded : null;
   const base = baseline.slot.loaded?.state === "ready" ? baseline.slot.loaded : null;
   const needsDate = !!ready && !isScheduleDate(ready.programme.dataDate);
-  const labels = useMemo(() => new Map((ready?.programme.activities ?? []).map((a) => [a.uid, { code: a.code ?? a.uid, name: a.name ?? "" }])), [ready]);
+  const fileLabels = useMemo(() => new Map((ready?.programme.activities ?? []).map((a) => [a.uid, { code: a.code ?? a.uid, name: a.name ?? "" }])), [ready]);
+  const labels = restored && kept ? kept.labels : fileLabels;
+  // Memory only, and only the result and what the report prints: never the chosen file. Cleared when there is no result.
+  useEffect(() => {
+    if (result) integritySession.hold(tenantId, userId, projectId, { result, labels, revision, contractForm, review });
+    else integritySession.drop(tenantId, userId, projectId);
+  }, [result, labels, revision, contractForm, review, tenantId, userId, projectId]);
+  const clearResult = () => { setResult(null); setRestored(false); setStale(false); setError(null); };
 
   const run = async () => {
     if (running) return;
     setError(null);
-    if (!ready) return setError("Choose the current programme file first.");
+    if (!ready) return setError(restored ? "Choose the current programme file again to run a new check. The file itself is not kept, only the result below." : "Choose the current programme file first.");
     if (baseline.slot.error) return setError("The baseline file couldn't be read. Choose a valid baseline or clear that file before running the check.");
     if (baseline.slot.loaded && !base) return setError("Choose which project in the baseline file to use, or remove the baseline.");
     if (base && !sameProgramme) return setError("Confirm that the baseline file is the accepted baseline for this same programme, or remove it.");
@@ -128,7 +140,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
       setRunning(true);
       const job = integrityJob<SessionAssessment>({ type: "run", input: { current: ready, baseline: base, confirmedDataDate: needsDate ? dataDate : undefined, profile: profile.profile, contractMilestones, context: { tenantId, projectId: project?.id ?? null, userId }, now: new Date() } });
       activeCheck.current = job.cancel;
-      setResult(await job.result); setStale(false);
+      setResult(await job.result); setRestored(false); setStale(false);
     } catch (e) { setError(e instanceof IntegrityInputError ? e.message : "The check couldn't run."); }
     finally { setRunning(false); activeCheck.current = null; }
   };
@@ -142,7 +154,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
   };
   const sessionNote = (
     <p className="mb-5 rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground print:hidden" role="note">
-      <strong>Session only{PERSISTENCE_AVAILABLE ? "" : " — nothing is saved"}.</strong> The file is read in your browser and is not uploaded or stored. The result disappears when you leave this page, so download the report if you need to keep it.
+      <strong>Session only{PERSISTENCE_AVAILABLE ? "" : " — nothing is saved"}.</strong> The file is read in your browser and is not uploaded or stored. The latest result is kept in this browser tab's memory only, so you can go to River and come back; it is cleared when you reload, sign out, switch business, choose another file or clear it. Download the report if you need to keep it.
       {project ? <> It will be labelled {project.reference} {project.name}, but it is not added to that project's Programmes register.</> : null}
     </p>
   );
@@ -245,11 +257,13 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
           <Button type="button" className="h-11 px-5" onClick={() => void run()} disabled={running || current.slot.busy || baseline.slot.busy}><Play aria-hidden /> {running ? "Checking…" : result ? "Run check again" : "Run check"}</Button>
           {running ? <Button type="button" variant="outline" className="h-11" onClick={() => activeCheck.current?.()}>Cancel check</Button> : null}
+          {result && !running ? <Button type="button" variant="outline" className="h-11" onClick={clearResult}><X aria-hidden /> Clear result</Button> : null}
           <p className="min-w-0 flex-1 text-xs text-muted-foreground">The same file and profile always give the same result. No AI is used and the programme is not rescheduled.</p>
         </div>
         {error ? <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
       </section>
 
+      {result && restored ? <p role="status" className="mb-3 rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground print:hidden"><strong>Result kept from earlier in this session.</strong> It is exactly the check you ran on {result.audit.source.fileName}; nothing was recalculated. The file itself is not kept, so choose it again to run a new check.</p> : null}
       {result ? <IntegrityResults onAskRiver={askRiver} result={result} query={query} filter={filter} onQuery={onQuery} onFilter={onFilter} stale={stale} labels={labels} businessName={businessName} brand={brand} revision={revision} project={project} contractForm={contractForm} review={review} /> : (
         <div className="rounded-lg border border-dashed border-border p-6 text-center print:hidden">
           <FileUp className="mx-auto size-8 text-muted-foreground" aria-hidden />

@@ -294,4 +294,5 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 ## Release verification (26/12/2026, requested 19:18)
 - [x] Programme Integrity: fictional good/bad P6 XER pair (7 rule tests), multi-project, missing data date, unusable files, PDF inspection, clearer unsupported-format wording; release.py 7 checks at 1280 and 390
 - [x] Build clean, 1,073 rule tests; River 25, Integrity 33, release 7, People invite 9, Settings invitations 7, core 12 at both widths; River provider left off
-- [ ] Open: people/add_and_invite.py and people/detail_sign_in.py still describe the People controls replaced by commit ef0b3b4 and fail; invite.py covers the current ones. Retire or rewrite on Dan's say.
+- [x] people/add_and_invite.py (8) and people/detail_sign_in.py (6) rewritten for the current People controls; pass at 1280 and 390
+- [x] Programme Integrity result kept in tab memory across Ask River and back, access rechecked, return link in River; return_journey.py 7 at both widths; 1,079 rule tests

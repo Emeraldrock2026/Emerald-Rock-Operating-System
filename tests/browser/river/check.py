@@ -318,6 +318,8 @@ async def handoff(browser):
         await no_sideways_scroll(page); await page.screenshot(path=str(OUT/f'handoff-{W}.png'))
         # The check itself is untouched: the same file gives the same score and coverage after River was used.
         nav=await main_nav(page); await nav.get_by_role('link',name='Programme Integrity',exact=True).click()
+        kept=page.get_by_role('region',name='Assessment result',exact=True)
+        await expect(kept.get_by_text('64.96',exact=True)).to_be_visible(); await expect(kept.get_by_text('90.13%',exact=True)).to_be_visible()
         await run_demo(page)
         for name in ['PDF report','Spreadsheet (CSV)','Full report (JSON)','Ask River']: await in_view(page,page.get_by_role('button',name=name,exact=True))
         assert not errs,errs
@@ -343,4 +345,4 @@ async def main():
         b=await p.chromium.launch(headless=True)
         await journey(b); await not_connected(b); await refusals(b); await menu_gates(b); await handoff(b); await b.close()
     print(f'{OK} checks passed at {W}')
-asyncio.run(main())
+if __name__=='__main__': asyncio.run(main())

@@ -21,7 +21,8 @@ signed-in person, sends one bounded request to a model, and shows the answer. It
 | Access checks, context loading, model adapter | `src/lib/river.server.ts` |
 | The two server functions and the allowlisted reads | `src/lib/river.functions.ts` |
 | Ask River from a completed check | `src/components/programme-integrity/integrity-{checker,results,extras}.tsx` |
-| Tests | `src/lib/domain/river/river.test.ts`, `src/lib/river.server.test.ts`, `src/lib/river-session.test.ts`, `tests/browser/river/check.py` |
+| Result kept for the way back (tab memory only, access rechecked) | `src/lib/integrity-session.ts`, link in `src/components/river/river-chat.tsx` |
+| Tests | `src/lib/domain/river/river.test.ts`, `src/lib/river.server.test.ts`, `src/lib/river-session.test.ts`, `tests/browser/river/check.py`, `tests/browser/river/return_journey.py` |
 
 ## What River is given
 

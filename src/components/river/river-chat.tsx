@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { FileCheck2, Folder, KeyRound, Send, Square, Trash2, X } from "lucide-react";
+import { ArrowLeft, FileCheck2, Folder, KeyRound, Send, Square, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,6 +11,7 @@ import { RIVER_LIMITS, riverSuggestions, type RiverMessage, type RiverSource } f
 import { RIVER_FAILURE } from "@/lib/domain/river/provider";
 import { askRiver, getRiverContext } from "@/lib/river.functions";
 import { riverSession, useRiverSession, type RiverChatItem } from "@/lib/river-session";
+import { useHeldCheck } from "@/lib/integrity-session";
 
 const NONE = "none";
 /** A question that failed is put back in the box, so it is not also sent again as part of the history. */
@@ -34,6 +35,7 @@ function SourceLine({ source, tenantId }: { source: RiverSource; tenantId: strin
 
 export function RiverChat({ tenantId, userId, businessName, projectId, onProject }: { tenantId: string; userId: string; businessName: string; projectId: string | null; onProject: (id: string | null) => void }) {
   const session = useRiverSession(tenantId, userId);
+  const held = useHeldCheck(tenantId, userId);
   const getContext = useServerFn(getRiverContext), ask = useServerFn(askRiver);
   const context = useQuery({ queryKey: ["tenant", tenantId, "river", "context", projectId ?? NONE], queryFn: () => getContext({ data: { tenantId, projectId } }), staleTime: 30_000, retry: false });
   const [busy, setBusy] = useState(false), [slow, setSlow] = useState(false);
@@ -189,6 +191,12 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
               </li>
             ) : null}
           </ul>
+          {held ? (
+            <p className="mt-4 border-t border-border pt-3 text-sm">
+              <Link to="/t/$tenantId/integrity" params={{ tenantId }} search={held.projectId ? { project: held.projectId } : {}} className="inline-flex min-h-11 min-w-0 items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"><ArrowLeft className="size-4 shrink-0" aria-hidden /><span className="min-w-0 break-words">Back to your programme check</span></Link>
+              <span className="block text-xs text-muted-foreground">{held.name}. The result is still there, unchanged, until you reload or sign out.</span>
+            </p>
+          ) : null}
         </div>
 
         <details className="rounded-lg border border-border bg-card p-4 text-sm">

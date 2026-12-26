@@ -36,6 +36,8 @@ import { APP_NAME, ROLE_LABEL } from "@/lib/labels";
 import { forgetOtherTenants, isUsable, myMembershipsQuery, type TenantContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { riverSession } from "@/lib/river-session";
+import { integritySession } from "@/lib/integrity-session";
+import { canUseProgrammeIntegrity } from "@/lib/domain/programme-integrity/access";
 
 const ICONS: Record<NavKey, LucideIcon> = { home: Home, projects: Folder, resources: CalendarRange, integrity: ShieldCheck, river: Waves, people: Users, space: UserRound, business: Layers };
 const AREA_LABEL: Partial<Record<Area, string>> = { projects: "Projects", resources: "Resources", people: "People", business: "Business", settings: "Settings" };
@@ -64,7 +66,10 @@ function useActivePage(tenantId: string): { path: string; search: Record<string,
 export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { id: string; email: string }; children: ReactNode }) {
   const tenant = ctx.tenant!;
   // A River conversation belongs to one person in one business: anything held for another is dropped on arrival.
-  useEffect(() => { riverSession.keepOnly(tenant.id, user.id); }, [tenant.id, user.id]);
+  useEffect(() => { riverSession.keepOnly(tenant.id, user.id); integritySession.keepOnly(tenant.id, user.id); }, [tenant.id, user.id]);
+  // A kept programme check does not outlive the checker being available to this person here.
+  const integrityOn = canUseProgrammeIntegrity(ctx.access);
+  useEffect(() => { if (!integrityOn) integritySession.reset(); }, [integrityOn]);
   // Branding goes on <html> before paint so dialogs and menus (rendered outside this tree) match,
   // and is removed when leaving the business so the next one never shows the previous colours.
   useLayoutEffect(() => {

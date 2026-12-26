@@ -45,7 +45,7 @@ describe("River's in-memory session", () => {
     riverSession.reset();
     expect(riverSession.read(T, "u1").attachment).toBeNull();
     expect(readFileSync("src/components/app/sign-out.ts", "utf8")).toContain("riverSession.reset()");
-    expect(readFileSync("src/routes/__root.tsx", "utf8")).toMatch(/SIGNED_OUT"\) \{ queryClient\.clear\(\); riverSession\.reset\(\); \}/);
+    expect(readFileSync("src/routes/__root.tsx", "utf8")).toMatch(/SIGNED_OUT"\) \{ queryClient\.clear\(\); riverSession\.reset\(\); integritySession\.reset\(\); \}/);
   });
   it("leaves a failed question out of what is sent next, so it is not asked twice", () => {
     const items: RiverChatItem[] = [
