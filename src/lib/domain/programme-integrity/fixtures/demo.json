@@ -1,0 +1,14 @@
+{
+  "name": "Synthetic construction demonstration",
+  "sourceFormat": "normalized",
+  "dataDate": "2026-12-26T17:00:00",
+  "calendarIds": ["CAL1"],
+  "activities": [
+    {"uid":"1","code":"A100","name":"Start","kind":"milestone","status":"complete","actualStart":"2026-12-14T08:00:00","actualFinish":"2026-12-14T08:00:00","start":"2026-12-14T08:00:00","finish":"2026-12-14T08:00:00","durationHours":0,"totalFloatHours":0,"hardConstraint":false,"calendarId":"CAL1","wbs":"1","critical":true},
+    {"uid":"2","code":"A110","name":"Mobilisation","kind":"task","status":"complete","actualStart":"2026-12-14T08:00:00","actualFinish":"2026-12-18T17:00:00","start":"2026-12-14T08:00:00","finish":"2026-12-18T17:00:00","durationHours":40,"totalFloatHours":0,"hardConstraint":false,"calendarId":"CAL1","wbs":"1","hasResource":true,"critical":true,"baselineFinish":"2026-12-18T17:00:00"},
+    {"uid":"3","code":"A120","name":"Earthworks","kind":"task","status":"inProgress","actualStart":"2026-12-21T08:00:00","start":"2026-12-21T08:00:00","finish":"2027-02-19T17:00:00","durationHours":360,"totalFloatHours":-16,"hardConstraint":false,"calendarId":"CAL1","wbs":"2","hasResource":true,"critical":true,"baselineFinish":"2026-12-24T17:00:00"},
+    {"uid":"4","code":"A130","name":"Drainage","kind":"task","status":"notStarted","start":"2027-02-22T08:00:00","finish":"2027-03-05T17:00:00","durationHours":80,"totalFloatHours":400,"hardConstraint":true,"calendarId":"CAL1","wbs":"2","hasResource":false,"critical":false,"baselineFinish":"2027-02-19T17:00:00"},
+    {"uid":"5","code":"A140","name":"Completion","kind":"milestone","status":"notStarted","start":"2027-03-05T17:00:00","finish":"2027-03-05T17:00:00","durationHours":0,"totalFloatHours":0,"hardConstraint":false,"calendarId":"CAL1","wbs":"2","critical":true}
+  ],
+  "relationships":[{"from":"1","to":"2","type":"FS","lagHours":0},{"from":"2","to":"3","type":"FS","lagHours":0},{"from":"3","to":"4","type":"FS","lagHours":16},{"from":"4","to":"5","type":"FS","lagHours":0}]
+}

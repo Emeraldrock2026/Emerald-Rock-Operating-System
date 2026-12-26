@@ -1,0 +1,231 @@
+import { useMemo, useRef, useState } from "react";
+import { FileUp, Play, Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { DEFAULT_PROFILE, isScheduleDate } from "@/lib/domain/programme-integrity/integrity";
+import { buildProfile, emptyProfileForm, THRESHOLD_FIELDS, type ProfileForm } from "@/lib/domain/programme-integrity/presentation";
+import { IntegrityInputError, loadProgrammeSource, MAX_FILE_BYTES, PERSISTENCE_AVAILABLE, runSessionAssessment, SUPPORTED_FORMATS, UNAVAILABLE_FORMATS, type LoadedSource, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
+import type { ContractMilestone } from "@/lib/domain/programme-integrity/types";
+import type { ReviewEntry } from "@/lib/domain/programme-integrity/contract-review";
+import { ContractReviewPanel, RevisionComparisonPanel, RiverPanel } from "./integrity-extras";
+import { IntegrityResults } from "./integrity-results";
+
+type View = "assessment" | "comparison" | "contract" | "river";
+interface Slot { loaded: LoadedSource | null; error: string | null; busy: boolean; bytes: Uint8Array | null; name: string }
+const EMPTY: Slot = { loaded: null, error: null, busy: false, bytes: null, name: "" };
+const size = (n: number) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+const message = (e: unknown) => (e instanceof IntegrityInputError ? e.message : "This file couldn't be read. Nothing was assessed.");
+
+/** One file slot. The file is read in the browser only; a newer choice always wins over a slower earlier one. */
+function useSlot(onChange: () => void) {
+  const [slot, setSlot] = useState<Slot>(EMPTY);
+  const run = useRef(0);
+  const load = async (name: string, bytes: Uint8Array, projectId?: string) => {
+    const mine = ++run.current;
+    setSlot({ loaded: null, error: null, busy: true, bytes, name }); onChange();
+    try { const loaded = await loadProgrammeSource(name, bytes, projectId); if (mine === run.current) setSlot({ loaded, error: null, busy: false, bytes, name }); }
+    catch (e) { if (mine === run.current) setSlot({ ...EMPTY, error: message(e) }); }
+  };
+  return {
+    slot,
+    pick: async (file: File | undefined) => {
+      if (!file) { run.current++; setSlot(EMPTY); onChange(); return; }
+      // Size is checked before the file is read into memory.
+      if (file.size > MAX_FILE_BYTES) { run.current++; setSlot({ ...EMPTY, error: "This file is larger than 50 MB, which is the limit for a programme check." }); onChange(); return; }
+      await load(file.name, new Uint8Array(await file.arrayBuffer()));
+    },
+    choose: (projectId: string) => { if (slot.bytes) void load(slot.name, slot.bytes, projectId); },
+  };
+}
+
+function FileSlot({ id, label, hint, s }: { id: string; label: string; hint: string; s: ReturnType<typeof useSlot> }) {
+  const { slot } = s, l = slot.loaded;
+  return (
+    <div className="min-w-0 space-y-2">
+      <Label htmlFor={id} className="font-semibold">{label}</Label>
+      <p className="text-xs text-muted-foreground">{hint}</p>
+      <Input id={id} type="file" accept=".xer,.json" className="h-11 cursor-pointer" aria-describedby={`${id}-state`} onChange={(e) => void s.pick(e.target.files?.[0])} />
+      <div id={`${id}-state`} aria-live="polite" className="space-y-2 text-sm">
+        {slot.busy ? <p className="text-muted-foreground">Reading the file…</p> : null}
+        {slot.error ? <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-destructive">{slot.error}</p> : null}
+        {l?.state === "chooseProject" ? (
+          <div className="rounded-md border border-border bg-muted/40 p-3">
+            <Label htmlFor={`${id}-project`}>This XER holds {l.projects.length} projects. Which one should be checked?</Label>
+            <p className="mb-2 mt-1 text-xs text-muted-foreground">Projects are never merged. Nothing is read until you choose.</p>
+            <Select onValueChange={s.choose}>
+              <SelectTrigger id={`${id}-project`} className="h-11 w-full"><SelectValue placeholder="Choose a project" /></SelectTrigger>
+              <SelectContent>{l.projects.filter((p) => p.id).map((p) => <SelectItem key={p.id} value={p.id}>{p.name} (project ID {p.id})</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+        ) : null}
+        {l?.state === "ready" ? (
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md border border-border bg-muted/40 p-3 text-xs">
+            <dt className="text-muted-foreground">File</dt><dd className="break-all text-foreground">{l.meta.fileName} · {size(l.meta.sizeBytes)}</dd>
+            <dt className="text-muted-foreground">Programme</dt><dd className="break-words text-foreground">{l.programme.name}{l.programme.projectId ? ` (project ID ${l.programme.projectId})` : ""}</dd>
+            <dt className="text-muted-foreground">Contents</dt><dd className="text-foreground">{l.programme.activities.length} activities · {l.programme.relationships.length} relationships</dd>
+            <dt className="text-muted-foreground">Data date in file</dt><dd className="text-foreground">{isScheduleDate(l.programme.dataDate) ? l.programme.dataDate : "None readable"}</dd>
+            <dt className="text-muted-foreground">Fingerprint</dt><dd className="break-all font-mono text-[11px] text-foreground" title="SHA-256 of the original file">{l.meta.sha256}</dd>
+          </dl>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function IntegrityChecker({ view, tenantId, userId, reviewer, businessName, project }: { view: View; tenantId: string; userId: string; reviewer: string; businessName: string; project: { id: string; reference: string; name: string } | null }) {
+  const [result, setResult] = useState<SessionAssessment | null>(null);
+  const [stale, setStale] = useState(false);
+  const touched = () => setStale(true);
+  const [sameProgramme, setSameProgramme] = useState(false);
+  const current = useSlot(() => { setResult(null); setStale(false); }), baseline = useSlot(() => { setSameProgramme(false); touched(); });
+  const [form, setFormState] = useState<ProfileForm>(emptyProfileForm);
+  const setForm = (patch: Partial<ProfileForm>) => { setFormState((f) => ({ ...f, ...patch })); touched(); };
+  const [dataDate, setDataDate] = useState("");
+  const [milestones, setMilestones] = useState<{ id: string; date: string }[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [contractForm, setContractForm] = useState("NEC4");
+  const [review, setReview] = useState<Record<string, ReviewEntry>>({});
+  const ready = current.slot.loaded?.state === "ready" ? current.slot.loaded : null;
+  const base = baseline.slot.loaded?.state === "ready" ? baseline.slot.loaded : null;
+  const needsDate = !!ready && !isScheduleDate(ready.programme.dataDate);
+  const labels = useMemo(() => new Map((ready?.programme.activities ?? []).map((a) => [a.uid, { code: a.code ?? a.uid, name: a.name ?? "" }])), [ready]);
+
+  const run = () => {
+    setError(null);
+    if (!ready) return setError("Choose the current programme file first.");
+    if (baseline.slot.loaded && !base) return setError("Choose which project in the baseline file to use, or remove the baseline.");
+    if (base && !sameProgramme) return setError("Confirm that the baseline file is the accepted baseline for this same programme, or remove it.");
+    const profile = buildProfile(form, ready.programme);
+    if (!profile.ok) return setError(profile.error);
+    const contractMilestones: ContractMilestone[] = [];
+    for (const m of milestones) {
+      if (!m.id.trim() && !m.date) continue;
+      const a = ready.programme.activities.filter((x) => x.code === m.id.trim() || x.uid === m.id.trim());
+      if (a.length !== 1 || a[0]?.kind !== "milestone") return setError(`Contract date: "${m.id.trim() || "blank"}" isn't the activity ID of exactly one milestone in this programme.`);
+      if (!isScheduleDate(m.date)) return setError(`Contract date for ${m.id.trim()}: enter the required date and time.`);
+      contractMilestones.push({ uid: a[0].uid, requiredFinish: m.date });
+    }
+    try {
+      setResult(runSessionAssessment({ current: ready, baseline: base, confirmedDataDate: needsDate ? dataDate : undefined, profile: profile.profile, contractMilestones, context: { tenantId, projectId: project?.id ?? null, userId }, now: new Date() }));
+      setStale(false);
+    } catch (e) { setError(e instanceof IntegrityInputError ? e.message : "The check couldn't run."); }
+  };
+
+  const sessionNote = (
+    <p className="mb-5 rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground print:hidden" role="note">
+      <strong>Session only{PERSISTENCE_AVAILABLE ? "" : " — nothing is saved"}.</strong> The file is read in your browser and is not uploaded or stored. The result disappears when you leave this page, so download the report if you need to keep it.
+      {project ? <> It will be labelled {project.reference} {project.name}, but it is not added to that project's Programmes register.</> : null}
+    </p>
+  );
+  if (view === "comparison") return <>{sessionNote}<RevisionComparisonPanel result={result} hoursPerDay={result?.report.profile.hoursPerDay ?? DEFAULT_PROFILE.hoursPerDay} /></>;
+  if (view === "contract") return <>{sessionNote}<ContractReviewPanel form={contractForm} onForm={setContractForm} entries={review} onEntries={setReview} reviewer={reviewer} /></>;
+  if (view === "river") return <>{sessionNote}<RiverPanel result={result} /></>;
+
+  return (
+    <>
+      {sessionNote}
+      <section aria-label="Programme files and profile" className="mb-6 rounded-lg border border-border bg-card p-4 print:hidden sm:p-5">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <FileSlot id="pic-current" label="Current programme" hint="The revision you want to check." s={current} />
+          <div className="min-w-0 space-y-2">
+            <FileSlot id="pic-baseline" label="Accepted baseline (optional)" hint="A separate file of the accepted programme, for missed activities, the Baseline Execution Index and the revision comparison." s={baseline} />
+            {base ? (
+              <label className="flex items-start gap-2 text-sm text-foreground">
+                <Checkbox checked={sameProgramme} onCheckedChange={(v) => { setSameProgramme(v === true); touched(); }} className="mt-0.5" />
+                <span>I confirm this is the accepted baseline for the same programme. Emerald Rock OS cannot verify that from the file.</span>
+              </label>
+            ) : null}
+          </div>
+        </div>
+        <div className="mt-4 grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">
+          <p><span className="font-semibold text-foreground">Can be read:</span> {SUPPORTED_FORMATS.map((f) => f.label).join("; ")}. Up to 50 MB.</p>
+          <p><span className="font-semibold text-foreground">Not available yet:</span> {UNAVAILABLE_FORMATS.map((f) => f.label).join("; ")}. These need a separate conversion service that has not been deployed or validated, so they are refused rather than converted.</p>
+        </div>
+
+        {needsDate ? (
+          <div className="mt-5 max-w-sm space-y-1.5">
+            <Label htmlFor="pic-data-date" className="font-semibold">Confirm the data date</Label>
+            <p className="text-xs text-muted-foreground">This file has no readable data date. Enter the date and time the programme was statused to; it will be recorded as confirmed by you.</p>
+            <Input id="pic-data-date" type="datetime-local" className="h-11" value={dataDate} onChange={(e) => { setDataDate(e.target.value); touched(); }} />
+          </div>
+        ) : null}
+
+        <fieldset className="mt-6 border-t border-border pt-5">
+          <legend className="float-left mb-3 w-full font-display text-base font-bold text-foreground">Emerald Rock profile</legend>
+          <div className="clear-both grid gap-5 lg:grid-cols-2">
+            <div className="space-y-4">
+              <div className="max-w-[14rem] space-y-1.5">
+                <Label htmlFor="pic-hours">Working hours per day</Label>
+                <Input id="pic-hours" inputMode="decimal" className="h-11" value={form.hoursPerDay} onChange={(e) => setForm({ hoursPerDay: e.target.value })} />
+                <p className="text-xs text-muted-foreground">Used only to turn day limits into hours. The file's own hours are never changed.</p>
+              </div>
+              <label className="flex items-center gap-3 text-sm text-foreground">
+                <Switch checked={form.requireResourceLoading} onCheckedChange={(v) => setForm({ requireResourceLoading: v })} aria-label="Resource loading is required" />
+                <span>Resource loading is required for this programme</span>
+              </label>
+            </div>
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="pic-open-starts">Legitimate open starts</Label>
+                <Input id="pic-open-starts" className="h-11" placeholder="Activity IDs, separated by commas" value={form.openStarts} onChange={(e) => setForm({ openStarts: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pic-open-finishes">Legitimate open finishes</Label>
+                <Input id="pic-open-finishes" className="h-11" placeholder="Activity IDs, separated by commas" value={form.openFinishes} onChange={(e) => setForm({ openFinishes: e.target.value })} />
+              </div>
+              <p className="text-xs text-muted-foreground">Only activities named here may have no predecessor or no successor, such as the start and completion milestones. Nothing is exempted automatically.</p>
+            </div>
+          </div>
+          <Collapsible className="mt-4">
+            <CollapsibleTrigger asChild><Button type="button" variant="outline" className="h-11">Thresholds</Button></CollapsibleTrigger>
+            <CollapsibleContent className="mt-3">
+              <p className="mb-3 text-xs text-muted-foreground">Leave a box empty to use the Emerald Rock default shown in it. The profile is inspired by the DCMA 14-point assessment; it is not a DCMA certification.</p>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {THRESHOLD_FIELDS.map((f) => (
+                  <div key={f.key} className="space-y-1">
+                    <Label htmlFor={`pic-t-${f.key}`} className="text-xs">{f.label} ({f.unit})</Label>
+                    <Input id={`pic-t-${f.key}`} inputMode="decimal" className="h-10" placeholder={String(DEFAULT_PROFILE[f.key])} value={form.thresholds[f.key] ?? ""} onChange={(e) => setForm({ thresholds: { ...form.thresholds, [f.key]: e.target.value } })} />
+                  </div>
+                ))}
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+        </fieldset>
+
+        <fieldset className="mt-6 border-t border-border pt-5">
+          <legend className="float-left mb-1 w-full font-display text-base font-bold text-foreground">Contract dates (optional)</legend>
+          <p className="clear-both mb-3 text-xs text-muted-foreground">Compare milestones in the file with dates from the contract. You supply the dates; the result is a difference in calendar days, not a view on entitlement.</p>
+          <ul className="space-y-2">
+            {milestones.map((m, i) => (
+              <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,14rem)_minmax(0,16rem)_auto]">
+                <div className="space-y-1"><Label htmlFor={`pic-m-id-${i}`} className="text-xs">Milestone activity ID</Label><Input id={`pic-m-id-${i}`} className="h-11" value={m.id} onChange={(e) => { setMilestones((ms) => ms.map((x, j) => (j === i ? { ...x, id: e.target.value } : x))); touched(); }} /></div>
+                <div className="col-start-1 space-y-1 sm:col-start-auto"><Label htmlFor={`pic-m-date-${i}`} className="text-xs">Required by</Label><Input id={`pic-m-date-${i}`} type="datetime-local" className="h-11" value={m.date} onChange={(e) => { setMilestones((ms) => ms.map((x, j) => (j === i ? { ...x, date: e.target.value } : x))); touched(); }} /></div>
+                <Button type="button" variant="outline" size="icon" className="row-start-1 col-start-2 size-11 sm:col-start-auto sm:row-start-auto" aria-label={`Remove contract date ${i + 1}`} onClick={() => { setMilestones((ms) => ms.filter((_, j) => j !== i)); touched(); }}><Trash2 aria-hidden /></Button>
+              </li>
+            ))}
+          </ul>
+          {milestones.length < 20 ? <Button type="button" variant="outline" className="mt-2 h-11" onClick={() => setMilestones((ms) => [...ms, { id: "", date: "" }])}><Plus aria-hidden /> Add a contract date</Button> : null}
+        </fieldset>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
+          <Button type="button" className="h-11 px-5" onClick={run} disabled={current.slot.busy || baseline.slot.busy}><Play aria-hidden /> {result ? "Run check again" : "Run check"}</Button>
+          <p className="min-w-0 flex-1 text-xs text-muted-foreground">The same file and profile always give the same result. No AI is used and the programme is not rescheduled.</p>
+        </div>
+        {error ? <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
+      </section>
+
+      {result ? <IntegrityResults result={result} stale={stale} labels={labels} businessName={businessName} project={project} contractForm={contractForm} review={review} /> : (
+        <div className="rounded-lg border border-dashed border-border p-6 text-center print:hidden">
+          <FileUp className="mx-auto size-8 text-muted-foreground" aria-hidden />
+          <h2 className="mt-2 font-display text-base font-bold text-foreground">No check has been run in this session</h2>
+          <p className="mx-auto mt-1 max-w-xl text-sm text-muted-foreground">Choose a programme file above and run the check. {PERSISTENCE_AVAILABLE ? "" : "Earlier checks are not kept, so there is no history to show here."}</p>
+        </div>
+      )}
+    </>
+  );
+}

@@ -57,6 +57,12 @@ describe("Area tabs", () => {
     expect(tools(ctx("employee"))).toEqual([]);
     expect(tools(ctx("owner_admin", ["clients_projects"]))).toEqual(["Clients"]);
     expect(projectTools(null)).toEqual([]);
+    // The programme integrity check follows the Programmes module, for every role, and sits after Clients.
+    const withProgrammes: ModuleId[] = [...ALL, "programmes"];
+    expect(tools(ctx("owner_admin", withProgrammes)).slice(0, 3)).toEqual(["Pipeline totals and follow-ups", "Clients", "Programme integrity check"]);
+    expect(tools(ctx("resource_manager", withProgrammes))).toEqual(["Clients", "Programme integrity check"]);
+    expect(tools(ctx("employee", withProgrammes))).toEqual(["Programme integrity check"]);
+    expect(tools(ctx("employee", ["programmes"]))).toEqual([]);
   });
   it("groups planner, team workload and timesheets under Resources", () => {
     expect(tabs("resources", ctx("owner_admin"), { hasExports: true })).toEqual(["Planner", "Team workload", "Timesheets"]);

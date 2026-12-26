@@ -1,4 +1,5 @@
 import { can, type MembershipContext } from "./permissions";
+import { canUseProgrammeIntegrity } from "./programme-integrity/access";
 
 /**
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
@@ -67,7 +68,7 @@ export function areaOf(path: string, access: MembershipContext | null): Area {
   }
 }
 
-export type TabPath = NavPath | SettingsPath | "/t/$tenantId/onboarding" | "/t/$tenantId/signing" | "/t/$tenantId/opportunities/forecast" | "/t/$tenantId/benchmark"
+export type TabPath = NavPath | SettingsPath | "/t/$tenantId/projects/integrity" | "/t/$tenantId/onboarding" | "/t/$tenantId/signing" | "/t/$tenantId/opportunities/forecast" | "/t/$tenantId/benchmark"
   | "/t/$tenantId/people/absence" | "/t/$tenantId/people/training" | "/t/$tenantId/people/onboarding" | "/t/$tenantId/people/performance" | "/t/$tenantId/people/documents";
 export interface TabEntry { label: string; to: TabPath }
 /** What only the database knows about this person: line-manager duties and which team pages have anything for them. */
@@ -113,6 +114,8 @@ export function projectTools(access: MembershipContext | null): TabEntry[] {
   return [
     ...(bd ? [{ label: "Pipeline totals and follow-ups", to: "/t/$tenantId/opportunities" as const }] : []),
     ...(can(access, "clients.view") ? [{ label: "Clients", to: "/t/$tenantId/clients" as const }] : []),
+    // Follows the Programmes module; the checker reads no stored records.
+    ...(canUseProgrammeIntegrity(access) ? [{ label: "Programme integrity check", to: "/t/$tenantId/projects/integrity" as const }] : []),
     ...(bd ? [{ label: "Client onboarding", to: "/t/$tenantId/onboarding" as const }, { label: "Approval & signing", to: "/t/$tenantId/signing" as const }, { label: "Workload forecast", to: "/t/$tenantId/opportunities/forecast" as const }, { label: "Commission benchmark", to: "/t/$tenantId/benchmark" as const }] : []),
   ];
 }

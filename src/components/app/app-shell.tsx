@@ -142,9 +142,9 @@ export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { 
 
   return (
     <SectionNavContext.Provider value={sectionNav}>
-      <div className="min-h-screen bg-background lg:pr-[clamp(15rem,18vw,19rem)]">
+      <div className="min-h-screen bg-background lg:pr-[clamp(15rem,18vw,19rem)] print:pr-0">
         {/* Phones and tablets: a slim bar that stays put, with Home and the menu always to hand. */}
-        <header className={cn(surface, "sticky top-0 z-40 flex h-14 items-center gap-1 border-b border-sidebar-border px-2 lg:hidden")}>
+        <header className={cn(surface, "sticky top-0 z-40 flex h-14 items-center gap-1 border-b border-sidebar-border px-2 lg:hidden print:hidden")}>
           <Link to="/t/$tenantId" params={{ tenantId }} className={cn("inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-3 font-display text-sm font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent", FOCUS)}>
             <Home className="size-5" aria-hidden /> Home
           </Link>
@@ -170,7 +170,7 @@ export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { 
         <LocalTabs ctx={ctx} tenantId={tenantId} area={area} tabs={tabs} here={here} back={back} active={active} group={group} />
         <main className="min-w-0 px-4 pb-12 pt-6 md:px-9 md:pt-9">{children}</main>
 
-        <aside className={cn(surface, "fixed inset-y-0 right-0 z-30 hidden w-[clamp(15rem,18vw,19rem)] lg:block")}>{rail(() => {})}</aside>
+        <aside className={cn(surface, "fixed inset-y-0 right-0 z-30 hidden w-[clamp(15rem,18vw,19rem)] lg:block print:hidden")}>{rail(() => {})}</aside>
 
         <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
           <CommandInput placeholder="Search pages you can open…" aria-label="Search pages" />

@@ -326,6 +326,12 @@ function ProjectPage() {
           brand={{ businessName: ctx.tenant!.displayName, colour: ctx.tenant!.brandColour, logoPath: ctx.tenant!.logoPath }}
           canContribute={reportTab.access.canUpload} canIssue={canManageProject} historicOnly={reportTab.access.historicOnly} photosAvailable={photosOn} focus={focus} />
       ) : null}
+      {registerTab?.id === "programmes" ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
+          <p className="min-w-0 flex-1 text-sm text-muted-foreground"><span className="font-semibold text-foreground">Programme integrity check.</span> Screen a P6 export against the Emerald Rock profile and see the evidence behind every check. Session only: it doesn't change this register.</p>
+          <Button asChild variant="outline" className="h-11"><Link to="/t/$tenantId/projects/integrity" params={{ tenantId }} search={{ project: projectId }}>Check a programme file</Link></Button>
+        </div>
+      ) : null}
       {registerTab?.id === "programmes" ? <ProgrammeMovement tenantId={tenantId} projectId={projectId} /> : null}
       {registerTab ? <RegisterPanel key={registerTab.id} tenantId={tenantId} projectId={projectId} module={registerTab.id} timezone={timezone} canContribute={registerTab.access.canUpload} canManage={canManageProject} historicOnly={registerTab.access.historicOnly} focus={focus} /> : null}
       {tab === "changes" && changeAccess.visible ? <ChangeRegister tenantId={tenantId} projectId={projectId} timezone={timezone} canEdit={canManageProject} historicOnly={changeAccess.historicOnly} focus={focus} /> : null}

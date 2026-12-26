@@ -47,6 +47,7 @@ import { Route as AuthenticatedTTenantIdPeoplePerformanceRouteImport } from './r
 import { Route as AuthenticatedTTenantIdPeopleTrainingRouteImport } from './routes/_authenticated/t.$tenantId.people.training'
 import { Route as AuthenticatedTTenantIdProjectsIndexRouteImport } from './routes/_authenticated/t.$tenantId.projects.index'
 import { Route as AuthenticatedTTenantIdProjectsProjectIdRouteImport } from './routes/_authenticated/t.$tenantId.projects.$projectId'
+import { Route as AuthenticatedTTenantIdProjectsIntegrityRouteImport } from './routes/_authenticated/t.$tenantId.projects.integrity'
 import { Route as AuthenticatedTTenantIdSettingsIndexRouteImport } from './routes/_authenticated/t.$tenantId.settings.index'
 import { Route as AuthenticatedTTenantIdSettingsAppearanceRouteImport } from './routes/_authenticated/t.$tenantId.settings.appearance'
 import { Route as AuthenticatedTTenantIdSettingsBrandingRouteImport } from './routes/_authenticated/t.$tenantId.settings.branding'
@@ -278,6 +279,12 @@ const AuthenticatedTTenantIdProjectsProjectIdRoute =
     path: '/projects/$projectId',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
+const AuthenticatedTTenantIdProjectsIntegrityRoute =
+  AuthenticatedTTenantIdProjectsIntegrityRouteImport.update({
+    id: '/projects/integrity',
+    path: '/projects/integrity',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
 const AuthenticatedTTenantIdSettingsIndexRoute =
   AuthenticatedTTenantIdSettingsIndexRouteImport.update({
     id: '/settings/',
@@ -392,6 +399,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/people/performance': typeof AuthenticatedTTenantIdPeoplePerformanceRoute
   '/t/$tenantId/people/training': typeof AuthenticatedTTenantIdPeopleTrainingRoute
   '/t/$tenantId/projects/$projectId': typeof AuthenticatedTTenantIdProjectsProjectIdRoute
+  '/t/$tenantId/projects/integrity': typeof AuthenticatedTTenantIdProjectsIntegrityRoute
   '/t/$tenantId/settings/appearance': typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   '/t/$tenantId/settings/branding': typeof AuthenticatedTTenantIdSettingsBrandingRoute
   '/t/$tenantId/settings/calendar': typeof AuthenticatedTTenantIdSettingsCalendarRoute
@@ -443,6 +451,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/people/performance': typeof AuthenticatedTTenantIdPeoplePerformanceRoute
   '/t/$tenantId/people/training': typeof AuthenticatedTTenantIdPeopleTrainingRoute
   '/t/$tenantId/projects/$projectId': typeof AuthenticatedTTenantIdProjectsProjectIdRoute
+  '/t/$tenantId/projects/integrity': typeof AuthenticatedTTenantIdProjectsIntegrityRoute
   '/t/$tenantId/settings/appearance': typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   '/t/$tenantId/settings/branding': typeof AuthenticatedTTenantIdSettingsBrandingRoute
   '/t/$tenantId/settings/calendar': typeof AuthenticatedTTenantIdSettingsCalendarRoute
@@ -497,6 +506,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/people/performance': typeof AuthenticatedTTenantIdPeoplePerformanceRoute
   '/_authenticated/t/$tenantId/people/training': typeof AuthenticatedTTenantIdPeopleTrainingRoute
   '/_authenticated/t/$tenantId/projects/$projectId': typeof AuthenticatedTTenantIdProjectsProjectIdRoute
+  '/_authenticated/t/$tenantId/projects/integrity': typeof AuthenticatedTTenantIdProjectsIntegrityRoute
   '/_authenticated/t/$tenantId/settings/appearance': typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   '/_authenticated/t/$tenantId/settings/branding': typeof AuthenticatedTTenantIdSettingsBrandingRoute
   '/_authenticated/t/$tenantId/settings/calendar': typeof AuthenticatedTTenantIdSettingsCalendarRoute
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/people/performance'
     | '/t/$tenantId/people/training'
     | '/t/$tenantId/projects/$projectId'
+    | '/t/$tenantId/projects/integrity'
     | '/t/$tenantId/settings/appearance'
     | '/t/$tenantId/settings/branding'
     | '/t/$tenantId/settings/calendar'
@@ -602,6 +613,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/people/performance'
     | '/t/$tenantId/people/training'
     | '/t/$tenantId/projects/$projectId'
+    | '/t/$tenantId/projects/integrity'
     | '/t/$tenantId/settings/appearance'
     | '/t/$tenantId/settings/branding'
     | '/t/$tenantId/settings/calendar'
@@ -655,6 +667,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/people/performance'
     | '/_authenticated/t/$tenantId/people/training'
     | '/_authenticated/t/$tenantId/projects/$projectId'
+    | '/_authenticated/t/$tenantId/projects/integrity'
     | '/_authenticated/t/$tenantId/settings/appearance'
     | '/_authenticated/t/$tenantId/settings/branding'
     | '/_authenticated/t/$tenantId/settings/calendar'
@@ -952,6 +965,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTTenantIdProjectsProjectIdRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
+    '/_authenticated/t/$tenantId/projects/integrity': {
+      id: '/_authenticated/t/$tenantId/projects/integrity'
+      path: '/projects/integrity'
+      fullPath: '/t/$tenantId/projects/integrity'
+      preLoaderRoute: typeof AuthenticatedTTenantIdProjectsIntegrityRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
     '/_authenticated/t/$tenantId/settings/': {
       id: '/_authenticated/t/$tenantId/settings/'
       path: '/settings'
@@ -1069,6 +1089,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdPeoplePerformanceRoute: typeof AuthenticatedTTenantIdPeoplePerformanceRoute
   AuthenticatedTTenantIdPeopleTrainingRoute: typeof AuthenticatedTTenantIdPeopleTrainingRoute
   AuthenticatedTTenantIdProjectsProjectIdRoute: typeof AuthenticatedTTenantIdProjectsProjectIdRoute
+  AuthenticatedTTenantIdProjectsIntegrityRoute: typeof AuthenticatedTTenantIdProjectsIntegrityRoute
   AuthenticatedTTenantIdSettingsAppearanceRoute: typeof AuthenticatedTTenantIdSettingsAppearanceRoute
   AuthenticatedTTenantIdSettingsBrandingRoute: typeof AuthenticatedTTenantIdSettingsBrandingRoute
   AuthenticatedTTenantIdSettingsCalendarRoute: typeof AuthenticatedTTenantIdSettingsCalendarRoute
@@ -1122,6 +1143,8 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
       AuthenticatedTTenantIdPeopleTrainingRoute,
     AuthenticatedTTenantIdProjectsProjectIdRoute:
       AuthenticatedTTenantIdProjectsProjectIdRoute,
+    AuthenticatedTTenantIdProjectsIntegrityRoute:
+      AuthenticatedTTenantIdProjectsIntegrityRoute,
     AuthenticatedTTenantIdSettingsAppearanceRoute:
       AuthenticatedTTenantIdSettingsAppearanceRoute,
     AuthenticatedTTenantIdSettingsBrandingRoute:
