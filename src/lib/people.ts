@@ -71,4 +71,19 @@ export const membersQuery = (tenantId: string) =>
     },
   });
 
+/** Every login of the business with its status, for Owner/Admins: the database returns nothing useful to anyone else. */
+export const accessMembersQuery = (tenantId: string) =>
+  queryOptions({
+    queryKey: ["tenant", tenantId, "access-members"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tenant_memberships")
+        .select("user_id, email, status, role")
+        .eq("tenant_id", tenantId)
+        .order("id");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
 export const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;

@@ -4,6 +4,7 @@ empty and listed, an unmocked save is refused and listed, and server functions a
 import json, re, uuid, base64, time
 from urllib.parse import urlparse, parse_qs
 B="http://localhost:8080"
+DRAFT="/_port_8001"
 T="00000000-0000-4000-8000-00000000f900"
 U=lambda n:str(uuid.UUID(int=0xF900+n))
 WRITE_RPC=re.compile(r"^(save_|log_|set_|confirm_|finalise_|reserve_|receive_|complete_|submit_|verify_|record_|add_|remove_|assign_|register_|decide_|move_|create_|revoke_|approve_|return_|issue_|close_|cancel_|generate_)")
@@ -36,8 +37,8 @@ async def isolated_context(browser, **options):
     # A second safety boundary, before navigation: no outside host and no server-side call can pass an incomplete page mock.
     async def guard(route):
         u=urlparse(route.request.url)
-        if u.hostname in ("localhost","127.0.0.1") and "/_serverFn/" not in u.path: return await route.continue_()
-        if u.path.startswith("/auth/v1/"): return await auth_reply(route)
+        if u.hostname in ("localhost","127.0.0.1") and (u.port or 80)==8080 and "/_serverFn/" not in u.path: return await route.continue_()
+        if u.path.removeprefix(DRAFT).startswith("/auth/v1/"): return await auth_reply(route)
         return await route.abort()
     await ctx.route("**/*",guard)
     return ctx
@@ -46,7 +47,7 @@ class Strict:
         s.role=role; s.commercial=commercial; s.modules=list(modules)
         s.tables={}; s.rpcs={}; s.posts={}; s.patches={}   # name -> handler; see handle()
         s.urls=[]   # every read as "table?query", to check which columns a page asked for
-        s.calls=[]; s.empty=[]; s.refused=[]; s.forwarded=[]; s.stopped=[]; s.reads=[]
+        s.serverfn=None; s.calls=[]; s.empty=[]; s.refused=[]; s.forwarded=[]; s.stopped=[]; s.reads=[]
         # The commission workflow is on every enquiry and project page, so it has made-up answers unless a check supplies its own.
         s.rpcs["commission_state"]=s.default_state; s.rpcs["workflow_guidance_current"]=lambda b: GUIDANCE
         s.rpcs["commission_settings_current"]=lambda b: {"settings":MASTER,"version":1}
@@ -68,10 +69,18 @@ class Strict:
         return None
     async def handle(s, route):
         r=route.request; u=r.url; pu=urlparse(u); host=pu.hostname or ""
+        if host in("localhost","127.0.0.1") and (pu.port or 80)!=8080: s.stopped.append(f"{host}:{pu.port}"); return await route.abort()
         if host in("localhost","127.0.0.1"):
-            if "/_serverFn/" in pu.path: s.stopped.append(pu.path[:60]); return await route.abort()
+            if "/_serverFn/" in pu.path:
+                # A check may supply a stand-in for the server side; otherwise the call is stopped. Either way nothing reaches the server.
+                if s.serverfn:
+                    raw=r.post_data or ""; s.calls.append(("serverfn",raw))
+                    return await route.fulfill(status=200, content_type="application/json", body=json.dumps({"result":s.serverfn(raw),"error":None,"context":{}}))
+                s.stopped.append(pu.path[:60]); return await route.abort()
             return await route.continue_()
-        if "supabase.co" not in host and not host.endswith(".lovable.cloud"):
+        # In a draft the app's backend is the preview host under /_port_8001; it is answered here like any other backend, never forwarded.
+        if pu.path.startswith(DRAFT+"/"): pu=pu._replace(path=pu.path[len(DRAFT):])
+        elif "supabase.co" not in host and not host.endswith(".lovable.cloud"):
             if host.endswith("googleapis.com") or host.endswith("gstatic.com"): s.stopped.append(host); return await route.abort()
             s.stopped.append(host); return await route.abort()
         if pu.path.startswith("/auth/"): return await auth_reply(route)

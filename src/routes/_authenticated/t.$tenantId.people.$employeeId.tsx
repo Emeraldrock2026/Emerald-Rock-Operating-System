@@ -15,12 +15,15 @@ import { can } from "@/lib/domain/permissions";
 import { formatDateGB, isDateOnly, todayIn } from "@/lib/domain/dates";
 import { checkNewPattern, FROM_START, patternPeriods, weeklyTotal } from "@/lib/domain/working-patterns";
 import { friendlyError, StaleRecordError } from "@/lib/db-errors";
-import { DAY_LABELS, employeesQuery, linkableMembersQuery, membersQuery, patternsQuery } from "@/lib/people";
+import { accessMembersQuery, DAY_LABELS, employeesQuery, linkableMembersQuery, patternsQuery } from "@/lib/people";
+import { InviteToOs, LoginBadge } from "@/components/people/invite-to-os";
+import { loginState, normaliseEmail } from "@/lib/domain/login-access";
 import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { EmployeeSpace } from "@/components/my-space/space";
 import { LineManagerCard } from "@/components/people/line-manager";
-import { PersonOnboardingCard } from "@/components/people/starters";
 import { SignInStatus } from "@/components/people/sign-in-status";
+import { membersQuery } from "@/lib/people";
+import { PersonOnboardingCard } from "@/components/people/starters";
 import { isSpaceSection, spaceSections } from "@/lib/domain/my-space";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/people/$employeeId")({
@@ -57,6 +60,7 @@ function PersonPage() {
   const patterns = useQuery(patternsQuery(tenantId));
   const members = useQuery({ ...linkableMembersQuery(tenantId), enabled: isAdmin });
   const signIns = useQuery({ ...membersQuery(tenantId), enabled: isAdmin });
+  const access = useQuery({ ...accessMembersQuery(tenantId), enabled: isAdmin });
   const today = todayIn(ctx.tenant!.timezone);
   const e = employees.data?.find((x) => x.id === employeeId);
   const list = patterns.data?.get(employeeId) ?? [];
@@ -145,6 +149,27 @@ function PersonPage() {
           </form>
           {isAdmin ? (
             <div className="space-y-1.5 border-t pt-4">
+              {access.data ? (() => {
+                const state = loginState(e, access.data);
+                const login = access.data.find((m) => m.user_id === e.user_id);
+                return (
+                  <div className="mb-3 space-y-2">
+                    <h3 className="text-sm font-semibold">OS access</h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <LoginBadge state={state} />
+                      <InviteToOs tenantId={tenantId} person={e} members={access.data} people={employees.data ?? []} />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {state === "profile_only" ? (e.active ? "This person has a profile but no login. Invite them to give them one." : "This person is inactive, so they can't be invited.")
+                        : state === "invited" ? `Signs in as ${login?.email}. They haven't signed in yet: they can use the link in their set-up email, or “Forgot your password?” on the sign-in page.`
+                        : state === "active" ? `Signs in as ${login?.email}.`
+                        : state === "suspended" ? "Their login is suspended. Reactivate it in Settings › Users."
+                        : "Their login no longer has access to this business. Invite it again in Settings › Users."}
+                      {login && e.email && normaliseEmail(e.email) !== login.email ? " The profile email is different from the login email; the login is unchanged." : ""}
+                    </p>
+                  </div>
+                );
+              })() : null}
               <Label htmlFor="login">Linked login</Label>
               <Select value={e.user_id ?? NO_LOGIN} onValueChange={(v) => save.mutate({ user_id: v === NO_LOGIN ? null : v })}>
                 <SelectTrigger id="login"><SelectValue /></SelectTrigger>
@@ -155,7 +180,7 @@ function PersonPage() {
                   ))}
                 </SelectContent>
               </Select>
-              {signIns.data ? <SignInStatus tenantId={tenantId} person={e} members={signIns.data} onRecord /> : null}
+              {e.user_id && signIns.data ? <SignInStatus tenantId={tenantId} person={e} members={signIns.data} onRecord actionsOnly /> : null}
               <p className="text-xs text-muted-foreground">Linking lets this person see their own hours and, later, their own work.</p>
             </div>
           ) : null}

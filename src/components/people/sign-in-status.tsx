@@ -10,12 +10,12 @@ const usersLink = "font-medium text-primary underline-offset-4 hover:underline";
  * Owner/Admin only: whether a person has a sign-in, and the one sensible next step. A pending, active, suspended or
  * removed sign-in is never invited again from here, and an email that already has access is linked, not invited twice.
  */
-export function SignInStatus({ tenantId, person, members, onRecord = false }: { tenantId: string; person: InvitePerson & { active: boolean }; members: Member[]; onRecord?: boolean }) {
+export function SignInStatus({ tenantId, person, members, onRecord = false, actionsOnly = false }: { tenantId: string; person: InvitePerson & { active: boolean }; members: Member[]; onRecord?: boolean; actionsOnly?: boolean }) {
   const m = person.user_id ? members.find((x) => x.user_id === person.user_id) : undefined;
   if (m) {
     return (
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        <span>Sign-in: {MEMBERSHIP_STATUS_LABEL[m.status].toLowerCase()}</span>
+        {actionsOnly ? null : <span>Sign-in: {MEMBERSHIP_STATUS_LABEL[m.status].toLowerCase()}</span>}
         {m.status === "active" || m.status === "invited" ? (
           <Link to="/t/$tenantId/settings/users" params={{ tenantId }} className={usersLink} aria-label={`${m.status === "active" ? "Password reset" : "Resend or withdraw"} for ${person.full_name} in Settings, Users`}>
             {m.status === "active" ? "Password reset in Settings > Users" : "Resend or withdraw in Settings > Users"}

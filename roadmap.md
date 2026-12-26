@@ -276,3 +276,10 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] Native engine, XER/JSON import, session assessment UI, project entry points, comparison, contract review and safe exports
 - [x] Synthetic desktop/phone checks (24 each), original 16 engine regressions, 1,001 rule tests and existing People/core regressions; clean build; docs/programme-integrity/verification.md
 - [ ] Immutable history design/source only — waits for Dan’s approval to apply; binary formats and scheduler evidence remain unavailable
+
+## People login access (23/12/2026, Development & Testing draft)
+- [x] Invite to OS on People, the profile and Add person (Save and invite / Save profile only); statuses; explicit link of an existing login with no role change; refusals and retries; Owner/Admin only on the server
+- [x] Checks: 18 rule tests (963 in all), page check people/invite.py 9 of 9 at 1280 and 390, typecheck clean
+- [x] Refresh reconciliation: preserved main's invitation dry-run/atomic save, exact saved profile IDs, resend/withdraw/reset actions and mobile header wrapping alongside the draft's explicit Invite to OS controls.
+- [x] Reconciliation checks: 1017 rule tests, independent review clean; isolated Settings recovery checks 6/6 at desktop and phone; repeated status labels combined so People shows one status with the existing recovery links.
+- [ ] Open: the real email and login service was not exercised; older unrelated page checks not re-run in this draft.
