@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, Play, Plus, Trash2 } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { riverSession } from "@/lib/river-session";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -9,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_PROFILE, isScheduleDate } from "@/lib/domain/programme-integrity/integrity";
 import { buildProfile, emptyProfileForm, THRESHOLD_FIELDS, type ProfileForm } from "@/lib/domain/programme-integrity/presentation";
-import { IntegrityInputError, MAX_FILE_BYTES, PERSISTENCE_AVAILABLE, SUPPORTED_FORMATS, UNAVAILABLE_FORMATS, type LoadedSource, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
+import { IntegrityInputError, MAX_FILE_BYTES, riverContext, PERSISTENCE_AVAILABLE, SUPPORTED_FORMATS, UNAVAILABLE_FORMATS, type LoadedSource, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
 import { integrityJob } from "@/lib/programme-integrity-jobs";
 import type { CheckStatus, ContractMilestone } from "@/lib/domain/programme-integrity/types";
 import type { ReviewEntry } from "@/lib/domain/programme-integrity/contract-review";
@@ -131,6 +133,13 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
     finally { setRunning(false); activeCheck.current = null; }
   };
 
+  const navigate = useNavigate();
+  // Only at the person's request: the bounded findings are placed beside River's conversation, and shared there only once confirmed.
+  const askRiver = () => {
+    if (!result) return;
+    riverSession.attach(tenantId, userId, riverContext(result));
+    void navigate({ to: "/t/$tenantId/river", params: { tenantId }, search: result.audit.projectId ? { project: result.audit.projectId } : {} });
+  };
   const sessionNote = (
     <p className="mb-5 rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground print:hidden" role="note">
       <strong>Session only{PERSISTENCE_AVAILABLE ? "" : " — nothing is saved"}.</strong> The file is read in your browser and is not uploaded or stored. The result disappears when you leave this page, so download the report if you need to keep it.
@@ -139,7 +148,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
   );
   if (view === "comparison") return <>{sessionNote}<RevisionComparisonPanel result={result} hoursPerDay={result?.report.profile.hoursPerDay ?? DEFAULT_PROFILE.hoursPerDay} /></>;
   if (view === "contract") return <>{sessionNote}<ContractReviewPanel form={contractForm} onForm={setContractForm} entries={review} onEntries={setReview} reviewer={reviewer} /></>;
-  if (view === "river") return <>{sessionNote}<RiverPanel result={result} /></>;
+  if (view === "river") return <>{sessionNote}<RiverPanel result={result} {...(result ? { onAskRiver: askRiver } : {})} /></>;
 
   return (
     <>
@@ -241,7 +250,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
         {error ? <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
       </section>
 
-      {result ? <IntegrityResults result={result} query={query} filter={filter} onQuery={onQuery} onFilter={onFilter} stale={stale} labels={labels} businessName={businessName} brand={brand} revision={revision} project={project} contractForm={contractForm} review={review} /> : (
+      {result ? <IntegrityResults onAskRiver={askRiver} result={result} query={query} filter={filter} onQuery={onQuery} onFilter={onFilter} stale={stale} labels={labels} businessName={businessName} brand={brand} revision={revision} project={project} contractForm={contractForm} review={review} /> : (
         <div className="rounded-lg border border-dashed border-border p-6 text-center print:hidden">
           <FileUp className="mx-auto size-8 text-muted-foreground" aria-hidden />
           <h2 className="mt-2 font-display text-base font-bold text-foreground">No check has been run in this session</h2>

@@ -1,0 +1,175 @@
+import { isStage, stagePosition } from "./domain/commission";
+import { isModuleId, MODULES, type ModuleId } from "./domain/modules";
+import type { MembershipContext, MembershipStatus, TenantRole } from "./domain/permissions";
+import { PROJECT_STATUS_LABEL, type ProjectStatus } from "./domain/projects";
+import { canAttachIntegrity, canUseRiver } from "./domain/river/access";
+import { ATTACHMENT_REFUSAL, clipText, readIntegrityAttachment, RIVER_LIMITS, type IntegrityAttachment, type RiverAccessFacts, type RiverMessage, type RiverProjectFacts, type RiverSource } from "./domain/river/context";
+import { buildRiverPrompt } from "./domain/river/prompt";
+import { RIVER_FAILURE, type RiverFailure, type RiverProvider, type RiverProviderRequest, type RiverProviderResult } from "./domain/river/provider";
+
+/**
+ * Which model connection River uses. "none" keeps River's AI switched off: the page works, shows the context it would use and
+ * says plainly that AI is not connected. "lovable-ai" uses the built-in AI already used for project health, billed to the workspace.
+ * Changing this line is the reviewed, deliberate step that turns answers on; there is no browser setting for it.
+ */
+export const RIVER_PROVIDER = "none" as "none" | "lovable-ai";
+const MODEL = "openai/gpt-6.1-sol" as const;
+
+/** Whether an answer could be generated at all. Reads only whether the server has its key; never the key itself. */
+export function riverProviderState(hasKey: boolean, choice: "none" | "lovable-ai" = RIVER_PROVIDER): { connected: boolean; label: string } {
+  return choice === "lovable-ai" && hasKey ? { connected: true, label: "Built-in AI" } : { connected: false, label: "AI not connected" };
+}
+
+/** The built-in AI gateway, called once per question with a fixed model, no tools and a bounded reply. */
+export function gatewayProvider(): RiverProvider {
+  return {
+    id: "lovable-ai", label: "Built-in AI",
+    async generate(request: RiverProviderRequest, signal?: AbortSignal): Promise<RiverProviderResult> {
+      const { streamResponse, GatewayError, PaymentRequiredError, RateLimitError, PermissionDeniedError, CancelledError, AuthenticationError, ConfigurationError } = await import("@lovable.dev/ai-gateway");
+      let text = "", completed = false, truncated = false;
+      try {
+        // Streamed and read to its end here, so a slow answer cannot outlast the request; nothing is retried by this code.
+        const stream = await streamResponse({
+          model: MODEL, instructions: request.instructions, max_output_tokens: request.maxOutputTokens,
+          input: request.input.map((m) => ({ role: m.role, content: m.content })),
+        }, signal ? { signal } : {});
+        for await (const event of stream) {
+          if (event.type === "response.output_text.delta") text += event.delta;
+          else if (event.type === "response.completed") completed = true;
+          else if (event.type === "response.incomplete") {
+            if (event.response.incomplete_details?.reason === "content_filter") return { ok: false, reason: "filtered" };
+            truncated = true; completed = true;
+          }
+        }
+      } catch (error) {
+        if (!(error instanceof GatewayError)) { console.error("River: unexpected provider failure"); return { ok: false, reason: "unavailable" }; }
+        // Identifiers only: never the question, the context or the answer.
+        console.error("River provider", { code: error.code, outcome: error.outcome, ids: error.ids, recovery: error.recovery });
+        if (error.remote?.code === "content_filter") return { ok: false, reason: "filtered" };
+        if (error instanceof CancelledError) return { ok: false, reason: "stopped" };
+        if (error instanceof PaymentRequiredError) return { ok: false, reason: "credits" };
+        if (error instanceof RateLimitError) return { ok: false, reason: "busy" };
+        if (error instanceof PermissionDeniedError) return { ok: false, reason: "blocked" };
+        if (error instanceof AuthenticationError || error instanceof ConfigurationError) return { ok: false, reason: "not_connected" };
+        return { ok: false, reason: "unavailable" };
+      }
+      if (!completed || !text.trim()) return { ok: false, reason: "empty" };
+      return { ok: true, text: text.trim(), truncated };
+    },
+  };
+}
+
+/**
+ * Every read River may make, each one a single narrow question asked as the signed-in person, so the database's own access rules
+ * decide the answer. There is no general query, no write, no file read and no privileged client.
+ */
+export interface RiverReads {
+  isActiveMember(tenantId: string): Promise<boolean>;
+  tenant(tenantId: string): Promise<{ display_name: string; status: string } | null>;
+  membership(tenantId: string): Promise<{ role: string; status: string; commercial_access: boolean } | null>;
+  modulesOn(tenantId: string): Promise<string[]>;
+  projects(tenantId: string, limit: number): Promise<RiverProjectRow[]>;
+  project(tenantId: string, projectId: string): Promise<RiverProjectRow | null>;
+  canViewProject(tenantId: string, projectId: string): Promise<boolean>;
+  programmesOn(tenantId: string, projectId: string): Promise<boolean>;
+  workflow(tenantId: string, projectId: string): Promise<{ stage: string; on_hold: boolean; action: string; due: string | null } | null>;
+}
+export interface RiverProjectRow { id: string; reference: string; name: string; status: string }
+
+export type RiverRefusal = "no_access" | "project_unavailable";
+export const RIVER_REFUSAL: Record<RiverRefusal, string> = {
+  no_access: "River isn't available to you in this business. It is for active members of a business with Projects switched on.",
+  project_unavailable: "That project isn't available to you. It may not exist, or you may not be on its project team.",
+};
+const ROLE_LABEL: Record<TenantRole, string> = { owner_admin: "Owner/Admin", resource_manager: "Resource Manager", employee: "Employee" };
+const isRole = (r: string): r is TenantRole => r === "owner_admin" || r === "resource_manager" || r === "employee";
+const isStatus = (s: string): s is MembershipStatus => s === "invited" || s === "active" || s === "suspended" || s === "removed";
+
+interface Scope { access: MembershipContext; business: string; role: TenantRole }
+/** Who is asking, decided only from the database. A suspended, invited or removed member, a stranger and a suspended business all get the same refusal. */
+async function loadScope(reads: RiverReads, tenantId: string): Promise<Scope | null> {
+  if (!(await reads.isActiveMember(tenantId))) return null;
+  const [tenant, membership, modules] = await Promise.all([reads.tenant(tenantId), reads.membership(tenantId), reads.modulesOn(tenantId)]);
+  if (!tenant || !membership || !isRole(membership.role) || !isStatus(membership.status)) return null;
+  const access: MembershipContext = { role: membership.role, status: membership.status, commercialAccess: membership.commercial_access === true, tenantActive: tenant.status === "active", enabledModules: new Set<ModuleId>(modules.filter(isModuleId)) };
+  return canUseRiver(access) ? { access, business: tenant.display_name, role: membership.role } : null;
+}
+
+export interface RiverContextView {
+  provider: { connected: boolean; label: string };
+  access: RiverAccessFacts;
+  projects: { id: string; reference: string; name: string; status: string }[];
+  project: RiverProjectFacts | null;
+}
+const statusLabel = (s: string) => PROJECT_STATUS_LABEL[s as ProjectStatus] ?? "Unknown";
+
+async function loadProject(reads: RiverReads, tenantId: string, projectId: string): Promise<RiverProjectFacts | null> {
+  // Both must agree: the row is readable under the person's own access, and the project-team rule says yes.
+  const [row, allowed] = await Promise.all([reads.project(tenantId, projectId), reads.canViewProject(tenantId, projectId)]);
+  if (!row || !allowed || row.id !== projectId) return null;
+  const [flow, programmesOn] = await Promise.all([reads.workflow(tenantId, projectId), reads.programmesOn(tenantId, projectId)]);
+  const stage = flow && isStage(flow.stage) ? flow.stage : null;
+  return {
+    id: row.id, reference: row.reference, name: row.name, status: statusLabel(row.status),
+    stage: stage ? stagePosition(stage) : null, onHold: flow ? flow.on_hold === true : null,
+    nextAction: flow?.action ? flow.action : null, nextActionDue: flow?.due ?? null, programmesOn,
+  };
+}
+
+async function loadFacts(reads: RiverReads, scope: Scope, tenantId: string): Promise<{ access: RiverAccessFacts; projects: RiverProjectRow[] }> {
+  const rows = await reads.projects(tenantId, RIVER_LIMITS.projects + 1);
+  const projects = rows.slice(0, RIVER_LIMITS.projects);
+  return {
+    projects,
+    access: {
+      business: scope.business, role: ROLE_LABEL[scope.role], modulesOn: [...scope.access.enabledModules].map((m) => MODULES[m].name).sort(),
+      projectCount: projects.length, projectListCut: rows.length > RIVER_LIMITS.projects, integrityAllowed: canAttachIntegrity(scope.access),
+    },
+  };
+}
+
+/** What the River page shows before anything is asked: the person's own access, their own projects and the chosen project's register entry. */
+export async function riverContextView(reads: RiverReads, input: { tenantId: string; projectId: string | null }, hasKey: boolean): Promise<{ ok: true; view: RiverContextView } | { ok: false; refusal: RiverRefusal; message: string }> {
+  const scope = await loadScope(reads, input.tenantId);
+  if (!scope) return { ok: false, refusal: "no_access", message: RIVER_REFUSAL.no_access };
+  const facts = await loadFacts(reads, scope, input.tenantId);
+  let project: RiverProjectFacts | null = null;
+  if (input.projectId) {
+    project = await loadProject(reads, input.tenantId, input.projectId);
+    if (!project) return { ok: false, refusal: "project_unavailable", message: RIVER_REFUSAL.project_unavailable };
+  }
+  return { ok: true, view: { provider: riverProviderState(hasKey), access: facts.access, projects: facts.projects.map((p) => ({ id: p.id, reference: p.reference, name: p.name, status: statusLabel(p.status) })), project } };
+}
+
+export interface RiverAskInput { tenantId: string; projectId: string | null; messages: RiverMessage[]; integrity: unknown; integrityConfirmed: boolean }
+export type RiverAnswer =
+  | { ok: true; text: string; truncated: boolean; sources: RiverSource[]; provider: string }
+  | { ok: false; reason: RiverFailure | RiverRefusal | "attachment" | "unconfirmed"; message: string };
+
+/**
+ * One question, one answer. Order matters: who is asking, then the project, then the attachment, and only then the provider.
+ * A refusal at any step means the provider is never called. Nothing is written anywhere.
+ */
+export async function answerRiver(reads: RiverReads, provider: RiverProvider | null, input: RiverAskInput, signal?: AbortSignal): Promise<RiverAnswer> {
+  const scope = await loadScope(reads, input.tenantId);
+  if (!scope) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
+  let project: RiverProjectFacts | null = null;
+  if (input.projectId) {
+    project = await loadProject(reads, input.tenantId, input.projectId);
+    if (!project) return { ok: false, reason: "project_unavailable", message: RIVER_REFUSAL.project_unavailable };
+  }
+  let integrity: IntegrityAttachment | null = null;
+  if (input.integrity != null) {
+    if (!input.integrityConfirmed) return { ok: false, reason: "unconfirmed", message: "The programme findings weren't sent because sharing them wasn't confirmed." };
+    if (!canAttachIntegrity(scope.access) || (project && !project.programmesOn)) return { ok: false, reason: "attachment", message: "Programme findings can't be shared here because Programmes isn't switched on for this business or project." };
+    const read = readIntegrityAttachment(input.integrity, input.tenantId, project?.id ?? null);
+    if (!read.ok) return { ok: false, reason: "attachment", message: ATTACHMENT_REFUSAL[read.reason] };
+    integrity = read.value;
+  }
+  if (!provider) return { ok: false, reason: "not_connected", message: RIVER_FAILURE.not_connected };
+  const facts = await loadFacts(reads, scope, input.tenantId);
+  const prompt = buildRiverPrompt({ access: facts.access, project, integrity, messages: input.messages });
+  const result = await provider.generate({ instructions: prompt.instructions, input: prompt.input, maxOutputTokens: RIVER_LIMITS.outputTokens }, signal);
+  if (!result.ok) return { ok: false, reason: result.reason, message: RIVER_FAILURE[result.reason] };
+  return { ok: true, text: clipText(result.text, RIVER_LIMITS.replyChars), truncated: result.truncated, sources: prompt.sources, provider: provider.label };
+}

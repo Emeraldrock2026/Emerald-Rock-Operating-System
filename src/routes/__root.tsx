@@ -1,3 +1,4 @@
+import { riverSession } from "@/lib/river-session";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -139,7 +140,7 @@ function RootComponent() {
       if (event === "SIGNED_OUT") clearPersonalAppearance();
       if (event === "SIGNED_IN" && session) void syncPersonalAppearance(session.user.id);
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      if (event === "SIGNED_OUT") queryClient.clear();
+      if (event === "SIGNED_OUT") { queryClient.clear(); riverSession.reset(); }
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });

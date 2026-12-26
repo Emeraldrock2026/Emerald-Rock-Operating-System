@@ -17,22 +17,22 @@ describe("Primary menu", () => {
     }
     expect(labels(null)).toEqual(["Home"]);
   });
-  it("gives a director six areas and nothing else", () => {
-    expect(labels(ctx("owner_admin"))).toEqual(["Home", "Projects", "Resources", "People", "My Space", "Business"]);
+  it("gives a director six areas and River, and nothing else", () => {
+    expect(labels(ctx("owner_admin"))).toEqual(["Home", "Projects", "Resources", "River", "People", "My Space", "Business"]);
   });
   it("gives managers the same areas, with only their assigned projects; Business stays because My Business is already theirs", () => {
-    expect(labels(ctx("resource_manager"))).toEqual(["Home", "My Projects", "Resources", "People", "My Space", "Business"]);
+    expect(labels(ctx("resource_manager"))).toEqual(["Home", "My Projects", "Resources", "River", "People", "My Space", "Business"]);
   });
   it("gives an employee only their own areas", () => {
-    expect(labels(ctx("employee"))).toEqual(["Home", "My Projects", "My Work", "My Space"]);
+    expect(labels(ctx("employee"))).toEqual(["Home", "My Projects", "My Work", "River", "My Space"]);
     expect(canSeeBusiness(ctx("employee"))).toBe(false);
     expect(canSeeTeam(ctx("employee"))).toBe(false);
   });
   it("adds My Team for an employee only when the database says they manage someone", () => {
-    expect(labels(ctx("employee"), true)).toEqual(["Home", "My Projects", "My Work", "My Team", "My Space"]);
+    expect(labels(ctx("employee"), true)).toEqual(["Home", "My Projects", "My Work", "River", "My Team", "My Space"]);
   });
   it("drops areas whose module is switched off", () => {
-    expect(labels(ctx("owner_admin", ["clients_projects"]))).toEqual(["Home", "Projects", "People", "My Space", "Business"]);
+    expect(labels(ctx("owner_admin", ["clients_projects"]))).toEqual(["Home", "Projects", "River", "People", "My Space", "Business"]);
     expect(labels(ctx("employee", ["timesheets"]))).toEqual(["Home", "My Work", "My Space"]);
     expect(mainNav(ctx("employee", ["timesheets"])).find((i) => i.key === "resources")?.to).toBe("/t/$tenantId/time");
     expect(canSeeTeam(ctx("resource_manager", ["clients_projects", "timesheets"]))).toBe(false);
@@ -73,7 +73,7 @@ describe("Area tabs", () => {
     }
     expect(entry(null)).toBeUndefined();
     const o = ctx("owner_admin", withProgrammes);
-    expect(mainNav(o).map((i) => i.key)).toEqual(["home", "projects", "resources", "integrity", "people", "space", "business"]);
+    expect(mainNav(o).map((i) => i.key)).toEqual(["home", "projects", "resources", "integrity", "river", "people", "space", "business"]);
     // It is its own area with no way "back" to the register: it does not depend on a project.
     expect(areaOf("/integrity", o)).toBe("integrity");
     expect(backLink("/integrity")).toBeNull();

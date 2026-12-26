@@ -1,8 +1,8 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Bell, CalendarRange, Check, Clock, Folder, Home, Layers, LogOut, Menu, Monitor, Moon, Search, Settings, ShieldCheck, Sun, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, CalendarRange, Check, Clock, Folder, Home, Layers, LogOut, Menu, Monitor, Moon, Search, Settings, ShieldCheck, Waves, Sun, UserRound, Users, type LucideIcon } from "lucide-react";
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
 import { registerReturn } from "@/lib/register-return";
@@ -35,8 +35,9 @@ import { friendlyError } from "@/lib/db-errors";
 import { APP_NAME, ROLE_LABEL } from "@/lib/labels";
 import { forgetOtherTenants, isUsable, myMembershipsQuery, type TenantContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { riverSession } from "@/lib/river-session";
 
-const ICONS: Record<NavKey, LucideIcon> = { home: Home, projects: Folder, resources: CalendarRange, integrity: ShieldCheck, people: Users, space: UserRound, business: Layers };
+const ICONS: Record<NavKey, LucideIcon> = { home: Home, projects: Folder, resources: CalendarRange, integrity: ShieldCheck, river: Waves, people: Users, space: UserRound, business: Layers };
 const AREA_LABEL: Partial<Record<Area, string>> = { projects: "Projects", resources: "Resources", people: "People", business: "Business", settings: "Settings" };
 
 const FOCUS = "outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring";
@@ -62,6 +63,8 @@ function useActivePage(tenantId: string): { path: string; search: Record<string,
 
 export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { id: string; email: string }; children: ReactNode }) {
   const tenant = ctx.tenant!;
+  // A River conversation belongs to one person in one business: anything held for another is dropped on arrival.
+  useEffect(() => { riverSession.keepOnly(tenant.id, user.id); }, [tenant.id, user.id]);
   // Branding goes on <html> before paint so dialogs and menus (rendered outside this tree) match,
   // and is removed when leaving the business so the next one never shows the previous colours.
   useLayoutEffect(() => {

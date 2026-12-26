@@ -112,8 +112,8 @@ export function ContractReviewPanel({ form, onForm, entries, onEntries, reviewer
   );
 }
 
-/** The bounded findings an assistant could be asked to explain. Nothing is sent from here: the OS has no River connection. */
-export function RiverPanel({ result }: { result: SessionAssessment | null }) {
+/** The bounded findings River may be asked to explain. Nothing is sent from here: Ask River only carries them to the River page. */
+export function RiverPanel({ result, onAskRiver }: { result: SessionAssessment | null; onAskRiver?: () => void }) {
   if (!result) return <Empty title="Nothing to share yet">Run a check on the Assessment section first. This section then shows the limited set of findings that River could be asked to explain.</Empty>;
   const ctx = riverContext(result), text = JSON.stringify(ctx, null, 2);
   const name = `programme-integrity-${safeName(result.report.programme.name)}-${fileStamp(result.audit.createdAt)}-river.json`;
@@ -121,13 +121,15 @@ export function RiverPanel({ result }: { result: SessionAssessment | null }) {
     <div className="space-y-4">
       <div className="rounded-lg border border-border bg-card p-4">
         <h2 className="font-display text-lg font-bold text-foreground">Findings for River</h2>
-        <p className="mt-1 text-sm text-foreground"><strong>Nothing has been sent to River or to any other service.</strong> Emerald Rock OS has no River connection for programme checks, and running a check never calls one. Below is exactly what River would be allowed to read if you chose to ask it: the checks that failed or could not be assessed, with at most 15 examples each, labelled with this business{result.audit.projectId ? ", this project" : ""} and this exact file.</p>
+        <p className="mt-1 text-sm text-foreground"><strong>Nothing has been sent to River or to any other service.</strong> Running a check never calls River. Below is exactly what River would be allowed to read if you chose to ask it: the checks that failed or could not be assessed, with at most 15 examples each, labelled with this business{result.audit.projectId ? ", this project" : ""} and this exact file.</p>
         <p className="mt-1.5 text-sm text-muted-foreground">Any reading of these findings is commentary. The score of {result.report.summary.score ?? "none"} and every check result above were calculated by the engine and cannot be changed by it. Names in the programme are treated as data, never as instructions.</p>
         <div className="mt-3 flex flex-wrap gap-2">
+          {onAskRiver ? <Button type="button" className="h-11" onClick={onAskRiver}>Ask River about these findings</Button> : null}
           <Button type="button" variant="outline" className="h-11" onClick={() => void navigator.clipboard.writeText(text).then(() => toast.success("Findings copied"), () => toast.error("Couldn't copy. Use the download instead."))}><Copy aria-hidden /> Copy</Button>
           <Button type="button" variant="outline" className="h-11" onClick={() => downloadText(text, name, "application/json")}><Download aria-hidden /> Download</Button>
         </div>
       </div>
+      {onAskRiver ? <p className="text-xs text-muted-foreground">Ask River opens River with these findings placed beside the conversation. They are shared only when you confirm there. This result is kept only while this tab stays open, so download any report you need first.</p> : null}
       <pre aria-label="Findings River may read" tabIndex={0} className="max-h-[32rem] overflow-auto rounded-lg border border-border bg-muted/40 p-3 text-xs text-foreground">{text}</pre>
     </div>
   );

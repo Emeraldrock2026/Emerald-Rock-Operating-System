@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, Download, FileText, Printer, Search } from "lucide-react";
+import { ChevronDown, Download, FileText, Printer, Search, Waves } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
@@ -69,7 +69,7 @@ function CheckRow({ c, labels, perDay, find }: { c: CheckResult; labels: Activit
   );
 }
 
-export function IntegrityResults({ result, query, filter, onQuery, onFilter, stale, labels, businessName, brand, revision, project, contractForm, review }: { brand: { colour: string; logoPath: string | null; timezone: string }; revision: string; result: SessionAssessment; query: string; filter: CheckStatus | "all"; onQuery: (q: string) => void; onFilter: (s: CheckStatus | "all") => void; stale: boolean; labels: ActivityLabels; businessName: string; project: { reference: string; name: string } | null; contractForm: string; review: Record<string, ReviewEntry> }) {
+export function IntegrityResults({ onAskRiver, result, query, filter, onQuery, onFilter, stale, labels, businessName, brand, revision, project, contractForm, review }: { onAskRiver?: () => void; brand: { colour: string; logoPath: string | null; timezone: string }; revision: string; result: SessionAssessment; query: string; filter: CheckStatus | "all"; onQuery: (q: string) => void; onFilter: (s: CheckStatus | "all") => void; stale: boolean; labels: ActivityLabels; businessName: string; project: { reference: string; name: string } | null; contractForm: string; review: Record<string, ReviewEntry> }) {
   const { report, audit } = result, s = report.summary, perDay = report.profile.hoursPerDay;
   const find = query.trim().toLowerCase();
   const byId = useMemo(() => new Map(report.checks.map((c) => [c.id, c])), [report]);
@@ -110,6 +110,7 @@ export function IntegrityResults({ result, query, filter, onQuery, onFilter, sta
             <Button type="button" variant="outline" className="h-11" onClick={() => downloadCsv(findingsCsv(report), `${base}.csv`)}><Download aria-hidden /> Spreadsheet (CSV)</Button>
             <Button type="button" variant="outline" className="h-11" onClick={() => downloadText(assessmentJson(result, hasReview ? contractReviewChecklist(contractForm, review) : null), `${base}.json`, "application/json")}><Download aria-hidden /> Full report (JSON)</Button>
             <Button type="button" variant="outline" className="h-11" onClick={() => window.print()}><Printer aria-hidden /> Print</Button>
+            {onAskRiver ? <Button type="button" variant="outline" className="h-11" title="Opens River with these findings beside the conversation. Nothing is shared until you confirm there." onClick={onAskRiver}><Waves aria-hidden /> Ask River</Button> : null}
           </div>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

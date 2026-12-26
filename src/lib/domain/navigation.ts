@@ -1,14 +1,15 @@
 import { can, type MembershipContext } from "./permissions";
 import { canUseProgrammeIntegrity } from "./programme-integrity/access";
+import { canUseRiver } from "./river/access";
 
 /**
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
  * the database remains the source of truth for the data behind each one.
  */
-export type NavKey = "home" | "projects" | "resources" | "integrity" | "people" | "space" | "business";
+export type NavKey = "home" | "projects" | "resources" | "integrity" | "river" | "people" | "space" | "business";
 export type NavPath =
   | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
-  | "/t/$tenantId/time" | "/t/$tenantId/integrity" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
+  | "/t/$tenantId/time" | "/t/$tenantId/integrity" | "/t/$tenantId/river" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
 export interface NavEntry { key: NavKey; label: string; to: NavPath }
 
 /** My Business is for Owner/Admins and managers: the people who can see everyone in the business. */
@@ -43,6 +44,8 @@ export function mainNav(access: MembershipContext | null, approver = false): Nav
   else if (can(access, "time.own")) items.push({ key: "resources", label: everyone ? "Resources" : "My Work", to: "/t/$tenantId/time" });
   // Its own place in the menu: a standalone check of a programme file, following the Programmes module for every role.
   if (canUseProgrammeIntegrity(access)) items.push({ key: "integrity", label: "Programme Integrity", to: "/t/$tenantId/integrity" });
+  // River, the read-only assistant: its own place in the menu for every active member with Projects on.
+  if (canUseRiver(access)) items.push({ key: "river", label: "River", to: "/t/$tenantId/river" });
   const active = access.status === "active" && access.tenantActive;
   if (active && (everyone || approver)) items.push({ key: "people", label: everyone ? "People" : "My Team", to: "/t/$tenantId/people" });
   if (can(access, "hr.own")) items.push({ key: "space", label: "My Space", to: "/t/$tenantId/people/me" });
@@ -61,6 +64,7 @@ export function areaOf(path: string, access: MembershipContext | null): Area {
     case "projects": case "opportunities": case "clients": case "onboarding": case "signing": return "projects";
     case "planner": case "team": case "time": return "resources";
     case "integrity": return "integrity";
+    case "river": return "river";
     case "people": return second === "me" ? "space" : "people";
     case "overview": case "finance": return "business";
     // Exports follow whoever may use them: a business tool for managers, part of their own work for everyone else.

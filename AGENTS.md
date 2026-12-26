@@ -80,4 +80,6 @@ use the editor.
 - WIP: project_financials(); director.ts arranges.
 - Commission: commission_advance() only; content.commission is the only fee source; per-tenant rates/terms.
 
+- River (AI assistant) reads only through the nine `RiverReads` in src/lib/river.functions.ts as the signed-in user and calls its model only via a `RiverProvider` in river.server.ts after `loadScope` passes; never add a write, privileged client, file read or browser-trusted role there, so the assistant can never see or do more than the person. Rules and limits live in `src/lib/domain/river/`; see docs/river/README.md.
+
 - Programme integrity calculations stay in `src/lib/domain/programme-integrity/`, with source-package regression fixtures; the local browser worker only dispatches these pure rules. This keeps the deterministic score independent of UI and AI. Its PDF (`src/lib/programme-integrity-pdf.ts`) only lays out that result in the browser. Persistence proposals stay outside migration history until approved, because preview and published share the backend.

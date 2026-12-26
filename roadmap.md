@@ -284,3 +284,9 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] Refresh reconciliation: preserved main's invitation dry-run/atomic save, exact saved profile IDs, resend/withdraw/reset actions and mobile header wrapping alongside the draft's explicit Invite to OS controls.
 - [x] Reconciliation checks: 1017 rule tests, independent review clean; isolated Settings recovery checks 6/6 at desktop and phone; repeated status labels combined so People shows one status with the existing recovery links.
 - [ ] Open: the real email and login service was not exercised; older unrelated page checks not re-run in this draft.
+
+## River AI assistant — Phase 1, read-only (26/12/2026)
+- [x] Own River menu item and chat page; project selector limited to authorised projects; session-only conversation; Ask River from a completed programme integrity check with explicit confirmation
+- [x] Server-side access checks, allowlisted reads, bounded request, replaceable provider, stand-in model in tests; docs/river/README.md
+- [ ] Waiting on Dan: approve turning on the built-in AI for River (uses workspace AI credits), then one supervised real question; no real model call has been made
+- [ ] Later phases, not built: per-business River switch, usage allowances, permission tiers and approved actions

@@ -1,0 +1,206 @@
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { excerpt } from "./domain/river/fixtures";
+import type { RiverProvider, RiverProviderRequest, RiverProviderResult } from "./domain/river/provider";
+import { answerRiver, gatewayProvider, riverContextView, riverProviderState, type RiverReads } from "./river.server";
+
+const T = "00000000-0000-4000-8000-00000000f900", OTHER_T = "00000000-0000-4000-8000-00000000f901";
+const MINE = "00000000-0000-4000-8000-0000000a0001", NOT_MINE = "00000000-0000-4000-8000-0000000a0002", ELSEWHERE = "00000000-0000-4000-8000-0000000b0001";
+
+/** A made-up business held in memory, answering as the database's access rules would. Nothing real is contacted. */
+function world(o: { status?: string; tenantStatus?: string; role?: string; modules?: string[]; programmesOnProject?: boolean; member?: boolean } = {}) {
+  const log: string[] = [];
+  const projects = [{ id: MINE, reference: "ZZ-26-0001", name: "ZZ Hawthorn Quay MSCP", status: "active" }];
+  const active = (o.status ?? "active") === "active" && (o.tenantStatus ?? "active") === "active" && o.member !== false;
+  const here = (t: string) => t === T;
+  const reads: RiverReads = {
+    isActiveMember: async (t) => { log.push("isActiveMember"); return here(t) && active; },
+    tenant: async (t) => { log.push("tenant"); return here(t) ? { display_name: "ZZ Test Business", status: o.tenantStatus ?? "active" } : null; },
+    membership: async (t) => { log.push("membership"); return here(t) && o.member !== false ? { role: o.role ?? "employee", status: o.status ?? "active", commercial_access: false } : null; },
+    modulesOn: async (t) => { log.push("modulesOn"); return here(t) ? o.modules ?? ["clients_projects", "programmes"] : []; },
+    projects: async (t) => { log.push("projects"); return here(t) ? projects : []; },
+    project: async (t, p) => { log.push("project"); return here(t) ? projects.find((x) => x.id === p) ?? null : null; },
+    canViewProject: async (t, p) => { log.push("canViewProject"); return here(t) && p === MINE; },
+    programmesOn: async () => { log.push("programmesOn"); return o.programmesOnProject ?? true; },
+    workflow: async (t, p) => { log.push("workflow"); return here(t) && p === MINE ? { stage: "delivery", on_hold: false, action: "Issue programme review", due: "2026-12-30" } : null; },
+  };
+  return { reads, log };
+}
+/** A stand-in model for tests only. Its text says so, and it records exactly what it was given. */
+function mockProvider(result?: RiverProviderResult) {
+  const seen: RiverProviderRequest[] = [];
+  const provider: RiverProvider = { id: "mock", label: "Mock provider (test only)", generate: async (r) => { seen.push(r); return result ?? { ok: true, text: "[MOCK PROVIDER] The project is at Stage 6 of 8 [S2].", truncated: false }; } };
+  return { provider, seen };
+}
+const ask = (o: Partial<Parameters<typeof answerRiver>[2]> = {}) => ({ tenantId: T, projectId: null, messages: [{ role: "user" as const, content: "Explain what I can access" }], integrity: null, integrityConfirmed: false, ...o });
+
+describe("asking River", () => {
+  it("answers an active member about their own business, with the access source", async () => {
+    const w = world(), m = mockProvider();
+    const a = await answerRiver(w.reads, m.provider, ask());
+    expect(a).toMatchObject({ ok: true, provider: "Mock provider (test only)", sources: [{ ref: "S1", kind: "access" }] });
+    expect(m.seen).toHaveLength(1);
+    expect(m.seen[0]!.maxOutputTokens).toBe(2500);
+    expect(m.seen[0]!.input[0]!.content).toContain("ZZ Test Business");
+  });
+  it("includes an assigned project's register entry and nothing commercial or personal", async () => {
+    const w = world(), m = mockProvider();
+    const a = await answerRiver(w.reads, m.provider, ask({ projectId: MINE, messages: [{ role: "user", content: "Summarise this project" }] }));
+    expect(a.ok && a.sources.map((s) => s.kind)).toEqual(["access", "project"]);
+    const sent = m.seen[0]!.input[0]!.content;
+    expect(sent).toContain("ZZ-26-0001");
+    expect(sent).toContain("Stage 6 of 8");
+    expect(sent).toContain("Issue programme review");
+    expect(sent).not.toMatch(/"(rate|salary|fee|budget|email|client_id|project_manager_id)"/);
+  });
+  it("refuses a project in the same business that the person is not assigned to, without calling the model", async () => {
+    const w = world(), m = mockProvider();
+    expect(await answerRiver(w.reads, m.provider, ask({ projectId: NOT_MINE }))).toMatchObject({ ok: false, reason: "project_unavailable" });
+    expect(await answerRiver(w.reads, m.provider, ask({ projectId: ELSEWHERE }))).toMatchObject({ ok: false, reason: "project_unavailable" });
+    expect(m.seen).toHaveLength(0);
+  });
+  it("refuses another business, even with a project ID the person can open at home", async () => {
+    const w = world(), m = mockProvider();
+    expect(await answerRiver(w.reads, m.provider, ask({ tenantId: OTHER_T, projectId: MINE }))).toMatchObject({ ok: false, reason: "no_access" });
+    expect(m.seen).toHaveLength(0);
+    // Refused at the first check: no project, list or module read was even attempted for the other business.
+    expect(w.log).toEqual(["isActiveMember"]);
+  });
+  it("refuses suspended, invited and removed members, strangers, a suspended business and a business without Projects", async () => {
+    for (const o of [{ status: "suspended" }, { status: "invited" }, { status: "removed" }, { member: false }, { tenantStatus: "suspended" }, { modules: ["programmes"] }, { role: "platform_admin" }]) {
+      const w = world(o), m = mockProvider();
+      expect(await answerRiver(w.reads, m.provider, ask())).toMatchObject({ ok: false, reason: "no_access" });
+      expect(await riverContextView(w.reads, { tenantId: T, projectId: null }, true)).toMatchObject({ ok: false, refusal: "no_access" });
+      expect(m.seen).toHaveLength(0);
+    }
+  });
+  it("says AI is not connected instead of answering when no provider is configured", async () => {
+    const w = world();
+    const a = await answerRiver(w.reads, null, ask({ projectId: MINE }));
+    expect(a).toMatchObject({ ok: false, reason: "not_connected" });
+    expect(a.ok ? "" : a.message).toContain("no answer was generated");
+  });
+  it("passes a provider failure on in plain words and never asks twice", async () => {
+    for (const reason of ["credits", "busy", "blocked", "filtered", "empty", "unavailable", "stopped"] as const) {
+      const w = world(), m = mockProvider({ ok: false, reason });
+      const a = await answerRiver(w.reads, m.provider, ask());
+      expect(a).toMatchObject({ ok: false, reason });
+      expect(m.seen).toHaveLength(1);
+    }
+  });
+  it("only makes its nine named reads", async () => {
+    const w = world(), m = mockProvider();
+    await answerRiver(w.reads, m.provider, ask({ projectId: MINE }));
+    expect([...new Set(w.log)].sort()).toEqual(["canViewProject", "isActiveMember", "membership", "modulesOn", "programmesOn", "project", "projects", "tenant", "workflow"]);
+  });
+});
+
+describe("programme findings shared with River", () => {
+  it("are sent only when sharing was confirmed", async () => {
+    const w = world(), m = mockProvider();
+    expect(await answerRiver(w.reads, m.provider, ask({ integrity: excerpt() }))).toMatchObject({ ok: false, reason: "unconfirmed" });
+    expect(m.seen).toHaveLength(0);
+    const a = await answerRiver(w.reads, m.provider, ask({ integrity: excerpt(), integrityConfirmed: true }));
+    expect(a.ok && a.sources.map((s) => s.kind)).toEqual(["access", "integrity"]);
+    expect(m.seen[0]!.input[0]!.content).toContain("session-supplied");
+    expect(m.seen[0]!.input[0]!.content).toContain("64.96");
+  });
+  it("are refused when malformed, oversized, for another business, for another project, or where Programmes is off", async () => {
+    const cases: [Partial<Parameters<typeof world>[0]>, unknown, string | null][] = [
+      [{}, { junk: true }, null], [{}, { ...excerpt(), padding: "x".repeat(70_000) }, null], [{}, excerpt({ tenantId: OTHER_T }), null],
+      [{}, excerpt({ projectId: NOT_MINE }), MINE], [{ modules: ["clients_projects"] }, excerpt(), null], [{ programmesOnProject: false }, excerpt({ projectId: MINE }), MINE],
+    ];
+    for (const [o, integrity, projectId] of cases) {
+      const w = world(o ?? {}), m = mockProvider();
+      expect(await answerRiver(w.reads, m.provider, ask({ integrity, integrityConfirmed: true, projectId }))).toMatchObject({ ok: false, reason: "attachment" });
+      expect(m.seen).toHaveLength(0);
+    }
+  });
+  it("leave the excerpt the person holds untouched", async () => {
+    const w = world(), m = mockProvider(), mine = excerpt(), before = JSON.stringify(mine);
+    await answerRiver(w.reads, m.provider, ask({ integrity: mine, integrityConfirmed: true }));
+    expect(JSON.stringify(mine)).toBe(before);
+  });
+});
+
+describe("the River page's own facts", () => {
+  it("lists only the person's projects and whether AI is connected", async () => {
+    const w = world();
+    const r = await riverContextView(w.reads, { tenantId: T, projectId: MINE }, true);
+    expect(r).toMatchObject({ ok: true, view: { provider: { connected: false }, access: { role: "Employee", projectCount: 1, integrityAllowed: true }, projects: [{ id: MINE, status: "Active" }], project: { reference: "ZZ-26-0001", stage: "Stage 6 of 8 · Delivery" } } });
+    expect(await riverContextView(w.reads, { tenantId: T, projectId: NOT_MINE }, true)).toMatchObject({ ok: false, refusal: "project_unavailable" });
+  });
+  it("works in a business with no projects yet", async () => {
+    const w = world(); w.reads.projects = async () => [];
+    expect(await riverContextView(w.reads, { tenantId: T, projectId: null }, false)).toMatchObject({ ok: true, view: { projects: [], project: null, access: { projectCount: 0 } } });
+  });
+  it("is connected only when the switch is on and the server has its key", () => {
+    expect(riverProviderState(true, "none").connected).toBe(false);
+    expect(riverProviderState(false, "lovable-ai").connected).toBe(false);
+    expect(riverProviderState(true, "lovable-ai")).toEqual({ connected: true, label: "Built-in AI" });
+    expect(riverProviderState(true).connected).toBe(false);
+  });
+});
+
+describe("River's server code", () => {
+  const server = readFileSync("src/lib/river.server.ts", "utf8"), fns = readFileSync("src/lib/river.functions.ts", "utf8");
+  it("cannot write, use a privileged client, read files or fetch an address", () => {
+    for (const src of [server, fns]) expect(src).not.toMatch(/\.(insert|update|upsert|delete)\(|supabaseAdmin|client\.server|service_role|\.storage\b|\bfetch\(|createSignedUrl|\beval\(|new Function/);
+  });
+  it("reads only four tables' display fields and four named access checks, each behind the sign-in check", () => {
+    expect([...fns.matchAll(/from\("([a-z_]+)" as never\)/g)].map((m) => m[1]).sort()).toEqual(["projects", "projects", "tenant_memberships", "tenant_modules", "tenants"]);
+    expect([...fns.matchAll(/flag\("([a-z_]+)"|rpc\("([a-z_]+)" as never/g)].map((m) => m[1] ?? m[2]).sort()).toEqual(["can_view_project", "commission_overview", "is_active_member", "project_module_active"]);
+    expect(fns.match(/createServerFn/g)).toHaveLength(3);
+    expect(fns.match(/\.middleware\(\[requireSupabaseAuth\]\)/g)).toHaveLength(2);
+    expect(fns).not.toMatch(/data\.(role|userId|access|modules)/);
+  });
+  it("ships switched off, with no key in the code", () => {
+    expect(server).toMatch(/export const RIVER_PROVIDER = "none" as/);
+    expect(server + fns).not.toMatch(/sk-[A-Za-z0-9]{8,}|apiKey\s*:|Bearer /);
+  });
+});
+
+describe("the built-in AI connection (no network: the library is replaced by a stand-in)", () => {
+  afterEach(() => { vi.doUnmock("@lovable.dev/ai-gateway"); vi.resetModules(); });
+  class GatewayError extends Error { code = "x"; outcome = "failed"; ids = {}; recovery = "none"; remote: { code?: string } | undefined = undefined; }
+  class PaymentRequiredError extends GatewayError {} class RateLimitError extends GatewayError {} class PermissionDeniedError extends GatewayError {}
+  class CancelledError extends GatewayError {} class AuthenticationError extends GatewayError {} class ConfigurationError extends GatewayError {}
+  const errors = { GatewayError, PaymentRequiredError, RateLimitError, PermissionDeniedError, CancelledError, AuthenticationError, ConfigurationError };
+  const request = { instructions: "fixed", input: [{ role: "user" as const, content: "q" }], maxOutputTokens: 2500 };
+  async function withStream(streamResponse: (payload: Record<string, unknown>, options: Record<string, unknown>) => unknown) {
+    const calls: { payload: Record<string, unknown>; options: Record<string, unknown> }[] = [];
+    vi.doMock("@lovable.dev/ai-gateway", () => ({ ...errors, streamResponse: async (payload: Record<string, unknown>, options: Record<string, unknown>) => { calls.push({ payload, options }); return streamResponse(payload, options); } }));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    return { calls };
+  }
+  const events = (list: Record<string, unknown>[]) => (async function* () { for (const e of list) yield e; })();
+
+  it("reads the whole stream, with a fixed model, a bounded reply and no tools", async () => {
+    const { calls } = await withStream(() => events([{ type: "response.output_text.delta", delta: "Hello " }, { type: "response.output_text.delta", delta: "there" }, { type: "response.completed" }]));
+    const signal = new AbortController().signal;
+    expect(await gatewayProvider().generate(request, signal)).toEqual({ ok: true, text: "Hello there", truncated: false });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.payload).toEqual({ model: "openai/gpt-6.1-sol", instructions: "fixed", max_output_tokens: 2500, input: [{ role: "user", content: "q" }] });
+    expect(calls[0]!.options).toEqual({ signal });
+  });
+  it("marks a length-limited answer and refuses a filtered or unfinished one", async () => {
+    await withStream(() => events([{ type: "response.output_text.delta", delta: "Part" }, { type: "response.incomplete", response: { incomplete_details: { reason: "max_output_tokens" } } }]));
+    expect(await gatewayProvider().generate(request)).toEqual({ ok: true, text: "Part", truncated: true });
+    vi.resetModules();
+    await withStream(() => events([{ type: "response.output_text.delta", delta: "Part" }, { type: "response.incomplete", response: { incomplete_details: { reason: "content_filter" } } }]));
+    expect(await gatewayProvider().generate(request)).toEqual({ ok: false, reason: "filtered" });
+    vi.resetModules();
+    await withStream(() => events([{ type: "response.output_text.delta", delta: "Part" }]));
+    expect(await gatewayProvider().generate(request)).toEqual({ ok: false, reason: "empty" });
+  });
+  it("turns each failure into a plain reason, once, without logging the question", async () => {
+    const table: [Error, string][] = [[new PaymentRequiredError(), "credits"], [new RateLimitError(), "busy"], [new PermissionDeniedError(), "blocked"], [new CancelledError(), "stopped"], [new AuthenticationError(), "not_connected"], [new GatewayError(), "unavailable"], [new Error("boom"), "unavailable"]];
+    for (const [error, reason] of table) {
+      vi.resetModules();
+      const { calls } = await withStream(() => { throw error; });
+      expect(await gatewayProvider().generate({ ...request, input: [{ role: "user", content: "SECRET QUESTION" }] })).toEqual({ ok: false, reason });
+      expect(calls).toHaveLength(1);
+      expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("SECRET QUESTION");
+    }
+  });
+});
