@@ -25,7 +25,7 @@ import { addEmployeeWithOnboarding } from "@/lib/starters-data";
 import { friendlyError } from "@/lib/db-errors";
 import { employeesQuery, membersQuery, patternsQuery } from "@/lib/people";
 import { InviteDialog, type InvitePerson } from "@/components/people/invite-dialog";
-import { MEMBERSHIP_STATUS_LABEL } from "@/lib/labels";
+import { SignInStatus } from "@/components/people/sign-in-status";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/people/")({
   head: () => ({
@@ -62,6 +62,7 @@ function PeoplePage() {
   return (
     <>
       <PageHeader
+        wrapActions
         title={viewAll ? "People" : "My hours"}
         description={viewAll ? "Everyone who can be planned, with this week's working hours." : "Your record and working hours."}
         actions={<><AbsenceCalendarLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /><TrainingMatrixLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /><StartersLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /><PerformanceLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" />{hrAdmin ? <HrDocumentsLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /> : null}{manage ? <AddEmployee tenantId={tenantId} today={today} onboarding={hrAdmin} /> : null}</>}
@@ -116,52 +117,6 @@ function PeoplePage() {
         </Button>
       ) : null}
     </>
-  );
-}
-
-interface Member { user_id: string; email: string; status: keyof typeof MEMBERSHIP_STATUS_LABEL }
-const usersLink = "font-medium text-primary underline-offset-4 hover:underline";
-
-/**
- * Owner/Admin only: whether a person has a sign-in, and the one sensible next step. A pending, active, suspended or
- * removed sign-in is never invited again from here, and an email that already has access is linked, not invited twice.
- */
-function SignInStatus({ tenantId, person, members }: { tenantId: string; person: InvitePerson & { active: boolean }; members: Member[] }) {
-  const m = person.user_id ? members.find((x) => x.user_id === person.user_id) : undefined;
-  if (m) {
-    return (
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        <span>Sign-in: {MEMBERSHIP_STATUS_LABEL[m.status].toLowerCase()}</span>
-        {m.status === "active" || m.status === "invited" ? (
-          <Link to="/t/$tenantId/settings/users" params={{ tenantId }} className={usersLink} aria-label={`${m.status === "active" ? "Password reset" : "Resend or withdraw"} for ${person.full_name} in Settings, Users`}>
-            {m.status === "active" ? "Password reset in Settings > Users" : "Resend or withdraw in Settings > Users"}
-          </Link>
-        ) : null}
-      </div>
-    );
-  }
-  if (!person.active) return null;
-  const email = (person.email ?? "").trim().toLowerCase();
-  const match = email ? members.find((x) => x.status !== "removed" && x.email.toLowerCase() === email) : undefined;
-  if (match) {
-    return (
-      <div className="mt-1 space-y-1 text-xs text-muted-foreground">
-        <div>No sign-in linked</div>
-        <div>
-          {match.email} already has access ({MEMBERSHIP_STATUS_LABEL[match.status].toLowerCase()}).{" "}
-          <Link to="/t/$tenantId/people/$employeeId" params={{ tenantId, employeeId: person.id }} className={usersLink} aria-label={`Link ${person.full_name} to their existing sign-in`}>
-            Link it on their record
-          </Link>{" "}
-          instead of inviting again.
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-      <span>No sign-in</span>
-      <InviteDialog tenantId={tenantId} person={person} trigger={<Button variant="outline" size="sm" className="h-7 px-2 text-xs" aria-label={`Invite ${person.full_name} to sign in`}>Invite</Button>} />
-    </div>
   );
 }
 
@@ -231,7 +186,7 @@ function AddEmployee({ tenantId, today, onboarding }: { tenantId: string; today:
     ) : null}
     <Dialog open={open} onOpenChange={(o) => { if (o || !add.isPending) { setOpen(o); setProblem(null); } }}>
       <DialogTrigger asChild>
-        {/* First on phones, where the row of page buttons runs off the screen; last on wider screens as before. */}
+        {/* Keep the primary action first on phones. */}
         <Button className="order-first sm:order-none">Add person</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">

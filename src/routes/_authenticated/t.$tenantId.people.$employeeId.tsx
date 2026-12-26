@@ -15,11 +15,12 @@ import { can } from "@/lib/domain/permissions";
 import { formatDateGB, isDateOnly, todayIn } from "@/lib/domain/dates";
 import { checkNewPattern, FROM_START, patternPeriods, weeklyTotal } from "@/lib/domain/working-patterns";
 import { friendlyError, StaleRecordError } from "@/lib/db-errors";
-import { DAY_LABELS, employeesQuery, linkableMembersQuery, patternsQuery } from "@/lib/people";
+import { DAY_LABELS, employeesQuery, linkableMembersQuery, membersQuery, patternsQuery } from "@/lib/people";
 import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { EmployeeSpace } from "@/components/my-space/space";
 import { LineManagerCard } from "@/components/people/line-manager";
 import { PersonOnboardingCard } from "@/components/people/starters";
+import { SignInStatus } from "@/components/people/sign-in-status";
 import { isSpaceSection, spaceSections } from "@/lib/domain/my-space";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/people/$employeeId")({
@@ -55,6 +56,7 @@ function PersonPage() {
   const employees = useQuery(employeesQuery(tenantId));
   const patterns = useQuery(patternsQuery(tenantId));
   const members = useQuery({ ...linkableMembersQuery(tenantId), enabled: isAdmin });
+  const signIns = useQuery({ ...membersQuery(tenantId), enabled: isAdmin });
   const today = todayIn(ctx.tenant!.timezone);
   const e = employees.data?.find((x) => x.id === employeeId);
   const list = patterns.data?.get(employeeId) ?? [];
@@ -153,6 +155,7 @@ function PersonPage() {
                   ))}
                 </SelectContent>
               </Select>
+              {signIns.data ? <SignInStatus tenantId={tenantId} person={e} members={signIns.data} onRecord /> : null}
               <p className="text-xs text-muted-foreground">Linking lets this person see their own hours and, later, their own work.</p>
             </div>
           ) : null}
