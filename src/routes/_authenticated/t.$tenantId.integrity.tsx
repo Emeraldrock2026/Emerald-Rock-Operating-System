@@ -99,7 +99,7 @@ function IntegrityPage() {
   if (binding !== "allowed") return (
     <>{header}
       <div role="alert" className="max-w-xl rounded-lg border border-border bg-card p-5">
-        <h2 className="font-display text-base font-bold text-foreground">{binding === "module_off" ? "Programmes isn't switched on for this project" : "This Project Isn't Available To You"}</h2>
+        <h2 className="font-display text-base font-bold text-foreground">{binding === "module_off" ? "Programmes Isn't Switched On For This Project" : "This Project Isn't Available To You"}</h2>
         <p className="mt-1.5 text-sm text-muted-foreground">{binding === "module_off" ? "A project admin can switch Programmes on in the project's set-up. Until then a check can't be labelled with this project." : "It may not exist, or you may not be on its project team. A check can't be labelled with a project you can't open."}</p>
         <Button asChild variant="outline" className="mt-4"><Link to="/t/$tenantId/integrity" params={{ tenantId }}>Check A Programme Without A Project</Link></Button>
       </div>

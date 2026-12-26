@@ -312,7 +312,7 @@ async def gates(browser):
         if 'programmes' in modules: w.tables['project_modules']=[]
         try:
             await p.goto(f'{B}/t/{T}/integrity?project={P}',wait_until='domcontentloaded')
-            title="Programmes isn't switched on" if 'programmes' not in modules else "Programmes isn't switched on for this project"
+            title="Programmes Isn't Switched On" if 'programmes' not in modules else "Programmes Isn't Switched On For This Project"
             await expect(p.get_by_role('heading',name=title,exact=True)).to_be_visible()
             await expect(p.get_by_role('button',name='Run Check',exact=True)).to_have_count(0)
             assert w.report()

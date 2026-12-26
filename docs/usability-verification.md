@@ -16,4 +16,29 @@
 
 ## Checks
 
-Results are recorded below once the runs finish.
+All rule tests: **1,095 passed across 100 files**. Build and typecheck clean.
+
+All of the following passed at both **1280** and **390**:
+
+| Journey | Checks |
+|---|---:|
+| Project Register and numbering (`nav/register.py`) | 14 |
+| New Projects / enquiry (`crm/enquiry.py`) | 7 |
+| Hidden project features (`projects/hidden_features.py`) | 5 |
+| Standard leave allowance (`people/leave_allowance.py`) | 5 |
+| People Add And Invite | 8 |
+| People Detail Sign-In | 6 |
+| People Invite | 9 |
+| Settings Invitations (resend, withdraw, reset) | 7 |
+| Core regression | 12 |
+| River permissions and sharing | 25 |
+| River return journey | 7 |
+| Programme Integrity strict journey | 33 |
+| Programme Integrity good/bad release pair | 7 |
+| Sign-in / environment branding | 2 |
+
+Earlier exploratory runs of older People absence, documents, performance, starters and training checks stopped on empty mocked screens;
+older commission checks stopped on superseded wording. They were not repaired or retained as changed tests in this scope. They do not
+count as passed. No real backend service or invitation was exercised; an intentionally blocked font request appears as a console error
+in the branding checks. Browser snapshots and rule tests do not prove every static label in this large OS has been covered; long instruction-like
+headings and dynamic text may still keep sentence case intentionally. No accessibility audit was performed.

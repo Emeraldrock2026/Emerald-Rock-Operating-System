@@ -174,7 +174,7 @@ async def main():
             await expect(main_.get_by_text("Being booked on the project in the planner does not give access.")).to_have_count(0)
             await sec.get_by_role("button",name="Photos").click(); await expect(page).to_have_url(re.compile(r"\?tab=photos$")); days=main_.get_by_role("heading",level=3)
             await expect(days).to_have_text(["03/12/2026","01/12/2026"],timeout=40000); await expect(page.get_by_role("region",name="Photos added 01/12/2026").get_by_role("listitem")).to_have_text([re.compile("ZZ Photo replaced"),re.compile("ZZ Photo early")])
-            await main_.get_by_role("button",name=re.compile("^Newest first")).click(); await expect(days).to_have_text(["01/12/2026","03/12/2026"]); await expect(page.get_by_role("region",name="Photos added 01/12/2026").get_by_role("listitem")).to_have_text([re.compile("ZZ Photo early"),re.compile("ZZ Photo replaced")])
+            await main_.get_by_role("button",name=re.compile("^Newest First")).click(); await expect(days).to_have_text(["01/12/2026","03/12/2026"]); await expect(page.get_by_role("region",name="Photos added 01/12/2026").get_by_role("listitem")).to_have_text([re.compile("ZZ Photo early"),re.compile("ZZ Photo replaced")])
             await expect(page.get_by_role("region",name="Appointments")).to_have_count(0)
             await page.go_back(); await expect(page.get_by_role("region",name="Appointments")).to_be_visible(timeout=40000); await page.go_back(); await expect(main_.get_by_role("heading",name=re.compile("^Project Team"),level=2)).to_be_visible(timeout=40000)
             await sec.get_by_role("button",name="Details").click(); await expect(page.get_by_role("region",name="Project overview")).to_be_visible(timeout=40000); await expect(main_.get_by_text("Change status:")).to_be_visible()
@@ -230,7 +230,7 @@ async def main():
             # 10. Employee: own areas only, own projects, nothing about clients, people or the pipeline requested
             S.role="employee"; S.calls.clear()
             await page.goto(f"{B}/t/{T}/projects"); await expect(page.get_by_role("heading",name="My Projects",level=1)).to_be_visible(timeout=60000); await expect(rows).to_have_count(1)
-            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","My Work","My Space"]); await close()
+            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","My Work","River","My Space"]); await close()
             await expect(tabs).to_have_count(0); await expect(page.get_by_role("button",name="New Projects")).to_have_count(0); await expect(page.get_by_role("button",name="New Project",exact=True)).to_have_count(0)
             assert "opportunities" not in S.calls and "clients" not in S.calls, S.calls
             # Photos is still off for this project: no tab for a team member, and a direct link says so instead of showing photos

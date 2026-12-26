@@ -303,4 +303,4 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] Name and test the existing rule that hides switched-off project features from menus, tabs and dashboard cards, keeping Setup switches
 - [x] 25-day calendar-year standard allowance as an explicit pre-fill for a new period, day figures alongside hours, existing entitlements untouched
 - [ ] Waiting on Dan's approval and leave policy: half-day storage and partial availability, configurable business default; proposal in docs/leave/half-days-proposal.md, not applied
-- [ ] Finish mocked desktop/phone checks and record results
+- [x] Mocked desktop/phone checks recorded in docs/usability-verification.md; 1,095 rule tests, build/typecheck clean

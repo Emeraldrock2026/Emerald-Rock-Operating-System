@@ -127,7 +127,7 @@ async def with_project(browser):
         await page.get_by_role('button',name='Ask River',exact=True).click(); await expect(back(page)).to_be_visible()
         state['module']=False
         await back(page).click()
-        await expect(page.get_by_role('heading',name="Programmes isn't switched on for this project",exact=True)).to_be_visible()
+        await expect(page.get_by_role('heading',name="Programmes Isn't Switched On For This Project",exact=True)).to_be_visible()
         await expect(result(page)).to_have_count(0)
         state['module']=True
         nav=await main_nav(page); await nav.get_by_role('link',name='River',exact=True).click()
