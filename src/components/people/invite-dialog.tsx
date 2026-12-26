@@ -23,11 +23,14 @@ const ROLE_HINT: Record<TenantRole, string> = {
 /**
  * Invites someone to sign in. The person chooses their own password from the emailed link; nothing here sets or shows one.
  * `person` fixes the invitation to one People profile; otherwise an unlinked profile can be picked, or none.
+ * Opened by its `trigger`, or by the caller through `open` (then `onClose` says whether an invitation was sent).
+ * Nothing is sent until "Send invitation" is pressed.
  */
-export function InviteDialog({ tenantId, people, person, trigger }: { tenantId: string; people?: InvitePerson[] | undefined; person?: InvitePerson | undefined; trigger: ReactNode }) {
+export function InviteDialog({ tenantId, people, person, trigger, open: openProp, onClose }: { tenantId: string; people?: InvitePerson[] | undefined; person?: InvitePerson | undefined; trigger?: ReactNode; open?: boolean; onClose?: (sent: boolean) => void }) {
   const qc = useQueryClient();
   const invite = useServerFn(inviteMember);
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
   const [email, setEmail] = useState(person?.email ?? "");
   const [role, setRole] = useState<TenantRole>("employee");
   const [picked, setPicked] = useState<string | null>(null);
@@ -37,19 +40,20 @@ export function InviteDialog({ tenantId, people, person, trigger }: { tenantId: 
   const matching = typed ? unlinked.find((p) => (p.email ?? "").toLowerCase() === typed) : undefined;
   const profile = person ? person.id : picked ?? matching?.id ?? NONE;
   const reset = () => { setEmail(person?.email ?? ""); setRole("employee"); setPicked(null); setError(null); };
+  const close = (sent: boolean) => { setOwnOpen(false); reset(); onClose?.(sent); };
   const m = useMutation({
     mutationFn: () => invite({ data: { tenantId, email, role, ...(profile !== NONE ? { employeeId: profile } : {}) } }),
     onSuccess: (r) => {
       toast.success(r.emailSent ? `Invitation sent to ${email.trim()}. It stays pending until they sign in.` : `${email.trim()} already has a sign-in, so no email was sent. They'll see this business next time they sign in.`);
-      setOpen(false); reset();
+      close(true);
       void qc.invalidateQueries({ queryKey: ["tenant", tenantId] });
     },
     onError: (e) => setError(friendlyError(e)),
   });
   const submit = (e: FormEvent) => { e.preventDefault(); if (!m.isPending) m.mutate(); };
   return (
-    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+    <Dialog open={open} onOpenChange={(o) => { if (o) setOwnOpen(true); else if (!m.isPending) close(false); }}>
+      {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{person ? `Invite ${person.full_name}` : "Invite a person"}</DialogTitle>
@@ -87,7 +91,7 @@ export function InviteDialog({ tenantId, people, person, trigger }: { tenantId: 
           ) : null}
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button type="button" variant="outline" disabled={m.isPending} onClick={() => close(false)}>Cancel</Button>
             <Button type="submit" disabled={m.isPending || !email.trim()}>{m.isPending ? "Sending…" : "Send invitation"}</Button>
           </DialogFooter>
         </form>

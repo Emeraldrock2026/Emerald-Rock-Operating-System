@@ -26,8 +26,10 @@ export async function startOnboarding(tenantId: string, employeeId: string, v: S
   return { existing: existing(must(await supabase.rpc("start_employee_onboarding", { _tenant: tenantId, _employee: employeeId, _start: v.start, _probation: v.probation, _weeks: v.weeks, _request: v.requestId }))) };
 }
 /** Adds the person and their plan together, so a retry of the same request can't add the person twice. */
-export async function addEmployeeWithOnboarding(tenantId: string, p: { full_name: string; job_title: string; email: string | null }, v: StartInput): Promise<{ existing: boolean }> {
-  return { existing: existing(must(await supabase.rpc("add_employee_with_onboarding", { _tenant: tenantId, _full_name: p.full_name, _job_title: p.job_title, _email: p.email, _start: v.start, _probation: v.probation, _weeks: v.weeks, _request: v.requestId } as never))) };
+export async function addEmployeeWithOnboarding(tenantId: string, p: { full_name: string; job_title: string; email: string | null }, v: StartInput): Promise<{ existing: boolean; employeeId: string | null }> {
+  const j = must(await supabase.rpc("add_employee_with_onboarding", { _tenant: tenantId, _full_name: p.full_name, _job_title: p.job_title, _email: p.email, _start: v.start, _probation: v.probation, _weeks: v.weeks, _request: v.requestId } as never));
+  const id = j && typeof j === "object" ? (j as Record<string, unknown>)["employee_id"] : null;
+  return { existing: existing(j), employeeId: typeof id === "string" ? id : null };
 }
 export async function setTaskDone(tenantId: string, taskId: string, done: boolean, version: number) {
   must(await supabase.rpc("set_onboarding_task_done", { _tenant: tenantId, _task: taskId, _done: done, _version: version }));

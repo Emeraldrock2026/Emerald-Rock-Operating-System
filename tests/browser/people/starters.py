@@ -173,10 +173,10 @@ async def main():
             await dlg.get_by_label("Full name").fill("ZZ Nia Newstarter"); await dlg.get_by_label("Job title").fill("ZZ Graduate planner")
             weeks=dlg.get_by_label("Review weeks after the start date"); await weeks.fill("4, 4"); await expect(dlg).to_contain_text("Each review week can only be listed once.")
             await dlg.get_by_label("Start date",exact=True).fill(d(7)); await weeks.fill("6, 12"); await expect(dlg).to_contain_text(f"Reviews on {uk(49)} and {uk(91)}."); await shot("add")
-            S.lose=True; await dlg.get_by_role("button",name="Add person").click()
+            S.lose=True; await dlg.get_by_role("button",name="Save profile only").click()
             await expect(page.locator("[data-sonner-toast]").first).to_be_visible()
-            await expect(dlg.get_by_role("button",name="Add person")).to_be_enabled(); await expect(dlg.get_by_label("Full name")).to_have_value("ZZ Nia Newstarter")
-            await dlg.get_by_role("button",name="Add person").click()
+            await expect(dlg.get_by_role("button",name="Save profile only")).to_be_enabled(); await expect(dlg.get_by_label("Full name")).to_have_value("ZZ Nia Newstarter")
+            await dlg.get_by_role("button",name="Save profile only").click()
             await expect(page.get_by_text(f"Person added with the standard working week and an onboarding plan from {uk(7)}.")).to_be_visible(); await expect(dlg).to_have_count(0)
             c=calls("add_employee_with_onboarding"); assert len(c)==2 and c[0][1]["_request"]==c[1][1]["_request"], "the retry carries the same request"
             assert c[0][1]["_weeks"]==[6,12] and c[0][1]["_probation"] is True and c[0][1]["_start"]==d(7), c[0][1]
@@ -193,7 +193,7 @@ async def main():
             await page.goto(f"{B}/t/{T}/people"); await expect(page.get_by_role("link",name="ZZ Nia Newstarter")).to_be_visible(timeout=40000)
             await page.get_by_role("button",name="Add person").click(); await dlg.get_by_label("Full name").fill("ZZ Olu Returner")
             await dlg.get_by_role("checkbox",name="Create an onboarding plan").click(); await expect(dlg).to_contain_text("No plan will be created, for example for someone who isn't a new starter. You can start one later from their record.")
-            await expect(dlg.get_by_label("Start date",exact=True)).to_have_count(0); await dlg.get_by_role("button",name="Add person").click()
+            await expect(dlg.get_by_label("Start date",exact=True)).to_have_count(0); await dlg.get_by_role("button",name="Save profile only").click()
             await expect(page.get_by_text("Person added with the business's standard working week.")).to_be_visible(); await expect(page.get_by_role("link",name="ZZ Olu Returner")).to_be_visible()
             assert len(S.inserts)==1 and S.inserts[0]["full_name"]=="ZZ Olu Returner" and len(calls("add_employee_with_onboarding"))==2 and len(S.plans)==3, "no plan for the opt-out"
             await page.goto(ONB); await expect(plans).to_have_count(3,timeout=40000); await expect(main_).not_to_contain_text("ZZ Olu Returner's plan")

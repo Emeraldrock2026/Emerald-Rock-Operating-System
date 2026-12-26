@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/app/page-header";
@@ -24,7 +24,7 @@ import { checkStart, type StartForm } from "@/lib/domain/starters";
 import { addEmployeeWithOnboarding } from "@/lib/starters-data";
 import { friendlyError } from "@/lib/db-errors";
 import { employeesQuery, membersQuery, patternsQuery } from "@/lib/people";
-import { InviteDialog } from "@/components/people/invite-dialog";
+import { InviteDialog, type InvitePerson } from "@/components/people/invite-dialog";
 import { MEMBERSHIP_STATUS_LABEL } from "@/lib/labels";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/people/")({
@@ -101,17 +101,7 @@ function PeoplePage() {
                     <TableCell className="text-right font-mono tabular-nums">{patterns.data ? hours.toFixed(2) : "…"}</TableCell>
                     <TableCell>
                       <StatusBadge tone={e.active ? "ok" : "off"}>{e.active ? "Active" : "Inactive"}</StatusBadge>
-                      {hrAdmin && members.data ? (() => {
-                        const m = e.user_id ? members.data.find((x) => x.user_id === e.user_id) : undefined;
-                        if (m) return <div className="mt-1 text-xs text-muted-foreground">Sign-in: {MEMBERSHIP_STATUS_LABEL[m.status].toLowerCase()}</div>;
-                        if (!e.active) return null;
-                        return (
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                            <span>No sign-in</span>
-                            <InviteDialog tenantId={tenantId} person={e} trigger={<Button variant="link" size="sm" className="h-auto p-0 text-xs" aria-label={`Invite ${e.full_name} to sign in`}>Invite</Button>} />
-                          </div>
-                        );
-                      })() : null}
+                      {hrAdmin && members.data ? <SignInStatus tenantId={tenantId} person={e} members={members.data} /> : null}
                     </TableCell>
                   </TableRow>
                 );
@@ -129,6 +119,52 @@ function PeoplePage() {
   );
 }
 
+interface Member { user_id: string; email: string; status: keyof typeof MEMBERSHIP_STATUS_LABEL }
+const usersLink = "font-medium text-primary underline-offset-4 hover:underline";
+
+/**
+ * Owner/Admin only: whether a person has a sign-in, and the one sensible next step. A pending, active, suspended or
+ * removed sign-in is never invited again from here, and an email that already has access is linked, not invited twice.
+ */
+function SignInStatus({ tenantId, person, members }: { tenantId: string; person: InvitePerson & { active: boolean }; members: Member[] }) {
+  const m = person.user_id ? members.find((x) => x.user_id === person.user_id) : undefined;
+  if (m) {
+    return (
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        <span>Sign-in: {MEMBERSHIP_STATUS_LABEL[m.status].toLowerCase()}</span>
+        {m.status === "active" || m.status === "invited" ? (
+          <Link to="/t/$tenantId/settings/users" params={{ tenantId }} className={usersLink} aria-label={`${m.status === "active" ? "Password reset" : "Resend or withdraw"} for ${person.full_name} in Settings, Users`}>
+            {m.status === "active" ? "Password reset in Settings > Users" : "Resend or withdraw in Settings > Users"}
+          </Link>
+        ) : null}
+      </div>
+    );
+  }
+  if (!person.active) return null;
+  const email = (person.email ?? "").trim().toLowerCase();
+  const match = email ? members.find((x) => x.status !== "removed" && x.email.toLowerCase() === email) : undefined;
+  if (match) {
+    return (
+      <div className="mt-1 space-y-1 text-xs text-muted-foreground">
+        <div>No sign-in linked</div>
+        <div>
+          {match.email} already has access ({MEMBERSHIP_STATUS_LABEL[match.status].toLowerCase()}).{" "}
+          <Link to="/t/$tenantId/people/$employeeId" params={{ tenantId, employeeId: person.id }} className={usersLink} aria-label={`Link ${person.full_name} to their existing sign-in`}>
+            Link it on their record
+          </Link>{" "}
+          instead of inviting again.
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <span>No sign-in</span>
+      <InviteDialog tenantId={tenantId} person={person} trigger={<Button variant="outline" size="sm" className="h-7 px-2 text-xs" aria-label={`Invite ${person.full_name} to sign in`}>Invite</Button>} />
+    </div>
+  );
+}
+
 /** Adding a person. For Owner/Admins an onboarding plan is created with them unless it is unticked; everyone else adds people exactly as before. */
 function AddEmployee({ tenantId, today, onboarding }: { tenantId: string; today: DateOnly; onboarding: boolean }) {
   const qc = useQueryClient();
@@ -137,17 +173,31 @@ function AddEmployee({ tenantId, today, onboarding }: { tenantId: string; today:
   const [start, setStart] = useState<StartForm>(() => newStartForm(today));
   // One request id per person being added, kept across retries so a repeated save can't add them twice.
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  // The profile just saved with "Save and invite": the invitation dialog opens on exactly this record, and nothing is sent until it is confirmed there.
+  const [invitee, setInvitee] = useState<InvitePerson | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const saving = useRef(false);
   const add = useMutation({
-    mutationFn: async (v: { full_name: string; job_title: string; email: string | null; plan: { start: string; probation: boolean; weeks: number[] } | null }) => {
-      const { plan, ...person } = v;
-      if (plan) { await addEmployeeWithOnboarding(tenantId, person, { ...plan, requestId }); return plan.start; }
-      const { error } = await supabase.from("employees").insert({ tenant_id: tenantId, ...person });
+    mutationFn: async (v: { full_name: string; job_title: string; email: string | null; plan: { start: string; probation: boolean; weeks: number[] } | null; invite: boolean }) => {
+      const { plan, invite, ...person } = v;
+      if (plan) {
+        const r = await addEmployeeWithOnboarding(tenantId, person, { ...plan, requestId });
+        return { planStart: plan.start, id: r.employeeId, invite, person };
+      }
+      if (!invite) {
+        const { error } = await supabase.from("employees").insert({ tenant_id: tenantId, ...person });
+        if (error) throw error;
+        return { planStart: null, id: null, invite, person };
+      }
+      const { data, error } = await supabase.from("employees").insert({ tenant_id: tenantId, ...person }).select("id").single();
       if (error) throw error;
-      return null;
+      return { planStart: null, id: data.id, invite, person };
     },
-    onSuccess: (planStart) => {
+    onSettled: () => { saving.current = false; },
+    onSuccess: ({ planStart, id, invite, person }) => {
       toast.success(planStart ? `Person added with the standard working week and an onboarding plan from ${formatDateGB(planStart)}.` : "Person added with the business's standard working week.");
-      if (onboarding) toast.message("They have no sign-in yet. Use Invite beside their name when you're ready for them to sign in.");
+      if (invite && id) setInvitee({ id, full_name: person.full_name, email: person.email, user_id: null });
+      else if (onboarding) toast.message("They have no sign-in yet. Use Invite beside their name when you're ready for them to sign in.");
       setOpen(false); setRequestId(crypto.randomUUID()); setStart(newStartForm(today)); setWithPlan(true);
       void qc.invalidateQueries({ queryKey: ["tenant", tenantId] });
     },
@@ -155,20 +205,34 @@ function AddEmployee({ tenantId, today, onboarding }: { tenantId: string; today:
   });
   const submit = (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
+    if (saving.current) return;
     const f = new FormData(ev.currentTarget);
     const email = String(f.get("email") ?? "").trim();
+    const submitter = (ev.nativeEvent as SubmitEvent).submitter;
+    const invite = onboarding && submitter instanceof HTMLButtonElement && submitter.value === "invite";
+    if (invite && !email) { setProblem("Add their work email to invite them, or choose Save profile only."); return; }
+    setProblem(null);
     let plan: { start: string; probation: boolean; weeks: number[] } | null = null;
     if (onboarding && withPlan) {
       const v = checkStart(start, today);
       if ("problem" in v) { toast.error(v.problem); return; }
       plan = v;
     }
-    add.mutate({ full_name: String(f.get("full_name") ?? "").trim(), job_title: String(f.get("job_title") ?? "").trim(), email: email || null, plan });
+    saving.current = true;
+    add.mutate({ full_name: String(f.get("full_name") ?? "").trim(), job_title: String(f.get("job_title") ?? "").trim(), email: email || null, plan, invite });
   };
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <>
+    {invitee ? (
+      <InviteDialog key={invitee.id} tenantId={tenantId} person={invitee} open onClose={(sent) => {
+        if (!sent) toast.message(`${invitee.full_name}'s profile is saved without a sign-in. Use Invite beside their name when you're ready.`);
+        setInvitee(null);
+      }} />
+    ) : null}
+    <Dialog open={open} onOpenChange={(o) => { if (o || !add.isPending) { setOpen(o); setProblem(null); } }}>
       <DialogTrigger asChild>
-        <Button>Add person</Button>
+        {/* First on phones, where the row of page buttons runs off the screen; last on wider screens as before. */}
+        <Button className="order-first sm:order-none">Add person</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
@@ -199,12 +263,20 @@ function AddEmployee({ tenantId, today, onboarding }: { tenantId: string; today:
             </fieldset>
           ) : null}
         </form>
-        <DialogFooter>
-          <Button type="submit" form="add-employee" disabled={add.isPending}>
-            {add.isPending ? "Adding…" : "Add person"}
+        {onboarding ? <p className="text-xs text-muted-foreground">Save and invite saves the profile, then lets you check their email and role before any invitation is sent.</p> : null}
+        {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
+        <DialogFooter className="gap-2">
+          <Button type="submit" form="add-employee" name="intent" value="save" variant={onboarding ? "outline" : "default"} disabled={add.isPending}>
+            {add.isPending ? "Saving…" : "Save profile only"}
           </Button>
+          {onboarding ? (
+            <Button type="submit" form="add-employee" name="intent" value="invite" disabled={add.isPending}>
+              {add.isPending ? "Saving…" : "Save and invite"}
+            </Button>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
   );
 }
