@@ -38,15 +38,15 @@ function Row({ r, tenantId }: { r: ProfitRow; tenantId: string }) {
         <p className={HEAD}>{r.project_status.replace("_", " ")}</p>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
-        <Cell label="Agreed fee" value={money(r.agreed_fee, "Not set")} note={x.feeLeft === null ? undefined : x.feeLeft >= 0 ? `${gbp(x.feeLeft)} left` : `${gbp(-x.feeLeft)} over`} />
-        <Cell label="Fee used by chargeable work" value={pct(x.feeUsed)} note={r.chargeable_value === null ? undefined : gbp(r.chargeable_value)} />
-        <Cell label="Hours used" value={r.budget_hours === null ? hrs(r.approved_hours) : `${hrs(r.approved_hours)} of ${hrs(r.budget_hours)}`} note={x.hoursUsed === null ? (r.budget_hours === null ? "Budget hours not set" : undefined) : pct(x.hoursUsed)} />
-        <Cell label="Recovery (chargeable share of hours)" value={pct(x.recovery)} note={r.approved_non_chargeable ? `${hrs(r.approved_non_chargeable)} non-chargeable` : undefined} />
-        <Cell label="Labour cost" value={money(r.labour_cost)} note="All approved project hours" />
-        <Cell label="Expense cost" value={gbp(r.expense_cost)} note={`${r.expense_count} approved, VAT taken off where stated`} />
-        <Cell label="Recharged to the client" value={gbp(r.expense_recharge)} note={x.expenseGap > 0 ? `${gbp(x.expenseGap)} of expenses not recovered` : undefined} />
-        <Cell label="Margin on work to date" value={money(x.margin)} note={x.margin === null ? "Withheld: an input is missing" : `${pct(x.marginPct)} of ${gbp(x.income ?? 0)}`} />
-        <Cell label="On invoice drafts" value={gbp(r.drafted_time + r.drafted_expenses)} note="Live drafts, not issued invoices" />
+        <Cell label="Agreed Fee" value={money(r.agreed_fee, "Not set")} note={x.feeLeft === null ? undefined : x.feeLeft >= 0 ? `${gbp(x.feeLeft)} left` : `${gbp(-x.feeLeft)} over`} />
+        <Cell label="Fee Used By Chargeable Work" value={pct(x.feeUsed)} note={r.chargeable_value === null ? undefined : gbp(r.chargeable_value)} />
+        <Cell label="Hours Used" value={r.budget_hours === null ? hrs(r.approved_hours) : `${hrs(r.approved_hours)} of ${hrs(r.budget_hours)}`} note={x.hoursUsed === null ? (r.budget_hours === null ? "Budget hours not set" : undefined) : pct(x.hoursUsed)} />
+        <Cell label="Recovery (Chargeable Share Of Hours)" value={pct(x.recovery)} note={r.approved_non_chargeable ? `${hrs(r.approved_non_chargeable)} non-chargeable` : undefined} />
+        <Cell label="Labour Cost" value={money(r.labour_cost)} note="All approved project hours" />
+        <Cell label="Expense Cost" value={gbp(r.expense_cost)} note={`${r.expense_count} approved, VAT taken off where stated`} />
+        <Cell label="Recharged To The Client" value={gbp(r.expense_recharge)} note={x.expenseGap > 0 ? `${gbp(x.expenseGap)} of expenses not recovered` : undefined} />
+        <Cell label="Margin On Work To Date" value={money(x.margin)} note={x.margin === null ? "Withheld: an input is missing" : `${pct(x.marginPct)} of ${gbp(x.income ?? 0)}`} />
+        <Cell label="On Invoice Drafts" value={gbp(r.drafted_time + r.drafted_expenses)} note="Live drafts, not issued invoices" />
       </dl>
       {x.unknowns.length ? <ul className="mt-3 list-disc space-y-0.5 rounded-md border border-warning bg-warning-surface py-2 pl-7 pr-3 text-xs text-warning-foreground">{x.unknowns.map((u) => <li key={u}>{u}</li>)}</ul> : null}
     </li>

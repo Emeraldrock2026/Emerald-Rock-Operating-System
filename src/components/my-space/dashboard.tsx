@@ -50,12 +50,12 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
   const nothing = !mine.loading && personal.length === 0 && myOpen === 0 && toMe === 0;
   const section = (s: SpaceSection, children: ReactNode) => <button type="button" onClick={() => onSelect(s)} className={cn(ROW, "w-full text-left")}>{children}</button>;
   const quick: { label: string; icon: typeof Clock; node: (c: ReactNode) => ReactNode }[] = [
-    { label: "My diary", icon: NotebookPen, node: (c) => <button type="button" onClick={() => onSelect("diary")} className={QUICK}>{c}</button> },
+    { label: "My Diary", icon: NotebookPen, node: (c) => <button type="button" onClick={() => onSelect("diary")} className={QUICK}>{c}</button> },
     ...(a && can(a, "time.own") ? [{ label: "Timesheet", icon: Clock, node: (c: ReactNode) => <Link to="/t/$tenantId/time" params={{ tenantId }} className={QUICK}>{c}</Link> }] : []),
-    { label: "Book leave", icon: CalendarDays, node: (c) => <button type="button" onClick={() => onSelect("leave")} className={QUICK}>{c}</button> },
-    { label: "Report sickness", icon: CalendarDays, node: (c) => <button type="button" onClick={() => onSelect("leave")} className={QUICK}>{c}</button> },
-    { label: "Leave & absence calendar", icon: CalendarRange, node: (c) => <Link to="/t/$tenantId/people/absence" params={{ tenantId }} className={QUICK}>{c}</Link> },
-    ...(canPlan ? [{ label: a && can(a, "allocations.view_all") ? "Planner" : "My work", icon: CalendarRange, node: (c: ReactNode) => <Link to="/t/$tenantId/planner" params={{ tenantId }} className={QUICK}>{c}</Link> }] : []),
+    { label: "Book Leave", icon: CalendarDays, node: (c) => <button type="button" onClick={() => onSelect("leave")} className={QUICK}>{c}</button> },
+    { label: "Report Sickness", icon: CalendarDays, node: (c) => <button type="button" onClick={() => onSelect("leave")} className={QUICK}>{c}</button> },
+    { label: "Leave & Absence Calendar", icon: CalendarRange, node: (c) => <Link to="/t/$tenantId/people/absence" params={{ tenantId }} className={QUICK}>{c}</Link> },
+    ...(canPlan ? [{ label: a && can(a, "allocations.view_all") ? "Planner" : "My Work", icon: CalendarRange, node: (c: ReactNode) => <Link to="/t/$tenantId/planner" params={{ tenantId }} className={QUICK}>{c}</Link> }] : []),
     { label: "Notifications", icon: BellRing, node: (c) => <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={QUICK}>{c}</Link> },
   ];
 
@@ -91,14 +91,14 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
                 <p className="flex flex-wrap items-center gap-1.5">
                   <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   {p.whereError ? <span className="text-destructive">Whereabouts didn't load.</span> : todayPlace ? <span>Working: {placeLabel(todayPlace.place, todayPlace.detail)}</span> : <span className="text-muted-foreground">Where you're working isn't set.</span>}
-                  <button type="button" onClick={() => onSelect("diary")} className="rounded font-medium text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">{todayPlace ? "Change in Diary" : "Set in Diary"}</button>
+                  <button type="button" onClick={() => onSelect("diary")} className="rounded font-medium text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">{todayPlace ? "Change In Diary" : "Set In Diary"}</button>
                 </p>
               </div>
             )}
         </section>
 
         <section aria-labelledby="dash-actions" className={CARD}>
-          <h3 id="dash-actions" className={H}>Action items</h3>
+          <h3 id="dash-actions" className={H}>Action Items</h3>
           {mine.failed.length ? <p role="alert" className="mt-2 text-sm text-destructive">Some items didn't load ({mine.failed.join(", ")}), so this list may be incomplete.</p> : null}
           {mine.loading && !mine.failed.length ? <p className="mt-3 text-sm text-muted-foreground">Checking what needs you…</p> : null}
           {nothing && !mine.failed.length ? <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 shrink-0" aria-hidden /> Nothing needs you right now.</p> : null}
@@ -116,7 +116,7 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
             })}
             {myOpen > 0 ? <li>{section("diary", <><Flag className="size-4 text-muted-foreground" aria-hidden /><span className="min-w-0"><span className="block truncate font-medium">{myOpen} open {myOpen === 1 ? "flag" : "flags"} with your line manager</span><span className="block text-xs text-muted-foreground">See them in your Diary</span></span><ArrowRight className="size-4 text-primary" aria-hidden /></>)}</li> : null}
           </ul>
-          {personal.length > 6 ? <p className="mt-1 text-xs text-muted-foreground"><Link to="/t/$tenantId/approvals" params={{ tenantId }} className="font-medium text-primary underline-offset-4 hover:underline">See all {personal.length} in Notifications</Link></p> : null}
+          {personal.length > 6 ? <p className="mt-1 text-xs text-muted-foreground"><Link to="/t/$tenantId/approvals" params={{ tenantId }} className="font-medium text-primary underline-offset-4 hover:underline">See All {personal.length} In Notifications</Link></p> : null}
         </section>
       </div>
 
@@ -124,8 +124,8 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
 
       <section aria-labelledby="dash-week" className={CARD}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id="dash-week" className={H}>Week ahead</h3>
-          <button type="button" onClick={() => onSelect("diary")} className="inline-flex items-center gap-1 rounded font-display text-sm font-semibold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">Open my Diary <ArrowRight className="size-4" aria-hidden /></button>
+          <h3 id="dash-week" className={H}>Week Ahead</h3>
+          <button type="button" onClick={() => onSelect("diary")} className="inline-flex items-center gap-1 rounded font-display text-sm font-semibold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">Open My Diary <ArrowRight className="size-4" aria-hidden /></button>
         </div>
         <p className="text-sm text-muted-foreground">{formatDateGB(days[0]!)} to {formatDateGB(days[6]!)}: planned work from the Planner, leave, closures and where you'll be working.</p>
         {p.error ? <p role="alert" className="mt-3 text-sm text-destructive">The week ahead didn't load. Nothing has been changed.</p>
@@ -144,8 +144,8 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
       <div className="grid gap-5 lg:grid-cols-2">
         <section aria-labelledby="dash-training" className={CARD}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 id="dash-training" className={H}>Training and qualifications</h3>
-            <button type="button" onClick={() => onSelect("training")} className="inline-flex items-center gap-1 rounded font-display text-sm font-semibold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">Open training <ArrowRight className="size-4" aria-hidden /></button>
+            <h3 id="dash-training" className={H}>Training And Qualifications</h3>
+            <button type="button" onClick={() => onSelect("training")} className="inline-flex items-center gap-1 rounded font-display text-sm font-semibold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">Open Training <ArrowRight className="size-4" aria-hidden /></button>
           </div>
           {training.error ? <p role="alert" className="mt-2 text-sm text-destructive">Training didn't load.</p> : training.data === undefined ? <p className="mt-2 text-sm text-muted-foreground">Loading…</p>
             : <div className="mt-1"><OwnTrainingExpiry today={v.today} rows={training.data.map((t) => ({ id: t.id, employee_id: v.employee.id, kind: t.kind, title: t.title, status: t.status, expires_on: t.expires_on }))} /></div>}
@@ -154,7 +154,7 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
           {v.isSelf ? <p className="mt-2"><StartersLink tenantId={tenantId} /></p> : null}
         </section>
         <section aria-labelledby="dash-links" className={CARD}>
-          <h3 id="dash-links" className={H}>Quick links</h3>
+          <h3 id="dash-links" className={H}>Quick Links</h3>
           <ul className="mt-3 grid grid-cols-2 gap-2">
             {quick.map((q) => <li key={q.label}>{q.node(<><q.icon className="size-5 shrink-0 text-primary" strokeWidth={1.6} aria-hidden /> <span className="min-w-0 truncate">{q.label}</span></>)}</li>)}
           </ul>

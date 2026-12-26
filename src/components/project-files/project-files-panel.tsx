@@ -164,16 +164,16 @@ export function ProjectFilesPanel({ tenantId, projectId, module, canUpload, hist
       {canUpload ? (
         <section className="rounded-lg border bg-card p-4" aria-label={`Upload ${label}s`}>
           <div className="grid gap-3 md:grid-cols-2">
-            <div><Label htmlFor={`${module}-caption`} className="text-xs">Caption for this batch (optional)</Label>
+            <div><Label htmlFor={`${module}-caption`} className="text-xs">Caption For This Batch (Optional)</Label>
               <Textarea id={`${module}-caption`} rows={2} className="mt-1" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2000} /></div>
             <div><Label htmlFor={`${module}-tags`} className="text-xs">Tags, separated by commas (optional)</Label>
               <Input id={`${module}-tags`} className="mt-1" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="e.g. roof, level 2" /></div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {module === "photos" ? (
-              <Button type="button" onClick={() => camRef.current?.click()}><Camera className="mr-2 h-4 w-4" />Take photo</Button>
+              <Button type="button" onClick={() => camRef.current?.click()}><Camera className="mr-2 h-4 w-4" />Take Photo</Button>
             ) : null}
-            <Button type="button" variant={module === "photos" ? "outline" : "default"} onClick={() => pickRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Choose {label}s</Button>
+            <Button type="button" variant={module === "photos" ? "outline" : "default"} onClick={() => pickRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Choose {label}S</Button>
             <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
             <input ref={pickRef} type="file" multiple accept={module === "photos" ? "image/*" : undefined} className="hidden" aria-label={`Choose ${label}s`} onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
           </div>
@@ -206,11 +206,11 @@ export function ProjectFilesPanel({ tenantId, projectId, module, canUpload, hist
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">{shown.length} {shown.length === 1 ? "photo" : "photos"}, by the date each was added.</p>
-            <Button type="button" variant="outline" size="sm" aria-pressed={!newestFirst} onClick={() => setNewestFirst((v) => !v)}>{newestFirst ? "Newest first" : "Oldest first"} · reverse</Button>
+            <Button type="button" variant="outline" size="sm" aria-pressed={!newestFirst} onClick={() => setNewestFirst((v) => !v)}>{newestFirst ? "Newest First" : "Oldest First"} · Reverse</Button>
           </div>
           {photosByDay(shown, timezone, newestFirst).map((g) => (
             <section key={g.day ?? "undated"} aria-label={g.day ? `Photos added ${formatDateGB(g.day)}` : "Photos with no date"}>
-              <h3 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.day ? formatDateGB(g.day) : "No date"}</h3>
+              <h3 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.day ? formatDateGB(g.day) : "No Date"}</h3>
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {g.photos.map((f) => (
             <li key={f.id}>
@@ -266,14 +266,14 @@ function NewFolderButton({ tenantId, projectId, parentId, onDone }: { tenantId: 
   });
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}><FolderPlus className="mr-2 h-4 w-4" />New folder</Button>
+      <Button variant="outline" onClick={() => setOpen(true)}><FolderPlus className="mr-2 h-4 w-4" />New Folder</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>New folder{parentId ? " inside the selected folder" : ""}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>New Folder{parentId ? " Inside The Selected Folder" : ""}</DialogTitle></DialogHeader>
           <form onSubmit={(e: FormEvent) => { e.preventDefault(); if (name.trim()) m.mutate(); }} className="space-y-3">
             <Label htmlFor="new-folder">Name</Label>
             <Input id="new-folder" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
-            <Button type="submit" disabled={m.isPending || !name.trim() || /[/\\]/.test(name)}><Folder className="mr-2 h-4 w-4" />Add folder</Button>
+            <Button type="submit" disabled={m.isPending || !name.trim() || /[/\\]/.test(name)}><Folder className="mr-2 h-4 w-4" />Add Folder</Button>
           </form>
         </DialogContent>
       </Dialog>
@@ -322,13 +322,13 @@ function FileDialog({ row, folders, canEdit, module, timezone, onClose, onSaved,
                 <SelectContent><SelectItem value={ROOT}>No folder</SelectItem>{folders.map((f) => <SelectItem key={f.id} value={f.id}>{f.path}</SelectItem>)}</SelectContent>
               </Select></div>
           </div>
-          {canEdit ? <Button type="submit" disabled={save.isPending || !title.trim()}>Save details</Button> : null}
+          {canEdit ? <Button type="submit" disabled={save.isPending || !title.trim()}>Save Details</Button> : null}
         </form>
         <section aria-label="Version history" className="mt-2">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="flex items-center gap-1 text-sm font-semibold"><History className="h-4 w-4" />Version history</h3>
+            <h3 className="flex items-center gap-1 text-sm font-semibold"><History className="h-4 w-4" />Version History</h3>
             {canEdit ? (<>
-              <Button size="sm" variant="outline" onClick={() => verRef.current?.click()}><Upload className="mr-1 h-3 w-3" />Upload new version</Button>
+              <Button size="sm" variant="outline" onClick={() => verRef.current?.click()}><Upload className="mr-1 h-3 w-3" />Upload New Version</Button>
               <input ref={verRef} type="file" accept={module === "photos" ? "image/*" : undefined} className="hidden" onChange={(e) => { onNewVersion(e.target.files); e.target.value = ""; onClose(); }} />
             </>) : null}
           </div>

@@ -42,16 +42,16 @@ export function mastheadFor(path: string, section: string | undefined, labels: P
       const [, second, third] = path.split("/").filter(Boolean);
       return { title: second && second !== "forecast" && !third ? "Enquiry" : "Opportunities", art: "projects" };
     }
-    case "onboarding": return { title: "Client onboarding", art: "projects" };
-    case "signing": return { title: "Proposal signing", art: "projects" };
+    case "onboarding": return { title: "Client Onboarding", art: "projects" };
+    case "signing": return { title: "Proposal Signing", art: "projects" };
     case "people":
       if (section === "diary") return { title: "Diary", art: "diary" };
-      if (section === "training") return { title: "Training & development", art: "training" };
-      if (path.split("/").filter(Boolean)[1] === "training") return { title: "Training & competence", art: "training" };
-      if (path.split("/").filter(Boolean)[1] === "performance") return { title: "Performance & development", art: "people" };
-      if (path.split("/").filter(Boolean)[1] === "documents") return { title: "Documents & policies", art: "people" };
-      if (path.split("/").filter(Boolean)[1] === "absence") return { title: "Leave & absence", art: "people" };
-      if (path.split("/").filter(Boolean)[1] === "onboarding") return { title: "Employee onboarding", art: "people" };
+      if (section === "training") return { title: "Training & Development", art: "training" };
+      if (path.split("/").filter(Boolean)[1] === "training") return { title: "Training & Competence", art: "training" };
+      if (path.split("/").filter(Boolean)[1] === "performance") return { title: "Performance & Development", art: "people" };
+      if (path.split("/").filter(Boolean)[1] === "documents") return { title: "Documents & Policies", art: "people" };
+      if (path.split("/").filter(Boolean)[1] === "absence") return { title: "Leave & Absence", art: "people" };
+      if (path.split("/").filter(Boolean)[1] === "onboarding") return { title: "Employee Onboarding", art: "people" };
       if (path.split("/").filter(Boolean)[1] === "me") return { title: "My Space", art: "people" };
       return { title: labels["people"] ?? "People", art: "people" };
     case "integrity": return { title: "Programme Integrity", art: "projects" };

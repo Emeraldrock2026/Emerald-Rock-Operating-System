@@ -30,12 +30,12 @@ function EmployeeOnboardingPage() {
   const navigate = Route.useNavigate();
   // The same gate as My Space: an active, linked member. Whose plans come back is decided by the database.
   const allowed = ctx.access ? can(ctx.access, "hr.own") || can(ctx.access, "hr.admin") : false;
-  if (!allowed) return <NotPermitted title="Employee onboarding isn't available">Your access to this business isn't active, so there's nothing to show here.</NotPermitted>;
+  if (!allowed) return <NotPermitted title="Employee Onboarding Isn't Available">Your access to this business isn't active, so there's nothing to show here.</NotPermitted>;
   const tz = ctx.tenant?.timezone ?? "Europe/London";
   return (
     <div className="max-w-5xl">
       <PageHeader
-        title="Employee onboarding & probation"
+        title="Employee Onboarding & Probation"
         description="Starter checklists by stage, who is responsible, and probation review dates."
         breadcrumb={<><Link to="/t/$tenantId/people" params={{ tenantId }} className="underline-offset-4 hover:underline">People</Link> / Employee onboarding</>}
       />

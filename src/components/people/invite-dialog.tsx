@@ -56,7 +56,7 @@ export function InviteDialog({ tenantId, people, person, trigger, open: openProp
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{person ? `Invite ${person.full_name}` : "Invite a person"}</DialogTitle>
+          <DialogTitle>{person ? `Invite ${person.full_name}` : "Invite A Person"}</DialogTitle>
           <DialogDescription>They get an email with a link to choose their own password. You never see or set it.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>
@@ -76,7 +76,7 @@ export function InviteDialog({ tenantId, people, person, trigger, open: openProp
             <p className="text-sm text-muted-foreground">This sign-in will be linked to {person.full_name}'s profile in People.</p>
           ) : people ? (
             <div className="space-y-1.5">
-              <Label htmlFor="invite-profile">Profile in People</Label>
+              <Label htmlFor="invite-profile">Profile In People</Label>
               <Select value={profile} onValueChange={setPicked}>
                 <SelectTrigger id="invite-profile"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -92,7 +92,7 @@ export function InviteDialog({ tenantId, people, person, trigger, open: openProp
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={m.isPending} onClick={() => close(false)}>Cancel</Button>
-            <Button type="submit" disabled={m.isPending || !email.trim()}>{m.isPending ? "Sending…" : "Send invitation"}</Button>
+            <Button type="submit" disabled={m.isPending || !email.trim()}>{m.isPending ? "Sending…" : "Send Invitation"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

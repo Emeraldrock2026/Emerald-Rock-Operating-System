@@ -38,7 +38,7 @@ export function ExportHistory({ exports, timeZone }: { exports: readonly DraftEx
   if (exports.length === 0) return null;
   return (
     <section aria-label="Xero export history" className="rounded-lg border border-border bg-card p-4 sm:p-5">
-      <h3 className={HEAD}>Xero CSV exports</h3>
+      <h3 className={HEAD}>Xero CSV Exports</h3>
       <ol className="mt-2 space-y-1.5 text-sm">
         {exports.map((x) => (
           <li key={x.id} className="break-words">
@@ -110,7 +110,7 @@ export function XeroExport({ tenantId, draft, lines, exports }: { tenantId: stri
       <div className="space-y-2">
         <h4 className="text-sm font-semibold text-foreground">1. Choose your blank Xero template</h4>
         <p className="text-sm text-muted-foreground">In Xero: Sales, Invoices, Import, Download template file. Choose that file here without adding anything to it. It is read on this device only and is not uploaded or kept.</p>
-        <Label htmlFor="xero-template" className="sr-only">Blank Xero sales invoice template (CSV)</Label>
+        <Label htmlFor="xero-template" className="sr-only">Blank Xero Sales Invoice Template (CSV)</Label>
         <Input id="xero-template" type="file" accept=".csv,text/csv" className="max-w-md" aria-invalid={!!templateError} aria-describedby="xero-template-state"
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -143,8 +143,8 @@ export function XeroExport({ tenantId, draft, lines, exports }: { tenantId: stri
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="File rows">
           <table className="w-full min-w-[38rem] text-left text-sm">
             <thead><tr className="border-b border-border text-xs text-muted-foreground">
-              <th scope="col" className="py-2 pr-3 font-medium">Description</th><th scope="col" className="py-2 pr-3 text-right font-medium">Quantity (hours)</th>
-              <th scope="col" className="py-2 pr-3 text-right font-medium">UnitAmount (£/h ex VAT)</th><th scope="col" className="py-2 text-right font-medium">Line amount</th>
+              <th scope="col" className="py-2 pr-3 font-medium">Description</th><th scope="col" className="py-2 pr-3 text-right font-medium">Quantity (Hours)</th>
+              <th scope="col" className="py-2 pr-3 text-right font-medium">UnitAmount (£/h Ex VAT)</th><th scope="col" className="py-2 text-right font-medium">Line Amount</th>
             </tr></thead>
             <tbody>
               {built.rows.map((r, i) => (
@@ -157,10 +157,10 @@ export function XeroExport({ tenantId, draft, lines, exports }: { tenantId: stri
           </table>
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-          <div><dt className="text-xs text-muted-foreground">File hours</dt><dd className="tabular-nums">{hrs(built.hours)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Draft hours</dt><dd className="tabular-nums">{hrs(draft.total_hours)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">File total ex VAT</dt><dd className="font-semibold tabular-nums">{gbp(built.total)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Draft total ex VAT</dt><dd className="font-semibold tabular-nums">{gbp(draft.total_value)}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">File Hours</dt><dd className="tabular-nums">{hrs(built.hours)}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Draft Hours</dt><dd className="tabular-nums">{hrs(draft.total_hours)}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">File Total Ex VAT</dt><dd className="font-semibold tabular-nums">{gbp(built.total)}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Draft Total Ex VAT</dt><dd className="font-semibold tabular-nums">{gbp(draft.total_value)}</dd></div>
         </dl>
         <p role="status" className={`text-sm ${built.reconciled ? "text-muted-foreground" : "font-semibold text-destructive"}`}>
           {built.reconciled
@@ -179,7 +179,7 @@ export function XeroExport({ tenantId, draft, lines, exports }: { tenantId: stri
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" className="h-auto min-h-9 max-w-full whitespace-normal py-2 text-left" disabled={!template || !formOk || !built.reconciled || (repeat && !again) || record.isPending}
-            onClick={() => { setTouched(true); record.mutate(); }}>{record.isPending ? "Checking…" : repeat ? "Record repeat export and prepare file" : "Record export and prepare file"}</Button>
+            onClick={() => { setTouched(true); record.mutate(); }}>{record.isPending ? "Checking…" : repeat ? "Record Repeat Export And Prepare File" : "Record Export And Prepare File"}</Button>
           {ready ? <Button type="button" variant="outline" className="h-auto min-h-9 max-w-full whitespace-normal break-all py-2 text-left" onClick={() => download(ready.csv, ready.name)}>{`Download ${ready.name}`}</Button> : null}
         </div>
         <p className="text-sm text-muted-foreground">
@@ -191,7 +191,7 @@ export function XeroExport({ tenantId, draft, lines, exports }: { tenantId: stri
       </div>
 
       <div className="space-y-2 border-t border-border pt-4 text-sm text-muted-foreground">
-        <h4 className="font-semibold text-foreground">Importing into Xero</h4>
+        <h4 className="font-semibold text-foreground">Importing Into Xero</h4>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Don't open and re-save the file in a spreadsheet: that can drop leading zeros and change dates.</li>
           <li>In Xero: Sales, Invoices, Import, then browse to the downloaded file.</li>

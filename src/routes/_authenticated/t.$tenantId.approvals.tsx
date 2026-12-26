@@ -51,7 +51,7 @@ function ApprovalsPage() {
   if (!usable) return <p className="max-w-lg rounded-lg border bg-card p-5 text-sm text-muted-foreground">Notifications aren't available because your access to this business isn't active.</p>;
   return (
     <div className="max-w-4xl">
-      <PageHeader title={allowed ? "Notifications and approvals" : "Notifications"}
+      <PageHeader title={allowed ? "Notifications And Approvals" : "Notifications"}
         description={allowed
           ? (admin ? "Your own reminders, then leave requests and submitted timesheets across the business that are waiting for a decision."
             : "Your own reminders, then leave requests and submitted timesheets from the people you line manage. You see only what you have been asked to decide.")
@@ -65,19 +65,19 @@ function ApprovalsPage() {
             {inbox.error ? (
               <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm text-destructive">
                 <span>Approvals didn't load. {friendlyError(inbox.error)} Nothing has been changed.</span>
-                <Button variant="outline" size="sm" onClick={() => void inbox.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+                <Button variant="outline" size="sm" onClick={() => void inbox.refetch()}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
               </div>
             ) : null}
             {inbox.data ? (
               <>
                 <section aria-labelledby="leave-h" className="space-y-3">
-                  <h2 id="leave-h" className="text-sm font-semibold text-foreground">Leave requests to decide ({inbox.data.leave.length})</h2>
+                  <h2 id="leave-h" className="text-sm font-semibold text-foreground">Leave Requests To Decide ({inbox.data.leave.length})</h2>
                   {inbox.data.leave.length === 0 ? <p className="text-sm text-muted-foreground">No leave requests are waiting.</p>
                     : <ul className="space-y-3">{inbox.data.leave.map((r) => <li key={`${r.id}:${r.version}`}><LeaveItem tenantId={tenantId} r={r} /></li>)}</ul>}
                   <p className="text-xs text-muted-foreground">Approved leave makes the person unavailable in the planner on those days. Approving is refused if it would take the person over their leave entitlement.{admin ? "" : " Cancelling leave that is already booked stays with an Owner/Admin."}</p>
                 </section>
                 <section aria-labelledby="sheets-h" className="space-y-3">
-                  <h2 id="sheets-h" className="text-sm font-semibold text-foreground">Timesheets to decide ({inbox.data.timesheets.length})</h2>
+                  <h2 id="sheets-h" className="text-sm font-semibold text-foreground">Timesheets To Decide ({inbox.data.timesheets.length})</h2>
                   {!inbox.data.timeOn ? <p className="text-sm text-muted-foreground">Time is switched off for this business, so there are no timesheets to decide.</p>
                     : inbox.data.timesheets.length === 0 ? <p className="text-sm text-muted-foreground">No timesheets are waiting.</p>
                     : <ul className="space-y-3">{inbox.data.timesheets.map((s) => <li key={`${s.id}:${s.version}`}><SheetItem tenantId={tenantId} s={s} /></li>)}</ul>}
@@ -115,11 +115,11 @@ function ForYou({ mine, approvals }: { mine: MyNotifications; approvals: boolean
   );
   return (
     <section aria-labelledby="for-you-h" className="space-y-3">
-      <h2 id="for-you-h" className="text-sm font-semibold text-foreground">For you{mine.loading ? "" : ` (${own.length})`}</h2>
+      <h2 id="for-you-h" className="text-sm font-semibold text-foreground">For You{mine.loading ? "" : ` (${own.length})`}</h2>
       {mine.failed.length ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm text-destructive">
           <span>Some notifications didn't load ({mine.failed.join(", ")}), so this list may be incomplete. Nothing has been changed.</span>
-          <Button variant="outline" size="sm" onClick={mine.retry}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+          <Button variant="outline" size="sm" onClick={mine.retry}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
         </div>
       ) : null}
       {mine.loading && !mine.failed.length ? <p className="text-sm text-muted-foreground">Checking what needs you…</p> : null}
@@ -231,7 +231,7 @@ function SheetItem({ tenantId, s }: { tenantId: string; s: InboxTimesheet }) {
     <article className={CARD} aria-label={`Timesheet from ${s.person}`}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 py-3 text-sm">
         <div className="min-w-0">
-          <h3 className="truncate font-medium text-foreground">{s.person}{s.own ? " (you)" : ""}</h3>
+          <h3 className="truncate font-medium text-foreground">{s.person}{s.own ? " (You)" : ""}</h3>
           <p className="text-muted-foreground">
             Week of <span className="font-mono">{formatDateGB(s.week_start)}</span> to <span className="font-mono">{formatDateGB(addDays(s.week_start, 6))}</span>
             {s.submitted_at ? ` · submitted ${formatTimestamp(s.submitted_at, tz)}` : ""}
@@ -245,7 +245,7 @@ function SheetItem({ tenantId, s }: { tenantId: string; s: InboxTimesheet }) {
         ))}
       </dl>
       <details className="border-t px-4 py-3 text-sm">
-        <summary className="cursor-pointer font-medium text-foreground">Work by day ({s.lines.length} {s.lines.length === 1 ? "line" : "lines"})</summary>
+        <summary className="cursor-pointer font-medium text-foreground">Work By Day ({s.lines.length} {s.lines.length === 1 ? "Line" : "Lines"})</summary>
         <div className="mt-3 space-y-3">
           {dates.map((date) => (
             <div key={date}>
@@ -272,7 +272,7 @@ function SheetItem({ tenantId, s }: { tenantId: string; s: InboxTimesheet }) {
         <p className="border-t px-4 py-3 text-sm text-muted-foreground">
           This is your own time. It can't be decided here; <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ view: "approvals" }} className="font-medium text-primary underline-offset-2 hover:underline">open Time → Approvals</Link> to see who may approve it.
         </p>
-      ) : <Decide id={s.id} refuseLabel="Return for changes" busy={decide.isPending} onDecide={(approve, reason) => decide.mutate({ approve, reason })} />}
+      ) : <Decide id={s.id} refuseLabel="Return For Changes" busy={decide.isPending} onDecide={(approve, reason) => decide.mutate({ approve, reason })} />}
     </article>
   );
 }

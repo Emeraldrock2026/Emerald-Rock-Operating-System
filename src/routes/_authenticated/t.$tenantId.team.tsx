@@ -137,11 +137,11 @@ function TeamPage() {
 
   return (
     <div>
-      <PageHeader title="Team workload" description="A read-only view of planned project and internal time against each person's available hours. Bookings are made and changed in the Planner."
-        actions={<Button asChild><Link to="/t/$tenantId/planner" params={{ tenantId }} search={{ ...(monday !== thisMonday ? { from: monday } : {}), ...(span !== 1 ? { weeks: span } : {}) }}><CalendarDays className="size-4" aria-hidden /> Open planner</Link></Button>} />
+      <PageHeader title="Team Workload" description="A read-only view of planned project and internal time against each person's available hours. Bookings are made and changed in the Planner."
+        actions={<Button asChild><Link to="/t/$tenantId/planner" params={{ tenantId }} search={{ ...(monday !== thisMonday ? { from: monday } : {}), ...(span !== 1 ? { weeks: span } : {}) }}><CalendarDays className="size-4" aria-hidden /> Open Planner</Link></Button>} />
       <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2">
         <RangeControls id="tfrom" monday={monday} thisMonday={thisMonday} span={span} onChange={go} />
-        <button type="button" aria-pressed={gapsOnly} onClick={() => go({ gaps: !gapsOnly })} className={GAPS_TOGGLE(gapsOnly)}>Gaps only</button>
+        <button type="button" aria-pressed={gapsOnly} onClick={() => go({ gaps: !gapsOnly })} className={GAPS_TOGGLE(gapsOnly)}>Gaps Only</button>
         <div className="grid gap-1"><Label htmlFor="ts" className="text-xs">Person</Label><Input id="ts" className="h-9 w-40" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name" /></div>
       </div>
       <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" role="status" aria-label="Workload summary">
@@ -160,7 +160,7 @@ function TeamPage() {
       {failed ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-5 text-sm text-destructive">
           <span>Your team's plan didn't load. Nothing has been changed.</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => { void people.refetch(); void patterns.refetch(); void projects.refetch(); void plan.refetch(); avq.refetch(); }}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => { void people.refetch(); void patterns.refetch(); void projects.refetch(); void plan.refetch(); avq.refetch(); }}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
         </div>
       ) : !ready || !week ? <p className="text-sm text-muted-foreground">Loading your team's workload…</p>
         : activePeople.length === 0 ? (
@@ -179,14 +179,14 @@ function TeamPage() {
             )}
             <div className="grid gap-4 lg:grid-cols-2">
               <section aria-labelledby="team-attention" className="rounded-lg border border-border bg-card p-5 shadow-card">
-                <h2 id="team-attention" className="font-display text-lg font-bold text-foreground">Needs attention</h2>
+                <h2 id="team-attention" className="font-display text-lg font-bold text-foreground">Needs Attention</h2>
                 {week.attention.length === 0 ? (
                   <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 shrink-0" aria-hidden /> Nobody is planned above their available hours, on a day they are unavailable, or left without planned work in these dates.</p>
                 ) : <ul className="mt-2 divide-y divide-border">{week.attention.map((r) => <PersonRow key={r.id} row={r} />)}</ul>}
               </section>
               <div className="space-y-4">
                 <section aria-labelledby="team-planned" className="rounded-lg border border-border bg-card p-5 shadow-card">
-                  <h2 id="team-planned" className="font-display text-lg font-bold text-foreground">Planned in these dates</h2>
+                  <h2 id="team-planned" className="font-display text-lg font-bold text-foreground">Planned In These Dates</h2>
                   <p className="mt-2 font-mono text-2xl font-semibold text-foreground">{week.planned} h</p>
                   <p className="text-xs text-muted-foreground">
                     planned across {week.rows.length} {week.rows.length === 1 ? "person" : "people"}, project and internal time together
@@ -201,7 +201,7 @@ function TeamPage() {
             </div>
             {week.others.length ? (
               <section aria-labelledby="team-others" className="rounded-lg border border-border bg-card p-5 shadow-card">
-                <h2 id="team-others" className="font-display text-lg font-bold text-foreground">Everyone else</h2>
+                <h2 id="team-others" className="font-display text-lg font-bold text-foreground">Everyone Else</h2>
                 <ul className="mt-2 divide-y divide-border">{week.others.map((r) => <PersonRow key={r.id} row={r} />)}</ul>
               </section>
             ) : null}
@@ -214,7 +214,7 @@ function TeamPage() {
           {pending.error ? "The number of approvals waiting didn't load. "
             : waiting === 0 ? "Nothing is waiting for your decision. "
             : `${pending.data!.timesheets} ${pending.data!.timesheets === 1 ? "timesheet" : "timesheets"} and ${pending.data!.leave} ${pending.data!.leave === 1 ? "leave request" : "leave requests"} are waiting for your decision. `}
-          <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={link}><ClipboardCheck className="size-4" aria-hidden /> Open approvals</Link>
+          <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={link}><ClipboardCheck className="size-4" aria-hidden /> Open Approvals</Link>
         </p>
       ) : null}
 

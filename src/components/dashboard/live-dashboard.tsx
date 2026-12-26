@@ -114,7 +114,7 @@ export function LiveDashboard({ tenantId, projectId, timezone, modules, photosAc
               <div className="mt-2 text-2xl font-semibold tabular-nums">{k.open} <span className="text-sm font-normal text-muted-foreground">open</span></div>
               <dl className="mt-2 grid grid-cols-2 gap-x-3 text-xs text-muted-foreground">
                 <div className="flex justify-between"><dt>Overdue</dt><dd className="tabular-nums">{k.overdue}</dd></div>
-                <div className="flex justify-between"><dt>Due in 7 days</dt><dd className="tabular-nums">{k.dueSoon}</dd></div>
+                <div className="flex justify-between"><dt>Due In 7 Days</dt><dd className="tabular-nums">{k.dueSoon}</dd></div>
                 <div className="flex justify-between"><dt>Raised*</dt><dd className="tabular-nums">{k.raised}</dd></div>
                 <div className="flex justify-between"><dt>Closed*</dt><dd className="tabular-nums">{k.closed}</dd></div>
               </dl>
@@ -126,7 +126,7 @@ export function LiveDashboard({ tenantId, projectId, timezone, modules, photosAc
       {modules.length ? <p className="text-xs text-muted-foreground">* Raised and closed within the chosen period. Open, overdue and due-in-7-days counts are as of today. Cards only count registers switched on for this project that you can open.</p> : null}
       {period && q.data ? <DashboardCharts records={q.data} photos={ev.data?.photos ?? null} reports={ev.data?.reports ?? null} modules={modules} period={period} today={today} onOpenRecord={onOpenRecord} /> : null}
       <section className="rounded-lg border bg-card p-5" aria-label="Outstanding actions">
-        <h2 className="mb-3 text-sm font-semibold">Outstanding actions <span className="font-normal text-muted-foreground">({actions.length})</span></h2>
+        <h2 className="mb-3 text-sm font-semibold">Outstanding Actions <span className="font-normal text-muted-foreground">({actions.length})</span></h2>
         {q.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : actions.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing outstanding in the registers you can see.</p>
         ) : (
@@ -151,8 +151,8 @@ export function LiveDashboard({ tenantId, projectId, timezone, modules, photosAc
         {actions.length > 25 ? (
           <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
             <span>Showing {Math.min(actionLimit, actions.length)} of {actions.length}</span>
-            {actionLimit < actions.length ? <Button size="sm" variant="outline" onClick={() => setActionLimit((l) => l + 25)}>Show more</Button> : null}
-            {actionLimit < actions.length ? <Button size="sm" variant="ghost" onClick={() => setActionLimit(actions.length)}>Show all</Button> : null}
+            {actionLimit < actions.length ? <Button size="sm" variant="outline" onClick={() => setActionLimit((l) => l + 25)}>Show More</Button> : null}
+            {actionLimit < actions.length ? <Button size="sm" variant="ghost" onClick={() => setActionLimit(actions.length)}>Show All</Button> : null}
           </div>
         ) : null}
       </section>

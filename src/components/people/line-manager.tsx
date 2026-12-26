@@ -21,12 +21,12 @@ export function LineManagerCard({ tenantId, employee, people }: { tenantId: stri
   const q = useQuery(lineManagerQuery(tenantId, employee.id));
   return (
     <section aria-labelledby="line-manager-h" className="space-y-3 border-t pt-4">
-      <h3 id="line-manager-h" className="text-sm font-semibold text-foreground">Line manager</h3>
+      <h3 id="line-manager-h" className="text-sm font-semibold text-foreground">Line Manager</h3>
       {q.isPending ? <p className="text-sm text-muted-foreground">Loading…</p>
         : q.error ? (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
             <span>The line manager didn't load. Nothing has been changed.</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}>Try again</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}>Try Again</Button>
           </div>
         ) : <Form key={`${employee.id}:${q.data?.version ?? 0}`} tenantId={tenantId} employee={employee} people={people} current={q.data} />}
     </section>
@@ -66,7 +66,7 @@ function Form({ tenantId, employee, people, current }: { tenantId: string; emplo
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (manager !== NONE) save.mutate(false); }}>
       <div className="space-y-1.5">
-        <Label htmlFor="line-manager">Reports to</Label>
+        <Label htmlFor="line-manager">Reports To</Label>
         <Select value={manager} onValueChange={setManager}>
           <SelectTrigger id="line-manager"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -79,11 +79,11 @@ function Form({ tenantId, employee, people, current }: { tenantId: string; emplo
         <legend className="mb-1 text-xs text-muted-foreground">What the line manager may decide for {employee.full_name}</legend>
         <div className="flex items-start gap-2">
           <Checkbox id="lm-leave" checked={leave} onCheckedChange={(v) => setLeave(v === true)} className="mt-0.5" />
-          <Label htmlFor="lm-leave" className="font-normal leading-snug">Approve or decline annual leave</Label>
+          <Label htmlFor="lm-leave" className="font-normal leading-snug">Approve Or Decline Annual Leave</Label>
         </div>
         <div className="flex items-start gap-2">
           <Checkbox id="lm-sheets" checked={sheets} onCheckedChange={(v) => setSheets(v === true)} className="mt-0.5" />
-          <Label htmlFor="lm-sheets" className="font-normal leading-snug">Approve or return timesheets</Label>
+          <Label htmlFor="lm-sheets" className="font-normal leading-snug">Approve Or Return Timesheets</Label>
         </div>
       </fieldset>
       {warning ? <p role="status" className="rounded-md border border-warning bg-warning-surface p-2.5 text-xs text-warning-foreground">{warning}</p> : null}
@@ -91,8 +91,8 @@ function Form({ tenantId, employee, people, current }: { tenantId: string; emplo
         A line manager sees only the dates, hours and work breakdown of what they are asked to decide. Owner/Admins can still decide everything. Changes take effect immediately.
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={save.isPending || !dirty || manager === NONE}>Save line manager</Button>
-        {current ? <Button type="button" variant="outline" disabled={save.isPending} onClick={() => save.mutate(true)}>Remove line manager</Button> : null}
+        <Button type="submit" disabled={save.isPending || !dirty || manager === NONE}>Save Line Manager</Button>
+        {current ? <Button type="button" variant="outline" disabled={save.isPending} onClick={() => save.mutate(true)}>Remove Line Manager</Button> : null}
       </div>
     </form>
   );

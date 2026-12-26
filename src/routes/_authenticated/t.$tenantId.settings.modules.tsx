@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/settings/modul
   errorComponent: ({ reset }) => (
     <div role="alert" className="max-w-lg text-sm text-destructive">
       <p>The module list didn't load. Nothing has been changed.</p>
-      <Button type="button" variant="outline" size="sm" className="mt-3" onClick={reset}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+      <Button type="button" variant="outline" size="sm" className="mt-3" onClick={reset}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
     </div>
   ),
   notFoundComponent: () => <p className="text-sm text-muted-foreground">This page doesn't exist.</p>,
@@ -52,11 +52,11 @@ function ModulesPage() {
     <div className="max-w-3xl">
       <PageHeader title="Modules" description="What is switched on for this business. This list is for reference and can't be changed here." />
       <section className="rounded-lg border border-border bg-card p-5 shadow-card" aria-labelledby="modules-heading">
-        <h2 id="modules-heading" className="text-sm font-semibold text-foreground">Modules for this business</h2>
+        <h2 id="modules-heading" className="text-sm font-semibold text-foreground">Modules For This Business</h2>
         {catalogue.error ? (
           <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
             <span>The module list didn't load. Nothing has been changed.</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => void catalogue.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => void catalogue.refetch()}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
           </div>
         ) : !catalogue.data ? <p className="mt-3 text-sm text-muted-foreground">Loading modules…</p>
           : catalogue.data.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">No modules are listed yet.</p> : (

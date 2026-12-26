@@ -51,12 +51,12 @@ describe("cash page smoke", () => {
     expect(screen.getByText("£7,320.00", { selector: "dd" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Record a receipt for INV-100" }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("Amount received (£)"), { target: { value: "700.01" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Record receipt" }));
+    fireEvent.change(within(dialog).getByLabelText("Amount Received (£)"), { target: { value: "700.01" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Record Receipt" }));
     expect(await within(dialog).findByText("That is more than is outstanding on this invoice.")).toBeTruthy();
     expect(state.calls).toHaveLength(0);
-    fireEvent.change(within(dialog).getByLabelText("Amount received (£)"), { target: { value: "200" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Record receipt" }));
+    fireEvent.change(within(dialog).getByLabelText("Amount Received (£)"), { target: { value: "200" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Record Receipt" }));
     await waitFor(() => expect(state.calls).toHaveLength(1));
     expect(state.calls[0]?.slice(0, 5)).toEqual(["receipt", "t1", expect.objectContaining({ id: "i1", version: 2 }), "2026-12-19", 200]);
   });
@@ -82,7 +82,7 @@ describe("cash page smoke", () => {
     expect(screen.getByText(/Problem XERO_RATE_LIMIT/)).toBeTruthy();
     expect(screen.getAllByText(/2 Xero balances no longer counted|2 chosen balances are no longer counted/).length).toBe(2);
     fireEvent.click(screen.getByRole("button", { name: "Remove XINV-2 from the forecast" }));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove from forecast" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove From Forecast" }));
     await waitFor(() => expect(state.calls).toHaveLength(1));
     expect(state.calls[0]).toEqual(["xero-remove", "t1", expect.objectContaining({ id: "2", version: 3 })]);
   });
@@ -91,22 +91,22 @@ describe("cash page smoke", () => {
     fireEvent.click(await screen.findByRole("button", { name: "INV-100" }));
     expect(await screen.findByRole("button", { name: /Reverse the receipt of £500.00/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Reverse the receipt/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Reverse receipt" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reverse Receipt" }));
     expect(await screen.findByText("Say why this receipt is being reversed.")).toBeTruthy();
     expect(state.calls).toHaveLength(0);
   });
   it("checks the issued invoice and balance forms before saving", async () => {
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Record issued invoice" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Record as issued" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Record Issued Invoice" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Record As Issued" }));
     expect(await screen.findByText("Choose the client.")).toBeTruthy();
     expect(state.calls).toHaveLength(0);
   });
   it("saves an overdrawn opening balance and a planned outflow payment", async () => {
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Correct opening balance" }));
-    fireEvent.change(await screen.findByLabelText("Bank balance (£)"), { target: { value: "-250.50" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save balance" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Correct Opening Balance" }));
+    fireEvent.change(await screen.findByLabelText("Bank Balance (£)"), { target: { value: "-250.50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Balance" }));
     await waitFor(() => expect(state.calls[0]).toEqual(["balance", "t1", "2026-12-19", -250.5, "", expect.any(String)]));
   });
 });

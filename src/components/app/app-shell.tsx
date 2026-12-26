@@ -123,10 +123,10 @@ export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { 
   // Everything the person may open, for the search box: the menu, each area's tabs and the sections of this page.
   const seen = new Set<string>(items.map((i) => i.to));
   const areaDestinations: Destination[] = (["projects", "resources", "people", "business", "settings"] as const).flatMap((a) =>
-    areaTabs(a, ctx.access, flags).filter((t) => !seen.has(t.to) && !!seen.add(t.to)).map((t): Destination => ({ id: t.to, label: t.label, group: AREA_LABEL[a] ?? "Go to", run: () => void navigate({ to: t.to, params: { tenantId } }) })));
+    areaTabs(a, ctx.access, flags).filter((t) => !seen.has(t.to) && !!seen.add(t.to)).map((t): Destination => ({ id: t.to, label: t.label, group: AREA_LABEL[a] ?? "Go To", run: () => void navigate({ to: t.to, params: { tenantId } }) })));
   const destinations: Destination[] = [
-    ...items.map((i): Destination => ({ id: i.key, label: i.label, group: "Go to", run: () => void navigate({ to: i.to, params: { tenantId } }) })),
-    ...(ctx.access && ctx.access.status === "active" && ctx.access.tenantActive ? [{ id: "notifications", label: canSeeApprovals(ctx.access, approver) ? "Notifications and approvals" : "Notifications", group: "Go to", run: () => void navigate({ to: "/t/$tenantId/approvals", params: { tenantId } }) }] : []),
+    ...items.map((i): Destination => ({ id: i.key, label: i.label, group: "Go To", run: () => void navigate({ to: i.to, params: { tenantId } }) })),
+    ...(ctx.access && ctx.access.status === "active" && ctx.access.tenantActive ? [{ id: "notifications", label: canSeeApprovals(ctx.access, approver) ? "Notifications And Approvals" : "Notifications", group: "Go To", run: () => void navigate({ to: "/t/$tenantId/approvals", params: { tenantId } }) }] : []),
     ...areaDestinations,
     ...projectTools(ctx.access).map((t): Destination => ({ id: t.to, label: t.label, group: "Projects", run: () => void navigate({ to: t.to, params: { tenantId } }) })),
     ...timeNav(ctx.access).map((t): Destination => ({ id: `time-${t.label}`, label: t.label, group: "Timesheets", run: () => void navigate({ to: "/t/$tenantId/time", params: { tenantId }, search: t.view ? { view: t.view } : {} }) })),
@@ -224,7 +224,7 @@ function LocalTabs({ ctx, tenantId, area, tabs, here, back, active, group }: {
         <div className="px-4 pt-3 md:px-9">
           {(() => {
             const cls = "inline-flex min-h-9 items-center gap-1.5 rounded-md text-sm font-medium text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring";
-            const inner = <><ArrowLeft className="size-4" aria-hidden /> Back to {back.label}</>;
+            const inner = <><ArrowLeft className="size-4" aria-hidden /> Back To {back.label}</>;
             // The register view a detail page was opened from travels in its address (validated), so it survives a refresh.
             const from = parseReturn(active.search["from"]);
             if (back.enquiryId) return <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: back.enquiryId }} search={returnSearch(active.search["from"])} className={cls}>{inner}</Link>;
@@ -388,7 +388,7 @@ function UserMenu({ ctx, email, userId, tenant, onNavigate }: { ctx: TenantConte
           {usable.length > 1 ? (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Switch business</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Switch Business</DropdownMenuLabel>
               {usable.map((m) => (
                 <DropdownMenuItem key={m.id} className="flex items-start gap-2" onSelect={() => {
                   if (m.tenantId === tenant.id) return;
@@ -402,7 +402,7 @@ function UserMenu({ ctx, email, userId, tenant, onNavigate }: { ctx: TenantConte
                   </span>
                 </DropdownMenuItem>
               ))}
-              <DropdownMenuItem onSelect={() => void navigate({ to: "/select-business", search: { choose: "1" } })}>All businesses</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void navigate({ to: "/select-business", search: { choose: "1" } })}>All Businesses</DropdownMenuItem>
             </>
           ) : null}
           <DropdownMenuSeparator />
@@ -410,13 +410,13 @@ function UserMenu({ ctx, email, userId, tenant, onNavigate }: { ctx: TenantConte
             <DropdownMenuItem onSelect={() => { onNavigate(); void navigate({ to: "/t/$tenantId/settings", params: { tenantId: tenant.id } }); }}><Settings className="size-4" aria-hidden /> Settings</DropdownMenuItem>
           ) : null}
           {ctx.access && can(ctx.access, "time.own") ? (
-            <DropdownMenuItem onSelect={() => { onNavigate(); void navigate({ to: "/t/$tenantId/time", params: { tenantId: tenant.id } }); }}><Clock className="size-4" aria-hidden /> My timesheet</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => { onNavigate(); void navigate({ to: "/t/$tenantId/time", params: { tenantId: tenant.id } }); }}><Clock className="size-4" aria-hidden /> My Timesheet</DropdownMenuItem>
           ) : null}
           {ctx.access && ctx.access.status === "active" && ctx.access.tenantActive && !can(ctx.access, "employees.view_all") ? (
-            <DropdownMenuItem onSelect={() => { onNavigate(); void navigate({ to: "/t/$tenantId/people", params: { tenantId: tenant.id } }); }}><UserRound className="size-4" aria-hidden /> My record and hours</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => { onNavigate(); void navigate({ to: "/t/$tenantId/people", params: { tenantId: tenant.id } }); }}><UserRound className="size-4" aria-hidden /> My Record And Hours</DropdownMenuItem>
           ) : null}
           <DropdownMenuItem onSelect={() => signOut(queryClient, navigate)}>
-            <LogOut className="size-4" aria-hidden /> Sign out
+            <LogOut className="size-4" aria-hidden /> Sign Out
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

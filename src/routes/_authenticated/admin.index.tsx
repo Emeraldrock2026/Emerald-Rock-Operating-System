@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  pendingComponent: () => <CenteredPanel title="Loading businesses…" />,
+  pendingComponent: () => <CenteredPanel title="Loading Businesses…" />,
   component: AdminHome,
 });
 
@@ -55,7 +55,7 @@ function BusinessList({ email }: { email: string }) {
         description="Platform administrators see setup status only — never a business's people, projects or fees."
         actions={
           <Button onClick={() => setOpen(true)}>
-            <Plus className="size-4" aria-hidden /> New business
+            <Plus className="size-4" aria-hidden /> New Business
           </Button>
         }
       />
@@ -67,7 +67,7 @@ function BusinessList({ email }: { email: string }) {
               <th scope="col" className="px-4 py-2 font-medium">Prefix</th>
               <th scope="col" className="px-4 py-2 font-medium">Setup</th>
               <th scope="col" className="px-4 py-2 font-medium">Owner/Admins</th>
-              <th scope="col" className="px-4 py-2 font-medium">Modules on</th>
+              <th scope="col" className="px-4 py-2 font-medium">Modules On</th>
               <th scope="col" className="px-4 py-2"><span className="sr-only">Open</span></th>
             </tr>
           </thead>
@@ -151,34 +151,34 @@ function NewBusinessDialog({ open, onOpenChange }: { open: boolean; onOpenChange
       <DialogContent>
         <form onSubmit={submit} noValidate>
           <DialogHeader>
-            <DialogTitle>New business</DialogTitle>
+            <DialogTitle>New Business</DialogTitle>
             <DialogDescription>
               Starts with GBP, Europe/London, DD/MM/YYYY and a Monday-start week. All modules start switched off.
             </DialogDescription>
           </DialogHeader>
           <div className="my-4 space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="nb-business">Business name</Label>
+              <Label htmlFor="nb-business">Business Name</Label>
               <Input id="nb-business" value={businessName} onChange={(e) => setBusinessName(e.target.value)} maxLength={200} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="nb-display">Display name</Label>
+              <Label htmlFor="nb-display">Display Name</Label>
               <Input id="nb-display" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={100} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="nb-prefix">Project reference prefix</Label>
+              <Label htmlFor="nb-prefix">Project Reference Prefix</Label>
               <Input id="nb-prefix" value={prefix} onChange={(e) => setPrefix(e.target.value.toUpperCase())} maxLength={6} className="font-mono" />
               <p className="text-xs text-muted-foreground">Projects will be numbered like {normaliseProjectPrefix(prefix) ?? "ABC"}-0001.</p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="nb-owner">First Owner/Admin email (optional)</Label>
+              <Label htmlFor="nb-owner">First Owner/Admin Email (Optional)</Label>
               <Input id="nb-owner" type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} />
             </div>
             {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? "Creating…" : "Create business"}</Button>
+            <Button type="submit" disabled={saving}>{saving ? "Creating…" : "Create Business"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

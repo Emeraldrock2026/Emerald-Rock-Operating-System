@@ -100,17 +100,17 @@ export function FeeManagement({ tenantId, projectId, canEdit, finance, bare = fa
     <section className={bare ? "space-y-5" : "space-y-5 rounded-lg border bg-card p-5"} aria-labelledby={`fee-h-${projectId}`}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
-          <h2 id={`fee-h-${projectId}`} className="text-sm font-semibold">Fee management and variations</h2>
+          <h2 id={`fee-h-${projectId}`} className="text-sm font-semibold">Fee Management And Variations</h2>
           <p className="mt-1 text-xs text-muted-foreground">Visible only to people with commercial access. Nothing here is sent to the client or issued.</p>
         </div>
-        {a && canEdit ? <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "agreement" })}>Edit agreement</Button> : null}
+        {a && canEdit ? <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "agreement" })}>Edit Agreement</Button> : null}
       </div>
 
       {!a || !s ? (
         <div className="rounded-md border border-dashed p-4 text-sm">
           <p className="font-medium text-foreground">This project is not under fee management.</p>
           <p className="mt-1 text-muted-foreground">It keeps its fee and budget hours as they are, and invoices are only warned about going over the fee. Turning fee management on records the original agreement, lets extra work be approved as variations, and for fixed, milestone and capped fees stops invoice drafts going above the agreed fee.</p>
-          {canEdit ? <Button className="mt-3" size="sm" onClick={() => setDialog({ kind: "agreement" })}>Set up fee management</Button> : null}
+          {canEdit ? <Button className="mt-3" size="sm" onClick={() => setDialog({ kind: "agreement" })}>Set Up Fee Management</Button> : null}
         </div>
       ) : (
         <>
@@ -138,27 +138,27 @@ export function FeeManagement({ tenantId, projectId, canEdit, finance, bare = fa
           ) : null}
 
           <dl className="grid gap-4 sm:grid-cols-3" aria-label="Fee">
-            <Fig label="Original fee" value={money(s.originalFee)} />
-            <Fig label="Approved changes" value={p.approved.count ? signed(s.approvedFee, gbp) : "None"} note={p.approved.count ? `${p.approved.count} approved` : undefined} />
-            <Fig label="Revised fee" value={money(s.revisedFee)} strong />
-            <Fig label="Original hours" value={hours(s.originalHours)} note={a.basis === "day" && hoursAsDays(s.originalHours, a.hours_per_day) != null ? `${hoursAsDays(s.originalHours, a.hours_per_day)} days` : undefined} />
-            <Fig label="Approved extra hours" value={p.approved.count ? signed(s.approvedHours, (n) => hours(n)) : "None"} />
-            <Fig label="Revised hours" value={hours(s.revisedHours)} strong note={a.basis === "day" && hoursAsDays(s.revisedHours, a.hours_per_day) != null ? `${hoursAsDays(s.revisedHours, a.hours_per_day)} days` : undefined} />
+            <Fig label="Original Fee" value={money(s.originalFee)} />
+            <Fig label="Approved Changes" value={p.approved.count ? signed(s.approvedFee, gbp) : "None"} note={p.approved.count ? `${p.approved.count} approved` : undefined} />
+            <Fig label="Revised Fee" value={money(s.revisedFee)} strong />
+            <Fig label="Original Hours" value={hours(s.originalHours)} note={a.basis === "day" && hoursAsDays(s.originalHours, a.hours_per_day) != null ? `${hoursAsDays(s.originalHours, a.hours_per_day)} days` : undefined} />
+            <Fig label="Approved Extra Hours" value={p.approved.count ? signed(s.approvedHours, (n) => hours(n)) : "None"} />
+            <Fig label="Revised Hours" value={hours(s.revisedHours)} strong note={a.basis === "day" && hoursAsDays(s.revisedHours, a.hours_per_day) != null ? `${hoursAsDays(s.revisedHours, a.hours_per_day)} days` : undefined} />
             <Fig label="Pending, not approved" value={s.pendingCount ? `${signed(s.pendingFee, gbp)} · ${signed(s.pendingHours, (n) => hours(n))}` : "None"} note={s.pendingCount ? "Exposure only; not part of the fee" : undefined} />
             {finance ? (
               <>
                 <Fig label="On invoice drafts, ex VAT" value={money(s.drafted)} note={p.billing ? `${gbp(p.billing.invoiced)} of it on created or issued invoices · expenses ${gbp(p.billing.expenses)} recharged separately` : undefined} />
-                <Fig label="Fee left to invoice" value={money(s.remainingFee)} strong />
-                <Fig label="Approved hours used" value={p.work?.time_enabled === false ? "Timesheets off" : hours(s.hoursUsed)} note="The cost of these hours is in Project profitability" />
-                <Fig label="Hours left" value={hours(s.remainingHours)} />
+                <Fig label="Fee Left To Invoice" value={money(s.remainingFee)} strong />
+                <Fig label="Approved Hours Used" value={p.work?.time_enabled === false ? "Timesheets off" : hours(s.hoursUsed)} note="The cost of these hours is in Project profitability" />
+                <Fig label="Hours Left" value={hours(s.remainingHours)} />
               </>
             ) : <p className="text-xs text-muted-foreground sm:col-span-2">Hours used and what has been invoiced are shown to Owner/Admins in Finance.</p>}
           </dl>
 
           <div>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-              <h3 className="text-sm font-semibold">Additional scope requests</h3>
-              {canEdit ? <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "variation", v: null })}>New request</Button> : null}
+              <h3 className="text-sm font-semibold">Additional Scope Requests</h3>
+              {canEdit ? <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "variation", v: null })}>New Request</Button> : null}
             </div>
             {variations.error ? <p className="mt-2 text-sm text-destructive">{friendlyError(variations.error)}</p> : !variations.data?.length ? (
               <p className="mt-2 text-sm text-muted-foreground">No requests yet. Record one when the client asks for something outside the original agreement.</p>
@@ -172,8 +172,8 @@ export function FeeManagement({ tenantId, projectId, canEdit, finance, bare = fa
           {kind || all.length || approved.length ? (
             <div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                <h3 className="text-sm font-semibold">Agreed charges</h3>
-                {canEdit && (kind || approved.length) ? <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "charge", chargeKind: kind ?? "instalment", variationId: kind ? "" : approved[0]?.id ?? "" })}>Add charge</Button> : null}
+                <h3 className="text-sm font-semibold">Agreed Charges</h3>
+                {canEdit && (kind || approved.length) ? <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "charge", chargeKind: kind ?? "instalment", variationId: kind ? "" : approved[0]?.id ?? "" })}>Add Charge</Button> : null}
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {kind ? `${CHARGE_KIND[kind]}s from the agreement, invoiced without timesheet entries. ` : "Fixed-price charges for approved variations. "}
@@ -198,8 +198,8 @@ export function FeeManagement({ tenantId, projectId, canEdit, finance, bare = fa
                         <span className="tabular-nums font-medium">{gbp(c.amount)}</span>
                         {canEdit && (st === "ready" || st === "awaiting_milestone") ? (
                           <div className="col-span-2 flex flex-wrap gap-2">
-                            {c.kind === "milestone" ? <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "achieved", c })}>{c.achieved_on ? "Change date reached" : "Record milestone reached"}</Button> : null}
-                            <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "cancel", c })}>Cancel charge</Button>
+                            {c.kind === "milestone" ? <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "achieved", c })}>{c.achieved_on ? "Change Date Reached" : "Record Milestone Reached"}</Button> : null}
+                            <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "cancel", c })}>Cancel Charge</Button>
                           </div>
                         ) : null}
                       </li>
@@ -209,7 +209,7 @@ export function FeeManagement({ tenantId, projectId, canEdit, finance, bare = fa
               )}
               {finance && ready.length ? (
                 <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <Button size="sm" disabled={!chosen.length} onClick={() => setDialog({ kind: "draft" })}>Draft invoice for selected{chosen.length ? ` (${gbp(sumMoney(chosen.map((c) => c.amount)))})` : ""}</Button>
+                  <Button size="sm" disabled={!chosen.length} onClick={() => setDialog({ kind: "draft" })}>Draft Invoice For Selected{chosen.length ? ` (${gbp(sumMoney(chosen.map((c) => c.amount)))})` : ""}</Button>
                   <p className="text-xs text-muted-foreground">Makes an internal draft to review. It is not sent, and no invoice number is used.</p>
                 </div>
               ) : null}
@@ -275,10 +275,10 @@ function VariationRow({ v, p, tenantId, canEdit, onAct }: { v: Variation; p: Fee
         {v.price != null && v.status !== "withdrawn" && v.status !== "rejected" ? (
           <>
             <Button size="sm" variant="outline" disabled={pdf.isPending} onClick={() => pdf.mutate()}>{pdf.isPending ? "Preparing…" : "Quotation PDF"}</Button>
-            {v.extra_hours != null ? <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={showHours} onChange={(e) => setShowHours(e.target.checked)} />Show hours on the quotation</label> : null}
+            {v.extra_hours != null ? <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={showHours} onChange={(e) => setShowHours(e.target.checked)} />Show Hours On The Quotation</label> : null}
           </>
         ) : null}
-        <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide history" : "History"}</Button>
+        <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide History" : "History"}</Button>
       </div>
       {open ? (
         <div className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
@@ -317,21 +317,21 @@ function AgreementDialog({ tenantId, p, onClose, onDone }: { tenantId: string; p
   });
   const hint = FEE_BASES.find((b) => b.id === f.basis)?.hint;
   return (
-    <FormDialog title={a ? "Fee agreement" : "Set up fee management"} submit={a ? "Save agreement" : "Turn on fee management"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={a ? "Fee Agreement" : "Set Up Fee Management"} submit={a ? "Save Agreement" : "Turn On Fee Management"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description={a ? "The original fee and hours are kept once a variation is approved or a charge is planned; record a variation to change them." : "Records the original agreement for this project. From then on the fee and hours change only through approved variations. The project's status is not changed."}>
-      <Pick id="fa-basis" label="How the fee is charged" value={f.basis} onChange={(v) => set("basis")(v as FeeBasis)} error={err.basis}>
+      <Pick id="fa-basis" label="How The Fee Is Charged" value={f.basis} onChange={(v) => set("basis")(v as FeeBasis)} error={err.basis}>
         <option value="">Choose…</option>{FEE_BASES.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
       </Pick>
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       {locked ? <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">A variation has been approved, so the basis, original fee and original hours can't be changed here.</p> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField id="fa-fee" label="Original agreed fee (£, ex VAT)" value={f.fee} onChange={set("fee")} error={err.fee} inputMode="decimal" hint={f.basis === "capped" ? "The ceiling that time is charged up to." : "Leave empty if no total was agreed."} />
-        <TextField id="fa-hours" label="Original budget hours" value={f.hours} onChange={set("hours")} error={err.hours} inputMode="decimal" />
-        {f.basis === "day" ? <TextField id="fa-hpd" label="Hours in a day" value={f.hoursPerDay} onChange={set("hoursPerDay")} error={err.hoursPerDay} inputMode="decimal" hint="For example 8." /> : null}
-        {f.basis === "day" || f.basis === "hourly" ? <TextField id="fa-rate" label={f.basis === "day" ? "Agreed day rate (£)" : "Agreed hourly rate (£)"} value={f.unitRate} onChange={set("unitRate")} error={err.unitRate} inputMode="decimal" hint="For reference. Invoices use each person's charge rate." /> : null}
+        <TextField id="fa-hours" label="Original Budget Hours" value={f.hours} onChange={set("hours")} error={err.hours} inputMode="decimal" />
+        {f.basis === "day" ? <TextField id="fa-hpd" label="Hours In A Day" value={f.hoursPerDay} onChange={set("hoursPerDay")} error={err.hoursPerDay} inputMode="decimal" hint="For example 8." /> : null}
+        {f.basis === "day" || f.basis === "hourly" ? <TextField id="fa-rate" label={f.basis === "day" ? "Agreed Day Rate (£)" : "Agreed Hourly Rate (£)"} value={f.unitRate} onChange={set("unitRate")} error={err.unitRate} inputMode="decimal" hint="For reference. Invoices use each person's charge rate." /> : null}
         {f.basis === "retainer" ? <TextField id="fa-month" label="Monthly amount (£, ex VAT)" value={f.monthly} onChange={set("monthly")} error={err.monthly} inputMode="decimal" /> : null}
-        <TextField id="fa-ref" label="Agreement or PO reference" value={f.reference} onChange={set("reference")} error={err.reference} maxLength={120} />
-        <TextField id="fa-on" label="Date agreed" type="date" value={f.agreedOn} onChange={set("agreedOn")} />
+        <TextField id="fa-ref" label="Agreement Or PO Reference" value={f.reference} onChange={set("reference")} error={err.reference} maxLength={120} />
+        <TextField id="fa-on" label="Date Agreed" type="date" value={f.agreedOn} onChange={set("agreedOn")} />
       </div>
       {links.data?.appointments.length ? (
         <Pick id="fa-appt" label="Appointment" value={f.appointmentId} onChange={set("appointmentId")}>
@@ -355,21 +355,21 @@ function VariationDialog({ tenantId, p, v, onClose, onDone }: { tenantId: string
     onDone(await saveVariation(tenantId, p.project_id, v, c.data, requestId));
   });
   return (
-    <FormDialog title={v ? `Edit ${v.reference}` : "New additional scope request"} submit={v ? "Save request" : "Create request"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={v ? `Edit ${v.reference}` : "New Additional Scope Request"} submit={v ? "Save Request" : "Create Request"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description="Record what the client asked for and your quotation. Saving does not change the fee or hours, and nothing is sent.">
-      <TextField id="fv-title" label="What is being asked for" value={f.title} onChange={set("title")} error={err.title} maxLength={200} />
-      <Area id="fv-details" label="Request or instruction details" value={f.details} onChange={set("details")} error={err.details} />
+      <TextField id="fv-title" label="What Is Being Asked For" value={f.title} onChange={set("title")} error={err.title} maxLength={200} />
+      <Area id="fv-details" label="Request Or Instruction Details" value={f.details} onChange={set("details")} error={err.details} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField id="fv-by" label="Requested by" value={f.requestedBy} onChange={set("requestedBy")} maxLength={200} />
-        <TextField id="fv-on" label="Date requested" type="date" value={f.requestedOn} onChange={set("requestedOn")} />
+        <TextField id="fv-by" label="Requested By" value={f.requestedBy} onChange={set("requestedBy")} maxLength={200} />
+        <TextField id="fv-on" label="Date Requested" type="date" value={f.requestedOn} onChange={set("requestedOn")} />
         <TextField id="fv-price" label="Quoted price (£, ex VAT)" value={f.price} onChange={set("price")} error={err.price} hint="Use a minus sign for a reduction." />
-        <TextField id="fv-hours" label="Extra hours" value={f.hours} onChange={set("hours")} error={err.hours} hint="Added to the budget hours on approval." />
-        <TextField id="fv-days" label="Programme effect (days)" value={f.days} onChange={set("days")} error={err.days} />
-        <TextField id="fv-valid" label="Quotation valid until" type="date" value={f.validUntil} onChange={set("validUntil")} />
+        <TextField id="fv-hours" label="Extra Hours" value={f.hours} onChange={set("hours")} error={err.hours} hint="Added to the budget hours on approval." />
+        <TextField id="fv-days" label="Programme Effect (Days)" value={f.days} onChange={set("days")} error={err.days} />
+        <TextField id="fv-valid" label="Quotation Valid Until" type="date" value={f.validUntil} onChange={set("validUntil")} />
       </div>
-      <Area id="fv-impact" label="Effect on the programme" value={f.impact} onChange={set("impact")} error={err.impact} rows={2} />
+      <Area id="fv-impact" label="Effect On The Programme" value={f.impact} onChange={set("impact")} error={err.impact} rows={2} />
       {links.data?.changes.length ? (
-        <Pick id="fv-change" label="Linked project change" value={f.changeId} onChange={set("changeId")}>
+        <Pick id="fv-change" label="Linked Project Change" value={f.changeId} onChange={set("changeId")}>
           <option value="">Not linked</option>{links.data.changes.map((x) => <option key={x.id} value={x.id}>{x.reference} {x.title}</option>)}
         </Pick>
       ) : null}
@@ -403,17 +403,17 @@ function MoveDialog({ tenantId, v, action, today, p, onClose, onDone }: { tenant
       {action === "approve" ? (
         <dl className="grid grid-cols-2 gap-3 rounded-md bg-muted p-3 text-sm">
           <div><dt className="text-xs text-muted-foreground">Fee</dt><dd className="tabular-nums">{money(p.agreed_fee)} → <span className="font-semibold">{money(feeAfter)}</span></dd></div>
-          <div><dt className="text-xs text-muted-foreground">Budget hours</dt><dd className="tabular-nums">{hours(p.budget_hours)} → <span className="font-semibold">{hours(hoursAfter)}</span></dd></div>
+          <div><dt className="text-xs text-muted-foreground">Budget Hours</dt><dd className="tabular-nums">{hours(p.budget_hours)} → <span className="font-semibold">{hours(hoursAfter)}</span></dd></div>
         </dl>
       ) : null}
       {action === "submit" || action === "approve" || action === "reject" ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField id="fm-on" label={action === "submit" ? "Date sent" : action === "approve" ? "Date authorised" : "Date of decision"} type="date" max={today} value={f.on} onChange={set("on")} error={err.on} />
-          <TextField id="fm-who" label={action === "submit" ? "Sent to" : action === "approve" ? "Authorised by (name and role)" : "Decided by"} value={f.who} onChange={set("who")} error={err.who} maxLength={200} />
+          <TextField id="fm-on" label={action === "submit" ? "Date Sent" : action === "approve" ? "Date Authorised" : "Date Of Decision"} type="date" max={today} value={f.on} onChange={set("on")} error={err.on} />
+          <TextField id="fm-who" label={action === "submit" ? "Sent To" : action === "approve" ? "Authorised By (Name And Role)" : "Decided By"} value={f.who} onChange={set("who")} error={err.who} maxLength={200} />
         </div>
       ) : null}
-      {action === "approve" ? <TextField id="fm-ev" label="Evidence reference" value={f.evidence} onChange={set("evidence")} error={err.evidence} maxLength={200} hint="The email, letter, order or PO that authorises it." /> : null}
-      {action !== "submit" ? <Area id="fm-note" label={action === "approve" ? "Note (optional)" : "Reason"} value={f.note} onChange={set("note")} error={err.note} rows={2} /> : null}
+      {action === "approve" ? <TextField id="fm-ev" label="Evidence Reference" value={f.evidence} onChange={set("evidence")} error={err.evidence} maxLength={200} hint="The email, letter, order or PO that authorises it." /> : null}
+      {action !== "submit" ? <Area id="fm-note" label={action === "approve" ? "Note (Optional)" : "Reason"} value={f.note} onChange={set("note")} error={err.note} rows={2} /> : null}
       {action === "approve" ? <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={sure} onChange={(e) => setSure(e.target.checked)} /><span>I have the client's written authorisation, and the fee and hours should be updated.</span></label> : null}
     </FormDialog>
   );
@@ -431,17 +431,17 @@ function ChargeDialog({ tenantId, p, kind, variationId, approved, onClose, onDon
     onDone();
   });
   return (
-    <FormDialog title={`Add ${CHARGE_KIND[kind].toLowerCase()}`} submit="Add charge" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={`Add ${CHARGE_KIND[kind].toLowerCase()}`} submit="Add Charge" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description="Plans a charge from the agreement. It is invoiced only when someone drafts it; no timesheet entries are created.">
-      <TextField id="fc-label" label="Description on the invoice" value={f.label} onChange={set("label")} error={err.label} maxLength={200} hint={kind === "milestone" ? "For example: Baseline programme accepted." : kind === "retainer" ? "For example: Planning support, November 2026." : "For example: Stage 1, on appointment."} />
+      <TextField id="fc-label" label="Description On The Invoice" value={f.label} onChange={set("label")} error={err.label} maxLength={200} hint={kind === "milestone" ? "For example: Baseline programme accepted." : kind === "retainer" ? "For example: Planning support, November 2026." : "For example: Stage 1, on appointment."} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField id="fc-amount" label="Amount (£, ex VAT)" value={f.amount} onChange={set("amount")} error={err.amount} inputMode="decimal" />
         {kind === "retainer" ? (
-          <div className="space-y-1.5"><Label htmlFor="fc-month">Month covered</Label><input id="fc-month" type="month" className={SELECT} value={f.month} onChange={(e) => set("month")(e.target.value)} />{err.month ? <p className="text-xs text-destructive">{err.month}</p> : null}</div>
-        ) : <TextField id="fc-due" label="Expected date (optional)" type="date" value={f.due} onChange={set("due")} />}
+          <div className="space-y-1.5"><Label htmlFor="fc-month">Month Covered</Label><input id="fc-month" type="month" className={SELECT} value={f.month} onChange={(e) => set("month")(e.target.value)} />{err.month ? <p className="text-xs text-destructive">{err.month}</p> : null}</div>
+        ) : <TextField id="fc-due" label="Expected Date (Optional)" type="date" value={f.due} onChange={set("due")} />}
       </div>
       {approved.length ? (
-        <Pick id="fc-var" label="For an approved variation" value={f.variation} onChange={set("variation")}>
+        <Pick id="fc-var" label="For An Approved Variation" value={f.variation} onChange={set("variation")}>
           <option value="">Part of the original agreement</option>{approved.map((x) => <option key={x.id} value={x.id}>{x.reference} {x.title}</option>)}
         </Pick>
       ) : null}
@@ -459,9 +459,9 @@ function ChargeActionDialog({ tenantId, c, action, today, onClose, onDone }: { t
     await updateFeeCharge(tenantId, c, action, action === "cancel" ? { reason: val.trim() } : { on: val }); onDone();
   });
   return (
-    <FormDialog title={action === "cancel" ? "Cancel charge" : "Milestone reached"} submit={action === "cancel" ? "Cancel charge" : "Save date"} destructive={action === "cancel"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={action === "cancel" ? "Cancel Charge" : "Milestone Reached"} submit={action === "cancel" ? "Cancel Charge" : "Save Date"} destructive={action === "cancel"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description={action === "cancel" ? `${c.label}, ${gbp(c.amount)}. The charge is kept in the history and can't be invoiced.` : `${c.label}, ${gbp(c.amount)}. A milestone payment can be drafted only once the date it was reached is recorded.`}>
-      {action === "cancel" ? <Area id="fca-reason" label="Reason" value={val} onChange={setVal} error={err} rows={2} /> : <TextField id="fca-on" label="Date reached" type="date" max={today} value={val} onChange={setVal} error={err} />}
+      {action === "cancel" ? <Area id="fca-reason" label="Reason" value={val} onChange={setVal} error={err} rows={2} /> : <TextField id="fca-on" label="Date Reached" type="date" max={today} value={val} onChange={setVal} error={err} />}
     </FormDialog>
   );
 }
@@ -476,19 +476,19 @@ function ChargeDraftDialog({ tenantId, projectId, charges, today, onClose, onDon
     onDone(await createChargeDraft(tenantId, projectId, { chargeIds: charges.map((c) => c.id), invoiceDate: f.date, dueDate: f.due, po: f.po.trim(), note: f.note.trim(), vatRate: f.vat === "" ? null : Number(f.vat), total, requestId }));
   });
   return (
-    <FormDialog title="Draft invoice for agreed charges" submit="Create internal draft" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title="Draft Invoice For Agreed Charges" submit="Create Internal Draft" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description="Makes an internal draft to review in Invoice preparation. It is not an invoice yet: nothing is sent, no invoice number is used and nothing reaches Cash.">
       <ul className="divide-y rounded-md border text-sm">{charges.map((c) => <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-3 py-2"><span className="min-w-0 break-words">{c.label}</span><span className="tabular-nums">{gbp(c.amount)}</span></li>)}</ul>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField id="fd-date" label="Invoice date" type="date" value={f.date} onChange={(v) => setF((o) => ({ ...o, date: v, due: defaultDueDate(v) }))} />
-        <TextField id="fd-due" label="Due date" type="date" value={f.due} onChange={(v) => setF((o) => ({ ...o, due: v }))} />
-        <TextField id="fd-po" label="PO or reference" value={f.po} onChange={(v) => setF((o) => ({ ...o, po: v }))} maxLength={120} />
+        <TextField id="fd-date" label="Invoice Date" type="date" value={f.date} onChange={(v) => setF((o) => ({ ...o, date: v, due: defaultDueDate(v) }))} />
+        <TextField id="fd-due" label="Due Date" type="date" value={f.due} onChange={(v) => setF((o) => ({ ...o, due: v }))} />
+        <TextField id="fd-po" label="PO Or Reference" value={f.po} onChange={(v) => setF((o) => ({ ...o, po: v }))} maxLength={120} />
         <Pick id="fd-vat" label="VAT" value={f.vat} onChange={(v) => setF((o) => ({ ...o, vat: v }))}>{VAT_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.value === "" ? "Not stated on this draft" : c.label}</option>)}</Pick>
       </div>
       <dl className="grid grid-cols-2 gap-1 rounded-md bg-muted p-3 text-sm">
         <dt className="text-muted-foreground">Net, ex VAT</dt><dd className="text-right tabular-nums font-semibold">{gbp(m.net)}</dd>
         <dt className="text-muted-foreground">VAT</dt><dd className="text-right tabular-nums">{m.vat === null ? "Not stated" : gbp(m.vat)}</dd>
-        <dt className="text-muted-foreground">Total including VAT</dt><dd className="text-right tabular-nums">{m.gross === null ? "Not stated" : gbp(m.gross)}</dd>
+        <dt className="text-muted-foreground">Total Including VAT</dt><dd className="text-right tabular-nums">{m.gross === null ? "Not stated" : gbp(m.gross)}</dd>
       </dl>
     </FormDialog>
   );

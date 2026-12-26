@@ -64,12 +64,12 @@ export function RebalanceDialog(props: {
   return (
     <>
       <Button variant="outline" size="sm" className="self-end" onClick={() => { setOpen(true); run.mutate(); }}>
-        <Sparkles className="mr-1 h-4 w-4" aria-hidden /> Suggest rebalancing
+        <Sparkles className="mr-1 h-4 w-4" aria-hidden /> Suggest Rebalancing
       </Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) run.reset(); }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Rebalancing suggestions — week of {formatDateGB(props.monday)}</DialogTitle>
+            <DialogTitle>Rebalancing Suggestions — Week Of {formatDateGB(props.monday)}</DialogTitle>
             <DialogDescription>AI suggestions, checked against everyone's working hours. Nothing changes until you confirm.</DialogDescription>
           </DialogHeader>
           {run.isPending ? <p className="text-sm text-muted-foreground">Looking at this week's plan…</p> : run.error ? (
@@ -94,7 +94,7 @@ export function RebalanceDialog(props: {
                 {items.length ? (
                   <Button disabled={!chosen.length || apply.isPending}
                     onClick={() => window.confirm(`Save ${chosen.length} change(s) to the planner?`) && apply.mutate(chosen)}>
-                    {apply.isPending ? "Saving…" : `Apply ${chosen.length} selected`}
+                    {apply.isPending ? "Saving…" : `Apply ${chosen.length} Selected`}
                   </Button>
                 ) : null}
                 <Button variant="ghost" onClick={() => setOpen(false)}>Close</Button>

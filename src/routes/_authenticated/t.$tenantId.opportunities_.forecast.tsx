@@ -41,7 +41,7 @@ function ForecastPage() {
   const { ctx } = useTenant();
   // Mirrors the database gate. Nothing is requested for anyone else.
   if (!canSeeOpportunities(ctx.access)) {
-    return <NotPermitted title="The workload forecast is for Owner/Admins">It shows fees, so it is only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="The Workload Forecast Is For Owner/Admins">It shows fees, so it is only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   return <Loaded />;
 }
@@ -51,8 +51,8 @@ function Loaded() {
   const workload = useQuery(workloadForecastQuery(tenantId));
   const opps = useQuery(opportunitiesQuery(tenantId));
   const clients = useQuery(clientsQuery(tenantId));
-  const back = <Link to="/t/$tenantId/opportunities" params={{ tenantId }} className="underline-offset-4 hover:underline">← Back to opportunities</Link>;
-  const header = <PageHeader title="Workload forecast" description={back} />;
+  const back = <Link to="/t/$tenantId/opportunities" params={{ tenantId }} className="underline-offset-4 hover:underline">← Back To Opportunities</Link>;
+  const header = <PageHeader title="Workload Forecast" description={back} />;
   const error = workload.error ?? opps.error ?? clients.error;
   if (error) return <div className="max-w-5xl">{header}<p role="alert" className="text-sm text-destructive">{friendlyError(error)}</p></div>;
   if (!workload.data || !opps.data || !clients.data) return <div className="max-w-5xl">{header}<p className={NOTE}>Loading the forecast…</p></div>;
@@ -72,20 +72,20 @@ function Forecast({ tenantId, data, opportunities, clientName }: { tenantId: str
   const sum = (pick: (v: MonthView) => number | null) => (views.some((v) => pick(v) === null) ? null : views.reduce((a, v) => a + (pick(v) ?? 0), 0));
   const fix = (r: OpportunityRow) => (
     <Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ open: r.opportunity.id }} className="font-medium underline underline-offset-4" aria-label={`Open ${r.opportunity.title} to ${r.spread.missing.length ? "add what is missing" : "review it"}`}>
-      {r.spread.missing.length ? "Open to fix" : "Open"}
+      {r.spread.missing.length ? "Open To Fix" : "Open"}
     </Link>
   );
 
   return (
     <div className="space-y-6">
       <section className={CARD} aria-label="About this forecast">
-        <h2 className={H2}>{formatDateGB(data.today)} to {formatDateGB(data.to)}</h2>
+        <h2 className={H2}>{formatDateGB(data.today)} To {formatDateGB(data.to)}</h2>
         <p className={`mt-1 ${NOTE}`}>
           Hours your people can work, hours already booked in the planner, and what open opportunities would add. Read-only: nothing here books, plans or changes anything.
           Fees are the opportunity fees excluding VAT, spread over the delivery dates to show the size of the work. They are not invoices, revenue or cash.
         </p>
         <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Stat label="Working capacity" value={hours(sum((v) => v.capacity))} />
+          <Stat label="Working Capacity" value={hours(sum((v) => v.capacity))} />
           <Stat label="Booked" value={hours(sum((v) => v.booked))} />
           <Stat label="Remaining" value={hours(sum((v) => v.remaining))} />
           <Stat label="Open opportunities, weighted" value={formatHours(demand.total.weightedHours)} note={`${formatHours(demand.total.allWonHours)} if all are won`} />
@@ -94,13 +94,13 @@ function Forecast({ tenantId, data, opportunities, clientName }: { tenantId: str
 
       {flags.length ? (
         <section className="rounded-lg border p-4 text-sm text-warning-foreground sm:p-5" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} aria-label="What this forecast doesn't know">
-          <h2 className="font-display text-base font-bold">What this forecast doesn't know</h2>
+          <h2 className="font-display text-base font-bold">What This Forecast Doesn't Know</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5">{flags.map((f) => <li key={f}>{f}</li>)}</ul>
         </section>
       ) : null}
 
       <section aria-label="Month by month">
-        <h2 className={H2}>Month by month</h2>
+        <h2 className={H2}>Month By Month</h2>
         <p className={`mt-1 ${NOTE}`}>Each month runs from its first to its last day; the first one starts today. Opportunity work is spread evenly over Mondays to Fridays between its delivery dates, and only the part inside each month is counted.</p>
         <ol className="mt-3 space-y-3">
           {views.map((v) => <MonthCard key={v.period.month} v={v} />)}
@@ -131,7 +131,7 @@ function Forecast({ tenantId, data, opportunities, clientName }: { tenantId: str
       </section>
 
       <section className={CARD} aria-label="Open opportunities in this forecast">
-        <h2 className={H2}>Open opportunities in this forecast</h2>
+        <h2 className={H2}>Open Opportunities In This Forecast</h2>
         <p className={`mt-1 ${NOTE}`}>
           {demand.open} open. {closed ? `${closed} won, lost or no-bid ${closed === 1 ? "is" : "are"} left out: won work is already a project, so counting it here would count it twice.` : "Won, lost and no-bid opportunities are always left out."}
           {" "}Figures come from each opportunity as it stands, not from proposal revisions.
@@ -151,9 +151,9 @@ function Forecast({ tenantId, data, opportunities, clientName }: { tenantId: str
                   </div>
                   <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
                     <Small label="Delivery" value={o.delivery_start && o.delivery_end ? `${formatDateGB(o.delivery_start)} to ${formatDateGB(o.delivery_end)}` : "Not entered"} />
-                    <Small label="Estimated hours" value={o.estimated_hours === null ? "Not entered" : formatHours(o.estimated_hours)} />
-                    <Small label="Fee excluding VAT" value={o.fee === null ? "Not entered" : formatGBP(o.fee)} />
-                    <Small label="Win probability" value={o.win_probability === null ? "Not entered" : `${o.win_probability}%`} />
+                    <Small label="Estimated Hours" value={o.estimated_hours === null ? "Not entered" : formatHours(o.estimated_hours)} />
+                    <Small label="Fee Excluding VAT" value={o.fee === null ? "Not entered" : formatGBP(o.fee)} />
+                    <Small label="Win Probability" value={o.win_probability === null ? "Not entered" : `${o.win_probability}%`} />
                   </dl>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {r.inWindow === null ? "Not placed in any month: its delivery dates are missing, the wrong way round or cover no weekday."
@@ -208,7 +208,7 @@ function MonthCard({ v }: { v: MonthView }) {
       <h3 className="font-display text-base font-bold text-foreground">{v.period.label}</h3>
       <p className="text-xs text-muted-foreground">{formatDateGB(v.period.from)} to {formatDateGB(v.period.to)}{v.period.partial ? " · part month" : ""}</p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-        <Figure label="Working capacity" value={hours(v.capacity)} note={lost ? `After ${lost}` : null} />
+        <Figure label="Working Capacity" value={hours(v.capacity)} note={lost ? `After ${lost}` : null} />
         <Figure label="Booked" value={hours(v.booked)} note={v.clash ? `${formatHours(v.clash)} more is on leave or closure days` : null} />
         <Figure label="Remaining" value={v.remaining === null ? "Not available" : v.remaining < 0 ? `${formatHours(-v.remaining)} over-booked` : formatHours(v.remaining)} tone={tone(v.remaining)} />
       </dl>
@@ -216,12 +216,12 @@ function MonthCard({ v }: { v: MonthView }) {
         <p className={LABEL}>Open opportunities{d.count ? ` (${d.count})` : ""}</p>
         {d.count ? (
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-            <Figure label="Weighted hours" value={formatHours(d.weightedHours)} note={gaps(d, true)} />
+            <Figure label="Weighted Hours" value={formatHours(d.weightedHours)} note={gaps(d, true)} />
             <Figure label="Weighted fee excl. VAT" value={formatGBP(d.weightedFee)} note={[leftOut(d.feeUnknown, "fee"), leftOut(d.probabilityUnknown, "win probability")].filter(Boolean).join("; ") || null} />
-            <Figure label="After weighted hours" value={after(v.afterWeighted)} tone={tone(v.afterWeighted)} />
-            <Figure label="Hours if all are won" value={formatHours(d.allWonHours)} note={gaps(d, false)} />
+            <Figure label="After Weighted Hours" value={after(v.afterWeighted)} tone={tone(v.afterWeighted)} />
+            <Figure label="Hours If All Are Won" value={formatHours(d.allWonHours)} note={gaps(d, false)} />
             <Figure label="Fee if all are won, excl. VAT" value={formatGBP(d.allWonFee)} note={leftOut(d.feeUnknown, "fee")} />
-            <Figure label="After all are won" value={after(v.afterAllWon)} tone={tone(v.afterAllWon)} />
+            <Figure label="After All Are Won" value={after(v.afterAllWon)} tone={tone(v.afterAllWon)} />
           </dl>
         ) : <p className="mt-1 text-sm text-muted-foreground">No dated open opportunity has delivery in this month.</p>}
       </div>

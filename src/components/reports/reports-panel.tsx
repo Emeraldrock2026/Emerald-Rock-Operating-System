@@ -202,7 +202,7 @@ function ReportDialog(p: Props & { rec: Rec; onClose: () => void }) {
           </div>
           {p.module === "progress_reports" ? (
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Photos ({photos.length} of up to {MAX_REPORT_PHOTOS})</legend>
+              <legend className="text-sm font-medium">Photos ({photos.length} Of Up To {MAX_REPORT_PHOTOS})</legend>
               {!p.photosAvailable ? <p className="text-xs text-muted-foreground">Switch on Photos for this project to add photos.</p>
                 : !editable ? null
                 : photoList.data?.length ? (
@@ -218,7 +218,7 @@ function ReportDialog(p: Props & { rec: Rec; onClose: () => void }) {
               <p className="text-xs text-muted-foreground">Each issue uses the exact photo versions chosen here.</p>
             </fieldset>
           ) : null}
-          {editable ? <Button type="submit" disabled={!dirty || save.isPending}>Save draft</Button> : null}
+          {editable ? <Button type="submit" disabled={!dirty || save.isPending}>Save Draft</Button> : null}
         </form>
 
         <section aria-label="Issue" className="space-y-2 rounded-lg border p-3">
@@ -227,12 +227,12 @@ function ReportDialog(p: Props & { rec: Rec; onClose: () => void }) {
             <>
               {dirty ? <p className="text-xs text-destructive">Save your changes before issuing.</p> : null}
               {problems.map((x) => <p key={x} className="text-xs text-destructive">{x}</p>)}
-              <div><Label htmlFor="rp-note">Issue note (optional)</Label><Input id="rp-note" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Issued to client team" /></div>
-              <Button disabled={dirty || problems.length > 0 || issue.isPending} onClick={() => issue.mutate()}>{stage ?? "Issue branded PDF"}</Button>
+              <div><Label htmlFor="rp-note">Issue Note (Optional)</Label><Input id="rp-note" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Issued to client team" /></div>
+              <Button disabled={dirty || problems.length > 0 || issue.isPending} onClick={() => issue.mutate()}>{stage ?? "Issue Branded PDF"}</Button>
               <p className="text-xs text-muted-foreground">Issuing saves a fixed PDF copy with the next issue number. Nothing is emailed.</p>
             </>
           ) : <p className="text-xs text-muted-foreground">Only a project admin can issue reports.</p>}
-          <h4 className="pt-2 text-sm font-medium">Issue history</h4>
+          <h4 className="pt-2 text-sm font-medium">Issue History</h4>
           {issues.error ? <p className="text-sm text-destructive">{friendlyError(issues.error)}</p> : null}
           {!issues.data?.length ? <p className="text-sm text-muted-foreground">Not issued yet.</p> : (
             <ul className="space-y-1 text-sm">

@@ -71,14 +71,14 @@ function WeekTable({ f }: { f: CashForecast }) {
         <thead>
           <tr className="border-b border-border text-xs text-muted-foreground">
             <th scope="col" className="px-3 py-2 font-medium">Week</th><th scope="col" className="px-3 py-2 text-right font-medium">Opening</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">Expected in</th><th scope="col" className="px-3 py-2 text-right font-medium">Planned out</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">Expected In</th><th scope="col" className="px-3 py-2 text-right font-medium">Planned Out</th>
             <th scope="col" className="px-3 py-2 text-right font-medium">Closing</th><th scope="col" className="px-3 py-2 font-medium">Notes</th>
           </tr>
         </thead>
         <tbody>
           {f.weeks.map((w, k) => (
             <tr key={w.start} className="border-b border-border last:border-0">
-              <th scope="row" className="whitespace-nowrap px-3 py-2 font-medium tabular-nums">{k === 0 ? `Today to ${short(w.end)}` : `${short(w.start)} to ${short(w.end)}`}</th>
+              <th scope="row" className="whitespace-nowrap px-3 py-2 font-medium tabular-nums">{k === 0 ? `Today To ${short(w.end)}` : `${short(w.start)} To ${short(w.end)}`}</th>
               <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{bal(w.opening)}</td>
               <td className="px-3 py-2 text-right tabular-nums">{w.inflow ? gbp(w.inflow) : "—"}</td>
               <td className="px-3 py-2 text-right tabular-nums">{w.outflow ? gbp(w.outflow) : "—"}</td>
@@ -125,17 +125,17 @@ export function Cash() {
       </p>
 
       <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Balance today" value={f.balanceToday === null ? "Not entered" : gbp(f.balanceToday)} muted={f.balanceToday === null}
+        <Kpi label="Balance Today" value={f.balanceToday === null ? "Not entered" : gbp(f.balanceToday)} muted={f.balanceToday === null}
           note={p.opening ? `${gbp(p.opening.amount)} at close of ${formatDateGB(p.opening.balance_date)}, plus ${gbp(f.receivedSince)} received, less ${gbp(f.paidSince)} paid since` : "Enter an opening balance to see balances"} />
-        <Kpi label="Owed to you" value={gbp(f.owed + f.xeroOwed)} note={`${p.open_invoices.length} ${p.open_invoices.length === 1 ? "invoice" : "invoices"} recorded here${f.partPaidCount ? `, ${f.partPaidCount} partially paid` : ""}${f.xeroCounted.length ? ` (${gbp(f.owed)}) · ${gbp(f.xeroOwed)} on ${f.xeroCounted.length} followed from Xero` : ""}`} />
+        <Kpi label="Owed To You" value={gbp(f.owed + f.xeroOwed)} note={`${p.open_invoices.length} ${p.open_invoices.length === 1 ? "invoice" : "invoices"} recorded here${f.partPaidCount ? `, ${f.partPaidCount} partially paid` : ""}${f.xeroCounted.length ? ` (${gbp(f.owed)}) · ${gbp(f.xeroOwed)} on ${f.xeroCounted.length} followed from Xero` : ""}`} />
         <Kpi label="Overdue" value={gbp(f.overdue)} muted={f.overdue === 0} note={f.overdueCount ? `${f.overdueCount} past the due date` : "Nothing past its due date"} />
-        <Kpi label={`Lowest in ${WEEKS} weeks`} value={f.lowest ? gbp(f.lowest.closing) : "No balance"} muted={!f.lowest}
+        <Kpi label={`Lowest In ${WEEKS} Weeks`} value={f.lowest ? gbp(f.lowest.closing) : "No balance"} muted={!f.lowest}
           note={f.lowest ? `${f.lowest.today ? "Today's balance" : `Week from ${formatDateGB(f.lowest.week)}`}${f.reserve === null ? "" : f.firstBelowReserve ? ` · below the ${gbp(f.reserve)} reserve from ${formatDateGB(f.firstBelowReserve)}` : ` · stays above the ${gbp(f.reserve)} reserve`}` : "Needs an opening balance"} />
       </dl>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" variant={p.opening ? "outline" : "default"} onClick={() => setOpen({ kind: "balance" })}>{p.opening ? "Correct opening balance" : "Enter opening balance"}</Button>
-        <Button size="sm" variant="outline" onClick={() => setOpen({ kind: "reserve" })}>{f.reserve === null ? "Set a cash reserve" : "Change cash reserve"}</Button>
+        <Button size="sm" variant={p.opening ? "outline" : "default"} onClick={() => setOpen({ kind: "balance" })}>{p.opening ? "Correct Opening Balance" : "Enter Opening Balance"}</Button>
+        <Button size="sm" variant="outline" onClick={() => setOpen({ kind: "reserve" })}>{f.reserve === null ? "Set A Cash Reserve" : "Change Cash Reserve"}</Button>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -153,7 +153,7 @@ export function Cash() {
         <ForecastChart f={f} />
         <WeekTable f={f} />
         <details className="mt-3 text-sm text-muted-foreground">
-          <summary className="cursor-pointer font-semibold text-foreground">How this is worked out</summary>
+          <summary className="cursor-pointer font-semibold text-foreground">How This Is Worked Out</summary>
           <ul className="mt-2 list-disc space-y-1.5 pl-5">
             <li>The opening balance is the bank balance you typed for the close of its date. Receipts and payments dated on or before that date are taken to be inside it; those dated after it are added once.</li>
             <li>Money in is what is still outstanding on invoices you recorded as issued, in the week of the expected date you set, otherwise the due date. Amounts are gross, in pounds.</li>
@@ -166,19 +166,19 @@ export function Cash() {
         </details>
       </Section>
 
-      <Section title="Payment follow-up">
+      <Section title="Payment Follow-up">
         <FollowUpList invoices={p.open_invoices} today={today} onReceipt={(id) => setOpen({ kind: "receipt", id })} onFollowUp={(id) => setOpen({ kind: "follow", id })} onOpen={(id) => setOpen({ kind: "invoice", id })} />
       </Section>
 
-      <Section title="Xero balances in the forecast">
+      <Section title="Xero Balances In The Forecast">
         <XeroCashSection tenantId={tenantId} timeZone={timeZone} position={p} forecast={f} />
       </Section>
 
-      <Section title="Issued invoices">
+      <Section title="Issued Invoices">
         <IssuedList invoices={invoices.data} today={today} onOpen={(id) => setOpen({ kind: "invoice", id })} onRecord={() => setOpen({ kind: "record" })} />
       </Section>
 
-      <Section title="Cash outflows">
+      <Section title="Cash Outflows">
         <Outflows tenantId={tenantId} today={today} timeZone={timeZone} outflows={outflows.data} />
       </Section>
 
@@ -209,14 +209,14 @@ function BalanceDialog({ tenantId, timeZone, position, onClose }: { tenantId: st
     await setOpeningBalance(tenantId, date, value, note.trim(), requestId);
   }, "Opening balance saved. Earlier entries are kept.", onClose);
   return (
-    <FormDialog title={position.opening ? "Correct the opening balance" : "Enter the opening balance"} submit="Save balance" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={position.opening ? "Correct The Opening Balance" : "Enter The Opening Balance"} submit="Save Balance" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description="Type the bank balance from your statement as it stood at the close of the date you choose. Receipts and payments recorded here after that date are added to it once; earlier ones are taken to be inside it. The latest entry is the one used.">
-      <TextField id="ob-date" label="Balance as at the close of" type="date" max={position.today} value={date} onChange={setDate} error={errors.date} />
-      <TextField id="ob-amount" label="Bank balance (£)" inputMode="decimal" value={amount} onChange={setAmount} error={errors.amount} />
-      <TextField id="ob-note" label="Note (optional)" value={note} onChange={setNote} maxLength={500} hint="For example which account or statement." />
+      <TextField id="ob-date" label="Balance As At The Close Of" type="date" max={position.today} value={date} onChange={setDate} error={errors.date} />
+      <TextField id="ob-amount" label="Bank Balance (£)" inputMode="decimal" value={amount} onChange={setAmount} error={errors.amount} />
+      <TextField id="ob-note" label="Note (Optional)" value={note} onChange={setNote} maxLength={500} hint="For example which account or statement." />
       {history.data?.length ? (
         <details className="text-sm">
-          <summary className="cursor-pointer font-semibold text-foreground">{`Earlier entries (${history.data.length})`}</summary>
+          <summary className="cursor-pointer font-semibold text-foreground">{`Earlier Entries (${history.data.length})`}</summary>
           <ul className="mt-2 space-y-1.5 text-muted-foreground">
             {history.data.map((b, k) => <li key={b.id} className="break-words">{gbp(b.amount)} at {formatDateGB(b.balance_date)} · entered {formatTimestamp(b.recorded_at, timeZone)}{k === 0 ? " · in use" : ""}{b.note ? ` · ${b.note}` : ""}</li>)}
           </ul>
@@ -237,9 +237,9 @@ function ReserveDialog({ tenantId, position, onClose }: { tenantId: string; posi
     await setReserve(tenantId, value, position.reserve_version);
   }, "Cash reserve saved.", onClose);
   return (
-    <FormDialog title="Cash reserve" submit="Save reserve" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title="Cash Reserve" submit="Save Reserve" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description="Optional. The lowest bank balance you want to keep. Weeks where the forecast closes below it are flagged. Leave it empty for no reserve.">
-      <TextField id="rs-amount" label="Minimum balance to keep (£)" inputMode="decimal" value={amount} onChange={setAmount} error={error} />
+      <TextField id="rs-amount" label="Minimum Balance To Keep (£)" inputMode="decimal" value={amount} onChange={setAmount} error={error} />
     </FormDialog>
   );
 }

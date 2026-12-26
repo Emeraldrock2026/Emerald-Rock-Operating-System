@@ -50,7 +50,7 @@ export function DiaryWeek(props: {
 
   return (
     <section aria-labelledby="diary-week" className="space-y-3">
-      <h3 id="diary-week" className="font-display text-2xl font-bold text-foreground">{monday === thisMonday ? "This week" : `Week of ${formatDateGB(monday)}`}</h3>
+      <h3 id="diary-week" className="font-display text-2xl font-bold text-foreground">{monday === thisMonday ? "This Week" : `Week Of ${formatDateGB(monday)}`}</h3>
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <RangeControls id="dfrom" monday={monday} thisMonday={thisMonday} span={1} lookaheads={[1]} onChange={(n) => { if (n.from) setMonday(n.from); }} />
       </div>
@@ -69,7 +69,7 @@ export function DiaryWeek(props: {
       {p.error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 text-sm text-destructive">
           <span>Part of this week didn't load, so planned work, leave or closure days may be missing below. Nothing has been changed.</span>
-          <Button type="button" variant="outline" size="sm" onClick={p.refetch}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+          <Button type="button" variant="outline" size="sm" onClick={p.refetch}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
         </div>
       ) : null}
       {p.whereError ? <p role="alert" className="text-sm text-destructive">Your whereabouts didn't load, so they can't be changed just now.</p> : null}

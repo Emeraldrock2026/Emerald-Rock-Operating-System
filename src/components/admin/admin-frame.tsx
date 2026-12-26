@@ -19,18 +19,18 @@ export function AdminFrame({ email, children }: { email: string; children: React
               <BrandMark />
             </Link>
             <span className="rounded bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
-              Platform administration
+              Platform Administration
             </span>
           </div>
           <div className="flex items-center gap-2 text-sm">
             <span className="hidden text-muted-foreground sm:inline">{email}</span>
             <Button asChild variant="ghost" size="sm">
               <Link to="/select-business" search={{ choose: "1" }}>
-                My businesses
+                My Businesses
               </Link>
             </Button>
             <Button variant="outline" size="sm" onClick={() => signOut(queryClient, navigate)}>
-              Sign out
+              Sign Out
             </Button>
           </div>
         </div>

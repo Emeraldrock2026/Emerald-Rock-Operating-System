@@ -52,12 +52,12 @@ export function ComparisonPanel({ tenantId, projectId, timezone, recordId, revis
 
   return (
     <section aria-label="AI comparison" className="space-y-3 rounded-lg border p-3">
-      <h3 className="flex items-center gap-1 text-sm font-semibold"><Sparkles className="h-4 w-4" aria-hidden />AI comparison</h3>
+      <h3 className="flex items-center gap-1 text-sm font-semibold"><Sparkles className="h-4 w-4" aria-hidden />AI Comparison</h3>
       <p className="text-xs text-muted-foreground">The AI only suggests visible differences. Each one must be accepted, amended or rejected by a project admin. Accepted findings go into a draft change; nothing is approved, valued or treated as an entitlement.</p>
       <div className="flex flex-wrap items-end gap-2">
         <RevSelect label="From" value={from} onChange={setFrom} revisions={revisions} />
         <RevSelect label="To" value={to} onChange={setTo} revisions={revisions} />
-        {canRun ? <Button size="sm" disabled={!from || !to || from === to || compare.isPending} onClick={() => compare.mutate()}>{compare.isPending ? "Comparing…" : q.data?.runs.length ? "Run again" : "Compare"}</Button> : null}
+        {canRun ? <Button size="sm" disabled={!from || !to || from === to || compare.isPending} onClick={() => compare.mutate()}>{compare.isPending ? "Comparing…" : q.data?.runs.length ? "Run Again" : "Compare"}</Button> : null}
       </div>
       {from === to ? <p className="text-xs text-destructive">Choose two different revisions.</p> : null}
       {lastRun ? <p className="text-xs text-muted-foreground">Last run {formatTimestamp(lastRun.ran_at, timezone)}: {lastRun.status === "failed" ? `failed (${lastRun.error ?? "unknown"}), nothing recorded` : `${lastRun.finding_count} suggested, ${lastRun.new_count} new`}.</p> : null}
@@ -107,7 +107,7 @@ function FindingRow({ f, canReview, changeModuleOn, onDone }: {
         amending ? (
           <div className="mt-2 space-y-2">
             <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} aria-label="Amended wording" />
-            <div className="flex gap-2"><Button size="sm" disabled={m.isPending || text.trim().length < 5} onClick={() => m.mutate({ decision: "amended", amended: text })}>Save amendment</Button><Button size="sm" variant="ghost" onClick={() => setAmending(false)}>Cancel</Button></div>
+            <div className="flex gap-2"><Button size="sm" disabled={m.isPending || text.trim().length < 5} onClick={() => m.mutate({ decision: "amended", amended: text })}>Save Amendment</Button><Button size="sm" variant="ghost" onClick={() => setAmending(false)}>Cancel</Button></div>
           </div>
         ) : (
           <div className="mt-2 flex flex-wrap gap-2">

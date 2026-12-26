@@ -29,9 +29,9 @@ export function ProjectWorkflow({ projectId, project, canManage, people, budgetH
   return (
     <CommissionWorkflow target={{ projectId }} stageActions={{
       delivery: <>
-        {tabs.has("programmes") ? <Button size="sm" variant="outline" onClick={() => onTab("programmes")}>Programme register</Button> : null}
-        {tabs.has("changes") ? <Button size="sm" variant="outline" onClick={() => onTab("changes")}>Change register</Button> : null}
-        {tabs.has("financials") ? <Button size="sm" variant="outline" onClick={() => onTab("financials")}>Fees and variations</Button> : null}
+        {tabs.has("programmes") ? <Button size="sm" variant="outline" onClick={() => onTab("programmes")}>Programme Register</Button> : null}
+        {tabs.has("changes") ? <Button size="sm" variant="outline" onClick={() => onTab("changes")}>Change Register</Button> : null}
+        {tabs.has("financials") ? <Button size="sm" variant="outline" onClick={() => onTab("financials")}>Fees And Variations</Button> : null}
       </>,
     }}>
       {(s) => (
@@ -40,7 +40,7 @@ export function ProjectWorkflow({ projectId, project, canManage, people, budgetH
           {stageNo(s.stage) >= 3 ? <LaunchPackPanel tenantId={tenantId} projectId={projectId} canManage={canManage} readOnly={s.stage === "archive"} team={members} me={me.data?.id ?? null} timezone={timezone}
             prefill={{ scope: project.scope, start: project.start_date ?? "", finish: project.planned_finish_date ?? "", budget_qty: budgetHours === null ? null : Math.round(budgetHours * 100), ...accepted.data }} /> : null}
           {stageNo(s.stage) >= 5 && s.pipeline ? (
-            <><BenchmarkCard tenantId={tenantId} projectId={projectId} title="Hours and fee against budget" />
+            <><BenchmarkCard tenantId={tenantId} projectId={projectId} title="Hours And Fee Against Budget" />
               <DeliveryChanges tenantId={tenantId} projectId={projectId} />
               <p className="text-sm text-muted-foreground">Raise a variation before doing work outside the agreed scope or beyond the hours: record the reason, extra hours and programme effect under Fees and variations, where approval updates the budget.</p></>
           ) : null}

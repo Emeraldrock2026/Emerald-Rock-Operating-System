@@ -19,7 +19,7 @@ export function XeroCashSection({ tenantId, timeZone, position: p, forecast: f }
   const [doing, setDoing] = useState<{ kind: "date" | "remove"; item: XeroCashItem } | null>(null);
   const x = p.xero ?? null;
   const items = x?.items ?? [];
-  const reconciliation = <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "xero" }} className="font-semibold text-primary underline underline-offset-2">Xero reconciliation</Link>;
+  const reconciliation = <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "xero" }} className="font-semibold text-primary underline underline-offset-2">Xero Reconciliation</Link>;
   if (!items.length) {
     return <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No Xero balances are in the forecast. Nothing from Xero is counted unless you choose it, invoice by invoice, in {reconciliation}.</p>;
   }
@@ -54,8 +54,8 @@ export function XeroCashSection({ tenantId, timeZone, position: p, forecast: f }
           <caption className="sr-only">Xero balances chosen for the cash forecast</caption>
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">
-              <th scope="col" className="px-3 py-2 font-medium">Invoice</th><th scope="col" className="px-3 py-2 font-medium">Forecast date</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">Gross</th><th scope="col" className="px-3 py-2 text-right font-medium">Paid or credited</th>
+              <th scope="col" className="px-3 py-2 font-medium">Invoice</th><th scope="col" className="px-3 py-2 font-medium">Forecast Date</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">Gross</th><th scope="col" className="px-3 py-2 text-right font-medium">Paid Or Credited</th>
               <th scope="col" className="px-3 py-2 text-right font-medium">Remaining</th><th scope="col" className="px-3 py-2 font-medium">Status</th><th scope="col" aria-label="Actions" className="px-3 py-2" />
             </tr>
           </thead>
@@ -70,7 +70,7 @@ export function XeroCashSection({ tenantId, timeZone, position: p, forecast: f }
                 <td className="px-3 py-2"><StatusBadge tone={i.state === "counted" ? "ok" : "paused"}>{XERO_CASH_STATE_LABEL[i.state]}</StatusBadge></td>
                 <td className="px-3 py-2">
                   <div className="flex flex-wrap gap-1.5">
-                    {i.state === "counted" ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "date", item: i })} aria-label={`Set expected date for ${name(i)}`}>Expected date</Button> : null}
+                    {i.state === "counted" ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "date", item: i })} aria-label={`Set expected date for ${name(i)}`}>Expected Date</Button> : null}
                     <Button size="sm" variant="ghost" onClick={() => setDoing({ kind: "remove", item: i })} aria-label={`Remove ${name(i)} from the forecast`}>Remove</Button>
                   </div>
                 </td>
@@ -96,9 +96,9 @@ function DateDialog({ tenantId, today, item, onClose }: { tenantId: string; toda
     await setXeroCashExpectedDate(tenantId, item, date || null);
   }, "Expected date saved.", onClose);
   return (
-    <FormDialog title={`Expected date for ${name(item)}`} submit="Save date" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={`Expected Date For ${name(item)}`} submit="Save Date" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description={`${item.contact_name || "Xero invoice"}, ${item.due_date ? `due ${formatDateGB(item.due_date)}` : "no due date in Xero"}. The expected date decides which week the forecast shows this money in. It is kept in this app only; nothing is sent to Xero.`}>
-      <TextField id="xc-date" label="Expected collection date (optional)" type="date" value={date} onChange={setDate} error={error} hint="Leave empty to use Xero's due date." />
+      <TextField id="xc-date" label="Expected Collection Date (Optional)" type="date" value={date} onChange={setDate} error={error} hint="Leave empty to use Xero's due date." />
     </FormDialog>
   );
 }
@@ -106,7 +106,7 @@ function DateDialog({ tenantId, today, item, onClose }: { tenantId: string; toda
 function RemoveDialog({ tenantId, item, onClose }: { tenantId: string; item: XeroCashItem; onClose: () => void }) {
   const save = useCashAction(tenantId, () => removeXeroFromCash(tenantId, item), "Removed from the forecast. Nothing was changed in Xero.", onClose);
   return (
-    <FormDialog title={`Remove ${name(item)} from the forecast`} submit="Remove from forecast" destructive pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={`Remove ${name(item)} From The Forecast`} submit="Remove From Forecast" destructive pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description="This only stops the forecast counting this Xero balance. Nothing changes in Xero, and you can add it again from Xero reconciliation.">
       <p className="text-sm text-muted-foreground">{item.state === "counted" ? `${gbp(item.amount_due)} will leave the forecast.` : "It is not being counted at the moment."}</p>
     </FormDialog>

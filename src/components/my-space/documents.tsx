@@ -49,14 +49,14 @@ export function DocumentsSection({ v, kind }: { v: Viewer; kind: DocumentKind })
           const form = e.currentTarget;
           upload.mutate({ file, period_start: kind === "payslip" ? ps : null, period_end: kind === "payslip" ? pe : null, effective_on: kind === "contract" ? eff : null, title: text(f, "title") }, { onSuccess: () => form.reset() });
         }}>
-          <h3 className={H3}>Add a {noun}</h3>
+          <h3 className={H3}>Add A {noun}</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {kind === "payslip" ? <>
-              <Field id="doc-ps" label="Pay period starts"><Input id="doc-ps" name="period_start" type="date" required /></Field>
-              <Field id="doc-pe" label="Pay period ends"><Input id="doc-pe" name="period_end" type="date" required /></Field>
-            </> : <Field id="doc-eff" label="Takes effect on"><Input id="doc-eff" name="effective_on" type="date" required /></Field>}
-            <Field id="doc-title" label="Description (optional)"><Input id="doc-title" name="title" maxLength={200} /></Field>
-            <Field id="doc-file" label="PDF file" hint="PDF only, up to 10 MB."><Input id="doc-file" ref={fileRef} type="file" accept="application/pdf,.pdf" required /></Field>
+              <Field id="doc-ps" label="Pay Period Starts"><Input id="doc-ps" name="period_start" type="date" required /></Field>
+              <Field id="doc-pe" label="Pay Period Ends"><Input id="doc-pe" name="period_end" type="date" required /></Field>
+            </> : <Field id="doc-eff" label="Takes Effect On"><Input id="doc-eff" name="effective_on" type="date" required /></Field>}
+            <Field id="doc-title" label="Description (Optional)"><Input id="doc-title" name="title" maxLength={200} /></Field>
+            <Field id="doc-file" label="PDF File" hint="PDF only, up to 10 MB."><Input id="doc-file" ref={fileRef} type="file" accept="application/pdf,.pdf" required /></Field>
           </div>
           <Button type="submit" disabled={upload.isPending}><Upload className="size-4" aria-hidden /> {upload.isPending ? "Uploading…" : `Upload ${noun}`}</Button>
         </form>

@@ -69,7 +69,7 @@ function PeoplePage() {
     <>
       <PageHeader
         wrapActions
-        title={viewAll ? "People" : "My hours"}
+        title={viewAll ? "People" : "My Hours"}
         description={viewAll ? "Everyone who can be planned, with this week's working hours." : "Your record and working hours."}
         actions={<><AbsenceCalendarLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /><TrainingMatrixLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /><StartersLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /><PerformanceLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" />{hrAdmin ? <HrDocumentsLink tenantId={tenantId} className="inline-flex items-center gap-2 rounded-md border border-border bg-card font-display font-semibold text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" /> : null}{manage ? <AddEmployee tenantId={tenantId} today={today} onboarding={hrAdmin} canInvite={isAdmin} /> : null}</>}
       />
@@ -87,8 +87,8 @@ function PeoplePage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
-                <TableHead className="hidden sm:table-cell">Job title</TableHead>
-                <TableHead className="text-right">Hours this week</TableHead>
+                <TableHead className="hidden sm:table-cell">Job Title</TableHead>
+                <TableHead className="text-right">Hours This Week</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
@@ -125,7 +125,7 @@ function PeoplePage() {
       ) : null}
       {viewAll && inactiveCount > 0 ? (
         <Button variant="link" className="mt-2 px-0" onClick={() => setShowInactive((v) => !v)}>
-          {showInactive ? "Hide inactive people" : `Show ${inactiveCount} inactive`}
+          {showInactive ? "Hide Inactive People" : `Show ${inactiveCount} Inactive`}
         </Button>
       ) : null}
     </>
@@ -193,28 +193,28 @@ function AddEmployee({ tenantId, today, onboarding, canInvite: mayInvite }: { te
   return (
     <Dialog open={open} onOpenChange={(o) => { if (o || !add.isPending) setOpen(o); }}>
       <DialogTrigger asChild>
-        <Button className="order-first sm:order-none">Add person</Button>
+        <Button className="order-first sm:order-none">Add Person</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add person</DialogTitle>
+          <DialogTitle>Add Person</DialogTitle>
         </DialogHeader>
         <form id="add-employee" onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="full_name">Full name</Label>
+            <Label htmlFor="full_name">Full Name</Label>
             <Input id="full_name" name="full_name" required maxLength={200} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="job_title">Job title</Label>
+            <Label htmlFor="job_title">Job Title</Label>
             <Input id="job_title" name="job_title" maxLength={200} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="email">{mayInvite ? "Work email (needed to invite)" : "Email (optional)"}</Label>
+            <Label htmlFor="email">{mayInvite ? "Work Email (Needed To Invite)" : "Email (Optional)"}</Label>
             <Input id="email" name="email" type="email" />
           </div>
           {mayInvite ? (
             <fieldset className="space-y-3 rounded-md border border-border p-3">
-              <legend className="px-1 text-sm font-semibold text-foreground">Invite to OS (optional)</legend>
+              <legend className="px-1 text-sm font-semibold text-foreground">Invite To OS (Optional)</legend>
               <RolePicker value={role} onChange={setRole} disabled={add.isPending} />
               <p className="text-xs text-muted-foreground">“Save and invite” emails them a link to set their own password. “Save profile only” gives no login; you can invite them later from People.</p>
             </fieldset>
@@ -224,7 +224,7 @@ function AddEmployee({ tenantId, today, onboarding, canInvite: mayInvite }: { te
               <legend className="px-1 text-sm font-semibold text-foreground">Onboarding</legend>
               <div className="flex items-center gap-2">
                 <Checkbox id="with-plan" checked={withPlan} onCheckedChange={(c) => setWithPlan(c === true)} />
-                <Label htmlFor="with-plan">Create an onboarding plan</Label>
+                <Label htmlFor="with-plan">Create An Onboarding Plan</Label>
               </div>
               {withPlan ? <StartFields id="add" value={start} onChange={setStart} />
                 : <p className="text-xs text-muted-foreground">No plan will be created, for example for someone who isn't a new starter. You can start one later from their record.</p>}
@@ -234,12 +234,12 @@ function AddEmployee({ tenantId, today, onboarding, canInvite: mayInvite }: { te
         <DialogFooter>
           {mayInvite ? (
             <>
-              <Button type="submit" form="add-employee" variant="outline" disabled={add.isPending}>{add.isPending ? "Saving…" : "Save profile only"}</Button>
-              <Button type="submit" form="add-employee" data-invite="1" disabled={add.isPending}>{add.isPending ? "Saving…" : "Save and invite"}</Button>
+              <Button type="submit" form="add-employee" variant="outline" disabled={add.isPending}>{add.isPending ? "Saving…" : "Save Profile Only"}</Button>
+              <Button type="submit" form="add-employee" data-invite="1" disabled={add.isPending}>{add.isPending ? "Saving…" : "Save And Invite"}</Button>
             </>
           ) : (
             <Button type="submit" form="add-employee" disabled={add.isPending}>
-              {add.isPending ? "Adding…" : "Add person"}
+              {add.isPending ? "Adding…" : "Add Person"}
             </Button>
           )}
         </DialogFooter>

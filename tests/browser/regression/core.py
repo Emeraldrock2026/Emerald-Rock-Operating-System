@@ -14,11 +14,11 @@ def passed(m):
     global ok; ok+=1; print("PASS",m)
 PERSON={"id":U(201),"full_name":"ZZ Sam Sweep","job_title":"ZZ Planner","email":None,"active":True,"user_id":ME,"version":1}
 MENU={"owner_admin":["Home","Projects","Resources","People","My Space","Business"],"employee":["Home","My Projects","My Work","My Space"]}
-PAGES=[("projects",None,{"owner_admin":("button","New enquiry"),"employee":("heading",re.compile("Projects",re.I))}),
-       ("planner",None,{"owner_admin":("heading","Resource planner"),"employee":("heading","My work")}),
-       ("time",None,{"owner_admin":("heading","My week"),"employee":("heading","My week")}),
+PAGES=[("projects",None,{"owner_admin":("button","New Projects"),"employee":("heading",re.compile("Projects",re.I))}),
+       ("planner",None,{"owner_admin":("heading","Resource Planner"),"employee":("heading","My Work")}),
+       ("time",None,{"owner_admin":("heading","My Week"),"employee":("heading","My Week")}),
        ("time?view=expenses","Record what you spent or drove for work",{"owner_admin":("heading","Expenses"),"employee":("heading","Expenses")}),
-       ("people/me","My diary",{"owner_admin":("heading","My space"),"employee":("heading","My space")})]
+       ("people/me","My Diary",{"owner_admin":("heading","My Space"),"employee":("heading","My Space")})]
 async def sweep(browser, role):
     w=Strict(role=role, commercial=role=="owner_admin", modules=("clients_projects","resource_planning","commercial","timesheets"))
     w.tables["employees"]=lambda q,u: [PERSON]

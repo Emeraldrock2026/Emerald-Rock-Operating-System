@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/benchmark")({
 
 function Gate() {
   const { ctx } = useTenant();
-  if (!canSeeOpportunities(ctx.access)) return <NotPermitted title="The benchmark is for Owner/Admins">It compares fees and hours across commissions, so it is only available to an Owner/Admin with commercial access.</NotPermitted>;
+  if (!canSeeOpportunities(ctx.access)) return <NotPermitted title="The Benchmark Is For Owner/Admins">It compares fees and hours across commissions, so it is only available to an Owner/Admin with commercial access.</NotPermitted>;
   return <Page />;
 }
 
@@ -51,11 +51,11 @@ function Page() {
   const diff = (v: number | null, pct: number | null, isMoney: boolean) => (v === null ? "Not available" : `${v > 0 ? "+" : ""}${isMoney ? formatGBP(v) : `${v} h`}${pct !== null ? ` (${pct > 0 ? "+" : ""}${pct}%)` : ""}`);
   return (
     <div className="space-y-4">
-      <PageHeader title="Commission benchmark" description="Archived commissions with the figures frozen when each was archived: estimated hours and fee (including approved variations) against approved hours worked and invoices issued." />
+      <PageHeader title="Commission Benchmark" description="Archived commissions with the figures frozen when each was archived: estimated hours and fee (including approved variations) against approved hours worked and invoices issued." />
       <div className="grid gap-3 sm:grid-cols-3" role="search" aria-label="Benchmark filters">
         <div className="space-y-1"><Label htmlFor="bm-q">Search</Label><Input id="bm-q" value={f.q ?? ""} placeholder="Reference, project or client" onChange={(e) => set({ q: e.target.value })} /></div>
         <div className="space-y-1"><Label htmlFor="bm-sector">Sector</Label><select id="bm-sector" className={SELECT} value={f.sector ?? ""} onChange={(e) => set({ sector: e.target.value })}><option value="">All sectors</option>{SECTORS.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.label}</option>)}</select></div>
-        <div className="space-y-1"><Label htmlFor="bm-service">Work type</Label><select id="bm-service" className={SELECT} value={f.service ?? ""} onChange={(e) => set({ service: e.target.value })}><option value="">All work types</option>{SERVICES.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.label}</option>)}</select></div>
+        <div className="space-y-1"><Label htmlFor="bm-service">Work Type</Label><select id="bm-service" className={SELECT} value={f.service ?? ""} onChange={(e) => set({ service: e.target.value })}><option value="">All work types</option>{SERVICES.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.label}</option>)}</select></div>
       </div>
       {q.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(q.error)}</p> : !q.data ? <p className="text-sm text-muted-foreground">Loading the benchmark…</p> : !q.data.length ? (
         <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No commission has been archived yet. A commission appears here once its close-out is complete and it is moved to Archive &amp; benchmark.</p>
@@ -75,7 +75,7 @@ function Page() {
                   </div>
                   <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
                     <div><dt className="inline text-muted-foreground">Hours: </dt><dd className="inline text-foreground">{hours(h?.estimated ?? null)} estimated · {hours(h?.actual ?? null)} worked · {diff(h?.variance ?? null, h?.pct ?? null, false)}</dd></div>
-                    <div><dt className="inline text-muted-foreground">Fee excluding VAT: </dt><dd className="inline text-foreground">{money(fee?.estimated ?? null)} estimated · {money(fee?.actual ?? null)} invoiced · {diff(fee?.variance ?? null, fee?.pct ?? null, true)}</dd></div>
+                    <div><dt className="inline text-muted-foreground">Fee Excluding VAT: </dt><dd className="inline text-foreground">{money(fee?.estimated ?? null)} estimated · {money(fee?.actual ?? null)} invoiced · {diff(fee?.variance ?? null, fee?.pct ?? null, true)}</dd></div>
                   </dl>
                 </li>
               ); })}

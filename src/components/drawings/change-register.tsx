@@ -81,8 +81,8 @@ function ChangeCard({ c, tenantId, projectId, timezone, canEdit, highlighted }: 
         <span>Updated {formatTimestamp(c.updated_at, timezone)}</span>
         <span className="flex-1" />
         {canEdit && !editing ? <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit</Button> : null}
-        {canEdit && c.status === "draft" ? <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => save.mutate({ status: "withdrawn" })}>Withdraw draft</Button> : null}
-        {canEdit && c.status === "withdrawn" ? <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => save.mutate({ status: "draft" })}>Reopen as draft</Button> : null}
+        {canEdit && c.status === "draft" ? <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => save.mutate({ status: "withdrawn" })}>Withdraw Draft</Button> : null}
+        {canEdit && c.status === "withdrawn" ? <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => save.mutate({ status: "draft" })}>Reopen As Draft</Button> : null}
       </div>
     </li>
   );

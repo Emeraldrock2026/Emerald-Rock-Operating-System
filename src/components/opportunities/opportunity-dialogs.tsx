@@ -64,7 +64,7 @@ function QuickAdd({ id, title, note, withEmail, pending, error, onAdd, onCancel 
       <p className="text-xs text-muted-foreground">{note}</p>
       <div className={`grid gap-3 ${withEmail ? "sm:grid-cols-2" : ""}`}>
         <div className="space-y-1.5"><Label htmlFor={`${id}-name`}>Name</Label><Input id={`${id}-name`} value={name} maxLength={200} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={enter} aria-invalid={!!shown} /></div>
-        {withEmail ? <div className="space-y-1.5"><Label htmlFor={`${id}-email`}>Email (optional)</Label><Input id={`${id}-email`} type="email" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} /></div> : null}
+        {withEmail ? <div className="space-y-1.5"><Label htmlFor={`${id}-email`}>Email (Optional)</Label><Input id={`${id}-email`} type="email" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} /></div> : null}
       </div>
       {shown ? <p role="alert" className="text-xs text-destructive">{shown}</p> : null}
       <div className="flex flex-wrap gap-2">
@@ -132,12 +132,12 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
     return receiveEnquiry(tenantId, r.value, requestId, { sector, service });
   }, existing ? "Opportunity saved." : "Enquiry logged.", (id) => (onSaved ? onSaved(id) : onClose()));
   return (
-    <FormDialog title={existing ? "Change enquiry" : "New enquiry"} description="Prospective work only. It never reaches the planner, finance or cash until an appointment is confirmed and a project exists."
-      submit={existing ? "Save changes" : submitLabel ?? "Log enquiry"} pending={save.isPending} onClose={onClose} onSubmit={() => { if (blocked) toast.error(state === "awaiting" ? "No reference can be issued until the next project number is confirmed in Settings > Project numbering." : "The numbering settings are still loading. Try again in a moment."); else save.mutate(); }}>
+    <FormDialog title={existing ? "Change Enquiry" : "New Enquiry"} description="Prospective work only. It never reaches the planner, finance or cash until an appointment is confirmed and a project exists."
+      submit={existing ? "Save Changes" : submitLabel ?? "Log Enquiry"} pending={save.isPending} onClose={onClose} onSubmit={() => { if (blocked) toast.error(state === "awaiting" ? "No reference can be issued until the next project number is confirmed in Settings > Project numbering." : "The numbering settings are still loading. Try again in a moment."); else save.mutate(); }}>
       {!existing && numbering.error ? <p role="alert" className="text-sm text-destructive">The numbering settings couldn't be loaded: {friendlyError(numbering.error)}</p> : null}
       {!existing && state !== "off" ? (
         <fieldset className="space-y-3 rounded-md border border-border p-3" aria-label="Official reference">
-          <legend className="px-1 text-sm font-medium">Official reference</legend>
+          <legend className="px-1 text-sm font-medium">Official Reference</legend>
           <p className="text-xs text-muted-foreground">Every new enquiry takes its ERC reference when it is logged. It stays with the work whether it is won, lost or not bid, and becomes the project reference on appointment.</p>
           {spare.length ? (
             <SelectField id="opp-number" label="Number" value={numberId} onChange={setNumberId} hint="Use a registered historic reference only when this enquiry was already given one.">
@@ -164,7 +164,7 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
           <option value="">Choose a client</option>
           {clientOptions.filter((c) => c.active || c.id === existing?.client_id).map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? "" : " (inactive)"}</option>)}
         </SelectField>
-        <SelectField id="opp-contact" label="Contact (optional)" value={f.contact_id} onChange={set("contact_id")}
+        <SelectField id="opp-contact" label="Contact (Optional)" value={f.contact_id} onChange={set("contact_id")}
           {...(!f.client_id ? { hint: "Choose the client first." } : contacts.isPending ? { hint: "Loading this client's contacts…" } : contactOptions.length === 0 ? { hint: "This client has no contacts yet." } : {})}>
           <option value="">Not chosen</option>
           {contactOptions.filter((c) => c.active || c.id === existing?.contact_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -173,15 +173,15 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
         {contacts.error ? <p role="alert" className="text-xs text-destructive sm:col-span-2">This client's contacts couldn't be loaded: {friendlyError(contacts.error)}</p> : null}
         {manage && !quick ? (
           <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => { newClient.reset(); setQuick("client"); }}>New client</Button>
-            <Button type="button" size="sm" variant="outline" disabled={!f.client_id} onClick={() => { newContact.reset(); setQuick("contact"); }}>New contact</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => { newClient.reset(); setQuick("client"); }}>New Client</Button>
+            <Button type="button" size="sm" variant="outline" disabled={!f.client_id} onClick={() => { newContact.reset(); setQuick("contact"); }}>New Contact</Button>
           </div>
         ) : null}
-        {quick === "client" ? <QuickAdd id="quick-client" title="Add client" note="Saved straight away as a new client of this business. The rest of their profile can be filled in under Clients." pending={newClient.isPending}
+        {quick === "client" ? <QuickAdd id="quick-client" title="Add Client" note="Saved straight away as a new client of this business. The rest of their profile can be filled in under Clients." pending={newClient.isPending}
           error={newClient.error ? friendlyError(newClient.error) : null} onAdd={(v) => newClient.mutate(v)} onCancel={() => setQuick(null)} /> : null}
-        {quick === "contact" ? <QuickAdd id="quick-contact" title="Add contact" note={`Saved straight away as a contact at ${clientName}.`} withEmail pending={newContact.isPending}
+        {quick === "contact" ? <QuickAdd id="quick-contact" title="Add Contact" note={`Saved straight away as a contact at ${clientName}.`} withEmail pending={newContact.isPending}
           error={newContact.error ? friendlyError(newContact.error) : null} onAdd={(v) => newContact.mutate(v)} onCancel={() => setQuick(null)} /> : null}
-        <SelectField id="opp-owner" label="Responsible person" value={f.owner_employee_id} onChange={set("owner_employee_id")}>
+        <SelectField id="opp-owner" label="Responsible Person" value={f.owner_employee_id} onChange={set("owner_employee_id")}>
           <option value="">Not assigned</option>
           {lookups.people.filter((e) => e.active || e.id === existing?.owner_employee_id).map((e) => <option key={e.id} value={e.id}>{e.full_name}{e.active ? "" : " (inactive)"}</option>)}
         </SelectField>
@@ -193,17 +193,17 @@ export function OpportunityFormDialog({ tenantId, existing, defaultClient, looku
       {existing ? null : <p className="text-sm text-muted-foreground">The next action, its owner and its due date are set on the enquiry's workflow, which opens as soon as this is logged.</p>}
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField id="opp-fee" label="Fee excl. VAT (£)" value={f.fee} onChange={set("fee")} inputMode="decimal" error={errors.fee} />
-        <TextField id="opp-hours" label="Estimated hours" value={f.estimated_hours} onChange={set("estimated_hours")} inputMode="decimal" error={errors.estimated_hours} />
-        <TextField id="opp-prob" label="Win probability (%)" value={f.win_probability} onChange={set("win_probability")} inputMode="decimal" error={errors.win_probability} />
+        <TextField id="opp-hours" label="Estimated Hours" value={f.estimated_hours} onChange={set("estimated_hours")} inputMode="decimal" error={errors.estimated_hours} />
+        <TextField id="opp-prob" label="Win Probability (%)" value={f.win_probability} onChange={set("win_probability")} inputMode="decimal" error={errors.win_probability} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField id="opp-sub" label="Submission deadline" type="date" value={f.submission_deadline} onChange={set("submission_deadline")} error={errors.submission_deadline} />
-        <TextField id="opp-dec" label="Decision date" type="date" value={f.decision_date} onChange={set("decision_date")} error={errors.decision_date} />
-        <TextField id="opp-ds" label="Expected delivery from" type="date" value={f.delivery_start} onChange={set("delivery_start")} error={errors.delivery_start} />
-        <TextField id="opp-de" label="Expected delivery to" type="date" value={f.delivery_end} onChange={set("delivery_end")} error={errors.delivery_end} />
+        <TextField id="opp-sub" label="Submission Deadline" type="date" value={f.submission_deadline} onChange={set("submission_deadline")} error={errors.submission_deadline} />
+        <TextField id="opp-dec" label="Decision Date" type="date" value={f.decision_date} onChange={set("decision_date")} error={errors.decision_date} />
+        <TextField id="opp-ds" label="Expected Delivery From" type="date" value={f.delivery_start} onChange={set("delivery_start")} error={errors.delivery_start} />
+        <TextField id="opp-de" label="Expected Delivery To" type="date" value={f.delivery_end} onChange={set("delivery_end")} error={errors.delivery_end} />
         {existing && !hasWorkflow ? <>
-          <TextField id="opp-next" label="Next action" value={f.next_action} onChange={set("next_action")} maxLength={300} error={errors.next_action} />
-          <TextField id="opp-next-date" label="Next action date" type="date" value={f.next_action_date} onChange={set("next_action_date")} error={errors.next_action_date} /></> : null}
+          <TextField id="opp-next" label="Next Action" value={f.next_action} onChange={set("next_action")} maxLength={300} error={errors.next_action} />
+          <TextField id="opp-next-date" label="Next Action Date" type="date" value={f.next_action_date} onChange={set("next_action_date")} error={errors.next_action_date} /></> : null}
       </div>
     </FormDialog>
   );
@@ -223,11 +223,11 @@ export function StageDialog({ tenantId, opportunity, onClose }: { tenantId: stri
     await setOpportunityStage(tenantId, opportunity.id, stage, reason.trim(), baseVersion);
   }, "Stage changed.", onClose);
   return (
-    <FormDialog title="Change stage" description={`${opportunity.title} is at ${STAGE_LABEL[opportunity.stage]}. Every change is kept in its history.`} submit="Change stage" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
-      <SelectField id="stage-to" label="New stage" value={stage} onChange={(v) => setStage(v as Stage)} hint="To mark it won, use Confirm appointment instead.">
+    <FormDialog title="Change Stage" description={`${opportunity.title} is at ${STAGE_LABEL[opportunity.stage]}. Every change is kept in its history.`} submit="Change Stage" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      <SelectField id="stage-to" label="New Stage" value={stage} onChange={(v) => setStage(v as Stage)} hint="To mark it won, use Confirm appointment instead.">
         {choices.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
       </SelectField>
-      <AreaField id="stage-reason" label={closing ? "Reason" : "Note (optional)"} value={reason} onChange={setReason} maxLength={500} error={error} rows={2} />
+      <AreaField id="stage-reason" label={closing ? "Reason" : "Note (Optional)"} value={reason} onChange={setReason} maxLength={500} error={error} rows={2} />
     </FormDialog>
   );
 }
@@ -261,16 +261,16 @@ export function AppointmentDialog({ tenantId, opportunity, clientName, notice, a
     return confirmAppointment(tenantId, opportunity.id, baseVersion, requestId, r.value, needCodes ? { sector, service } : undefined);
   }, "Appointment confirmed. The project has been created as a draft.", onDone);
   return (
-    <FormDialog title="Confirm appointment" description={`Marks this opportunity won and creates one draft project for ${clientName} with the fee and hours below. This can't be undone here.`}
-      submit="Confirm and create project" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormDialog title="Confirm Appointment" description={`Marks this opportunity won and creates one draft project for ${clientName} with the fee and hours below. This can't be undone here.`}
+      submit="Confirm And Create Project" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
       {notice ? <div role="status" aria-label="Proposal and purchase order" className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground"><p>{notice.text}</p>{notice.hold ? <p className="mt-1 font-medium text-destructive">{notice.hold} The appointment will be refused until then.</p> : null}</div> : null}
-      <TextField id="app-name" label="Project name" value={f.project_name} onChange={set("project_name")} maxLength={200} error={errors.project_name} />
+      <TextField id="app-name" label="Project Name" value={f.project_name} onChange={set("project_name")} maxLength={200} error={errors.project_name} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField id="app-start" label="Project start" type="date" value={f.start_date} onChange={set("start_date")} error={errors.start_date} />
-        <TextField id="app-finish" label="Planned finish" type="date" value={f.finish_date} onChange={set("finish_date")} error={errors.finish_date} />
+        <TextField id="app-start" label="Project Start" type="date" value={f.start_date} onChange={set("start_date")} error={errors.start_date} />
+        <TextField id="app-finish" label="Planned Finish" type="date" value={f.finish_date} onChange={set("finish_date")} error={errors.finish_date} />
         <TextField id="app-fee" label="Final agreed fee excl. VAT (£)" value={f.final_fee} onChange={set("final_fee")} inputMode="decimal" error={errors.final_fee}
           hint={agreed ? `Filled from ${agreed.signed ? "the signed copy" : "the newest final copy"}, Rev ${agreed.revision}: ${money(agreed.feePence / 100)} excluding VAT.` : opportunity.fee === null ? "No fee was estimated on the opportunity." : `Estimated on the opportunity: ${money(opportunity.fee)}.`} />
-        <TextField id="app-hours" label="Budget hours" value={f.budget_hours} onChange={set("budget_hours")} inputMode="decimal" error={errors.budget_hours}
+        <TextField id="app-hours" label="Budget Hours" value={f.budget_hours} onChange={set("budget_hours")} inputMode="decimal" error={errors.budget_hours}
           hint={agreed && agreed.hoursQty !== null ? `Filled from Rev ${agreed.revision}: ${plain(agreed.hoursQty)} h including the two set-up hours.` : opportunity.estimated_hours === null ? "No hours were estimated on the opportunity." : `Estimated on the opportunity: ${opportunity.estimated_hours} h.`} />
       </div>
       {differs && agreed ? <p role="alert" className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }}>
@@ -325,10 +325,10 @@ export function ReserveNumberDialog({ tenantId, opportunity, onClose }: { tenant
     return reserveOpportunityNumber(tenantId, opportunity.id, baseVersion, { sector, service });
   }, "Reference assigned.", onClose);
   return (
-    <FormDialog title={closed ? "Assign reference" : "Reserve project number"} description={won ? `${opportunity.title} takes exactly the reference its project already holds. No new number is used and nothing else changes.`
+    <FormDialog title={closed ? "Assign Reference" : "Reserve Project Number"} description={won ? `${opportunity.title} takes exactly the reference its project already holds. No new number is used and nothing else changes.`
       : closed ? `Gives ${opportunity.title} its official reference. The enquiry stays ${STAGE_LABEL[opportunity.stage].toLowerCase()}: it is not reopened and its outcome does not change. The number is never reused.`
       : `Gives ${opportunity.title} its project number now, for the proposal. The same number becomes the project reference if the work is won, whatever the year then. It is never reused if the work is lost.`}
-      submit={closed ? "Assign reference" : "Reserve number"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      submit={closed ? "Assign Reference" : "Reserve Number"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
       {won ? <p className="text-sm text-muted-foreground">If the project has no registered reference yet, give it one in Settings &gt; Project numbering first.</p> : null}
       {!won && spare.length ? (
         <SelectField id="res-number" label="Number" value={numberId} onChange={setNumberId} hint="Use a registered historic reference when the proposal was already issued with one.">
@@ -388,33 +388,33 @@ export function OpportunityDetail({ tenantId, opportunity: o, lookups, onClose, 
         {missing.length ? <p className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }}>Not entered yet: {missing.join(", ")}.</p> : null}
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
           <Row label="Fee excl. VAT">{o.fee === null ? "Not entered" : money(o.fee)}</Row>
-          <Row label="Win probability">{o.win_probability === null ? "Not entered" : `${o.win_probability}%`}</Row>
-          <Row label="Weighted fee">{weighted === null ? "Can't be worked out" : money(weighted)}</Row>
-          <Row label="Estimated hours">{o.estimated_hours === null ? "Not entered" : `${o.estimated_hours} h`}</Row>
-          <Row label="Responsible person">{lookups.person(o.owner_employee_id) ?? "Not assigned"}</Row>
-          <Row label="Submission deadline">{dateOr(o.submission_deadline)}</Row>
-          <Row label="Decision date">{dateOr(o.decision_date)}</Row>
-          <Row label="Expected delivery">{o.delivery_start || o.delivery_end ? `${dateOr(o.delivery_start)} to ${dateOr(o.delivery_end)}` : "Not set"}</Row>
-          {staged ? null : <Row label="Next action">{o.next_action || "Not recorded"}{o.next_action_date ? ` · ${formatDateGB(o.next_action_date)}` : ""}</Row>}
+          <Row label="Win Probability">{o.win_probability === null ? "Not entered" : `${o.win_probability}%`}</Row>
+          <Row label="Weighted Fee">{weighted === null ? "Can't be worked out" : money(weighted)}</Row>
+          <Row label="Estimated Hours">{o.estimated_hours === null ? "Not entered" : `${o.estimated_hours} h`}</Row>
+          <Row label="Responsible Person">{lookups.person(o.owner_employee_id) ?? "Not assigned"}</Row>
+          <Row label="Submission Deadline">{dateOr(o.submission_deadline)}</Row>
+          <Row label="Decision Date">{dateOr(o.decision_date)}</Row>
+          <Row label="Expected Delivery">{o.delivery_start || o.delivery_end ? `${dateOr(o.delivery_start)} to ${dateOr(o.delivery_end)}` : "Not set"}</Row>
+          {staged ? null : <Row label="Next Action">{o.next_action || "Not recorded"}{o.next_action_date ? ` · ${formatDateGB(o.next_action_date)}` : ""}</Row>}
         </dl>
         {o.scope ? <div><h3 className="text-xs text-muted-foreground">Scope</h3><p className="whitespace-pre-wrap break-words text-sm text-foreground">{o.scope}</p></div> : null}
         <div className="flex flex-wrap gap-2">
-          {open && !staged ? <Button size="sm" onClick={() => onDo("appoint")}>Confirm appointment</Button> : null}
-          {open ? <Button size="sm" variant="outline" onClick={() => onDo("edit")}>Change details</Button> : null}
-          {standard && !o.reference ? <Button size="sm" variant="outline" onClick={() => onDo("number")}>{open ? "Reserve project number" : "Assign reference"}</Button> : null}
-          {o.stage !== "won" ? <Button size="sm" variant="outline" onClick={() => onDo("stage")}>{open ? "Change stage" : "Reopen"}</Button> : null}
-          <Button size="sm" variant="outline" onClick={() => onDo("activity")}>Record activity</Button>
+          {open && !staged ? <Button size="sm" onClick={() => onDo("appoint")}>Confirm Appointment</Button> : null}
+          {open ? <Button size="sm" variant="outline" onClick={() => onDo("edit")}>Change Details</Button> : null}
+          {standard && !o.reference ? <Button size="sm" variant="outline" onClick={() => onDo("number")}>{open ? "Reserve Project Number" : "Assign Reference"}</Button> : null}
+          {o.stage !== "won" ? <Button size="sm" variant="outline" onClick={() => onDo("stage")}>{open ? "Change Stage" : "Reopen"}</Button> : null}
+          <Button size="sm" variant="outline" onClick={() => onDo("activity")}>Record Activity</Button>
         </div>
         <section aria-label="Proposal and quotation" hidden={staged} className="rounded-md border border-border p-3">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <div className="min-w-0">
-              <h3 className="font-display text-base font-bold text-foreground">Proposal and quotation</h3>
+              <h3 className="font-display text-base font-bold text-foreground">Proposal And Quotation</h3>
               <p className="text-sm text-muted-foreground">
                 {revisions.error ? friendlyError(revisions.error) : revisions.isPending ? "Checking…" : revisions.data.length
                   ? `Latest final copy: Rev ${revisions.data[0]!.revision_code}, ${formatTimestamp(revisions.data[0]!.finalised_at, timeZone)}.` : "No final copy yet. Drafts are saved and nothing is sent to the client."}
               </p>
             </div>
-            <Button asChild size="sm" variant="outline" className="shrink-0"><Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }}>{open ? "Open generator" : "View copies"}</Link></Button>
+            <Button asChild size="sm" variant="outline" className="shrink-0"><Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }}>{open ? "Open Generator" : "View Copies"}</Link></Button>
           </div>
         </section>
         <section aria-label="Stage history">

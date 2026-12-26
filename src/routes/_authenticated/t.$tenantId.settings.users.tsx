@@ -90,7 +90,7 @@ function UsersPage() {
 
   return (
     <div className="max-w-6xl">
-      <PageHeader title="Users" description="People with access to this business." actions={<InviteDialog tenantId={tenantId} people={people.data} trigger={<Button>Invite person</Button>} />} />
+      <PageHeader title="Users" description="People with access to this business." actions={<InviteDialog tenantId={tenantId} people={people.data} trigger={<Button>Invite Person</Button>} />} />
       {members.isPending ? <p className="text-sm text-muted-foreground">Loading users…</p> : null}
       {members.isError ? <p role="alert" className="text-sm text-destructive">{friendlyError(members.error)}</p> : null}
       {members.data ? (
@@ -99,7 +99,7 @@ function UsersPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Email</TableHead><TableHead>Profile</TableHead><TableHead>Role</TableHead><TableHead>Status</TableHead>
-                <TableHead>Fee access</TableHead><TableHead>Invited</TableHead><TableHead>Activated</TableHead>
+                <TableHead>Fee Access</TableHead><TableHead>Invited</TableHead><TableHead>Activated</TableHead>
                 <TableHead><span className="sr-only">Actions</span></TableHead>
               </TableRow>
             </TableHeader>
@@ -137,12 +137,12 @@ function UsersPage() {
                     <TableCell className="whitespace-nowrap text-right">
                       {self ? null : m.status === "invited" ? (
                         <>
-                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => resend.mutate({ id: m.id, email: m.email })}>Resend invitation</Button>
-                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm(`Withdraw the invitation for ${m.email}? They will not be able to open this business.`)) revoke.mutate({ id: m.id, email: m.email }); }}>Withdraw invitation</Button>
+                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => resend.mutate({ id: m.id, email: m.email })}>Resend Invitation</Button>
+                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm(`Withdraw the invitation for ${m.email}? They will not be able to open this business.`)) revoke.mutate({ id: m.id, email: m.email }); }}>Withdraw Invitation</Button>
                         </>
                       ) : m.status === "active" ? (
                         <>
-                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm(`Email ${m.email} a link to choose a new password?`)) reset.mutate({ id: m.id, email: m.email }); }}>Send password reset</Button>
+                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm(`Email ${m.email} a link to choose a new password?`)) reset.mutate({ id: m.id, email: m.email }); }}>Send Password Reset</Button>
                           <Button size="sm" variant="ghost" disabled={busy} onClick={() => confirmStatus(m.id, m.version, "suspended", m.email)}>Suspend</Button>
                           <Button size="sm" variant="ghost" disabled={busy} onClick={() => confirmStatus(m.id, m.version, "removed", m.email)}>Remove</Button>
                         </>

@@ -95,13 +95,13 @@ function ResetPasswordPage() {
   }
 
   if (state === "checking") {
-    return <CenteredPanel title="Checking your link…" />;
+    return <CenteredPanel title="Checking Your Link…" />;
   }
 
   if (state === "invalid") {
     return (
       <CenteredPanel
-        title="This link can't be used"
+        title="This Link Can't Be Used"
         description={
           <>
             <p>{linkError ?? "The link has expired or has already been used."}</p>
@@ -112,7 +112,7 @@ function ResetPasswordPage() {
         }
       >
         <Button asChild className="w-full">
-          <Link to="/auth" search={{ redirect: undefined }}>Go to sign in</Link>
+          <Link to="/auth" search={{ redirect: undefined }}>Go To Sign In</Link>
         </Button>
       </CenteredPanel>
     );
@@ -120,22 +120,22 @@ function ResetPasswordPage() {
 
   return (
     <CenteredPanel
-      title={isInvite ? "Welcome — set your password" : "Set a new password"}
+      title={isInvite ? "Welcome — Set Your Password" : "Set A New Password"}
       description={isInvite ? "You've been invited to Emerald Rock OS. Choose a password to finish setting up your account." : `Use at least ${MIN_PASSWORD} characters.`}
     >
       <form onSubmit={save} className="space-y-4" noValidate>
         <div className="space-y-1.5">
-          <Label htmlFor="new-password">New password</Label>
+          <Label htmlFor="new-password">New Password</Label>
           <Input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="password-hint" />
           <p id="password-hint" className="text-xs text-muted-foreground">At least {MIN_PASSWORD} characters. Passwords found in known data breaches are rejected.</p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="confirm-password">Confirm new password</Label>
+          <Label htmlFor="confirm-password">Confirm New Password</Label>
           <Input id="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </div>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <Button type="submit" className="w-full" disabled={busy || !password || !confirm}>
-          {busy ? "Saving…" : "Save password"}
+          {busy ? "Saving…" : "Save Password"}
         </Button>
       </form>
     </CenteredPanel>

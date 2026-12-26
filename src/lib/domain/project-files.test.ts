@@ -61,3 +61,16 @@ describe("Photos by day", () => {
     expect(photosByDay([photo("x"), photo("a", "2026-12-01T10:00:00Z")], "Europe/London").map((g) => g.day)).toEqual(["2026-12-01", null]);
   });
 });
+
+describe("switched-off project features", () => {
+  const off = { ...base, projectOn: false };
+  it("are hidden from the project's menu, tabs, dashboard and shortcuts for everyone, project admins included", () => {
+    expect(projectFiles.inProjectMenus(fileModuleAccess(base))).toBe(true);
+    expect(projectFiles.inProjectMenus(fileModuleAccess(off))).toBe(false);
+    expect(projectFiles.inProjectMenus(fileModuleAccess({ ...off, canManage: true }))).toBe(false);
+    expect(projectFiles.inProjectMenus(fileModuleAccess({ ...base, businessOn: false, canManage: true }))).toBe(false);
+  });
+  it("stay available to a project admin for switching back on, and never allow new entries while off", () => {
+    expect(fileModuleAccess({ ...off, canManage: true })).toEqual({ visible: true, canUpload: false, historicOnly: true });
+  });
+});

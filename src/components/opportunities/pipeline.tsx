@@ -75,13 +75,13 @@ export function Pipeline({ search }: { search: PipelineSearch }) {
   return (
     <div>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Open opportunities" value={String(summary.open)} muted={summary.open === 0}
+        <Kpi label="Open Opportunities" value={String(summary.open)} muted={summary.open === 0}
           note={summary.open === 0 ? "None recorded yet" : `${count(summary.overdue, "has", "have")} an overdue date · ${summary.dueThisWeek} due this week`} />
         <Kpi label="Open fee, excl. VAT" value={summary.open - summary.grossMissing > 0 ? money(summary.gross) : "Not entered"} muted={summary.open - summary.grossMissing === 0}
           note={summary.grossMissing ? `${count(summary.grossMissing, "open opportunity has", "open opportunities have")} no fee and ${summary.grossMissing === 1 ? "is" : "are"} left out` : "Every open opportunity has a fee"} />
-        <Kpi label="Weighted fee" value={summary.open - summary.weightedMissing > 0 ? money(summary.weighted) : "Can't be worked out"} muted={summary.open - summary.weightedMissing === 0}
+        <Kpi label="Weighted Fee" value={summary.open - summary.weightedMissing > 0 ? money(summary.weighted) : "Can't be worked out"} muted={summary.open - summary.weightedMissing === 0}
           note={summary.weightedMissing ? `${summary.weightedMissing} left out: no fee or no win probability` : "Fee multiplied by win probability"} />
-        <Kpi label="Estimated hours" value={summary.open - summary.hoursMissing > 0 ? `${summary.hours} h` : "Not entered"} muted={summary.open - summary.hoursMissing === 0}
+        <Kpi label="Estimated Hours" value={summary.open - summary.hoursMissing > 0 ? `${summary.hours} h` : "Not entered"} muted={summary.open - summary.hoursMissing === 0}
           note={summary.hoursMissing ? `${summary.hoursMissing} open with no hours estimate` : "Across open opportunities"} />
       </dl>
       <p className="mt-2 text-xs text-muted-foreground">Open opportunities only: won, lost and no-bid work is never in these totals. These are prospects, not agreed fees, invoices or cash.</p>
@@ -120,11 +120,11 @@ export function Pipeline({ search }: { search: PipelineSearch }) {
           <option value="week">Due in the next 7 days</option>
           <option value="undated">No date set</option>
         </select>
-        <Button onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />New enquiry</Button>
+        <Button onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />New Projects</Button>
       </div>
 
       <p className="mt-4 text-sm text-muted-foreground" role="status">{count(shown.length, "opportunity", "opportunities")} shown{filtered ? " with these filters" : ""}.
-        {filtered ? <button type="button" className="ml-2 font-medium text-foreground underline underline-offset-4" onClick={() => void navigate({ to: ".", search: {}, replace: true })}>Clear filters</button> : null}</p>
+        {filtered ? <button type="button" className="ml-2 font-medium text-foreground underline underline-offset-4" onClick={() => void navigate({ to: ".", search: {}, replace: true })}>Clear Filters</button> : null}</p>
       {shown.length ? (
         <ul className="mt-2 divide-y divide-border rounded-lg border border-border bg-card px-4" aria-label="Opportunities">
           {shown.map((o) => {
@@ -157,7 +157,7 @@ export function Pipeline({ search }: { search: PipelineSearch }) {
       )}
 
       <section aria-label="Outstanding follow-ups" className="mt-8">
-        <h2 className="font-display text-lg font-bold text-foreground">Outstanding follow-ups</h2>
+        <h2 className="font-display text-lg font-bold text-foreground">Outstanding Follow-ups</h2>
         <p className="mb-3 mt-1 text-sm text-muted-foreground">From calls, meetings and notes recorded against clients. Record activity from an opportunity or a client's profile.</p>
         {followUps.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(followUps.error)}</p> : followUps.isPending ? <p className="text-sm text-muted-foreground">Loading follow-ups…</p>
           : <ActivityList tenantId={tenantId} activities={followUps.data ?? []} today={today} person={lookups.person} contact={contact} client={lookups.clientName} empty="No follow-ups are outstanding." />}

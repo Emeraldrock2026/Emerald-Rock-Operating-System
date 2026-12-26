@@ -19,7 +19,7 @@ export function ExpenseApprovals({ tenantId, admin }: { tenantId: string; admin:
   const items = inbox.data ?? [];
   return (
     <section aria-labelledby="expenses-h" className="space-y-3">
-      <h2 id="expenses-h" className="text-sm font-semibold text-foreground">Expenses to decide ({items.length})</h2>
+      <h2 id="expenses-h" className="text-sm font-semibold text-foreground">Expenses To Decide ({items.length})</h2>
       {inbox.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(inbox.error)}</p>
         : items.length === 0 ? <p className="text-sm text-muted-foreground">No expenses are waiting.</p>
         : <ul className="space-y-3">{items.map((e) => <li key={`${e.id}:${e.version}`}><Item tenantId={tenantId} e={e} admin={admin} /></li>)}</ul>}
@@ -52,12 +52,12 @@ function Item({ tenantId, e, admin }: { tenantId: string; e: InboxExpense; admin
         <p className="break-words text-foreground">{e.details}</p>
         <p className="text-xs text-muted-foreground">{e.project ?? "Internal (no project)"}{e.miles !== null ? ` · ${e.from_place} to ${e.to_place}, ${e.miles} miles` : ""}</p>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-          <div><dt className="text-xs text-muted-foreground">{e.paid_by === "company" ? "Company paid" : "Person paid"}</dt><dd className="tabular-nums">{gbp(e.cost_amount)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">VAT in that</dt><dd className="tabular-nums">{e.vat_amount === null ? "Not stated" : gbp(e.vat_amount)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">To reimburse</dt><dd className="tabular-nums">{e.paid_by === "company" ? "Nothing" : gbp(e.reimburse_amount)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Client recharge</dt><dd className="tabular-nums">{!e.rechargeable ? "Not recharged" : e.recharge_amount === null ? "Amount not set" : gbp(e.recharge_amount)}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">{e.paid_by === "company" ? "Company Paid" : "Person Paid"}</dt><dd className="tabular-nums">{gbp(e.cost_amount)}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">VAT In That</dt><dd className="tabular-nums">{e.vat_amount === null ? "Not stated" : gbp(e.vat_amount)}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">To Reimburse</dt><dd className="tabular-nums">{e.paid_by === "company" ? "Nothing" : gbp(e.reimburse_amount)}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Client Recharge</dt><dd className="tabular-nums">{!e.rechargeable ? "Not recharged" : e.recharge_amount === null ? "Amount not set" : gbp(e.recharge_amount)}</dd></div>
         </dl>
-        {e.receipt_path ? <Button variant="outline" size="sm" onClick={() => void openReceipt(e.receipt_path!)}><Paperclip className="size-4" aria-hidden />Open receipt</Button> : <p className="text-xs text-warning-foreground">No receipt attached.</p>}
+        {e.receipt_path ? <Button variant="outline" size="sm" onClick={() => void openReceipt(e.receipt_path!)}><Paperclip className="size-4" aria-hidden />Open Receipt</Button> : <p className="text-xs text-warning-foreground">No receipt attached.</p>}
       </div>
       <form className="space-y-2 border-t px-4 py-3" onSubmit={(ev) => ev.preventDefault()}>
         {admin && e.rechargeable ? (
@@ -67,7 +67,7 @@ function Item({ tenantId, e, admin }: { tenantId: string; e: InboxExpense; admin
           </div>
         ) : null}
         <div className="grid gap-1">
-          <Label htmlFor={`exr-${e.id}`}>Reason (needed to return{e.own ? " or to approve your own" : ""}; optional otherwise)</Label>
+          <Label htmlFor={`exr-${e.id}`}>Reason (needed to return{e.own ? " Or To Approve Your Own" : ""}; optional otherwise)</Label>
           <Textarea id={`exr-${e.id}`} rows={2} maxLength={1000} value={reason} onChange={(ev) => setReason(ev.target.value)} />
         </div>
         {e.own ? <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 size-4" checked={self} onChange={(ev) => setSelf(ev.target.checked)} />This is my own expense. I am approving it myself because there is no other Owner/Admin.</label> : null}

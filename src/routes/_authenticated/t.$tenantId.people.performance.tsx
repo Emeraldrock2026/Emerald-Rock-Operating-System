@@ -31,13 +31,13 @@ function PerformancePage() {
   const search = Route.useSearch();
   // Only shapes the screen: who is listed and what comes back is decided by the database.
   const allowed = ctx.access ? can(ctx.access, "hr.own") || can(ctx.access, "hr.admin") : false;
-  if (!allowed) return <NotPermitted title="Performance & development isn't available">Your access to this business isn't active, so there's nothing to show here.</NotPermitted>;
+  if (!allowed) return <NotPermitted title="Performance & Development Isn't Available">Your access to this business isn't active, so there's nothing to show here.</NotPermitted>;
   const today = todayIn(ctx.tenant?.timezone ?? "Europe/London");
   const people = <Link to="/t/$tenantId/people" params={{ tenantId }} className="underline-offset-4 hover:underline">People</Link>;
   return (
     <div className="max-w-[80rem]">
       <PageHeader
-        title="Performance & development"
+        title="Performance & Development"
         description="Supportive, efficient conversations: who you are meeting next and what each of you has promised. No scores or ratings."
         breadcrumb={search.person ? <>{people} / <Link to="/t/$tenantId/people/performance" params={{ tenantId }} className="underline-offset-4 hover:underline">Performance &amp; development</Link> / Person</> : <>{people} / Performance &amp; development</>}
       />

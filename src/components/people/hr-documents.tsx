@@ -35,7 +35,7 @@ function PeoplePicker({ id, people, picked, onChange }: { id: string; people: Pe
       {people.map((p) => (
         <li key={p.id} className="flex min-w-0 items-start gap-2">
           <Checkbox id={`${id}-${p.id}`} className="mt-0.5" checked={picked.has(p.id)} onCheckedChange={(c) => { const n = new Set(picked); if (c === true) n.add(p.id); else n.delete(p.id); onChange(n); }} />
-          <Label htmlFor={`${id}-${p.id}`} className="min-w-0 text-sm font-normal leading-snug">{p.full_name}{p.user_id ? "" : " (no login yet)"}</Label>
+          <Label htmlFor={`${id}-${p.id}`} className="min-w-0 text-sm font-normal leading-snug">{p.full_name}{p.user_id ? "" : " (No Login Yet)"}</Label>
         </li>
       ))}
     </ul>
@@ -90,13 +90,13 @@ function IssuePanel({ tenantId, today, doc, people, onClose }: { tenantId: strin
   if (review) {
     return (
       <section aria-label="Review before issuing" className={`${CARD} space-y-3 border-primary/60`}>
-        <h2 className="font-display text-xl font-bold text-foreground">Review before issuing</h2>
+        <h2 className="font-display text-xl font-bold text-foreground">Review Before Issuing</h2>
         <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           <div><dt className={HINT}>Document</dt><dd className="font-medium text-foreground">{title.trim()} · {kindLabel(kind)}</dd></div>
           <div><dt className={HINT}>Version</dt><dd className="font-medium text-foreground">{label.trim()}</dd></div>
           <div><dt className={HINT}>File</dt><dd className="break-words font-medium text-foreground">{contract ? (storedList.find((c) => c.id === stored)?.file_name ?? "Stored contract") : file?.name}</dd></div>
-          <div><dt className={HINT}>Acknowledge by</dt><dd className="font-medium text-foreground">{ackBy ? formatDateGB(ackBy) : "No date set"}</dd></div>
-          <div><dt className={HINT}>Expiry or review date</dt><dd className="font-medium text-foreground">{reviewOn ? formatDateGB(reviewOn) : "No date set"}</dd></div>
+          <div><dt className={HINT}>Acknowledge By</dt><dd className="font-medium text-foreground">{ackBy ? formatDateGB(ackBy) : "No date set"}</dd></div>
+          <div><dt className={HINT}>Expiry Or Review Date</dt><dd className="font-medium text-foreground">{reviewOn ? formatDateGB(reviewOn) : "No date set"}</dd></div>
         </dl>
         <div>
           <p className="text-sm font-semibold text-foreground">Going to {names.length} {names.length === 1 ? "person" : "people"}</p>
@@ -104,7 +104,7 @@ function IssuePanel({ tenantId, today, doc, people, onClose }: { tenantId: strin
         </div>
         <p className="text-sm text-muted-foreground">Nothing is emailed. Each person sees it in My Space and must acknowledge it themselves. Once issued, the version and its file can't be changed; a correction is a new version.</p>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" disabled={issue.isPending} onClick={() => issue.mutate()}>{issue.isPending ? "Issuing…" : `Issue to ${names.length === 1 ? names[0] : `${names.length} people`}`}</Button>
+          <Button type="button" disabled={issue.isPending} onClick={() => issue.mutate()}>{issue.isPending ? "Issuing…" : `Issue To ${names.length === 1 ? names[0] : `${names.length} people`}`}</Button>
           <Button type="button" variant="outline" disabled={issue.isPending} onClick={() => setReview(null)}>Back</Button>
         </div>
       </section>
@@ -132,7 +132,7 @@ function IssuePanel({ tenantId, today, doc, people, onClose }: { tenantId: strin
                 {people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
               </select>
             </Field>
-            <Field id="hd-stored" label="Stored contract" hint="Uses the contract already kept for this person; no second copy is made.">
+            <Field id="hd-stored" label="Stored Contract" hint="Uses the contract already kept for this person; no second copy is made.">
               <select id="hd-stored" className={SELECT} value={stored} disabled={!person} onChange={(e) => setStored(e.target.value)}>
                 <option value="">{!person ? "Choose a person first" : contracts.isLoading ? "Loading…" : storedList.length ? "Choose a contract" : "No contract stored for this person"}</option>
                 {storedList.map((c) => <option key={c.id} value={c.id}>{`From ${formatDateGB(c.effective_on ?? "")} · ${c.file_name}`}</option>)}
@@ -140,22 +140,22 @@ function IssuePanel({ tenantId, today, doc, people, onClose }: { tenantId: strin
             </Field>
           </>
         ) : (
-          <Field id="hd-file" label="PDF file" hint="PDF only, up to 10 MB."><Input id="hd-file" type="file" accept="application/pdf,.pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
+          <Field id="hd-file" label="PDF File" hint="PDF only, up to 10 MB."><Input id="hd-file" type="file" accept="application/pdf,.pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
         )}
-        <Field id="hd-ack" label="Acknowledge by (optional)"><Input id="hd-ack" type="date" value={ackBy} min={today} onChange={(e) => setAckBy(e.target.value)} /></Field>
-        <Field id="hd-review" label="Expiry or review date (optional)"><Input id="hd-review" type="date" value={reviewOn} min={today} onChange={(e) => setReviewOn(e.target.value)} /></Field>
+        <Field id="hd-ack" label="Acknowledge By (Optional)"><Input id="hd-ack" type="date" value={ackBy} min={today} onChange={(e) => setAckBy(e.target.value)} /></Field>
+        <Field id="hd-review" label="Expiry Or Review Date (Optional)"><Input id="hd-review" type="date" value={reviewOn} min={today} onChange={(e) => setReviewOn(e.target.value)} /></Field>
       </div>
       {!contract ? (
         <fieldset className="space-y-2">
-          <legend className="text-sm font-semibold text-foreground">Who receives it ({picked.size} chosen)</legend>
+          <legend className="text-sm font-semibold text-foreground">Who Receives It ({picked.size} Chosen)</legend>
           <p className={HINT}>Active people only. Nobody is chosen for you.{doc ? " People on the current version are not carried over unless you choose them." : ""}</p>
-          {doc && doc.current.rows.length ? <Button type="button" variant="outline" size="sm" onClick={() => setPicked(new Set(doc.current.rows.map((r) => r.assignment.employee_id).filter((id) => people.some((p) => p.id === id))))}>Choose the people on version {doc.current.version.version_label}</Button> : null}
+          {doc && doc.current.rows.length ? <Button type="button" variant="outline" size="sm" onClick={() => setPicked(new Set(doc.current.rows.map((r) => r.assignment.employee_id).filter((id) => people.some((p) => p.id === id))))}>Choose The People On Version {doc.current.version.version_label}</Button> : null}
           <PeoplePicker id="hd-p" people={people} picked={picked} onChange={setPicked} />
         </fieldset>
       ) : null}
       {shown && problems.length ? <ul role="alert" className="list-disc space-y-0.5 pl-5 text-sm text-destructive">{problems.map((p) => <li key={p}>{p}</li>)}</ul> : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit">Review before issuing</Button>
+        <Button type="submit">Review Before Issuing</Button>
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
       </div>
     </form>
@@ -212,7 +212,7 @@ export function HrDocumentsRegister({ tenantId, today }: { tenantId: string; tod
   return (
     <div className="space-y-5">
       {issuing ? <IssuePanel key={issuing.n} tenantId={tenantId} today={today} doc={issuing.doc} people={people} onClose={() => setIssuing(null)} />
-        : <Button type="button" disabled={employees.data === undefined} onClick={() => setIssuing({ doc: null, n: Date.now() })}><FilePlus2 className="size-4" aria-hidden /> Issue a document</Button>}
+        : <Button type="button" disabled={employees.data === undefined} onClick={() => setIssuing({ doc: null, n: Date.now() })}><FilePlus2 className="size-4" aria-hidden /> Issue A Document</Button>}
       <Load q={reg} what="The documents register">{(data) => {
         const docs = registerDocuments(data, today);
         const totals = registerTotals(docs);
@@ -227,7 +227,7 @@ export function HrDocumentsRegister({ tenantId, today }: { tenantId: string; tod
               <p className={`mt-2 ${HINT}`}>Current versions only. Pending, overdue and acknowledged count people; expired and due in 30 days count documents by their expiry or review date.</p>
             </section>
             <section aria-label="Needs attention" className={CARD}>
-              <h2 className="font-display text-xl font-bold text-foreground">Needs attention</h2>
+              <h2 className="font-display text-xl font-bold text-foreground">Needs Attention</h2>
               {reminders.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Nothing is overdue, expired or due within 30 days.</p> : (
                 <ul className="mt-2 space-y-1.5">
                   {reminders.map((r) => <li key={r.key} className={`grid grid-cols-[auto_minmax(0,1fr)] gap-2 text-sm ${r.tone === "overdue" ? "text-destructive" : "text-warning-foreground"}`}><AlertTriangle className="mt-0.5 size-4" aria-hidden /> <span>{r.text}</span></li>)}
@@ -251,15 +251,15 @@ export function HrDocumentsRegister({ tenantId, today }: { tenantId: string; tod
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button type="button" variant="outline" size="sm" disabled={!v.path} onClick={() => void openIssuedPdf(v)}><Download className="size-4" aria-hidden /> Open PDF</Button>
-                      {d.kind !== "contract" ? <Button type="button" variant="outline" size="sm" onClick={() => setAdding(adding === d.document_id ? null : d.document_id)}><UserPlus className="size-4" aria-hidden /> Add people</Button> : null}
-                      <Button type="button" variant="outline" size="sm" onClick={() => { setIssuing({ doc: d, n: Date.now() }); window.scrollTo({ top: 0 }); }}>Issue new version</Button>
+                      {d.kind !== "contract" ? <Button type="button" variant="outline" size="sm" onClick={() => setAdding(adding === d.document_id ? null : d.document_id)}><UserPlus className="size-4" aria-hidden /> Add People</Button> : null}
+                      <Button type="button" variant="outline" size="sm" onClick={() => { setIssuing({ doc: d, n: Date.now() }); window.scrollTo({ top: 0 }); }}>Issue New Version</Button>
                     </div>
                   </div>
                   {adding === d.document_id ? <AddPeoplePanel tenantId={tenantId} doc={d} people={people} onClose={() => setAdding(null)} /> : null}
                   <div className="mt-3"><VersionPeople title={d.title} rv={d.current} /></div>
                   {d.earlier.length ? (
                     <details className="mt-3 rounded-md border border-border p-3">
-                      <summary className="cursor-pointer text-sm font-semibold text-foreground">Earlier versions ({d.earlier.length})</summary>
+                      <summary className="cursor-pointer text-sm font-semibold text-foreground">Earlier Versions ({d.earlier.length})</summary>
                       {d.earlier.map((e) => (
                         <div key={e.version.version_id} className="mt-3">
                           <p className="text-sm font-medium text-foreground">Version {e.version.version_label} · issued <span className="font-mono">{stampGB(e.version.issued_at)}</span> <button type="button" className={`${LINK} ml-2`} disabled={!e.version.path} onClick={() => void openIssuedPdf(e.version)}>Open PDF</button></p>

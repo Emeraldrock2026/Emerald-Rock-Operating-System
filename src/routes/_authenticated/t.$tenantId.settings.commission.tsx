@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/settings/commi
 
 function Gate() {
   const { ctx } = useTenant();
-  if (!canSeeOpportunities(ctx.access)) return <NotPermitted title="Commission settings are for Owner/Admins">Rates and agreement text are commercial, so they are only available to an Owner/Admin with commercial access.</NotPermitted>;
+  if (!canSeeOpportunities(ctx.access)) return <NotPermitted title="Commission Settings Are For Owner/Admins">Rates and agreement text are commercial, so they are only available to an Owner/Admin with commercial access.</NotPermitted>;
   return <Page />;
 }
 const CARD = "rounded-lg border border-border bg-card p-4 sm:p-5";
@@ -79,9 +79,9 @@ function Page() {
   const whole = (v: string, max: number) => Math.min(/^\d{1,4}$/.test(v) ? Number(v) : 0, max);
   return (
     <div className="space-y-6">
-      <PageHeader title="Commission settings" description="Master settings for new proposals. Each proposal takes a copy it can change; nothing here alters a proposal that already exists, and nothing is changed retroactively." />
+      <PageHeader title="Commission Settings" description="Master settings for new proposals. Each proposal takes a copy it can change; nothing here alters a proposal that already exists, and nothing is changed retroactively." />
       <section className={CARD} aria-label="Rate card">
-        <h2 className={H2}>Grade rate card</h2>
+        <h2 className={H2}>Grade Rate Card</h2>
         <p className="mt-1 text-sm text-muted-foreground">Hourly rates in pounds, excluding VAT. A grade with a range (for example forensic work) offers both ends; the agreed rate on a proposal is always chosen explicitly.</p>
         <ul className="mt-3 space-y-2" aria-label="Grades">
           {grades.map((g, i) => (
@@ -94,31 +94,31 @@ function Page() {
           ))}
           {!grades.length ? <li className="text-sm text-muted-foreground">No grades yet. Proposals can still use a typed agreed rate.</li> : null}
         </ul>
-        <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setGrades([...grades, { grade: "", rate: "", max: "" }])}><Plus className="size-4" aria-hidden />Add grade</Button>
-        <div className="mt-3 max-w-xs space-y-1"><Label htmlFor="cm-founder">Founder negotiated rate (optional)</Label><Input id="cm-founder" inputMode="decimal" value={founder} onChange={(e) => setFounder(e.target.value)} /></div>
+        <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setGrades([...grades, { grade: "", rate: "", max: "" }])}><Plus className="size-4" aria-hidden />Add Grade</Button>
+        <div className="mt-3 max-w-xs space-y-1"><Label htmlFor="cm-founder">Founder Negotiated Rate (Optional)</Label><Input id="cm-founder" inputMode="decimal" value={founder} onChange={(e) => setFounder(e.target.value)} /></div>
       </section>
       <section className={CARD} aria-label="Commercial defaults">
-        <h2 className={H2}>Commercial defaults</h2>
+        <h2 className={H2}>Commercial Defaults</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <div className="space-y-1"><Label htmlFor="cm-invoice">Invoices</Label><select id="cm-invoice" className={SELECT} value={d.invoice} onChange={(e) => setD({ invoice: e.target.value as typeof d.invoice })}>{INVOICE_KINDS.map((k) => <option key={k} value={k}>{INVOICE_LABEL[k]}</option>)}</select></div>
-          {d.invoice === "custom" ? <div className="space-y-1"><Label htmlFor="cm-invoice-detail">Describe the schedule</Label><Input id="cm-invoice-detail" value={d.invoice_detail} onChange={(e) => setD({ invoice_detail: e.target.value })} /></div> : null}
-          <div className="space-y-1"><Label htmlFor="cm-pay">Payment days</Label><Input id="cm-pay" inputMode="numeric" value={String(d.payment_days)} onChange={(e) => setD({ payment_days: whole(e.target.value, 120) })} /></div>
-          <div className="space-y-1"><Label htmlFor="cm-valid">Proposal validity (days)</Label><Input id="cm-valid" inputMode="numeric" value={String(d.valid_days)} onChange={(e) => setD({ valid_days: Math.max(whole(e.target.value, 365), 1) })} /></div>
+          {d.invoice === "custom" ? <div className="space-y-1"><Label htmlFor="cm-invoice-detail">Describe The Schedule</Label><Input id="cm-invoice-detail" value={d.invoice_detail} onChange={(e) => setD({ invoice_detail: e.target.value })} /></div> : null}
+          <div className="space-y-1"><Label htmlFor="cm-pay">Payment Days</Label><Input id="cm-pay" inputMode="numeric" value={String(d.payment_days)} onChange={(e) => setD({ payment_days: whole(e.target.value, 120) })} /></div>
+          <div className="space-y-1"><Label htmlFor="cm-valid">Proposal Validity (Days)</Label><Input id="cm-valid" inputMode="numeric" value={String(d.valid_days)} onChange={(e) => setD({ valid_days: Math.max(whole(e.target.value, 365), 1) })} /></div>
           <div className="space-y-1"><Label htmlFor="cm-vat">VAT</Label><select id="cm-vat" className={SELECT} value={d.vat} onChange={(e) => setD({ vat: e.target.value as typeof d.vat })}>{(Object.keys(VAT_LABEL) as (keyof typeof VAT_LABEL)[]).map((k) => <option key={k} value={k}>{VAT_LABEL[k]}</option>)}</select></div>
-          <div className="space-y-1"><Label htmlFor="cm-day">Working day (hours)</Label><Input id="cm-day" inputMode="numeric" value={String(d.day_qty / 100)} onChange={(e) => setD({ day_qty: Math.max(whole(e.target.value, 24), 1) * 100 })} /></div>
-          <div className="space-y-1"><Label htmlFor="cm-lunch">Lunch (minutes)</Label><Input id="cm-lunch" inputMode="numeric" value={String(d.lunch_minutes)} onChange={(e) => setD({ lunch_minutes: whole(e.target.value, 180) })} /></div>
-          <div className="space-y-1"><Label htmlFor="cm-mileage">Mileage (pence per mile)</Label><Input id="cm-mileage" inputMode="numeric" value={String(d.mileage_pence)} onChange={(e) => setD({ mileage_pence: whole(e.target.value, 1000) })} /></div>
+          <div className="space-y-1"><Label htmlFor="cm-day">Working Day (Hours)</Label><Input id="cm-day" inputMode="numeric" value={String(d.day_qty / 100)} onChange={(e) => setD({ day_qty: Math.max(whole(e.target.value, 24), 1) * 100 })} /></div>
+          <div className="space-y-1"><Label htmlFor="cm-lunch">Lunch (Minutes)</Label><Input id="cm-lunch" inputMode="numeric" value={String(d.lunch_minutes)} onChange={(e) => setD({ lunch_minutes: whole(e.target.value, 180) })} /></div>
+          <div className="space-y-1"><Label htmlFor="cm-mileage">Mileage (Pence Per Mile)</Label><Input id="cm-mileage" inputMode="numeric" value={String(d.mileage_pence)} onChange={(e) => setD({ mileage_pence: whole(e.target.value, 1000) })} /></div>
           <div className="space-y-1 sm:col-span-3"><Label htmlFor="cm-overtime">Overtime</Label><Textarea id="cm-overtime" rows={2} value={d.overtime} onChange={(e) => setD({ overtime: e.target.value })} /></div>
-          <div className="space-y-1 sm:col-span-3"><Label htmlFor="cm-expenses">Other expenses</Label><Textarea id="cm-expenses" rows={2} value={d.expenses} onChange={(e) => setD({ expenses: e.target.value })} /></div>
+          <div className="space-y-1 sm:col-span-3"><Label htmlFor="cm-expenses">Other Expenses</Label><Textarea id="cm-expenses" rows={2} value={d.expenses} onChange={(e) => setD({ expenses: e.target.value })} /></div>
         </div>
       </section>
       <section className={CARD} aria-label="Service templates">
-        <h2 className={H2}>Service templates</h2>
+        <h2 className={H2}>Service Templates</h2>
         <p className="mt-1 text-sm text-muted-foreground">The stages, scope and deliverables a new proposal starts from for each service, and the work normally excluded. A proposal copies the template when its stages are filled, so changes here never alter a proposal or final copy that already exists.</p>
         <ServiceTemplatesEditor own={s.services} onChange={(services) => setS({ ...s, services })} />
       </section>
       <section className={CARD} aria-label="Dropdown lists">
-        <h2 className={H2}>Dropdown lists</h2>
+        <h2 className={H2}>Dropdown Lists</h2>
         <p className="mt-1 text-sm text-muted-foreground">One choice per line. Where a list has “Other”, choosing it always asks for the detail.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {Object.keys(s.options).map((k) => <div key={k} className="space-y-1"><Label htmlFor={`cm-opt-${k}`}>{k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())}</Label>
@@ -126,21 +126,21 @@ function Page() {
         </div>
       </section>
       <section className={CARD} aria-label="Contract profiles">
-        <h2 className={H2}>Contract profiles</h2>
+        <h2 className={H2}>Contract Profiles</h2>
         <p className="mt-1 text-sm text-muted-foreground">The client's construction contract and the programmes it asks for. This is separate from Emerald Rock's own appointment. Edition, options and amendments are recorded on each proposal.</p>
         <ul className="mt-3 space-y-3" aria-label="Contract profiles">
           {s.contracts.map((c, i) => (
             <li key={c.key} className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-2">
-              <div className="space-y-1"><Label htmlFor={`cm-c-${i}`}>Form of contract</Label><Input id={`cm-c-${i}`} value={c.label} maxLength={80} onChange={(e) => setS({ ...s, contracts: s.contracts.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)) })} /></div>
+              <div className="space-y-1"><Label htmlFor={`cm-c-${i}`}>Form Of Contract</Label><Input id={`cm-c-${i}`} value={c.label} maxLength={80} onChange={(e) => setS({ ...s, contracts: s.contracts.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)) })} /></div>
               <div className="space-y-1"><Label htmlFor={`cm-ct-${i}`}>Programme and quotation types (one per line)</Label><Textarea id={`cm-ct-${i}`} rows={3} defaultValue={c.terms.join("\n")} onBlur={(e) => setS({ ...s, contracts: s.contracts.map((x, k) => (k === i ? { ...x, terms: lines(e.target.value) } : x)) })} /></div>
               <div className="space-y-1 sm:col-span-2"><Label htmlFor={`cm-cn-${i}`}>Note</Label><Input id={`cm-cn-${i}`} value={c.note} maxLength={600} onChange={(e) => setS({ ...s, contracts: s.contracts.map((x, k) => (k === i ? { ...x, note: e.target.value } : x)) })} /></div>
             </li>
           ))}
         </ul>
-        <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setS({ ...s, contracts: [...s.contracts, { key: `profile_${s.contracts.length + 1}_${Date.now() % 100000}`, label: "New contract profile", terms: [], note: "" }] })}><Plus className="size-4" aria-hidden />Add contract profile</Button>
+        <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setS({ ...s, contracts: [...s.contracts, { key: `profile_${s.contracts.length + 1}_${Date.now() % 100000}`, label: "New Contract Profile", terms: [], note: "" }] })}><Plus className="size-4" aria-hidden />Add Contract Profile</Button>
       </section>
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-      <Button onClick={() => save.mutate()} disabled={save.isPending}>{save.isPending ? "Saving…" : "Save commission settings"}</Button>
+      <Button onClick={() => save.mutate()} disabled={save.isPending}>{save.isPending ? "Saving…" : "Save Commission Settings"}</Button>
       <GuidanceEditor tenantId={tenantId} />
       <AgreementCard tenantId={tenantId} timezone={ctx.tenant?.timezone ?? "Europe/London"} />
     </div>
@@ -160,7 +160,7 @@ function GuidanceEditor({ tenantId }: { tenantId: string }) {
   });
   return (
     <section className={CARD} aria-label="Stage guidance">
-      <h2 className={H2}>Stage guidance (crib cards)</h2>
+      <h2 className={H2}>Stage Guidance (Crib Cards)</h2>
       <p className="mt-1 text-sm text-muted-foreground">Shown behind the 🧠 button at each stage. Mandatory checks must be ticked before a commission can leave that stage.</p>
       <div className="mt-3 max-w-xs space-y-1"><Label htmlFor="cm-g-stage">Stage</Label><select id="cm-g-stage" className={SELECT} value={stage} onChange={(e) => setStage(e.target.value as Stage)}>{STAGES.map((x) => <option key={x} value={x}>{STAGE_LABEL[x]}</option>)}</select></div>
       {!c || !current ? <p className="mt-3 text-sm text-muted-foreground">{q.error ? friendlyError(q.error) : "Loading…"}</p> : (
@@ -168,7 +168,7 @@ function GuidanceEditor({ tenantId }: { tenantId: string }) {
           <p className="text-xs text-muted-foreground">{current.version === 0 ? "Starting guidance (not yet edited)." : `Version ${current.version}.`}</p>
           <div className="space-y-1"><Label htmlFor="cm-g-text">Guidance</Label><Textarea id="cm-g-text" rows={4} value={c.guidance} maxLength={2000} onChange={(e) => setC({ ...c, guidance: e.target.value })} /></div>
           <div className="space-y-1"><Label htmlFor="cm-g-example">Example</Label><Textarea id="cm-g-example" rows={3} value={c.example} maxLength={1500} onChange={(e) => setC({ ...c, example: e.target.value })} /></div>
-          <div className="space-y-1"><Label htmlFor="cm-g-pitfalls">Pitfalls (one per line)</Label><Textarea id="cm-g-pitfalls" rows={3} value={c.pitfalls.join("\n")} onChange={(e) => setC({ ...c, pitfalls: e.target.value.split("\n") })} onBlur={(e) => setC({ ...c, pitfalls: lines(e.target.value) })} /></div>
+          <div className="space-y-1"><Label htmlFor="cm-g-pitfalls">Pitfalls (One Per Line)</Label><Textarea id="cm-g-pitfalls" rows={3} value={c.pitfalls.join("\n")} onChange={(e) => setC({ ...c, pitfalls: e.target.value.split("\n") })} onBlur={(e) => setC({ ...c, pitfalls: lines(e.target.value) })} /></div>
           <p className="text-sm font-medium text-foreground">Checklist</p>
           <ul className="space-y-2" aria-label="Checklist items">
             {c.checklist.map((x, i) => (
@@ -180,8 +180,8 @@ function GuidanceEditor({ tenantId }: { tenantId: string }) {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setC({ ...c, checklist: [...c.checklist, { key: `item_${Date.now().toString(36)}`, text: "", mandatory: true }] })}><Plus className="size-4" aria-hidden />Add check</Button>
-            <Button type="button" size="sm" disabled={save.isPending || !c.guidance.trim()} onClick={() => save.mutate()}>Save guidance for {STAGE_LABEL[stage]}</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setC({ ...c, checklist: [...c.checklist, { key: `item_${Date.now().toString(36)}`, text: "", mandatory: true }] })}><Plus className="size-4" aria-hidden />Add Check</Button>
+            <Button type="button" size="sm" disabled={save.isPending || !c.guidance.trim()} onClick={() => save.mutate()}>Save Guidance For {STAGE_LABEL[stage]}</Button>
           </div>
         </div>
       )}

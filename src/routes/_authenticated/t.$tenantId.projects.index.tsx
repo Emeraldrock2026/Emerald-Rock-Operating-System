@@ -116,20 +116,20 @@ function ProjectsPage() {
   return (
     <>
       <PageHeader
-        title={viewAll ? "Project Register" : "My projects"}
+        title={viewAll ? "Project Register" : "My Projects"}
         description={pipeline ? "Every enquiry and project in one place, from the day it arrives to the day it is archived. Unsuccessful enquiries stay on the register."
           : viewAll ? "Every project in this business. References are given automatically and never reused." : "Projects an Owner/Admin has added you to. Being booked on a project does not show it here."}
         actions={<>
-          {pipeline ? <Button onClick={() => setEnquiring(true)}><Plus aria-hidden /> New enquiry</Button> : null}
-          {primaryNewProject ? <Button onClick={() => setCreating(true)}><Plus aria-hidden /> New project</Button> : null}
+          {pipeline ? <Button onClick={() => setEnquiring(true)}><Plus aria-hidden /> New Projects</Button> : null}
+          {primaryNewProject ? <Button onClick={() => setCreating(true)}><Plus aria-hidden /> New Project</Button> : null}
           {tools.length || (manage && pipeline) || (admin && standard) ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild><Button variant="outline" aria-label="More project tools">More <ChevronDown aria-hidden /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64">
                 {tools.map((t) => <DropdownMenuItem key={t.to} asChild><Link to={t.to} params={{ tenantId }}>{t.label}</Link></DropdownMenuItem>)}
                 {(manage && pipeline) || (admin && standard) ? <DropdownMenuSeparator /> : null}
-                {manage && pipeline ? <DropdownMenuItem onSelect={() => setCreating(true)}>New project without an enquiry</DropdownMenuItem> : null}
-                {admin && standard ? <DropdownMenuItem asChild><Link to="/t/$tenantId/settings/numbering" params={{ tenantId }}>Project numbering</Link></DropdownMenuItem> : null}
+                {manage && pipeline ? <DropdownMenuItem onSelect={() => setCreating(true)}>New Project Without An Enquiry</DropdownMenuItem> : null}
+                {admin && standard ? <DropdownMenuItem asChild><Link to="/t/$tenantId/settings/numbering" params={{ tenantId }}>Project Numbering</Link></DropdownMenuItem> : null}
               </DropdownMenuContent>
             </DropdownMenu>
           ) : null}
@@ -193,7 +193,7 @@ function ProjectsPage() {
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
           <p aria-live="polite">
             Showing {rows.length} of {all.length} {all.length === 1 ? "record" : "records"}.
-            {filtered ? <button type="button" className="ml-2 font-medium text-foreground underline underline-offset-4" onClick={() => void navigate({ to: ".", search: {}, replace: true })}>Clear filters</button> : null}
+            {filtered ? <button type="button" className="ml-2 font-medium text-foreground underline underline-offset-4" onClick={() => void navigate({ to: ".", search: {}, replace: true })}>Clear Filters</button> : null}
           </p>
           {pipeline ? (
             <p role="status" aria-label="Win rate" className="rounded-full border border-border bg-card px-3 py-0.5 text-foreground" title="Won ÷ (Won + Lost) for the records shown. No bid, undecided enquiries and projects that never were an enquiry are left out.">
@@ -202,7 +202,7 @@ function ProjectsPage() {
           ) : null}
           {gaps > 0 ? (
             <p>{gaps} {gaps === 1 ? "record has" : "records have"} no official reference.
-              <button type="button" className="ml-2 font-medium text-foreground underline underline-offset-4" onClick={() => set({ ref: search.ref ? undefined : "missing" })}>{search.ref ? "Show all" : "Show them"}</button></p>
+              <button type="button" className="ml-2 font-medium text-foreground underline underline-offset-4" onClick={() => set({ ref: search.ref ? undefined : "missing" })}>{search.ref ? "Show All" : "Show Them"}</button></p>
           ) : null}
         </div>
       ) : null}
@@ -230,7 +230,7 @@ function ProjectsPage() {
                 </div>
                 <div className="min-w-0">
                   <p className="break-words text-base lg:text-sm">{title}</p>
-                  {r.projectId && r.opportunityId && pipeline ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} search={from} className="text-xs text-muted-foreground underline underline-offset-4" aria-label={`Open the enquiry behind ${r.title}`}>{r.origin ?? "Linked enquiry"}</Link> : null}
+                  {r.projectId && r.opportunityId && pipeline ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: r.opportunityId }} search={from} className="text-xs text-muted-foreground underline underline-offset-4" aria-label={`Open the enquiry behind ${r.title}`}>{r.origin ?? "Linked Enquiry"}</Link> : null}
                 </div>
                 <p className="min-w-0 break-words"><span className={CELL_LABEL}>Client </span>{r.clientName ?? <span className="text-muted-foreground">{r.clientId ? "Not shown" : "No client"}</span>}</p>
                 <p className="min-w-0"><span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold", PILL[r.group])}>{r.stage}</span>
@@ -252,7 +252,7 @@ function ProjectsPage() {
         </ul>
       ) : null}
       {manage ? <NewProject open={creating} onOpenChange={setCreating} /> : null}
-      {pipeline && enquiring ? <OpportunityFormDialog tenantId={tenantId} existing={null} submitLabel="Log enquiry"
+      {pipeline && enquiring ? <OpportunityFormDialog tenantId={tenantId} existing={null} submitLabel="Log Enquiry"
         lookups={{ clients: clients.data ?? [], people: people.data ?? [], clientName: (id) => clients.data?.find((c) => c.id === id)?.name ?? "Client", person: (id) => people.data?.find((e) => e.id === id)?.full_name ?? null }}
         onClose={() => setEnquiring(false)} onSaved={(id) => { setEnquiring(false); void goTo({ to: "/t/$tenantId/opportunities/$opportunityId", params: { tenantId, opportunityId: id }, search: from }); }} /> : null}
     </>
@@ -305,7 +305,7 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
-        <DialogHeader><DialogTitle>New project</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>New Project</DialogTitle></DialogHeader>
         <ProjectForm
           id="new-project"
           initial={{ name: "", client_id: null, project_manager_id: null, start_date: today, planned_finish_date: addDays(today, 90), scope: "" }}
@@ -315,7 +315,7 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
         />
         {state !== "off" ? (
           <fieldset className="space-y-3 rounded-md border border-border p-3">
-            <legend className="px-1 text-sm font-medium">Project reference</legend>
+            <legend className="px-1 text-sm font-medium">Project Reference</legend>
             {spare.length ? (
               <div>
                 <label className="text-sm font-medium" htmlFor="np-number">Number</label>
@@ -332,7 +332,7 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
               </>
             ) : (
               <p className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} role="status">
-                No new number can be issued yet: the next project number hasn't been confirmed. {owner ? <Link to="/t/$tenantId/settings/numbering" params={{ tenantId }} className="font-medium underline underline-offset-4">Review project numbering</Link> : "Ask an Owner/Admin to confirm it in Settings > Project numbering."}
+                No new number can be issued yet: the next project number hasn't been confirmed. {owner ? <Link to="/t/$tenantId/settings/numbering" params={{ tenantId }} className="font-medium underline underline-offset-4">Review Project Numbering</Link> : "Ask an Owner/Admin to confirm it in Settings > Project numbering."}
               </p>
             )}
           </fieldset>
@@ -349,7 +349,7 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
             </Select>
           </div>
         ) : null}
-        <DialogFooter>{blocked ? <Button disabled>Create project</Button> : <SubmitButton form="new-project" pending={create.isPending} label="Create project" />}</DialogFooter>
+        <DialogFooter>{blocked ? <Button disabled>Create Project</Button> : <SubmitButton form="new-project" pending={create.isPending} label="Create Project" />}</DialogFooter>
       </DialogContent>
     </Dialog>
   );

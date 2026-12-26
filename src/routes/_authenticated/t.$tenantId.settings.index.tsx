@@ -37,7 +37,7 @@ function SettingsHub() {
   const pages = settingsNav(ctx.access);
   return (
     <div className="max-w-6xl">
-      <PageHeader title="Workspace settings" description={<><Building2 className="mr-1.5 inline size-4 align-[-2px]" aria-hidden />{ctx.tenant?.displayName}</>} />
+      <PageHeader title="Workspace Settings" description={<><Building2 className="mr-1.5 inline size-4 align-[-2px]" aria-hidden />{ctx.tenant?.displayName}</>} />
       <ul className="grid gap-4 md:grid-cols-2">
         {pages.map((p) => {
           const Icon = ICON[p.to];

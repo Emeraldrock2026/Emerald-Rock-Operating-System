@@ -109,7 +109,7 @@ export function DirectorDashboard() {
   if (forecast && forecast.overdue > 0) attention.push({ text: `${gbp(forecast.overdue)} incl. VAT is overdue on ${forecast.overdueCount} ${forecast.overdueCount === 1 ? "invoice" : "invoices"}.`, link: fl("cash", "Cash flow") });
   if (ch?.state === "negative" && ch.lowest) attention.push({ text: `The forecast bank balance falls to ${gbp(ch.lowest.amount)} in the week of ${formatDateGB(ch.lowest.week)}.`, link: fl("cash", "Cash flow") });
   else if (ch?.state === "below_reserve" && ch.lowest) attention.push({ text: `The forecast bank balance falls ${gbp(-(ch.headroom ?? 0))} below the reserve${ch.firstBelow ? `, first in the week of ${formatDateGB(ch.firstBelow)}` : ""}.`, link: fl("cash", "Cash flow") });
-  if (ahead?.short.length) attention.push({ text: `More hours are booked than there is capacity in ${ahead.short.join(", ")}.`, link: <Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }} className={LINK}>Workload forecast</Link> });
+  if (ahead?.short.length) attention.push({ text: `More hours are booked than there is capacity in ${ahead.short.join(", ")}.`, link: <Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }} className={LINK}>Workload Forecast</Link> });
   if (total && total.blocked.hours > 0) attention.push({ text: `${formatHours(total.blocked.hours)} of planner bookings on ${total.blocked.projects} ${total.blocked.projects === 1 ? "project" : "projects"} fall on closure days or approved leave.`, link: <Link to="/t/$tenantId/planner" params={{ tenantId }} className={LINK}>Planner</Link> });
   if (total && total.uncountedExtra.count > 0) attention.push({ text: `${gbp(total.uncountedExtra.amount)} of agreed charges for approved extra work is in no earned or WIP figure.`, link: fl("dashboard", "Project financials") });
   if (due.overdue) attention.push({ text: `${due.overdue} ${due.overdue === 1 ? "deadline has" : "deadlines have"} passed without being closed.`, link: <a href="#director-deadlines" className={LINK}>Deadlines</a> });
@@ -117,33 +117,33 @@ export function DirectorDashboard() {
   return (
     <section aria-labelledby="director-heading" className="mb-8 space-y-4">
       <div>
-        <h2 id="director-heading" className="font-display text-xl font-bold text-foreground">Director overview</h2>
+        <h2 id="director-heading" className="font-display text-xl font-bold text-foreground">Director Overview</h2>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">As at {formatDateGB(asAt)}, in pounds sterling. Fees, earned value, costs and pipeline exclude VAT; invoices and cash include it. Management figures for Owner/Admins only: earned value and WIP are not invoices, and invoiced amounts are not income received. A figure that can't be worked out is withheld, never shown as nought.</p>
       </div>
 
       {attention.length ? (
         <section aria-label="Needs attention" className="rounded-lg border border-warning/40 bg-warning-surface p-4 text-sm text-warning-foreground">
-          <h3 className="font-semibold">Needs attention</h3>
+          <h3 className="font-semibold">Needs Attention</h3>
           <ul className="mt-1 list-disc space-y-1 pl-5">{attention.map((a) => <li key={a.text}>{a.text} {a.link}</li>)}</ul>
         </section>
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card title="Projects, WIP and margin" basis={`All projects with financial records, to date. Excl. VAT.`} loads={[fin]} notes={total?.warnings ?? []}
-          links={<>{fl("dashboard", "Project financials and WIP")}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className={LINK}>Fees and variations</Link></>}>
+          links={<>{fl("dashboard", "Project financials and WIP")}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className={LINK}>Fees And Variations</Link></>}>
           {total ? (
             <dl className={GRID}>
-              <Fig label="Work in progress" value={shownTotal(total.wip).value} strong note={shownTotal(total.wip).note ?? "Earned, not yet invoiced"} />
+              <Fig label="Work In Progress" value={shownTotal(total.wip).value} strong note={shownTotal(total.wip).note ?? "Earned, not yet invoiced"} />
               <Fig label="Overbilling" value={shownTotal(total.overbilled).value} strong tone={total.overbilled.total > 0 ? "bad" : undefined} note={shownTotal(total.overbilled).note ?? "Invoiced ahead of earned; not netted off WIP"} />
-              <Fig label="Forecast profit" value={shownTotal(forecastKnown(total.forecast, "profit")).value} tone={total.forecast.excluded === 0 && total.forecast.profit !== null && total.forecast.profit < 0 ? "bad" : undefined} note={shownTotal(forecastKnown(total.forecast, "profit")).note ?? "Every project has complete inputs"} />
-              <Fig label={total.forecast.excluded ? "Margin, complete projects only" : "Weighted margin"} value={percent(total.forecast.margin)} note={total.forecast.excluded ? `${total.forecast.projects} of ${total.projects} projects; total profit over total income` : "Total profit over total income, not an average"} />
-              <Fig label="Earned to date" value={shownTotal(total.earned).value} note={shownTotal(total.earned).note ?? undefined} />
-              <Fig label="Projects at risk" value={`${total.highRisk} of ${total.projects}`} tone={total.highRisk ? "bad" : undefined} />
+              <Fig label="Forecast Profit" value={shownTotal(forecastKnown(total.forecast, "profit")).value} tone={total.forecast.excluded === 0 && total.forecast.profit !== null && total.forecast.profit < 0 ? "bad" : undefined} note={shownTotal(forecastKnown(total.forecast, "profit")).note ?? "Every project has complete inputs"} />
+              <Fig label={total.forecast.excluded ? "Margin, complete projects only" : "Weighted Margin"} value={percent(total.forecast.margin)} note={total.forecast.excluded ? `${total.forecast.projects} of ${total.projects} projects; total profit over total income` : "Total profit over total income, not an average"} />
+              <Fig label="Earned To Date" value={shownTotal(total.earned).value} note={shownTotal(total.earned).note ?? undefined} />
+              <Fig label="Projects At Risk" value={`${total.highRisk} of ${total.projects}`} tone={total.highRisk ? "bad" : undefined} />
             </dl>
           ) : null}
         </Card>
 
-        <Card title="Secured work and open opportunities" basis="Remaining secured fee to date, beside open opportunities. Excl. VAT. The two are never added together." loads={bd ? [fin, opps] : [fin]}
+        <Card title="Secured Work And Open Opportunities" basis="Remaining secured fee to date, beside open opportunities. Excl. VAT. The two are never added together." loads={bd ? [fin, opps] : [fin]}
           notes={[...(secured && secured.noFee ? [`${secured.noFee} live ${secured.noFee === 1 ? "project has" : "projects have"} no agreed fee and ${secured.noFee === 1 ? "is" : "are"} left out of secured work.`] : []),
             ...(secured && secured.earnedUnknown ? [`${secured.earnedUnknown} live ${secured.earnedUnknown === 1 ? "project has" : "projects have"} no earned value yet and ${secured.earnedUnknown === 1 ? "is" : "are"} left out of secured work.`] : []),
             ...(pipe?.notes ?? []), ...(bd ? [] : ["Opportunities are not switched on for this business, so no pipeline figure is shown."])]}
@@ -151,17 +151,17 @@ export function DirectorDashboard() {
           {secured ? (
             <>
               <dl className={GRID}>
-                <Fig label="Remaining secured work" value={securedShown.value} strong note={securedShown.note ?? `${secured.live} live ${secured.live === 1 ? "project" : "projects"}`} />
-                <Fig label="Weighted open opportunities" value={pipe ? gbp(pipe.summary.weighted) : "Not available"} strong note={pipe ? `${pipe.summary.open} open, fee × win probability` : undefined} />
+                <Fig label="Remaining Secured Work" value={securedShown.value} strong note={securedShown.note ?? `${secured.live} live ${secured.live === 1 ? "project" : "projects"}`} />
+                <Fig label="Weighted Open Opportunities" value={pipe ? gbp(pipe.summary.weighted) : "Not available"} strong note={pipe ? `${pipe.summary.open} open, fee × win probability` : undefined} />
                 <Fig label={securedShown.complete ? "Revised fees, live projects" : "Revised fees, known projects"} value={secured.counted ? gbp(secured.fee) : "Withheld"} note={secured.counted ? `${gbp(secured.earned)} earned to date on ${secured.counted === 1 ? "it" : `those ${secured.counted}`}` : undefined} />
-                <Fig label="Open opportunities at full fee" value={pipe ? gbp(pipe.summary.gross) : "Not available"} note={pipe ? "If every one were won; not a forecast" : undefined} />
+                <Fig label="Open Opportunities At Full Fee" value={pipe ? gbp(pipe.summary.gross) : "Not available"} note={pipe ? "If every one were won; not a forecast" : undefined} />
               </dl>
               <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground">Remaining secured work:</span> {SECURED_DEFINITION} Won opportunities are counted once, as projects in secured work.</p>
             </>
           ) : null}
         </Card>
 
-        <Card title="Invoices outstanding" basis={`Invoices recorded as issued, as at ${formatDateGB(asAt)}. Gross, incl. VAT. Drafts are not included.`} loads={[cash, fin]}
+        <Card title="Invoices Outstanding" basis={`Invoices recorded as issued, as at ${formatDateGB(asAt)}. Gross, incl. VAT. Drafts are not included.`} loads={[cash, fin]}
           notes={[...(fin.data && fin.data.unlinked.count ? [`${fin.data.unlinked.count} ${fin.data.unlinked.count === 1 ? "invoice recorded by hand has" : "invoices recorded by hand have"} no draft behind ${fin.data.unlinked.count === 1 ? "it" : "them"} (${gbp(fin.data.unlinked.outstanding)} outstanding), so ${fin.data.unlinked.count === 1 ? "it belongs" : "they belong"} to no project.`] : []),
             ...(forecast && forecast.xeroOwed > 0 ? [`${gbp(forecast.xeroOwed)} of chosen Xero balances is followed in the cash forecast and is not part of these figures.`] : [])]}
           links={fl("cash", "Cash flow and payments")}>
@@ -170,56 +170,56 @@ export function DirectorDashboard() {
               <Fig label="Outstanding" value={gbp(forecast.owed)} strong note={forecast.partPaidCount ? `${forecast.partPaidCount} part paid` : undefined} />
               <Fig label="Overdue" value={gbp(forecast.overdue)} strong tone={forecast.overdue > 0 ? "bad" : undefined} note={`${forecast.overdueCount} ${forecast.overdueCount === 1 ? "invoice" : "invoices"} past the due date`} />
               <Fig label="On drafts, not issued" value={total ? gbp(total.draftsNet) : "Withheld"} note="Excl. VAT; internal only" />
-              <Fig label="Received on project invoices" value={total ? gbp(total.received) : "Withheld"} note={total ? `Of ${gbp(total.grossIssued)} invoiced, incl. VAT` : undefined} />
+              <Fig label="Received On Project Invoices" value={total ? gbp(total.received) : "Withheld"} note={total ? `Of ${gbp(total.grossIssued)} invoiced, incl. VAT` : undefined} />
             </dl>
           ) : null}
         </Card>
 
-        <Card title="Cash forecast" basis={forecast ? `${WEEKS} weeks, ${periodText(forecast.today, forecast.horizonEnd)}. Bank balance in pounds; only the balance, payments and invoices you entered.` : `${WEEKS} weeks from today.`} loads={[cash]} notes={ch?.missing ?? []}
+        <Card title="Cash Forecast" basis={forecast ? `${WEEKS} weeks, ${periodText(forecast.today, forecast.horizonEnd)}. Bank balance in pounds; only the balance, payments and invoices you entered.` : `${WEEKS} weeks from today.`} loads={[cash]} notes={ch?.missing ?? []}
           links={fl("cash", "Cash flow and payments")}>
           {ch ? (
             <dl className={GRID}>
-              <Fig label="Lowest forecast balance" value={money(ch.lowest?.amount ?? null)} strong tone={ch.state === "negative" || ch.state === "below_reserve" ? "bad" : undefined}
+              <Fig label="Lowest Forecast Balance" value={money(ch.lowest?.amount ?? null)} strong tone={ch.state === "negative" || ch.state === "below_reserve" ? "bad" : undefined}
                 note={ch.lowest ? (ch.lowest.today ? "Today's balance is the lowest point" : `Week of ${formatDateGB(ch.lowest.week)}`) : "No opening balance entered"} />
-              <Fig label="Against the reserve" value={ch.headroom === null ? (ch.reserve === null ? "No reserve set" : "Withheld") : ch.headroom < 0 ? `${gbp(-ch.headroom)} below` : `${gbp(ch.headroom)} above`} strong tone={ch.headroom !== null && ch.headroom < 0 ? "bad" : undefined}
+              <Fig label="Against The Reserve" value={ch.headroom === null ? (ch.reserve === null ? "No reserve set" : "Withheld") : ch.headroom < 0 ? `${gbp(-ch.headroom)} below` : `${gbp(ch.headroom)} above`} strong tone={ch.headroom !== null && ch.headroom < 0 ? "bad" : undefined}
                 note={ch.reserve === null ? undefined : `Reserve ${gbp(ch.reserve)}${ch.firstBelow ? `; first below in the week of ${formatDateGB(ch.firstBelow)}` : ""}`} />
-              <Fig label="Balance today" value={money(ch.balanceToday)} note={cash.data?.opening ? `From the balance entered for ${formatDateGB(cash.data.opening.balance_date)}` : undefined} />
-              <Fig label="Expected after these weeks" value={forecast ? gbp(forecast.laterIn) : "Withheld"} note={forecast ? `In; ${gbp(forecast.laterOut)} out` : undefined} />
+              <Fig label="Balance Today" value={money(ch.balanceToday)} note={cash.data?.opening ? `From the balance entered for ${formatDateGB(cash.data.opening.balance_date)}` : undefined} />
+              <Fig label="Expected After These Weeks" value={forecast ? gbp(forecast.laterIn) : "Withheld"} note={forecast ? `In; ${gbp(forecast.laterOut)} out` : undefined} />
             </dl>
           ) : null}
         </Card>
 
-        <Card title="Utilisation and forward capacity" basis={`${monthLabel(month)} utilisation; capacity ${ahead ? periodText(ahead.from, ahead.to) : "over the next six months"}. Hours.`} loads={bd ? [util, work, opps] : [util]}
+        <Card title="Utilisation And Forward Capacity" basis={`${monthLabel(month)} utilisation; capacity ${ahead ? periodText(ahead.from, ahead.to) : "over the next six months"}. Hours.`} loads={bd ? [util, work, opps] : [util]}
           notes={[...(team && team.unknownCapacityPeople ? [`${team.unknownCapacityPeople} ${team.unknownCapacityPeople === 1 ? "person has" : "people have"} days with no working hours set, so capacity is understated.`] : []),
             ...(util.data && !util.data.time_enabled ? ["Timesheets is switched off, so chargeable utilisation is not available."] : []),
             ...(util.data && !util.data.planner_enabled ? ["Resource Planning is switched off, so planned hours are not available."] : []),
             ...(ahead && ahead.clash ? [`${formatHours(ahead.clash)} of bookings fall on closure days or approved leave and are not counted as booked.`] : []),
             ...(ahead && ahead.hoursUnknown ? [`Some open opportunities have no estimated hours and add nothing to the weighted hours.`] : []),
             ...(bd ? [] : ["Opportunities are not switched on, so forward capacity is not shown."])]}
-          links={<>{fl("utilisation", "Utilisation")}{bd ? <Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }} className={LINK}>Workload forecast</Link> : null}{fl("forecast", "Forecast and hiring scenario")}</>}>
+          links={<>{fl("utilisation", "Utilisation")}{bd ? <Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }} className={LINK}>Workload Forecast</Link> : null}{fl("forecast", "Forecast and hiring scenario")}</>}>
           {team ? (
             <dl className={GRID}>
-              <Fig label="Chargeable utilisation" value={pct(team.chargeablePct)} strong note={team.chargeable === null ? undefined : `${formatHours(team.chargeable)} approved of ${formatHours(team.availableElapsed)} available to yesterday`} />
-              <Fig label="Planned this month" value={pct(team.plannedPct)} strong note={team.planned === null ? undefined : `${formatHours(team.planned)} of ${formatHours(team.available)} available`} />
-              <Fig label="Capacity not yet booked" value={hours(ahead?.remaining ?? null)} tone={ahead && ahead.remaining !== null && ahead.remaining < 0 ? "bad" : undefined} note={ahead && ahead.capacity !== null && ahead.booked !== null ? `${formatHours(ahead.booked)} booked of ${formatHours(ahead.capacity)}` : undefined} />
-              <Fig label="After weighted opportunities" value={hours(ahead?.afterWeighted ?? null)} tone={ahead && ahead.afterWeighted !== null && ahead.afterWeighted < 0 ? "bad" : undefined} note={ahead ? `${formatHours(ahead.weightedHours)} weighted opportunity hours` : undefined} />
+              <Fig label="Chargeable Utilisation" value={pct(team.chargeablePct)} strong note={team.chargeable === null ? undefined : `${formatHours(team.chargeable)} approved of ${formatHours(team.availableElapsed)} available to yesterday`} />
+              <Fig label="Planned This Month" value={pct(team.plannedPct)} strong note={team.planned === null ? undefined : `${formatHours(team.planned)} of ${formatHours(team.available)} available`} />
+              <Fig label="Capacity Not Yet Booked" value={hours(ahead?.remaining ?? null)} tone={ahead && ahead.remaining !== null && ahead.remaining < 0 ? "bad" : undefined} note={ahead && ahead.capacity !== null && ahead.booked !== null ? `${formatHours(ahead.booked)} booked of ${formatHours(ahead.capacity)}` : undefined} />
+              <Fig label="After Weighted Opportunities" value={hours(ahead?.afterWeighted ?? null)} tone={ahead && ahead.afterWeighted !== null && ahead.afterWeighted < 0 ? "bad" : undefined} note={ahead ? `${formatHours(ahead.weightedHours)} weighted opportunity hours` : undefined} />
             </dl>
           ) : null}
         </Card>
 
-        <Card title="Approvals waiting" basis="Waiting now. Counts." loads={[appr]} notes={[...(out.timesheets === null && appr.data ? ["Timesheets is switched off, so no timesheet count is shown."] : [])]}
-          links={<>{canSeeApprovals(access, appr.data?.approver ?? false) ? <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={LINK}>Approvals</Link> : null}{expensesOn ? <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ view: "expenses" }} className={LINK}>Expenses</Link> : null}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className={LINK}>Fees and variations</Link></>}>
+        <Card title="Approvals Waiting" basis="Waiting now. Counts." loads={[appr]} notes={[...(out.timesheets === null && appr.data ? ["Timesheets is switched off, so no timesheet count is shown."] : [])]}
+          links={<>{canSeeApprovals(access, appr.data?.approver ?? false) ? <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={LINK}>Approvals</Link> : null}{expensesOn ? <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ view: "expenses" }} className={LINK}>Expenses</Link> : null}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className={LINK}>Fees And Variations</Link></>}>
           <dl className={GRID}>
             <Fig label="Timesheets" value={out.timesheets === null ? "Not available" : String(out.timesheets)} strong />
-            <Fig label="Leave requests" value={out.leave === null ? "Not available" : String(out.leave)} strong />
+            <Fig label="Leave Requests" value={out.leave === null ? "Not available" : String(out.leave)} strong />
             <Fig label="Expenses" value={out.expenses === null ? (exp.error ? "Didn't load" : exp.isLoading && expensesOn ? "Loading…" : "Not available") : String(out.expenses)} />
-            <Fig label="Additional scope requests" value={out.variations === null ? "Not available" : String(out.variations)} note="Not yet approved by the client; not in any fee" />
+            <Fig label="Additional Scope Requests" value={out.variations === null ? "Not available" : String(out.variations)} note="Not yet approved by the client; not in any fee" />
           </dl>
         </Card>
 
-        <Card wide title="Upcoming deadlines" basis={`Due ${periodText(asAt, due.to)}, and earlier dates still open. Overdue invoices are in Invoices outstanding.`} loads={[dates, projects]}
+        <Card wide title="Upcoming Deadlines" basis={`Due ${periodText(asAt, due.to)}, and earlier dates still open. Overdue invoices are in Invoices outstanding.`} loads={[dates, projects]}
           notes={[...(bd && opps.error ? ["Opportunity dates didn't load and are not listed."] : []), ...(cash.error ? ["Invoice due dates didn't load and are not listed."] : [])]}
-          links={<>{bd ? <Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ due: "week" }} className={LINK}>Opportunities due this week</Link> : null}<Link to="/t/$tenantId/projects" params={{ tenantId }} className={LINK}>Projects</Link></>}>
+          links={<>{bd ? <Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ due: "week" }} className={LINK}>Opportunities Due This Week</Link> : null}<Link to="/t/$tenantId/projects" params={{ tenantId }} className={LINK}>Projects</Link></>}>
           <div id="director-deadlines">
             {!due.items.length ? <p className="text-sm text-muted-foreground">Nothing is due in the next {DEADLINE_DAYS} days in the sources listed.</p> : (
               <ul aria-label="Deadlines" className="divide-y divide-border">
@@ -239,7 +239,7 @@ export function DirectorDashboard() {
 
       <section aria-label="Projects ranked by risk" className="space-y-3">
         <div>
-          <h3 className="font-display text-base font-bold text-foreground">Projects ranked by risk</h3>
+          <h3 className="font-display text-base font-bold text-foreground">Projects Ranked By Risk</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">Most at risk first: cost, hours or forecast-profit risks, then items to watch, then missing information. Excl. VAT except outstanding.</p>
         </div>
         {fin.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : fin.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(fin.error)}</p> : !ranked.length ? (
@@ -258,9 +258,9 @@ export function DirectorDashboard() {
                   <StatusBadge tone={BADGE[r.state].tone}>{BADGE[r.state].text}</StatusBadge>
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-                  <Fig label="Forecast margin" value={percent(r.fin.forecast.margin)} tone={r.fin.forecast.profit !== null && r.fin.forecast.profit < 0 ? "bad" : undefined} note={r.fin.forecast.profit === null ? undefined : `${gbp(r.fin.forecast.profit)} profit`} />
+                  <Fig label="Forecast Margin" value={percent(r.fin.forecast.margin)} tone={r.fin.forecast.profit !== null && r.fin.forecast.profit < 0 ? "bad" : undefined} note={r.fin.forecast.profit === null ? undefined : `${gbp(r.fin.forecast.profit)} profit`} />
                   <Fig label="WIP" value={money(r.fin.wip)} note={r.fin.overbilled ? `${gbp(r.fin.overbilled)} overbilled` : undefined} />
-                  <Fig label="Remaining fee" value={r.fin.fee.revised === null ? "No fee set" : r.fin.earned.value === null ? "Withheld" : gbp(Math.max(0, Math.round((r.fin.fee.revised - r.fin.earned.value) * 100) / 100))} note={r.fin.fee.revised === null ? undefined : `Of ${gbp(r.fin.fee.revised)} revised`} />
+                  <Fig label="Remaining Fee" value={r.fin.fee.revised === null ? "No fee set" : r.fin.earned.value === null ? "Withheld" : gbp(Math.max(0, Math.round((r.fin.fee.revised - r.fin.earned.value) * 100) / 100))} note={r.fin.fee.revised === null ? undefined : `Of ${gbp(r.fin.fee.revised)} revised`} />
                   <Fig label="Outstanding" value={gbp(r.fin.billing.outstanding)} tone={r.fin.billing.overdue > 0 ? "bad" : undefined} note={r.fin.billing.overdue > 0 ? `${gbp(r.fin.billing.overdue)} overdue, incl. VAT` : "Incl. VAT"} />
                 </dl>
                 {r.headline ? <p className="mt-3 text-xs text-muted-foreground">{r.headline}{r.fin.risks.length + r.fin.missing.length > 1 ? ` (+${r.fin.risks.length + r.fin.missing.length - 1} more)` : ""}</p> : null}

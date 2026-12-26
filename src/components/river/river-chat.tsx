@@ -74,16 +74,16 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
   if (context.isLoading) return <p className="text-sm text-muted-foreground">Checking what you can use here…</p>;
   if (context.isError || !context.data) return (
     <div role="alert" className="max-w-xl rounded-lg border border-border bg-card p-5">
-      <h2 className="font-display text-base font-bold text-foreground">River couldn't check your access</h2>
+      <h2 className="font-display text-base font-bold text-foreground">River Couldn't Check Your Access</h2>
       <p className="mt-1.5 text-sm text-muted-foreground">Nothing was sent. Check your connection and try again.</p>
-      <Button type="button" variant="outline" className="mt-4 h-11" onClick={() => void context.refetch()}>Try again</Button>
+      <Button type="button" variant="outline" className="mt-4 h-11" onClick={() => void context.refetch()}>Try Again</Button>
     </div>
   );
   if (!context.data.ok) return (
     <div role="alert" className="max-w-xl rounded-lg border border-border bg-card p-5">
-      <h2 className="font-display text-base font-bold text-foreground">{context.data.refusal === "project_unavailable" ? "This project isn't available to you" : "River isn't available to you here"}</h2>
+      <h2 className="font-display text-base font-bold text-foreground">{context.data.refusal === "project_unavailable" ? "This Project Isn't Available To You" : "River Isn't Available To You Here"}</h2>
       <p className="mt-1.5 text-sm text-muted-foreground">{context.data.message}</p>
-      {context.data.refusal === "project_unavailable" ? <Button type="button" variant="outline" className="mt-4 h-11" onClick={() => onProject(null)}>Use River without a project</Button> : null}
+      {context.data.refusal === "project_unavailable" ? <Button type="button" variant="outline" className="mt-4 h-11" onClick={() => onProject(null)}>Use River Without A Project</Button> : null}
     </div>
   );
   const v = context.data.view;
@@ -130,14 +130,14 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
           <div ref={end} />
         </div>
         <form className="border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); void send(draft); }}>
-          <label htmlFor="river-question" className="sr-only">Your question for River</label>
+          <label htmlFor="river-question" className="sr-only">Your Question For River</label>
           <Textarea id="river-question" rows={2} value={draft} maxLength={RIVER_LIMITS.messageChars + 200} disabled={!connected || busy} placeholder={connected ? "Ask about the selected project or the findings you shared" : "AI not connected"}
             onChange={(e) => riverSession.setDraft(tenantId, userId, e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(draft); } }} />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {busy ? <Button type="button" variant="outline" className="h-11" onClick={() => stop.current?.abort()}><Square aria-hidden /> Stop</Button>
               : <Button type="submit" className="h-11" disabled={!connected || !draft.trim() || tooLong}><Send aria-hidden /> Send</Button>}
-            <Button type="button" variant="outline" className="h-11" disabled={busy || (session.items.length === 0 && !draft)} onClick={() => riverSession.clearChat(tenantId, userId)}><Trash2 aria-hidden /> Clear chat</Button>
+            <Button type="button" variant="outline" className="h-11" disabled={busy || (session.items.length === 0 && !draft)} onClick={() => riverSession.clearChat(tenantId, userId)}><Trash2 aria-hidden /> Clear Chat</Button>
             <p className={`min-w-0 flex-1 text-xs ${tooLong ? "text-destructive" : "text-muted-foreground"}`}>{tooLong ? `Shorten your question to ${RIVER_LIMITS.messageChars.toLocaleString("en-GB")} characters.` : "This conversation isn't saved. It is cleared when you sign out, switch business or reload."}</p>
           </div>
         </form>
@@ -148,7 +148,7 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
           <h2 className="font-display text-base font-bold text-foreground">Context</h2>
           <dl className="mt-2 space-y-2 text-sm">
             <div><dt className="text-xs text-muted-foreground">Business</dt><dd className="break-words font-medium text-foreground">{v.access.business}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Your role</dt><dd className="text-foreground">{v.access.role}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Your Role</dt><dd className="text-foreground">{v.access.role}</dd></div>
           </dl>
           <label htmlFor="river-project" className="mt-3 block text-xs text-muted-foreground">Project</label>
           <Select value={projectId ?? NONE} onValueChange={(id) => onProject(id === NONE ? null : id)} disabled={busy}>
@@ -160,7 +160,7 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
           </Select>
           <p className="mt-1.5 text-xs text-muted-foreground">{v.projects.length === 0 ? "You have no projects to choose yet. River can still explain what you can access." : `Only the ${v.projects.length === 1 ? "project" : `${v.projects.length} projects`} you can open${v.access.projectListCut ? " (first 200 shown)" : ""}.`}</p>
 
-          <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sources River is given</h3>
+          <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sources River Is Given</h3>
           <ul className="mt-1.5 space-y-2 text-sm">
             <li className="flex min-w-0 items-start gap-2"><KeyRound className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /><span className="min-w-0">Your access in this business</span></li>
             {v.project ? (
@@ -181,11 +181,11 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
                 </div>
                 {attachedElsewhere ? (
                   <div className="mt-2 text-xs text-warning-foreground"><p>These findings were labelled with a different project, so they are not shared.</p>
-                    <Button type="button" variant="outline" className="mt-2 h-11" onClick={() => onProject(attachment.context.binding.projectId)}>Switch to that project</Button></div>
+                    <Button type="button" variant="outline" className="mt-2 h-11" onClick={() => onProject(attachment.context.binding.projectId)}>Switch To That Project</Button></div>
                 ) : !v.access.integrityAllowed || (v.project && !v.project.programmesOn) ? <p className="mt-2 text-xs text-warning-foreground">Not shared: Programmes isn't switched on for this business or project.</p>
                 : attachment.confirmed ? <p className="mt-2 text-xs font-medium text-foreground">Shared with River for your questions in this conversation.</p> : (
                   <div className="mt-2"><p className="text-xs text-foreground"><strong>Not shared yet.</strong> Confirming sends the failed and unassessed checks, with up to 15 examples each, to River's AI service with your questions. The file itself is never sent, and the score can't be changed.</p>
-                    <Button type="button" className="mt-2 h-11" disabled={!connected} onClick={() => riverSession.confirm(tenantId, userId)}>Share these findings with River</Button>
+                    <Button type="button" className="mt-2 h-11" disabled={!connected} onClick={() => riverSession.confirm(tenantId, userId)}>Share These Findings With River</Button>
                     {!connected ? <p className="mt-1.5 text-xs text-muted-foreground">Sharing is off until AI is connected.</p> : null}</div>
                 )}
               </li>
@@ -200,7 +200,7 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
         </div>
 
         <details className="rounded-lg border border-border bg-card p-4 text-sm">
-          <summary className="cursor-pointer font-display font-bold text-foreground">What River can and can't see</summary>
+          <summary className="cursor-pointer font-display font-bold text-foreground">What River Can And Can't See</summary>
           <p className="mt-2 text-muted-foreground">River reads only what is listed under Context, checked again on the server against your own access each time you ask. Areas switched on here: {v.access.modulesOn.join(", ") || "none"}.</p>
           <p className="mt-2 font-medium text-foreground">Never given to River in this version, for anyone:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">{RIVER_NEVER_SEES.map((x) => <li key={x}>{x}</li>)}</ul>

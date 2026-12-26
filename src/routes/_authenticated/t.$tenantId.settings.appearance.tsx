@@ -34,7 +34,7 @@ function AppearancePage() {
     { value: "light", label: "Light", hint: "Always light.", icon: Sun },
     { value: "dark", label: "Dark", hint: "Always dark.", icon: Moon },
     { value: "system", label: "System", hint: "Follows your device and changes with it.", icon: Monitor },
-    { value: null, label: "Business default", hint: `Use ${ctx.tenant?.displayName}'s setting (currently ${LABEL[businessDefault]}).`, icon: Building2 },
+    { value: null, label: "Business Default", hint: `Use ${ctx.tenant?.displayName}'s setting (currently ${LABEL[businessDefault]}).`, icon: Building2 },
   ];
   const choose = async (v: Appearance | null) => {
     setBusy(true);

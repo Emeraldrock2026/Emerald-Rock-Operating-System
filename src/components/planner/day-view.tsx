@@ -48,7 +48,7 @@ export function DayView(props: {
           <div className="flex flex-wrap justify-end gap-2 pt-1">
             {props.canEdit ? (
               <Button asChild variant="outline" size="sm">
-                <Link to="/t/$tenantId/planner" params={{ tenantId: props.tenantId }} search={{ from: startOfWeek(date) }}>Edit in the Planner <ArrowRight className="size-4" aria-hidden /></Link>
+                <Link to="/t/$tenantId/planner" params={{ tenantId: props.tenantId }} search={{ from: startOfWeek(date) }}>Edit In The Planner <ArrowRight className="size-4" aria-hidden /></Link>
               </Button>
             ) : null}
             <Button type="button" size="sm" onClick={props.onClose}>Close</Button>

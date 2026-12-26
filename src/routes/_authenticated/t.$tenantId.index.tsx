@@ -51,7 +51,7 @@ function HomePage() {
       </div>
       {me.data || canSeeTeam(access) || canSeeBusiness(access) ? (
         <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          {me.data ? <Link to="/t/$tenantId/people/me" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Open My space</Link> : null}
+          {me.data ? <Link to="/t/$tenantId/people/me" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Open My Space</Link> : null}
           {canSeeTeam(access) ? <Link to="/t/$tenantId/team" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Open My Team</Link> : null}
           {canSeeBusiness(access) ? <Link to="/t/$tenantId/overview" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Open My Business</Link> : null}
         </p>
@@ -80,7 +80,7 @@ function Failed({ what, retry }: { what: string; retry: () => void }) {
   return (
     <div role="alert" className="flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
       <span>{what} didn't load. Nothing has been changed.</span>
-      <Button type="button" variant="outline" size="sm" onClick={retry}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+      <Button type="button" variant="outline" size="sm" onClick={retry}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
     </div>
   );
 }
@@ -94,7 +94,7 @@ function Unlinked() {
       <p>Your login isn't linked to a person record, so there's no schedule to show for you.</p>
       {admin ? (
         <Button asChild variant="outline" size="sm" className="mt-3">
-          <Link to="/t/$tenantId/people" params={{ tenantId }}>Link your login in People <ArrowRight className="size-4" aria-hidden /></Link>
+          <Link to="/t/$tenantId/people" params={{ tenantId }}>Link Your Login In People <ArrowRight className="size-4" aria-hidden /></Link>
         </Button>
       ) : <p className="mt-1">Ask an Owner/Admin to link it in People.</p>}
     </div>
@@ -133,8 +133,8 @@ function MyDayCard({ today, me }: { today: string; me: Me }) {
   const summary = (d: DayPlan) => d.items.map((i) => label(i.project_id)?.reference).filter(Boolean).join(", ");
 
   return (
-    <Card id="my-day" title="Planned work" aside={canPlan && employeeId ? (
-      <Link to="/t/$tenantId/planner" params={{ tenantId }} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Open my plan</Link>
+    <Card id="my-day" title="Planned Work" aside={canPlan && employeeId ? (
+      <Link to="/t/$tenantId/planner" params={{ tenantId }} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Open My Plan</Link>
     ) : undefined}>
       {!canPlan ? <Quiet>Resource planning isn't switched on for this business, so there's no schedule to show.</Quiet>
         : me.isPending ? <Quiet>Loading your schedule…</Quiet>
@@ -184,7 +184,7 @@ function MyDayCard({ today, me }: { today: string; me: Me }) {
             ) : <p className="mt-3 text-xs text-muted-foreground">No further work is planned for you this week or next.</p>}
             {offLater.length ? (
               <div className="mt-4">
-                <h3 className="mb-1 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Not working</h3>
+                <h3 className="mb-1 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Not Working</h3>
                 <ul className="divide-y divide-border">
                   {offLater.slice(0, 8).map((o) => (
                     <li key={o.date} className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 py-1.5 text-sm">
@@ -265,7 +265,7 @@ function OutstandingCard({ me }: { me: Me }) {
       ) : null}
       {!loading && (items.length || reminders.length) ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          <Link to="/t/$tenantId/approvals" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">See all notifications</Link>
+          <Link to="/t/$tenantId/approvals" params={{ tenantId }} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">See All Notifications</Link>
         </p>
       ) : null}
     </Card>

@@ -29,7 +29,7 @@ export function MyBdCard({ today, employeeId }: { today: string; employeeId: str
     <section aria-labelledby="my-bd" className="rounded-lg border border-border bg-card p-5 shadow-card">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id="my-bd" className="font-display text-lg font-bold text-foreground">Projects: your actions</h2>
-        <Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ owner: employeeId }} className="shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline">Open pipeline</Link>
+        <Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ owner: employeeId }} className="shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline">Open Pipeline</Link>
       </div>
       {failed ? <p role="alert" className="text-sm text-destructive">Your opportunity actions didn't load. Nothing has been changed.</p>
         : opps.isPending || followUps.isPending ? <p className="text-sm text-muted-foreground">Checking your opportunities…</p>
@@ -68,7 +68,7 @@ export function MyWorkflowCard({ today, employeeId }: { today: string; employeeI
   const q = useQuery(overviewQuery(tenantId));
   const actions = myWorkflowActions(q.data ?? [], employeeId).filter((a) => !!a.project_id);
   return <section aria-labelledby="my-workflow" className="rounded-lg border bg-card p-5 shadow-card">
-    <h2 id="my-workflow" className="font-display text-xl font-semibold">My workflow actions</h2>
+    <h2 id="my-workflow" className="font-display text-xl font-semibold">My Workflow Actions</h2>
     {q.isLoading ? <p role="status" className="mt-3 text-sm">Loading your actions…</p> : q.error ? <p role="alert" className="mt-3 text-sm text-destructive">Unable to load your actions.</p> : !actions.length ? <p className="mt-3 text-sm text-muted-foreground">No project workflow actions assigned to you.</p> : <ul className="mt-4 space-y-3">{actions.map((a) => <li key={a.project_id} className="text-sm"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: a.project_id! }} search={{ tab: "workflow" }} className="font-medium text-primary underline">{currentAction(a)}</Link><p className="text-xs text-muted-foreground">{stageShort(a.stage)} · You{a.due ? ` · Due ${formatDateGB(a.due)}${a.due < today ? " · Overdue" : ""}` : " · No due date"}{a.on_hold ? " · On hold" : ""}</p></li>)}</ul>}
   </section>;
 }

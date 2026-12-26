@@ -61,19 +61,19 @@ function Conversations({ p, w, today }: { p: PersonPerformance; w: Who; today: s
         newId.current ??= crypto.randomUUID(); schedule.mutate({ id: newId.current, type, date });
       }}>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
-          <Field id="pc-type" label="Kind of conversation">
+          <Field id="pc-type" label="Kind Of Conversation">
             <select id="pc-type" className={SELECT} value={type} onChange={(e) => setType(e.target.value as MeetingType)}>
               {MEETING_TYPES.map((t) => <option key={t} value={t}>{`${AGENDAS[t].label} (${AGENDAS[t].minutes} min)`}</option>)}
             </select>
           </Field>
           <Field id="pc-date" label="Date"><Input id="pc-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Button type="submit" disabled={schedule.isPending}><CalendarPlus className="size-4" aria-hidden /> Schedule conversation</Button>
+          <Button type="submit" disabled={schedule.isPending}><CalendarPlus className="size-4" aria-hidden /> Schedule Conversation</Button>
         </div>
         <p className={HINT}>About {agenda.minutes} minutes. {agenda.summary} Nothing is added to anyone's calendar or emailed.</p>
       </form>
 
       <section aria-label="Outstanding commitments" className={CARD}>
-        <h3 className="font-display text-lg font-bold text-foreground">Outstanding commitments</h3>
+        <h3 className="font-display text-lg font-bold text-foreground">Outstanding Commitments</h3>
         <div className="mt-2 grid gap-4 sm:grid-cols-2">
           {(["employee", "manager"] as const).map((o) => (
             <div key={o}>
@@ -121,7 +121,7 @@ function MeetingCard({ m, p, w, today, onOpen }: { m: Meeting; p: PersonPerforma
   return (
     <div className="mt-3 space-y-4 border-t border-border pt-3">
       <section aria-label="Suggested agenda">
-        <h4 className={H3}>Suggested agenda · about {agenda.minutes} minutes</h4>
+        <h4 className={H3}>Suggested Agenda · About {agenda.minutes} Minutes</h4>
         <p className={HINT}>Timings and prompts are suggestions; use what helps. Nobody has to share anything personal.</p>
         <ol className="mt-2 space-y-1.5">
           {agenda.steps.map((s, i) => (
@@ -156,17 +156,17 @@ function MeetingCard({ m, p, w, today, onOpen }: { m: Meeting; p: PersonPerforma
           <Field id={`st-${m.id}`} label="Status">
             <select id={`st-${m.id}`} name="status" className={SELECT} defaultValue={m.status}>{Object.entries(MEETING_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           </Field>
-          <Field id={`ho-${m.id}`} label="Date held" hint="Used when the status is Held."><Input id={`ho-${m.id}`} name="held_on" type="date" max={today} defaultValue={m.held_on ?? ""} /></Field>
+          <Field id={`ho-${m.id}`} label="Date Held" hint="Used when the status is Held."><Input id={`ho-${m.id}`} name="held_on" type="date" max={today} defaultValue={m.held_on ?? ""} /></Field>
         </div>
         <div className="space-y-1.5">
           <p className="text-sm text-foreground">{recordSharingText(m, p.employee.full_name, p.viewer)}</p>
-          <Field id={`no-${m.id}`} label="Shared notes" hint={NOTES_HINT}><Textarea id={`no-${m.id}`} name="notes" rows={3} maxLength={Math.max(NOTES_MAX, m.notes.length)} defaultValue={m.notes} /></Field>
+          <Field id={`no-${m.id}`} label="Shared Notes" hint={NOTES_HINT}><Textarea id={`no-${m.id}`} name="notes" rows={3} maxLength={Math.max(NOTES_MAX, m.notes.length)} defaultValue={m.notes} /></Field>
         </div>
-        <Button type="submit" variant="outline" size="sm" disabled={save.isPending}>Save conversation</Button>
+        <Button type="submit" variant="outline" size="sm" disabled={save.isPending}>Save Conversation</Button>
       </form>
 
       <section aria-label="Agreed actions" className="border-t border-border pt-3">
-        <h4 className={H3}>Agreed actions</h4>
+        <h4 className={H3}>Agreed Actions</h4>
         {own.length === 0 ? <p className={`mt-1 ${HINT}`}>None recorded for this conversation.</p> : <ul aria-label="Actions from this conversation" className="mt-2 space-y-2">{own.map((a) => <ActionRow key={a.id} a={a} p={p} w={w} today={today} />)}</ul>}
         <form aria-label="Add an action" className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_10rem_auto] sm:items-end" onSubmit={(e) => {
           e.preventDefault(); const form = e.currentTarget; const f = new FormData(form); const description = String(f.get("description") ?? "").trim(); const due = String(f.get("due_on") ?? "");
@@ -175,29 +175,29 @@ function MeetingCard({ m, p, w, today, onOpen }: { m: Meeting; p: PersonPerforma
           add.mutate({ id: actionId.current, description, owner: String(f.get("owner") ?? "employee"), due_on: isDateOnly(due) ? due : null }, { onSuccess: () => form.reset() });
         }}>
           <Field id={`ad-${m.id}`} label="Action"><Input id={`ad-${m.id}`} name="description" maxLength={1000} /></Field>
-          <Field id={`ao-${m.id}`} label="Who will do it">
+          <Field id={`ao-${m.id}`} label="Who Will Do It">
             <select id={`ao-${m.id}`} name="owner" className={SELECT} defaultValue="employee">
               <option value="employee">{ownerLabel("employee", p.employee.full_name, p.viewer)}</option>
               <option value="manager">{ownerLabel("manager", p.employee.full_name, p.viewer)}</option>
             </select>
           </Field>
           <Field id={`au-${m.id}`} label="Due"><Input id={`au-${m.id}`} name="due_on" type="date" /></Field>
-          <Button type="submit" variant="outline" disabled={add.isPending}>Add action</Button>
+          <Button type="submit" variant="outline" disabled={add.isPending}>Add Action</Button>
         </form>
       </section>
 
       <section aria-label="Wrap up" className="border-t border-border pt-3">
-        <h4 className={H3}>Wrap up</h4>
+        <h4 className={H3}>Wrap Up</h4>
         {upcoming ? (
-          <p className="mt-1 text-sm text-foreground">Next conversation: {AGENDAS[upcoming.meeting_type].label} on <span className="font-mono">{formatDateGB(upcoming.scheduled_for)}</span>. <button type="button" className="font-semibold text-primary underline-offset-4 hover:underline" onClick={() => onOpen(upcoming.id)}>Open it</button></p>
+          <p className="mt-1 text-sm text-foreground">Next conversation: {AGENDAS[upcoming.meeting_type].label} on <span className="font-mono">{formatDateGB(upcoming.scheduled_for)}</span>. <button type="button" className="font-semibold text-primary underline-offset-4 hover:underline" onClick={() => onOpen(upcoming.id)}>Open It</button></p>
         ) : (
           <form aria-label="Schedule next check-in" className="mt-2 flex flex-wrap items-end gap-3" onSubmit={(e) => {
             e.preventDefault(); const problem = meetingProblem("check_in", nextDate, today);
             if (problem) { toast.error(problem); return; }
             nextId.current ??= crypto.randomUUID(); next.mutate({ id: nextId.current, date: nextDate });
           }}>
-            <Field id={`nx-${m.id}`} label="Next check-in" hint="Suggested two weeks on; change it to suit."><Input id={`nx-${m.id}`} type="date" className="w-44" value={nextDate} onChange={(e) => setNextDate(e.target.value)} /></Field>
-            <Button type="submit" variant="outline" disabled={next.isPending || hasUpcoming(p.meetings, today, m.id)}>Schedule next check-in</Button>
+            <Field id={`nx-${m.id}`} label="Next Check-in" hint="Suggested two weeks on; change it to suit."><Input id={`nx-${m.id}`} type="date" className="w-44" value={nextDate} onChange={(e) => setNextDate(e.target.value)} /></Field>
+            <Button type="submit" variant="outline" disabled={next.isPending || hasUpcoming(p.meetings, today, m.id)}>Schedule Next Check-in</Button>
           </form>
         )}
       </section>

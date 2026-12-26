@@ -64,7 +64,7 @@ export function DashboardCharts({ records, photos, reports, modules, period, tod
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         {modules.length ? (
-          <Card label="Open versus closed by register" title="Open versus closed" hint="All records to date. Click a bar to list its records." height={Math.max(200, oc.length * 28 + 60)}>
+          <Card label="Open Versus Closed By Register" title="Open Versus Closed" hint="All records to date. Click a bar to list its records." height={Math.max(200, oc.length * 28 + 60)}>
             <BarChart data={oc} layout="vertical" margin={{ left: 8, right: 12 }}>
               <CartesianGrid horizontal={false} stroke="var(--border)" />
               <XAxis type="number" allowDecimals={false} tick={axis} />
@@ -76,7 +76,7 @@ export function DashboardCharts({ records, photos, reports, modules, period, tod
           </Card>
         ) : null}
         {modules.length ? (
-          <Card label="Weekly raised and closed" title="Weekly trend" hint="Raised and closed per week (weeks start Monday) within the chosen period.">
+          <Card label="Weekly Raised And Closed" title="Weekly Trend" hint="Raised and closed per week (weeks start Monday) within the chosen period.">
             <BarChart data={trend} margin={{ right: 12 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis dataKey="name" tick={axis} /><YAxis allowDecimals={false} tick={axis} width={28} />
@@ -87,7 +87,7 @@ export function DashboardCharts({ records, photos, reports, modules, period, tod
           </Card>
         ) : null}
         {modules.length ? (
-          <Card label="Ageing of open items" title="Ageing of open items" hint="Open items by days since they were raised, as of today.">
+          <Card label="Ageing Of Open Items" title="Ageing Of Open Items" hint="Open items by days since they were raised, as of today.">
             <BarChart data={ageData} margin={{ right: 12 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis dataKey="name" tick={axis} /><YAxis allowDecimals={false} tick={axis} width={28} />
@@ -97,7 +97,7 @@ export function DashboardCharts({ records, photos, reports, modules, period, tod
           </Card>
         ) : null}
         {qaOn ? (
-          <Card label="QA results" title="QA inspections by result" hint="Current status of every inspection. Closed is shown separately because closing does not itself record a pass or fail.">
+          <Card label="QA Results" title="QA Inspections By Result" hint="Current status of every inspection. Closed is shown separately because closing does not itself record a pass or fail.">
             <BarChart data={qaData} margin={{ right: 12 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis dataKey="name" tick={axis} /><YAxis allowDecimals={false} tick={axis} width={28} />
@@ -109,7 +109,7 @@ export function DashboardCharts({ records, photos, reports, modules, period, tod
           </Card>
         ) : null}
         {photoData && photos ? (
-          <Card label="Photos uploaded per week" title="Photos uploaded" hint="Photos added per week within the chosen period.">
+          <Card label="Photos Uploaded Per Week" title="Photos Uploaded" hint="Photos added per week within the chosen period.">
             <BarChart data={photoData} margin={{ right: 12 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis dataKey="name" tick={axis} /><YAxis allowDecimals={false} tick={axis} width={28} />
@@ -119,7 +119,7 @@ export function DashboardCharts({ records, photos, reports, modules, period, tod
           </Card>
         ) : null}
         {reportData && reports ? (
-          <Card label="Reports issued per week" title="Reports issued" hint="Progress and delay report issues per week within the chosen period.">
+          <Card label="Reports Issued Per Week" title="Reports Issued" hint="Progress and delay report issues per week within the chosen period.">
             <BarChart data={reportData} margin={{ right: 12 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis dataKey="name" tick={axis} /><YAxis allowDecimals={false} tick={axis} width={28} />
@@ -131,7 +131,7 @@ export function DashboardCharts({ records, photos, reports, modules, period, tod
       </div>
 
       <details className="rounded-lg border bg-card p-3 text-sm">
-        <summary className="cursor-pointer text-xs text-muted-foreground">Show chart figures as a table</summary>
+        <summary className="cursor-pointer text-xs text-muted-foreground">Show Chart Figures As A Table</summary>
         <table className="mt-2 w-full text-xs">
           <thead><tr className="text-left text-muted-foreground"><th className="py-1">Register</th><th>Open</th><th>Closed</th></tr></thead>
           <tbody>{oc.map((r) => (
@@ -168,8 +168,8 @@ export function DashboardCharts({ records, photos, reports, modules, period, tod
               </ul>
               <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
                 <span>Showing {Math.min(limit, picked.items.length)} of {picked.items.length}</span>
-                {limit < picked.items.length ? <Button size="sm" variant="outline" onClick={() => setLimit((l) => l + PAGE)}>Show {Math.min(PAGE, picked.items.length - limit)} more</Button> : null}
-                {limit < picked.items.length ? <Button size="sm" variant="ghost" onClick={() => setLimit(picked.items.length)}>Show all</Button> : null}
+                {limit < picked.items.length ? <Button size="sm" variant="outline" onClick={() => setLimit((l) => l + PAGE)}>Show {Math.min(PAGE, picked.items.length - limit)} More</Button> : null}
+                {limit < picked.items.length ? <Button size="sm" variant="ghost" onClick={() => setLimit(picked.items.length)}>Show All</Button> : null}
               </div>
             </>
           )}

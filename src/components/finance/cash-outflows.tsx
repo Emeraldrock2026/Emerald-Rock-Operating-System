@@ -34,11 +34,11 @@ export function Outflows({ tenantId, today, timeZone, outflows }: { tenantId: st
         <div className="mt-2 flex flex-wrap gap-2">
           {o.status === "planned" ? (
             <>
-              <Button size="sm" onClick={() => setDoing({ kind: "pay", outflow: o })} aria-label={`Mark ${o.description} as paid`}>Mark paid</Button>
+              <Button size="sm" onClick={() => setDoing({ kind: "pay", outflow: o })} aria-label={`Mark ${o.description} as paid`}>Mark Paid</Button>
               <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "change", outflow: o })} aria-label={`Change ${o.description}`}>Change</Button>
               <Button size="sm" variant="ghost" onClick={() => setDoing({ kind: "cancel", outflow: o })} aria-label={`Cancel ${o.description}`}>Cancel</Button>
             </>
-          ) : o.status === "paid" ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "unpay", outflow: o })} aria-label={`Withdraw the payment of ${o.description}`}>Withdraw payment</Button> : null}
+          ) : o.status === "paid" ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "unpay", outflow: o })} aria-label={`Withdraw the payment of ${o.description}`}>Withdraw Payment</Button> : null}
         </div>
       </div>
       <p className="text-right font-semibold tabular-nums text-foreground">{gbp(o.status === "paid" && o.paid_amount !== null ? o.paid_amount : o.amount)}</p>
@@ -49,13 +49,13 @@ export function Outflows({ tenantId, today, timeZone, outflows }: { tenantId: st
     <div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <p className="min-w-0 text-sm text-muted-foreground">Money going out, by date. Nothing is added for you: enter salaries, tax, rent and other payments you want the forecast to count.</p>
-        <Button size="sm" onClick={() => setDoing({ kind: "add" })}><Plus className="size-4" aria-hidden />Add outflow</Button>
+        <Button size="sm" onClick={() => setDoing({ kind: "add" })}><Plus className="size-4" aria-hidden />Add Outflow</Button>
       </div>
       {planned.length ? <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-card px-4" aria-label="Planned outflows">{planned.map(row)}</ul>
         : <p className="mt-3 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No planned outflows entered, so the forecast shows no money going out.</p>}
       {done.length ? (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer font-semibold text-foreground">{`Paid and cancelled (${done.length})`}</summary>
+          <summary className="cursor-pointer font-semibold text-foreground">{`Paid And Cancelled (${done.length})`}</summary>
           <ul className="mt-2 divide-y divide-border rounded-lg border border-border bg-card px-4" aria-label="Paid and cancelled outflows">{done.map(row)}</ul>
         </details>
       ) : null}
@@ -110,10 +110,10 @@ function OutflowDialog({ tenantId, today, existing, onClose }: { tenantId: strin
     await saveOutflow(tenantId, { plannedDate: date, description: description.trim(), amount: value, paidOn: paid ? date : null }, existing, requestId);
   }, existing ? "Outflow changed. The earlier figures are kept in its history." : "Outflow added.", onClose);
   return (
-    <FormDialog title={existing ? "Change a planned outflow" : "Add an outflow"} submit={existing ? "Save change" : "Add outflow"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={existing ? "Change A Planned Outflow" : "Add An Outflow"} submit={existing ? "Save Change" : "Add Outflow"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description="The full amount leaving the bank, including any VAT. Nothing is paid or sent from here; this only records it for the forecast.">
-      <TextField id="of-desc" label="What it is for" value={description} onChange={setDescription} error={errors.description} maxLength={200} />
-      <TextField id="of-date" label={paid ? "Date paid" : "Date it is due to leave the bank"} type="date" value={date} onChange={setDate} error={errors.date} />
+      <TextField id="of-desc" label="What It Is For" value={description} onChange={setDescription} error={errors.description} maxLength={200} />
+      <TextField id="of-date" label={paid ? "Date Paid" : "Date it is due to leave the bank"} type="date" value={date} onChange={setDate} error={errors.date} />
       <TextField id="of-amount" label="Amount (£)" inputMode="decimal" value={amount} onChange={setAmount} error={errors.amount} />
       {existing ? null : (
         <div className="flex items-center gap-2">
@@ -139,10 +139,10 @@ function PayDialog({ tenantId, today, outflow, onClose }: { tenantId: string; to
     await setOutflowStatus(tenantId, outflow, "pay", date, value, "");
   }, "Marked as paid.", onClose);
   return (
-    <FormDialog title={`Mark as paid: ${outflow.description}`} submit="Mark paid" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={`Mark as paid: ${outflow.description}`} submit="Mark Paid" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description={`Planned for ${formatDateGB(outflow.planned_date)} at ${gbp(outflow.amount)}. Record what actually left the bank; the planned amount is kept beside it. No payment is made from here.`}>
-      <TextField id="pay-date" label="Date paid" type="date" max={today} value={date} onChange={setDate} error={errors.date} />
-      <TextField id="pay-amount" label="Amount paid (£)" inputMode="decimal" value={amount} onChange={setAmount} error={errors.amount} />
+      <TextField id="pay-date" label="Date Paid" type="date" max={today} value={date} onChange={setDate} error={errors.date} />
+      <TextField id="pay-amount" label="Amount Paid (£)" inputMode="decimal" value={amount} onChange={setAmount} error={errors.amount} />
     </FormDialog>
   );
 }
@@ -157,7 +157,7 @@ function ReasonDialog({ tenantId, action, outflow, onClose }: { tenantId: string
     await setOutflowStatus(tenantId, outflow, action, null, null, reason.trim());
   }, action === "unpay" ? "Payment withdrawn; it is planned again." : "Outflow cancelled and kept in the list.", onClose);
   return (
-    <FormDialog title={action === "unpay" ? `Withdraw the payment: ${outflow.description}` : `Cancel: ${outflow.description}`} submit={action === "unpay" ? "Withdraw payment" : "Cancel outflow"} destructive
+    <FormDialog title={action === "unpay" ? `Withdraw the payment: ${outflow.description}` : `Cancel: ${outflow.description}`} submit={action === "unpay" ? "Withdraw Payment" : "Cancel Outflow"} destructive
       pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description={action === "unpay" ? "Use this if it was marked paid by mistake. It goes back to planned and the change is kept in its history." : "It stops counting in the forecast and stays in the list as cancelled with your reason."}>
       <TextField id="of-reason" label="Reason" value={reason} onChange={setReason} error={error} maxLength={500} />

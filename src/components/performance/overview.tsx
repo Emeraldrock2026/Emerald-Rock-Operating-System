@@ -25,7 +25,7 @@ export function PerformanceOverview({ tenantId, today }: { tenantId: string; tod
       return (
         <div className="space-y-4">
           <p role="status" className="text-sm text-muted-foreground">{overviewScopeText(o.scope)}</p>
-          {o.scope === "none" ? <p><Link to="/t/$tenantId/people/me" params={{ tenantId }} search={{ section: "check-ins" }} className={LINK}>Open my check-ins in My Space <ArrowRight className="size-4" aria-hidden /></Link></p> : (
+          {o.scope === "none" ? <p><Link to="/t/$tenantId/people/me" params={{ tenantId }} search={{ section: "check-ins" }} className={LINK}>Open My Check-ins In My Space <ArrowRight className="size-4" aria-hidden /></Link></p> : (
             <>
               <section aria-label="Overview totals" className={CARD}>
                 <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -53,11 +53,11 @@ function PersonRow({ r, tenantId, quarter, today }: { r: PersonSummary; tenantId
         <Link to="/t/$tenantId/people/performance" params={{ tenantId }} search={{ person: p.id }} aria-label={`Open ${p.full_name}`} className={LINK}>Open <ArrowRight className="size-4" aria-hidden /></Link>
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-        <div><dt className={HINT}>Next meeting</dt><dd className={r.next ? "text-foreground" : "font-semibold text-warning-foreground"}>{r.next ? <><span className="font-mono">{formatDateGB(r.next.date)}</span> · {AGENDAS[r.next.type].label}</> : "None booked"}{r.missed ? <span className="block text-xs font-semibold text-destructive">{r.missed} past date still marked scheduled</span> : null}</dd></div>
-        <div><dt className={HINT}>Last held</dt><dd className="text-foreground">{p.last_held ? <span className="font-mono">{formatDateGB(p.last_held)}</span> : "None recorded"}</dd></div>
-        <div><dt className={HINT}>Open commitments</dt><dd className="text-foreground">{r.openEmployee} theirs · {r.openManager} manager{r.overdue ? <span className="block text-xs font-semibold text-destructive">{r.overdue} overdue</span> : null}</dd></div>
+        <div><dt className={HINT}>Next Meeting</dt><dd className={r.next ? "text-foreground" : "font-semibold text-warning-foreground"}>{r.next ? <><span className="font-mono">{formatDateGB(r.next.date)}</span> · {AGENDAS[r.next.type].label}</> : "None booked"}{r.missed ? <span className="block text-xs font-semibold text-destructive">{r.missed} past date still marked scheduled</span> : null}</dd></div>
+        <div><dt className={HINT}>Last Held</dt><dd className="text-foreground">{p.last_held ? <span className="font-mono">{formatDateGB(p.last_held)}</span> : "None recorded"}</dd></div>
+        <div><dt className={HINT}>Open Commitments</dt><dd className="text-foreground">{r.openEmployee} theirs · {r.openManager} manager{r.overdue ? <span className="block text-xs font-semibold text-destructive">{r.overdue} overdue</span> : null}</dd></div>
         <div><dt className={HINT}>Objectives</dt><dd className="text-foreground">{r.goalsActive} live{r.goalsOverdue ? <span className="block text-xs font-semibold text-destructive">{r.goalsOverdue} past target date</span> : null}</dd></div>
-        <div className="col-span-2"><dt className={HINT}>{quarter} review</dt><dd className="text-foreground">{p.review === "completed" ? "Completed" : p.review === "open" ? "Open" : "Not started"}</dd></div>
+        <div className="col-span-2"><dt className={HINT}>{quarter} Review</dt><dd className="text-foreground">{p.review === "completed" ? "Completed" : p.review === "open" ? "Open" : "Not started"}</dd></div>
       </dl>
       {p.actions.length ? (
         <ul aria-label={`${p.full_name} open commitments`} className="space-y-0.5 border-t border-border pt-2 text-sm">
@@ -81,8 +81,8 @@ export function PersonPerformanceView({ tenantId, employeeId, today }: { tenantI
           <p className="text-sm text-muted-foreground">{p.employee.job_title || "No job title set"} · {p.viewer === "manager" ? "You are their line manager: you see what has been shared with you." : p.viewer === "self" ? "These are your own records." : "You see these as an Owner/Admin."}</p>
         </div>
         <section aria-labelledby="pp-conv" className="space-y-3"><h3 id="pp-conv" className={H}>Conversations</h3><ConversationsSection tenantId={tenantId} employeeId={employeeId} today={today} /></section>
-        <section aria-labelledby="pp-rev" className="space-y-3"><h3 id="pp-rev" className={H}>Quarterly reviews</h3><ReviewsSection tenantId={tenantId} employeeId={employeeId} today={today} /></section>
-        <section aria-labelledby="pp-dev" className="space-y-3"><h3 id="pp-dev" className={H}>Development plan</h3><DevelopmentPlanSection tenantId={tenantId} employeeId={employeeId} today={today} /></section>
+        <section aria-labelledby="pp-rev" className="space-y-3"><h3 id="pp-rev" className={H}>Quarterly Reviews</h3><ReviewsSection tenantId={tenantId} employeeId={employeeId} today={today} /></section>
+        <section aria-labelledby="pp-dev" className="space-y-3"><h3 id="pp-dev" className={H}>Development Plan</h3><DevelopmentPlanSection tenantId={tenantId} employeeId={employeeId} today={today} /></section>
       </div>
     )}</Load>
   );

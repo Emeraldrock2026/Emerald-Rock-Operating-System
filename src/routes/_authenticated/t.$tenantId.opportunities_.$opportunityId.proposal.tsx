@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/opportunities_
 function ProposalPage() {
   const { ctx } = useTenant();
   if (!canSeeOpportunities(ctx.access)) {
-    return <NotPermitted title="Proposals are for Owner/Admins">Proposals show fees, so they are only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="Proposals Are For Owner/Admins">Proposals show fees, so they are only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   return <Loaded />;
 }
@@ -60,20 +60,20 @@ function Loaded() {
   const workflow = useQuery(commissionStateQuery(tenantId, { opportunityId }));
   const o = opps.data?.find((x) => x.id === opportunityId) ?? null;
   const contacts = useQuery({ ...clientContactsQuery(tenantId, o?.client_id), enabled: !!o });
-  const back = <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId }} search={keep} className="underline-offset-4 hover:underline">← Back to the enquiry</Link>;
+  const back = <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId }} search={keep} className="underline-offset-4 hover:underline">← Back To The Enquiry</Link>;
 
   const error = opps.error ?? clients.error ?? people.error ?? numbering.error ?? draft.error ?? revisions.error ?? master.error ?? workflow.error ?? contacts.error;
-  if (error) return <div className="max-w-3xl"><PageHeader title="Proposal and quotation" description={back} /><p role="alert" className="text-sm text-destructive">{friendlyError(error)}</p></div>;
+  if (error) return <div className="max-w-3xl"><PageHeader title="Proposal And Quotation" description={back} /><p role="alert" className="text-sm text-destructive">{friendlyError(error)}</p></div>;
   if (!opps.data || !clients.data || !people.data || !numbering.data || draft.data === undefined || !revisions.data || !master.data || !workflow.data || (o && !contacts.data)) {
-    return <div className="max-w-3xl"><PageHeader title="Proposal and quotation" description={back} /><p className="text-sm text-muted-foreground">Loading the proposal…</p></div>;
+    return <div className="max-w-3xl"><PageHeader title="Proposal And Quotation" description={back} /><p className="text-sm text-muted-foreground">Loading the proposal…</p></div>;
   }
-  if (!o || !ctx.tenant) return <div className="max-w-3xl"><PageHeader title="Proposal and quotation" description={back} /><p role="alert" className="text-sm text-foreground">That opportunity doesn't exist in this business, or you can't open it.</p></div>;
+  if (!o || !ctx.tenant) return <div className="max-w-3xl"><PageHeader title="Proposal And Quotation" description={back} /><p role="alert" className="text-sm text-foreground">That opportunity doesn't exist in this business, or you can't open it.</p></div>;
   // The proposal opens only once the commission has reached the Proposal stage. The database refuses a save or a final copy before then, whatever link was used.
   if (stageNo(workflow.data.stage) < stageNo("proposal") || workflow.data.on_hold) {
     return (
-      <div className="max-w-3xl"><PageHeader title="Proposal and quotation" description={back} />
+      <div className="max-w-3xl"><PageHeader title="Proposal And Quotation" description={back} />
         <section role="status" aria-label="Proposal locked" className="rounded-lg border border-border bg-card p-4 text-sm text-foreground">
-          <h2 className="font-display text-lg font-bold">{workflow.data.on_hold ? "This commission is on hold" : "The proposal is not open yet"}</h2>
+          <h2 className="font-display text-lg font-bold">{workflow.data.on_hold ? "This Commission Is On Hold" : "The Proposal Is Not Open Yet"}</h2>
           <p className="mt-1">{workflow.data.on_hold ? `It was put on hold${workflow.data.hold_reason ? `: ${workflow.data.hold_reason}` : "."} Take it off hold on the enquiry before working on the proposal.`
             : `This commission is at ${STAGE_LABEL[workflow.data.stage]}. Complete that stage on the enquiry's workflow first; stages are completed in order, and the proposal opens at the Proposal stage.`}</p>
           <p className="mt-2 text-muted-foreground">Nothing can be saved or made final from this page until then.</p>
@@ -84,7 +84,7 @@ function Loaded() {
   const me = people.data.find((p) => p.user_id === user.id);
   return (
     <div className="max-w-6xl">
-      <PageHeader title="Proposal and quotation" description={back} />
+      <PageHeader title="Proposal And Quotation" description={back} />
       <ProposalEditor
         tenantId={tenantId}
         opportunity={o}

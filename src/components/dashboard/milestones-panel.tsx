@@ -58,7 +58,7 @@ export function MilestonesPanel(p: Props) {
           <h2 className="text-sm font-semibold">Milestones</h2>
           <p className="text-xs text-muted-foreground">Variance is the actual date (or forecast, until achieved) compared with the current baseline, in calendar days. These dates are as entered; they are not a programme analysis or a critical-path assessment.</p>
         </div>
-        {p.canManage && !p.historicOnly ? <Button size="sm" onClick={() => setAdding(true)}>Add milestone</Button> : null}
+        {p.canManage && !p.historicOnly ? <Button size="sm" onClick={() => setAdding(true)}>Add Milestone</Button> : null}
       </div>
       {p.historicOnly ? <p className="mb-2 rounded-md border border-dashed p-2 text-xs text-muted-foreground">Programmes is switched off for this project. As a project admin you can look at milestones, but nothing can be changed.</p> : null}
       {rows.length ? <p className="mb-2 text-xs text-muted-foreground">{sum.total} milestones · {sum.achieved} achieved · {sum.late} forecast after baseline · {sum.stale} stale forecast{sum.stale === 1 ? "" : "s"} · {sum.noBaseline} without baseline</p> : null}
@@ -83,7 +83,7 @@ export function MilestonesPanel(p: Props) {
                   <span className="text-sm">{d(r.baseline_date)}</span>
                   <span className="ml-2 inline-flex gap-1">
                     {n ? <button type="button" className="underline" onClick={() => setHistory(r)}>History</button> : null}
-                    {p.canManage && !p.historicOnly ? <button type="button" className="underline" onClick={() => setRebase(r)}>{r.baseline_date ? "Re-baseline" : "Set baseline"}</button> : null}
+                    {p.canManage && !p.historicOnly ? <button type="button" className="underline" onClick={() => setRebase(r)}>{r.baseline_date ? "Re-baseline" : "Set Baseline"}</button> : null}
                   </span>
                 </div>
                 <DateCell label="Forecast" value={r.forecast_date} editable={editable && !r.actual_date} sub={r.forecast_updated_on ? `updated ${d(r.forecast_updated_on)}` : r.forecast_date ? "" : "Forecast not entered"}
@@ -100,7 +100,7 @@ export function MilestonesPanel(p: Props) {
       {history ? (
         <Dialog open onOpenChange={(o) => !o && setHistory(null)}>
           <DialogContent>
-            <DialogHeader><DialogTitle>Baseline history · {history.name}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Baseline History · {history.name}</DialogTitle></DialogHeader>
             <ol className="divide-y text-sm">
               {[...history.milestone_baselines].sort((a, b) => b.baseline_no - a.baseline_no).map((b) => (
                 <li key={b.id} className="py-2">
@@ -145,12 +145,12 @@ function AddDialog(p: Props & { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && p.onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Add milestone</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Add Milestone</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div><Label htmlFor="ms-name">Name</Label><Input id="ms-name" value={name} onChange={(e) => setName(e.target.value)} /></div>
-          <div><Label htmlFor="ms-base">Baseline date</Label><Input id="ms-base" type="date" value={baseline} onChange={(e) => setBaseline(e.target.value)} />
+          <div><Label htmlFor="ms-base">Baseline Date</Label><Input id="ms-base" type="date" value={baseline} onChange={(e) => setBaseline(e.target.value)} />
             <p className="mt-1 text-xs text-muted-foreground">Recorded as baseline 1. Later changes need Re-baseline with a reason.</p></div>
-          <div><Label htmlFor="ms-fc">Forecast date (optional)</Label><Input id="ms-fc" type="date" value={forecast} onChange={(e) => setForecast(e.target.value)} /></div>
+          <div><Label htmlFor="ms-fc">Forecast Date (Optional)</Label><Input id="ms-fc" type="date" value={forecast} onChange={(e) => setForecast(e.target.value)} /></div>
           <Button onClick={() => add.mutate()} disabled={!name.trim() || add.isPending}>Add</Button>
         </div>
       </DialogContent>
@@ -172,12 +172,12 @@ function RebaselineDialog({ row, onClose }: { row: Row; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>{row.baseline_date ? "Re-baseline" : "Set baseline"} · {row.name}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{row.baseline_date ? "Re-baseline" : "Set Baseline"} · {row.name}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           {row.baseline_date ? <p className="text-sm">Current baseline: {d(row.baseline_date)}. It will be kept in the history, not overwritten.</p> : null}
-          <div><Label htmlFor="rb-date">New baseline date</Label><Input id="rb-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
-          {row.baseline_date ? <div><Label htmlFor="rb-reason">Reason (required)</Label><Textarea id="rb-reason" value={reason} onChange={(e) => setReason(e.target.value)} /></div> : null}
-          <Button onClick={() => save.mutate()} disabled={!date || (!!row.baseline_date && !reason.trim()) || save.isPending}>Save baseline</Button>
+          <div><Label htmlFor="rb-date">New Baseline Date</Label><Input id="rb-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+          {row.baseline_date ? <div><Label htmlFor="rb-reason">Reason (Required)</Label><Textarea id="rb-reason" value={reason} onChange={(e) => setReason(e.target.value)} /></div> : null}
+          <Button onClick={() => save.mutate()} disabled={!date || (!!row.baseline_date && !reason.trim()) || save.isPending}>Save Baseline</Button>
         </div>
       </DialogContent>
     </Dialog>

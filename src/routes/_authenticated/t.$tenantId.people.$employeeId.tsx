@@ -68,7 +68,7 @@ function PersonPage() {
   const spaceItems = hrAdmin && e ? spaceSections(isSelf).filter((x) => x.value !== "summary") : [];
   const section = spaceItems.find((x) => x.value === search.section && isSpaceSection(x.value, isSelf))?.value ?? "details";
   const select = (v: string) => void navigate({ to: ".", search: v === "details" ? {} : { section: v } });
-  useSectionNav({ parent: "people", title: e?.full_name ?? "Person", items: spaceItems.length ? [{ value: "details", label: "Details & working hours" }, ...spaceItems] : [], active: section, onSelect: select });
+  useSectionNav({ parent: "people", title: e?.full_name ?? "Person", items: spaceItems.length ? [{ value: "details", label: "Details & Working Hours" }, ...spaceItems] : [], active: section, onSelect: select });
 
   const save = useMutation({
     mutationFn: async (patch: { full_name?: string; job_title?: string; email?: string | null; active?: boolean; user_id?: string | null }) => {
@@ -85,8 +85,8 @@ function PersonPage() {
   if (!e) {
     return (
       <PageHeader
-        title="Person not found"
-        description={<>This person doesn't exist in this business or you can't see them. <Link to="/t/$tenantId/people" params={{ tenantId }} className="underline">Back to People</Link></>}
+        title="Person Not Found"
+        description={<>This person doesn't exist in this business or you can't see them. <Link to="/t/$tenantId/people" params={{ tenantId }} className="underline">Back To People</Link></>}
       />
     );
   }
@@ -109,13 +109,13 @@ function PersonPage() {
     <>
       <PageHeader
         title={e.full_name}
-        description={<Link to="/t/$tenantId/people" params={{ tenantId }} className="underline-offset-4 hover:underline">← All people</Link>}
+        description={<Link to="/t/$tenantId/people" params={{ tenantId }} className="underline-offset-4 hover:underline">← All People</Link>}
         actions={
           <>
             <StatusBadge tone={e.active ? "ok" : "off"}>{e.active ? "Active" : "Inactive"}</StatusBadge>
             {manage ? (
               <Button variant="outline" onClick={toggleActive} disabled={save.isPending}>
-                {e.active ? "Mark inactive" : "Reactivate"}
+                {e.active ? "Mark Inactive" : "Reactivate"}
               </Button>
             ) : null}
           </>
@@ -128,24 +128,24 @@ function PersonPage() {
           <EmployeeSpace v={{ tenantId, today, employee: e, isSelf, isAdmin: hrAdmin }} section={section} onSelect={select} />
         </div>
       ) : null}
-      {section === "details" && spaceItems.length ? <SectionHeading label="Details & working hours" /> : null}
+      {section === "details" && spaceItems.length ? <SectionHeading label="Details & Working Hours" /> : null}
       <div className={section === "details" ? "grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]" : "hidden"}>
         <section aria-labelledby="details-h" className="space-y-4">
           <h2 id="details-h" className="text-sm font-semibold">Details</h2>
           <form key={e.version} onSubmit={submitDetails} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="full_name">Full name</Label>
+              <Label htmlFor="full_name">Full Name</Label>
               <Input id="full_name" name="full_name" defaultValue={e.full_name} required maxLength={200} disabled={!manage} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="job_title">Job title</Label>
+              <Label htmlFor="job_title">Job Title</Label>
               <Input id="job_title" name="job_title" defaultValue={e.job_title} maxLength={200} disabled={!manage} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
               <Input id="email" name="email" type="email" defaultValue={e.email ?? ""} disabled={!manage} />
             </div>
-            {manage ? <Button type="submit" disabled={save.isPending}>Save details</Button> : null}
+            {manage ? <Button type="submit" disabled={save.isPending}>Save Details</Button> : null}
           </form>
           {isAdmin ? (
             <div className="space-y-1.5 border-t pt-4">
@@ -154,7 +154,7 @@ function PersonPage() {
                 const login = access.data.find((m) => m.user_id === e.user_id);
                 return (
                   <div className="mb-3 space-y-2">
-                    <h3 className="text-sm font-semibold">OS access</h3>
+                    <h3 className="text-sm font-semibold">OS Access</h3>
                     <div className="flex flex-wrap items-center gap-2">
                       <LoginBadge state={state} />
                       <InviteToOs tenantId={tenantId} person={e} members={access.data} people={employees.data ?? []} />
@@ -170,7 +170,7 @@ function PersonPage() {
                   </div>
                 );
               })() : null}
-              <Label htmlFor="login">Linked login</Label>
+              <Label htmlFor="login">Linked Login</Label>
               <Select value={e.user_id ?? NO_LOGIN} onValueChange={(v) => save.mutate({ user_id: v === NO_LOGIN ? null : v })}>
                 <SelectTrigger id="login"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -189,7 +189,7 @@ function PersonPage() {
         </section>
 
         <section aria-labelledby="hours-h" className="space-y-4">
-          <h2 id="hours-h" className="text-sm font-semibold">Working hours</h2>
+          <h2 id="hours-h" className="text-sm font-semibold">Working Hours</h2>
           <p className="text-sm text-muted-foreground">
             Each pattern applies from its start date until the next one begins. Adding a pattern never changes earlier weeks, so past planning stays as it was.
           </p>
@@ -281,10 +281,10 @@ function AddPattern({ tenantId, employeeId, existing, today, current }: {
   };
   return (
     <form onSubmit={submit} className="space-y-3 rounded-md border p-4">
-      <h3 className="text-sm font-semibold">Change working hours from a date</h3>
+      <h3 className="text-sm font-semibold">Change Working Hours From A Date</h3>
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="from">Applies from</Label>
+          <Label htmlFor="from">Applies From</Label>
           <Input id="from" type="date" value={from} onChange={(ev) => setFrom(ev.target.value)} required className="w-44" />
         </div>
         {DAY_LABELS.map((d, i) => (
@@ -294,7 +294,7 @@ function AddPattern({ tenantId, employeeId, existing, today, current }: {
               value={hours[i]} onChange={(ev) => setHours((hs) => hs.map((h, j) => (j === i ? ev.target.value : h)))} />
           </div>
         ))}
-        <Button type="submit" disabled={add.isPending}>{add.isPending ? "Saving…" : "Add pattern"}</Button>
+        <Button type="submit" disabled={add.isPending}>{add.isPending ? "Saving…" : "Add Pattern"}</Button>
       </div>
       <p className="text-xs text-muted-foreground">Week total: {weeklyTotal(hours.map((h) => Number(h) || 0) as never).toFixed(2)} hours</p>
     </form>

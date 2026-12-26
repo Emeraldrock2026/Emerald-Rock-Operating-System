@@ -10,7 +10,7 @@ export function NotPermitted({ title, children }: { title: string; children: str
       <h1 className="text-lg font-semibold text-foreground">{title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{children}</p>
       <Button asChild className="mt-4">
-        <Link to="/t/$tenantId" params={{ tenantId }}>Back to My Day</Link>
+        <Link to="/t/$tenantId" params={{ tenantId }}>Back To My Day</Link>
       </Button>
     </div>
   );

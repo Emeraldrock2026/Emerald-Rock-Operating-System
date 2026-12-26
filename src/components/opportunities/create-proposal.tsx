@@ -25,7 +25,7 @@ export function CreateProposalButton({ clientId, clientActive = true, variant = 
   if (!canSeeOpportunities(ctx.access)) return null;
   return (
     <>
-      <Button variant={variant} size={size} onClick={() => setOpen(true)}><FilePlus2 className="size-4" aria-hidden />Create proposal</Button>
+      <Button variant={variant} size={size} onClick={() => setOpen(true)}><FilePlus2 className="size-4" aria-hidden />Create Proposal</Button>
       {open ? <CreateProposalDialog tenantId={tenantId} {...(clientId ? { clientId, clientActive } : {})} onClose={() => setOpen(false)} /> : null}
     </>
   );
@@ -46,14 +46,14 @@ function CreateProposalDialog({ tenantId, clientId, clientActive = true, onClose
   const error = opps.error ?? drafts.error;
 
   if (adding) {
-    return <OpportunityFormDialog tenantId={tenantId} existing={null} {...(clientId ? { defaultClient: clientId } : {})} lookups={lookups} submitLabel="Add and start proposal" onClose={() => setAdding(false)}
+    return <OpportunityFormDialog tenantId={tenantId} existing={null} {...(clientId ? { defaultClient: clientId } : {})} lookups={lookups} submitLabel="Add And Start Proposal" onClose={() => setAdding(false)}
       onSaved={(id) => { onClose(); void navigate({ to: "/t/$tenantId/opportunities/$opportunityId/proposal", params: { tenantId, opportunityId: id } }); }} />;
   }
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create proposal</DialogTitle>
+          <DialogTitle>Create Proposal</DialogTitle>
           <DialogDescription>{clientId ? `Choose the open opportunity with ${lookups.clientName(clientId)} that the proposal is for, or start a new one.` : "Choose the open opportunity the proposal is for, or start a new one."} Nothing is saved until you save it yourself, and no project number is issued here.</DialogDescription>
         </DialogHeader>
         {error ? <p role="alert" className="text-sm text-destructive">{friendlyError(error)}</p>
@@ -68,7 +68,7 @@ function CreateProposalDialog({ tenantId, clientId, clientActive = true, onClose
                     <div className="mt-1 flex flex-wrap items-center gap-1.5"><StageBadge stage={o.stage} />{hasDraft ? <span className="text-xs font-medium text-foreground">Draft saved</span> : null}</div>
                   </div>
                   <Button asChild size="sm" variant={hasDraft ? "default" : "outline"}>
-                    <Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }} aria-label={`${hasDraft ? "Resume draft" : "Start proposal"}: ${o.title}`}>{hasDraft ? "Resume draft" : "Start proposal"}</Link>
+                    <Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }} aria-label={`${hasDraft ? "Resume draft" : "Start proposal"}: ${o.title}`}>{hasDraft ? "Resume Draft" : "Start Proposal"}</Link>
                   </Button>
                 </li>
               ))}
@@ -76,7 +76,7 @@ function CreateProposalDialog({ tenantId, clientId, clientActive = true, onClose
           ) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">{clientId ? "There are no open opportunities with this client yet." : "There are no open opportunities yet."} {clientActive ? "Start a new one to write its proposal." : "This client is inactive, so reactivate them before recording new work."}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          {clientActive ? <Button variant={choices.length ? "outline" : "default"} onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Start a new opportunity</Button> : null}
+          {clientActive ? <Button variant={choices.length ? "outline" : "default"} onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Start A New Opportunity</Button> : null}
         </div>
       </DialogContent>
     </Dialog>

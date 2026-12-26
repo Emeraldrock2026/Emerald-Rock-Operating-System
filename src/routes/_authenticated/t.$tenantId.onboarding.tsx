@@ -82,15 +82,15 @@ function OnboardingPage() {
   const reviewing = list.data?.find((o) => o.id === review) ?? null;
 
   if (!allowed) {
-    return <NotPermitted title="Client onboarding is for Owner/Admins">Onboarding creates clients and opportunities, so it is only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="Client Onboarding Is For Owner/Admins">Onboarding creates clients and opportunities, so it is only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   const rows = (list.data ?? []).filter((o) => !only || o.for_opportunity_id === only || o.result_opportunity_id === only);
   const waiting = rows.filter((o) => o.status === "submitted").length;
   return (
     <div className="max-w-4xl">
-      <PageHeader title="Client onboarding" breadcrumb={only ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: only }} className="hover:underline">← Back to the enquiry</Link> : <Link to="/t/$tenantId/projects" params={{ tenantId }} className="hover:underline">Project Register</Link>}
+      <PageHeader title="Client Onboarding" breadcrumb={only ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: only }} className="hover:underline">← Back To The Enquiry</Link> : <Link to="/t/$tenantId/projects" params={{ tenantId }} className="hover:underline">Project Register</Link>}
         description="Invite a client to complete the onboarding form by a personal link. What they send is held here until you review and approve it; nothing reaches clients, contacts or opportunities before that, and nothing is emailed by the system."
-        actions={(!only || (!!enquiry && !rows.some((o) => !["revoked", "expired"].includes(o.status)))) ? <Button onClick={() => setStarting(true)}><UserPlus className="size-4" aria-hidden />{only ? "Start onboarding for this enquiry" : "Start onboarding"}</Button> : undefined} />
+        actions={(!only || (!!enquiry && !rows.some((o) => !["revoked", "expired"].includes(o.status)))) ? <Button onClick={() => setStarting(true)}><UserPlus className="size-4" aria-hidden />{only ? "Start Onboarding For This Enquiry" : "Start Onboarding"}</Button> : undefined} />
       {only ? <p className="mb-3 text-sm text-foreground">This form is for <span className="font-medium">{enquiry?.title ?? "this enquiry"}</span>. Approval links it to the original enquiry and client; no second enquiry or reference is created.</p> : null}
       {list.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(list.error)}</p> : null}
       {list.isPending ? <p className="text-sm text-muted-foreground">Loading onboarding…</p> : null}
@@ -117,12 +117,12 @@ function OnboardingPage() {
               {status === "corrections" && o.correction_note ? <p className="mt-1 text-sm text-foreground">Asked to correct: {o.correction_note}</p> : null}
               {status === "revoked" && o.revoke_reason ? <p className="mt-1 text-sm text-foreground">Withdrawn: {o.revoke_reason}</p> : null}
               <div className="mt-3 flex flex-wrap gap-2">
-                {status === "submitted" ? <Button size="sm" onClick={() => setReview(o.id)}>Review form</Button> : null}
-                {o.form && status !== "submitted" ? <Button size="sm" variant="outline" onClick={() => setReview(o.id)}>View form</Button> : null}
-                {status === "invited" || status === "corrections" || status === "expired" ? <Button size="sm" variant="outline" disabled={fresh.isPending} onClick={() => fresh.mutate(o)}>Make a new link</Button> : null}
+                {status === "submitted" ? <Button size="sm" onClick={() => setReview(o.id)}>Review Form</Button> : null}
+                {o.form && status !== "submitted" ? <Button size="sm" variant="outline" onClick={() => setReview(o.id)}>View Form</Button> : null}
+                {status === "invited" || status === "corrections" || status === "expired" ? <Button size="sm" variant="outline" disabled={fresh.isPending} onClick={() => fresh.mutate(o)}>Make A New Link</Button> : null}
                 {status === "invited" || status === "corrections" || status === "expired" || status === "submitted" ? <Button size="sm" variant="outline" onClick={() => setWithdraw(o)}>Withdraw</Button> : null}
-                {o.result_client_id ? <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/clients/$clientId" params={{ tenantId, clientId: o.result_client_id }}>Open client</Link></Button> : null}
-                {o.result_opportunity_id ? <Button asChild size="sm"><Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: o.result_opportunity_id }}>Continue the enquiry</Link></Button> : null}
+                {o.result_client_id ? <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/clients/$clientId" params={{ tenantId, clientId: o.result_client_id }}>Open Client</Link></Button> : null}
+                {o.result_opportunity_id ? <Button asChild size="sm"><Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: o.result_opportunity_id }}>Continue The Enquiry</Link></Button> : null}
               </div>
             </li>
           );
@@ -160,7 +160,7 @@ function StartDialog({ tenantId, clients, enquiry, onClose, onCreated }: { tenan
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader><DialogTitle>Start onboarding</DialogTitle>
+        <DialogHeader><DialogTitle>Start Onboarding</DialogTitle>
           <DialogDescription>This makes a personal link to the onboarding form, valid for {ONBOARD_DAYS} days. You share the link yourself; nothing is sent by the system and no client is created yet.</DialogDescription></DialogHeader>
         <form className="grid gap-4" noValidate onSubmit={(e) => { e.preventDefault(); go(); }}>
           <div className="grid gap-1"><Label htmlFor="so-kind">What is this for?</Label>
@@ -173,11 +173,11 @@ function StartDialog({ tenantId, clients, enquiry, onClose, onCreated }: { tenan
               <SelectTrigger id="so-client"><SelectValue placeholder={active.length ? "Choose a client" : "No active clients yet"} /></SelectTrigger>
               <SelectContent>{active.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
             </Select></div> : null}
-          <div className="grid gap-1"><Label htmlFor="so-name">Person's name</Label><Input id="so-name" maxLength={120} value={name} onChange={(e) => { setName(e.target.value); setProblem(null); }} /></div>
+          <div className="grid gap-1"><Label htmlFor="so-name">Person's Name</Label><Input id="so-name" maxLength={120} value={name} onChange={(e) => { setName(e.target.value); setProblem(null); }} /></div>
           <div className="grid gap-1"><Label htmlFor="so-company">Company</Label><Input id="so-company" maxLength={200} value={company} onChange={(e) => { setCompany(e.target.value); setProblem(null); }} /></div>
           <div className="grid gap-1"><Label htmlFor="so-email">Email</Label><Input id="so-email" type="email" inputMode="email" maxLength={254} value={email} onChange={(e) => { setEmail(e.target.value); setProblem(null); }} /></div>
           {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
-          <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={create.isPending}>{create.isPending ? "Making the link…" : "Make the link"}</Button></DialogFooter>
+          <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={create.isPending}>{create.isPending ? "Making The Link…" : "Make The Link"}</Button></DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
@@ -192,12 +192,12 @@ function LinkDialog({ shown, business, onClose }: { shown: Shown; business: stri
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader><DialogTitle>Share this link with {shown.name}</DialogTitle>
+        <DialogHeader><DialogTitle>Share This Link With {shown.name}</DialogTitle>
           <DialogDescription>Copy it now: for security it is shown only once and can't be retrieved later. It works once and expires on {expiresOn}. If it is lost, make a new link, which cancels this one.</DialogDescription></DialogHeader>
-        <div className="grid gap-1"><Label htmlFor="ol-link">Personal onboarding link</Label><Input id="ol-link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" /></div>
+        <div className="grid gap-1"><Label htmlFor="ol-link">Personal Onboarding Link</Label><Input id="ol-link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" /></div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void copy()}><Copy className="size-4" aria-hidden />Copy link</Button>
-          <Button asChild variant="outline"><a href={emailDraft({ to: shown.to, name: shown.name, business, link, expiresOn })}><Mail className="size-4" aria-hidden />Open an email draft</a></Button>
+          <Button onClick={() => void copy()}><Copy className="size-4" aria-hidden />Copy Link</Button>
+          <Button asChild variant="outline"><a href={emailDraft({ to: shown.to, name: shown.name, business, link, expiresOn })}><Mail className="size-4" aria-hidden />Open An Email Draft</a></Button>
         </div>
         <p className="text-xs text-muted-foreground">The email draft opens in your own email program for you to check and send. The system sends nothing.</p>
         <DialogFooter><Button variant="outline" onClick={onClose}>Done</Button></DialogFooter>
@@ -216,7 +216,7 @@ function WithdrawDialog({ tenantId, o, onClose, onDone }: { tenantId: string; o:
         <DialogHeader><DialogTitle>Withdraw this onboarding?</DialogTitle><DialogDescription>The link for {o.invitee_name} stops working straight away{o.status === "submitted" ? " and the submitted form will not be approved" : ""}. This can't be undone; the record is kept.</DialogDescription></DialogHeader>
         <div className="grid gap-1"><Label htmlFor="ow-reason">Reason</Label><Textarea id="ow-reason" rows={2} maxLength={500} value={reason} onChange={(e) => { setReason(e.target.value); setProblem(null); }} /></div>
         {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
-        <DialogFooter><Button variant="outline" onClick={onClose}>Keep it</Button>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Keep It</Button>
           <Button variant="destructive" disabled={run.isPending} onClick={() => (reason.trim().length < 3 ? setProblem("Say why this is being withdrawn.") : run.mutate())}>Withdraw</Button></DialogFooter>
       </DialogContent>
     </Dialog>
@@ -309,14 +309,14 @@ function ReviewDialog({ tenantId, o, clients, opportunities, business, colour, t
             <p className="text-sm text-foreground">Approved. {result.clientCreated ? "A new client was created" : "The form was linked to the existing client"}, {result.contactsAdded} {result.contactsAdded === 1 ? "contact was" : "contacts were"} added
               {result.contactsExisting ? ` and ${result.contactsExisting} already on record ${result.contactsExisting === 1 ? "was" : "were"} left unchanged` : ""}{result.opportunityId ? result.linked ? ", and the form was linked to the original enquiry (no new enquiry or reference)" : `, and an enquiry was created with the project and scope filled in${result.reference ? ` (reference ${result.reference})` : ""}` : ""}.</p>
             <div className="flex flex-wrap gap-2">
-              <Button asChild variant="outline"><Link to="/t/$tenantId/clients/$clientId" params={{ tenantId, clientId: result.clientId }}>Open client</Link></Button>
-              {result.opportunityId ? <Button asChild><Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: result.opportunityId }}>Continue the enquiry</Link></Button> : null}
+              <Button asChild variant="outline"><Link to="/t/$tenantId/clients/$clientId" params={{ tenantId, clientId: result.clientId }}>Open Client</Link></Button>
+              {result.opportunityId ? <Button asChild><Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: result.opportunityId }}>Continue The Enquiry</Link></Button> : null}
               <Button variant="outline" onClick={onClose}>Close</Button>
             </div>
           </div>
         ) : !form ? <p className="text-sm text-muted-foreground">Nothing has been submitted yet.</p> : (
           <div className="space-y-5">
-            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={pdf.isPending} onClick={() => pdf.mutate()}><Download className="size-4" aria-hidden />Download as PDF</Button></div>
+            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={pdf.isPending} onClick={() => pdf.mutate()}><Download className="size-4" aria-hidden />Download As PDF</Button></div>
             {sections.map((s) => (
               <section key={s.title} aria-label={s.title}>
                 <h3 className="text-sm font-semibold text-foreground">{s.title}</h3>
@@ -334,7 +334,7 @@ function ReviewDialog({ tenantId, o, clients, opportunities, business, colour, t
             ) : null}
             {canDecide && mode === "review" ? (
               <section aria-label="Decision" className="space-y-4 rounded-lg border bg-muted/40 p-4">
-                <h3 className="text-sm font-semibold text-foreground">Approve into your records</h3>
+                <h3 className="text-sm font-semibold text-foreground">Approve Into Your Records</h3>
                 {matches.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(matches.error)}</p> : null}
                 {likely.length ? (
                   <div role="note" className="rounded-md border border-warning/40 bg-warning-surface p-3 text-sm text-warning-foreground">
@@ -351,7 +351,7 @@ function ReviewDialog({ tenantId, o, clients, opportunities, business, colour, t
                 )}
                 {target === "new" ? (
                   <>
-                    <div className="grid gap-1"><Label htmlFor="or-name">New client name</Label><Input id="or-name" maxLength={200} value={clientName} onChange={(e) => { setClientName(e.target.value); setProblem(null); }} /></div>
+                    <div className="grid gap-1"><Label htmlFor="or-name">New Client Name</Label><Input id="or-name" maxLength={200} value={clientName} onChange={(e) => { setClientName(e.target.value); setProblem(null); }} /></div>
                     {likely.length ? <div className="flex items-start gap-2.5"><Checkbox id="or-different" checked={different} onCheckedChange={(c) => { setDifferent(c === true); setProblem(null); }} className="mt-0.5" /><Label htmlFor="or-different" className="text-sm font-normal leading-snug">I have checked: this is a different company from the possible duplicates above</Label></div> : null}
                   </>
                 ) : linked ? (
@@ -363,16 +363,16 @@ function ReviewDialog({ tenantId, o, clients, opportunities, business, colour, t
                         <Label htmlFor={`or-apply-${d.key}`} className="grid gap-0.5 text-sm font-normal leading-snug"><span className="font-medium">{d.label}</span><span className="break-words">Form: {d.submitted}</span><span className="break-words text-muted-foreground">Saved: {d.current || "nothing saved"}</span></Label>
                       </div>
                     ))}
-                    <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/clients/$clientId" params={{ tenantId, clientId: linked.id }}>Open client profile</Link></Button>
+                    <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/clients/$clientId" params={{ tenantId, clientId: linked.id }}>Open Client Profile</Link></Button>
                   </div>
                 ) : null}
                 <p className="text-sm text-muted-foreground">Contacts on the form are added to the client. A contact whose email is already on record is left exactly as it is.</p>
                 {o.for_opportunity_id ? <p className="text-sm font-medium text-foreground">This form links to the enquiry it was sent from. No second enquiry or reference is created.</p> : o.kind !== "update" ? (
                   <>
-                    {candidates.length ? <div className="grid gap-1"><Label htmlFor="or-link">Link to an existing enquiry</Label><select id="or-link" className="h-9 rounded-md border bg-background px-3 text-sm" value={linkOpp} onChange={(e) => { setLinkOpp(e.target.value); setMakeOpp(false); }}><option value="">Do not link an enquiry</option>{candidates.map((x) => <option key={x.id} value={x.id}>{x.reference ? `${x.reference} · ` : ""}{x.title}</option>)}</select></div> : null}
+                    {candidates.length ? <div className="grid gap-1"><Label htmlFor="or-link">Link To An Existing Enquiry</Label><select id="or-link" className="h-9 rounded-md border bg-background px-3 text-sm" value={linkOpp} onChange={(e) => { setLinkOpp(e.target.value); setMakeOpp(false); }}><option value="">Do not link an enquiry</option>{candidates.map((x) => <option key={x.id} value={x.id}>{x.reference ? `${x.reference} · ` : ""}{x.title}</option>)}</select></div> : null}
                     {!linkOpp ? <div className="flex items-start gap-2.5"><Checkbox id="or-opp" checked={makeOpp} onCheckedChange={(c) => setMakeOpp(c === true)} className="mt-0.5" /><Label htmlFor="or-opp" className="text-sm font-normal leading-snug">Create a new enquiry for new work (no new enquiry by default)</Label></div> : null}
                     {makeOpp && candidates.length ? <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={newWork} onChange={(e) => setNewWork(e.target.checked)} />I have checked this is new work, not one of the enquiries above.</label> : null}
-                    {makeOpp ? <div className="grid gap-1"><Label htmlFor="or-title">Opportunity title</Label><Input id="or-title" maxLength={200} value={title} onChange={(e) => { setTitle(e.target.value); setProblem(null); }} /></div> : null}
+                    {makeOpp ? <div className="grid gap-1"><Label htmlFor="or-title">Opportunity Title</Label><Input id="or-title" maxLength={200} value={title} onChange={(e) => { setTitle(e.target.value); setProblem(null); }} /></div> : null}
                     {makeOpp && numState !== "off" ? (
                       <div role="group" aria-label="Official reference" className="space-y-3 rounded-md border bg-card p-3">
                         <p className="text-sm text-muted-foreground">The new enquiry takes its official reference as it is created and keeps it whatever the outcome.</p>
@@ -402,19 +402,19 @@ function ReviewDialog({ tenantId, o, clients, opportunities, business, colour, t
                 {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
                 <div className="flex flex-wrap gap-2">
                   <Button disabled={approve.isPending || matches.isPending} onClick={goApprove}>{approve.isPending ? "Approving…" : "Approve"}</Button>
-                  <Button variant="outline" onClick={() => { setMode("correct"); setProblem(null); }}>Request corrections</Button>
+                  <Button variant="outline" onClick={() => { setMode("correct"); setProblem(null); }}>Request Corrections</Button>
                 </div>
               </section>
             ) : null}
             {canDecide && mode === "correct" ? (
               <section aria-label="Request corrections" className="space-y-3 rounded-lg border bg-muted/40 p-4">
-                <h3 className="text-sm font-semibold text-foreground">Request corrections</h3>
+                <h3 className="text-sm font-semibold text-foreground">Request Corrections</h3>
                 <p className="text-sm text-muted-foreground">The client sees your note above their earlier answers and submits again. You will get a new single-use link to share; this submission is kept.</p>
                 <div className="grid gap-1"><Label htmlFor="or-note">What needs correcting?</Label><Textarea id="or-note" rows={3} maxLength={2000} value={note} onChange={(e) => { setNote(e.target.value); setProblem(null); }} /></div>
                 {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
                 <div className="flex flex-wrap gap-2">
                   <Button disabled={sendBack.isPending} onClick={() => (note.trim().length < 3 ? setProblem("Say what needs correcting.") : sendBack.mutate())}>Send back and make a new link</Button>
-                  <Button variant="outline" onClick={() => { setMode("review"); setProblem(null); }}>Back to review</Button>
+                  <Button variant="outline" onClick={() => { setMode("review"); setProblem(null); }}>Back To Review</Button>
                 </div>
               </section>
             ) : null}

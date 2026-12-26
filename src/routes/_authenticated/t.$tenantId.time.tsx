@@ -63,8 +63,8 @@ function TimePage() {
 
   return (
     <div className="max-w-5xl">
-      <PageHeader title={tabs.find((t) => t.view === view)?.label ?? "My week"} description={view === "expenses" ? "Record what you spent or drove for work, attach the receipt and submit it for approval." : view === "client" ? "Ask a client to approve a project's time and expenses before they are invoiced. Internal approval is the default." : "Record the hours you actually worked each week. Planned hours come from the resource plan; only approved time reaches the client worklog."} />
-      {tabs.length > 1 ? <SectionHeading label={tabs.find((t) => t.view === view)?.label ?? "My week"} /> : null}
+      <PageHeader title={tabs.find((t) => t.view === view)?.label ?? "My Week"} description={view === "expenses" ? "Record what you spent or drove for work, attach the receipt and submit it for approval." : view === "client" ? "Ask a client to approve a project's time and expenses before they are invoiced. Internal approval is the default." : "Record the hours you actually worked each week. Planned hours come from the resource plan; only approved time reaches the client worklog."} />
+      {tabs.length > 1 ? <SectionHeading label={tabs.find((t) => t.view === view)?.label ?? "My Week"} /> : null}
       {view === "approvals" ? <Approvals />
         : view === "worklog" ? <Worklog key={`${search.project ?? ""}:${search.from ?? ""}:${search.to ?? ""}`} initial={{ project: search.project, from: search.from, to: search.to }} />
         : view === "hours" ? <ProjectHours /> : view === "expenses" ? <Expenses /> : view === "client" ? <ClientApproval /> : (

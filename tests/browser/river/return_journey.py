@@ -29,8 +29,8 @@ async def standalone(browser):
     w,c,page,errs=await start(browser)
     try:
         await page.goto(f'{B}/t/{T}/integrity',wait_until='domcontentloaded')
-        await expect(page.get_by_label('Revision (optional)',exact=True)).to_be_visible(timeout=60000)
-        await page.get_by_label('Revision (optional)',exact=True).fill('Rev B')
+        await expect(page.get_by_label('Revision (Optional)',exact=True)).to_be_visible(timeout=60000)
+        await page.get_by_label('Revision (Optional)',exact=True).fill('Rev B')
         await run_demo(page)
         counts=await result(page).get_by_role('list').first.inner_text()
         await page.get_by_role('button',name='Ask River',exact=True).click()
@@ -41,19 +41,19 @@ async def standalone(browser):
         await link.click()
         await shown(page)
         await expect(page.get_by_text(KEPT,exact=True)).to_be_visible()
-        await expect(page.get_by_label('Revision (optional)',exact=True)).to_have_value('Rev B')
+        await expect(page.get_by_label('Revision (Optional)',exact=True)).to_have_value('Rev B')
         assert await result(page).get_by_role('list').first.inner_text()==counts
         assert not w.asks,'going to River and back sent nothing to the AI'
         await no_sideways_scroll(page); await page.screenshot(path=str(OUT/f'returned-{W}.png'))
         passed('River shows a clear way back; the same result, counts and revision label are there on return, and nothing was shared')
 
         # The kept result still makes the real report, and the file itself was not kept.
-        async with page.expect_download() as d: await page.get_by_role('button',name='PDF report',exact=True).click()
+        async with page.expect_download() as d: await page.get_by_role('button',name='PDF Report',exact=True).click()
         pdf=Path(await (await d.value).path()).read_bytes()
         assert pdf[:5]==b'%PDF-' and len(pdf)>5000,len(pdf)
-        for name in ['Spreadsheet (CSV)','Full report (JSON)','Ask River','Clear result']: await in_view(page,page.get_by_role('button',name=name,exact=True))
+        for name in ['Spreadsheet (CSV)','Full Report (JSON)','Ask River','Clear Result']: await in_view(page,page.get_by_role('button',name=name,exact=True))
         await expect(page.get_by_text('5 activities · 4 relationships',exact=True)).to_have_count(0)
-        await page.get_by_role('button',name='Run check again',exact=True).click()
+        await page.get_by_role('button',name='Run Check Again',exact=True).click()
         await expect(page.get_by_role('alert').filter(has_text='Choose the current programme file again')).to_be_visible()
         await shown(page)
         await nothing_stored(page,c)
@@ -69,7 +69,7 @@ async def standalone(browser):
         passed('after returning and asking again, findings are still unshared until confirmed, and the result is still there')
 
         # Clear result, then reload.
-        await page.get_by_role('button',name='Clear result',exact=True).click()
+        await page.get_by_role('button',name='Clear Result',exact=True).click()
         await expect(page.get_by_role('heading',name=NONE,exact=True)).to_be_visible(); await expect(result(page)).to_have_count(0)
         nav=await main_nav(page); await nav.get_by_role('link',name='River',exact=True).click()
         await expect(page.get_by_role('complementary',name='Context',exact=True)).to_be_visible(); await expect(back(page)).to_have_count(0)
@@ -96,7 +96,7 @@ async def with_project(browser):
     reads=lambda: len([u for u in w.urls if u.startswith('projects?') and MINE in u])
     try:
         await page.goto(f'{B}/t/{T}/integrity?project={MINE}',wait_until='domcontentloaded')
-        await expect(page.get_by_label('Current programme',exact=True)).to_be_visible(timeout=60000)
+        await expect(page.get_by_label('Current Programme',exact=True)).to_be_visible(timeout=60000)
         await run_demo(page)
         await page.get_by_role('button',name='Ask River',exact=True).click()
         await expect(back(page)).to_have_attribute('href',re.compile(rf'/integrity\?project={MINE}$'))
@@ -113,7 +113,7 @@ async def with_project(browser):
         await page.get_by_role('button',name='Ask River',exact=True).click(); await expect(back(page)).to_be_visible()
         state['team']=False
         await back(page).click()
-        await expect(page.get_by_role('heading',name="This project isn't available to you",exact=True)).to_be_visible()
+        await expect(page.get_by_role('heading',name="This Project Isn't Available To You",exact=True)).to_be_visible()
         await expect(result(page)).to_have_count(0); await expect(page.get_by_text('64.96',exact=True)).to_have_count(0)
         state['team']=True
         nav=await main_nav(page); await nav.get_by_role('link',name='River',exact=True).click()
@@ -139,7 +139,7 @@ async def with_project(browser):
         await page.get_by_role('button',name='Ask River',exact=True).click(); await back(page).click(); await shown(page)
         if W<1024: await page.get_by_role('button',name='Menu',exact=True).click()
         await page.get_by_role('button',name=re.compile('^Account menu')).filter(visible=True).click()
-        await page.get_by_role('menuitem',name='Sign out',exact=True).click()
+        await page.get_by_role('menuitem',name='Sign Out',exact=True).click()
         await expect(page).to_have_url(re.compile('/auth'))
         # Back in the same tab without a reload (the made-up sign-in is still accepted): River holds no way back and no findings.
         await page.go_back()

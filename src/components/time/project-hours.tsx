@@ -21,7 +21,7 @@ function WorklogLink({ row, tenantId }: { row: HoursReviewRow; tenantId: string 
   return (
     <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ view: "worklog", project: row.project_id, from: range.from, to: range.to }}
       className="text-primary underline underline-offset-2">
-      Approved worklog{range.truncated ? " (latest year)" : ""}
+      Approved Worklog{range.truncated ? " (Latest Year)" : ""}
     </Link>
   );
 }
@@ -79,7 +79,7 @@ export function ProjectHours() {
                   <div><dt className="text-muted-foreground">Chargeable</dt><dd className="tabular-nums">{hrs(r.approved_chargeable)}</dd></div>
                   <div><dt className="text-muted-foreground">Non-chargeable</dt><dd className="tabular-nums">{hrs(r.approved_non_chargeable)}</dd></div>
                   <div><dt className="text-muted-foreground">Remaining</dt><dd className="tabular-nums">{signed(hoursPosition(r.budget_hours, r.approved_hours).remaining)}</dd></div>
-                  <div><dt className="text-muted-foreground">Not approved</dt><dd className="tabular-nums"><Unapproved row={r} /></dd></div>
+                  <div><dt className="text-muted-foreground">Not Approved</dt><dd className="tabular-nums"><Unapproved row={r} /></dd></div>
                 </dl>
                 <p className="mt-3"><WorklogLink row={r} tenantId={tenantId} /></p>
               </li>

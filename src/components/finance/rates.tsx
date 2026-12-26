@@ -23,11 +23,11 @@ const perHour = (n: number) => `${formatGBP(Math.round(n * 100) / 100)}/h`;
 const hours = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })} h`;
 
 const FIELDS: readonly { key: keyof RateForm; label: string; hint?: string }[] = [
-  { key: "annual_salary", label: "Annual salary (£)" },
-  { key: "employer_ni", label: "Employer NI for the year (£)", hint: "Your own figure. Nothing is calculated for you." },
-  { key: "employer_pension", label: "Employer pension for the year (£)" },
+  { key: "annual_salary", label: "Annual Salary (£)" },
+  { key: "employer_ni", label: "Employer NI For The Year (£)", hint: "Your own figure. Nothing is calculated for you." },
+  { key: "employer_pension", label: "Employer Pension For The Year (£)" },
   { key: "other_costs", label: "Benefits and other costs for the year (£)", hint: "Enter 0 if there are none." },
-  { key: "annual_productive_hours", label: "Productive hours in a year", hint: "Hours you expect this person to work on jobs in a year." },
+  { key: "annual_productive_hours", label: "Productive Hours In A Year", hint: "Hours you expect this person to work on jobs in a year." },
   { key: "charge_out_rate", label: "Charge-out rate per hour, excluding VAT (£)" },
 ];
 
@@ -86,8 +86,8 @@ export function Rates() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction disabled={remove.isPending} onClick={(e) => { e.preventDefault(); if (removing) remove.mutate(removing.rate); }}>Remove rate</AlertDialogAction>
+            <AlertDialogCancel>Keep It</AlertDialogCancel>
+            <AlertDialogAction disabled={remove.isPending} onClick={(e) => { e.preventDefault(); if (removing) remove.mutate(removing.rate); }}>Remove Rate</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -113,7 +113,7 @@ function PersonRates({ person, rates, today, tenantId, timeZone, onAdd, onCorrec
           <p className="truncate text-sm text-muted-foreground">{person.job_title || "No job title"}{person.active ? "" : " · Inactive"}</p>
         </div>
         <Button type="button" size="sm" variant={s.current ? "outline" : "default"} onClick={() => onAdd(s.all[0] ?? null)} aria-label={`Add a rate for ${person.full_name}`}>
-          <Plus className="size-4" aria-hidden /> {s.all.length ? "New rate" : "Set rate"}
+          <Plus className="size-4" aria-hidden /> {s.all.length ? "New Rate" : "Set Rate"}
         </Button>
       </div>
       <div className="mt-3">
@@ -122,9 +122,9 @@ function PersonRates({ person, rates, today, tenantId, timeZone, onAdd, onCorrec
             <StatusBadge tone="ok">{`Rate from ${formatDateGB(s.current.effective_from)}`}</StatusBadge>
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
               <Figure label="Charge-out, ex VAT" value={perHour(s.current.charge_out_rate)} />
-              <Figure label="Loaded labour rate" value={perHour(s.current.loaded_hourly_rate)} />
-              <Figure label="Annual cost" value={formatGBP(s.current.annual_cost)} />
-              <Figure label="Productive hours a year" value={hours(s.current.annual_productive_hours)} />
+              <Figure label="Loaded Labour Rate" value={perHour(s.current.loaded_hourly_rate)} />
+              <Figure label="Annual Cost" value={formatGBP(s.current.annual_cost)} />
+              <Figure label="Productive Hours A Year" value={hours(s.current.annual_productive_hours)} />
             </dl>
           </>
         ) : <StatusBadge tone="paused">{s.next ? `No rate until ${formatDateGB(s.next.effective_from)}` : "No rate set"}</StatusBadge>}
@@ -133,7 +133,7 @@ function PersonRates({ person, rates, today, tenantId, timeZone, onAdd, onCorrec
       {s.all.length || open ? (
         <div className="mt-4 border-t border-border pt-3">
           <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="rounded text-sm font-medium text-primary underline underline-offset-2 outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-            {open ? "Hide rates and history" : `All rates and history (${s.all.length})`}
+            {open ? "Hide Rates And History" : `All Rates And History (${s.all.length})`}
           </button>
           {open ? (
             <div className="mt-3 space-y-4">
@@ -150,11 +150,11 @@ function PersonRates({ person, rates, today, tenantId, timeZone, onAdd, onCorrec
                     <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
                       <Figure label="Salary" value={formatGBP(r.annual_salary)} />
                       <Figure label="Employer NI" value={formatGBP(r.employer_ni)} />
-                      <Figure label="Employer pension" value={formatGBP(r.employer_pension)} />
-                      <Figure label="Benefits and other" value={formatGBP(r.other_costs)} />
-                      <Figure label="Annual cost" value={formatGBP(r.annual_cost)} />
-                      <Figure label="Productive hours" value={hours(r.annual_productive_hours)} />
-                      <Figure label="Loaded labour rate" value={perHour(r.loaded_hourly_rate)} />
+                      <Figure label="Employer Pension" value={formatGBP(r.employer_pension)} />
+                      <Figure label="Benefits And Other" value={formatGBP(r.other_costs)} />
+                      <Figure label="Annual Cost" value={formatGBP(r.annual_cost)} />
+                      <Figure label="Productive Hours" value={hours(r.annual_productive_hours)} />
+                      <Figure label="Loaded Labour Rate" value={perHour(r.loaded_hourly_rate)} />
                       <Figure label="Charge-out, ex VAT" value={perHour(r.charge_out_rate)} />
                     </dl>
                     {r.note ? <p className="mt-2 text-muted-foreground">Note: {r.note}</p> : null}
@@ -181,7 +181,7 @@ function History({ tenantId, employeeId, timeZone }: { tenantId: string; employe
   if (!rows.length) return null;
   return (
     <div>
-      <h4 className="text-sm font-semibold text-foreground">Change history</h4>
+      <h4 className="text-sm font-semibold text-foreground">Change History</h4>
       <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
         {rows.map((c) => {
           const v = c.new_values ?? c.old_values ?? {};
@@ -224,7 +224,7 @@ function RateDialog({ editing, tenantId, onClose }: { editing: Editing; tenantId
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{editing.rate ? "Correct rate" : "New rate"} for {editing.person.full_name}</DialogTitle>
+          <DialogTitle>{editing.rate ? "Correct Rate" : "New Rate"} For {editing.person.full_name}</DialogTitle>
           <DialogDescription>
             {editing.rate ? "Correcting changes the figures used for all work from this rate's start date. The earlier figures are kept in the history."
               : "The rate applies to work from its start date until a later rate starts. Earlier work keeps its own rate."}
@@ -234,14 +234,14 @@ function RateDialog({ editing, tenantId, onClose }: { editing: Editing; tenantId
           {field("effective_from", "Starts on", undefined, "date")}
           <div className="grid gap-4 sm:grid-cols-2">{FIELDS.map((f) => field(f.key, f.label, f.hint))}</div>
           <dl className="grid grid-cols-2 gap-4 rounded-md border border-border bg-muted/40 p-3 text-sm" aria-live="polite">
-            <Figure label="Annual cost" value={derived ? formatGBP(derived.annualCost) : "Fill in the costs"} />
-            <Figure label="Loaded labour rate" value={derived ? perHour(derived.loadedHourly) : "Fill in costs and hours"} />
+            <Figure label="Annual Cost" value={derived ? formatGBP(derived.annualCost) : "Fill in the costs"} />
+            <Figure label="Loaded Labour Rate" value={derived ? perHour(derived.loadedHourly) : "Fill in costs and hours"} />
             <p className="col-span-2 text-xs text-muted-foreground">Annual cost = salary + employer NI + employer pension + benefits and other. Loaded labour rate = annual cost ÷ productive hours.</p>
           </dl>
           {field("note", "Note (optional)")}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : editing.rate ? "Save correction" : "Save rate"}</Button>
+            <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : editing.rate ? "Save Correction" : "Save Rate"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

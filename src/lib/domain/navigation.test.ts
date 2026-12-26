@@ -48,7 +48,7 @@ describe("Area tabs", () => {
   it("gives Projects no competing tab strip: the register stands alone and the other tools sit behind More", () => {
     for (const c of [ctx("owner_admin"), ctx("resource_manager"), ctx("employee")]) expect(tabs("projects", c)).toEqual([]);
     const tools = (c: MembershipContext) => projectTools(c).map((t) => t.label);
-    expect(tools(ctx("owner_admin"))).toEqual(["Pipeline totals and follow-ups", "Clients", "Client onboarding", "Approval & signing", "Workload forecast", "Commission benchmark"]);
+    expect(tools(ctx("owner_admin"))).toEqual(["Pipeline Totals And Follow-ups", "Clients", "Client Onboarding", "Approval & Signing", "Workload Forecast", "Commission Benchmark"]);
     expect(tools(ctx("resource_manager"))).toEqual(["Clients"]);
     // The pipeline is for Owner/Admins only, even when a manager has commercial access.
     expect(tools(ctx("resource_manager", ALL, true))).toEqual(["Clients"]);
@@ -79,21 +79,21 @@ describe("Area tabs", () => {
     expect(backLink("/integrity")).toBeNull();
   });
   it("groups planner, team workload and timesheets under Resources", () => {
-    expect(tabs("resources", ctx("owner_admin"), { hasExports: true })).toEqual(["Planner", "Team workload", "Timesheets"]);
-    expect(tabs("resources", ctx("employee"))).toEqual(["My plan", "Timesheets"]);
-    expect(tabs("resources", ctx("employee"), { hasExports: true })).toEqual(["My plan", "Timesheets", "Exports"]);
+    expect(tabs("resources", ctx("owner_admin"), { hasExports: true })).toEqual(["Planner", "Team Workload", "Timesheets"]);
+    expect(tabs("resources", ctx("employee"))).toEqual(["My Plan", "Timesheets"]);
+    expect(tabs("resources", ctx("employee"), { hasExports: true })).toEqual(["My Plan", "Timesheets", "Exports"]);
   });
   it("shows team pages only when the database has something for this person", () => {
-    expect(tabs("people", ctx("owner_admin"), { training: true, starters: true })).toEqual(["Directory", "Leave & absence", "Training", "Onboarding", "Performance", "Documents"]);
-    expect(tabs("people", ctx("resource_manager"))).toEqual(["Directory", "Leave & absence"]);
-    expect(tabs("people", ctx("employee"), { approver: true, training: true })).toEqual(["My record", "Leave & absence", "Training", "Performance"]);
-    expect(tabs("people", ctx("employee"))).toEqual(["My record", "Leave & absence"]);
+    expect(tabs("people", ctx("owner_admin"), { training: true, starters: true })).toEqual(["Directory", "Leave & Absence", "Training", "Onboarding", "Performance", "Documents"]);
+    expect(tabs("people", ctx("resource_manager"))).toEqual(["Directory", "Leave & Absence"]);
+    expect(tabs("people", ctx("employee"), { approver: true, training: true })).toEqual(["My Record", "Leave & Absence", "Training", "Performance"]);
+    expect(tabs("people", ctx("employee"))).toEqual(["My Record", "Leave & Absence"]);
   });
   it("keeps finance and exports under Business, and settings out of the menu", () => {
     expect(tabs("business", ctx("owner_admin"), { hasExports: true })).toEqual(["Overview", "Finance", "Exports"]);
     expect(tabs("business", ctx("resource_manager"))).toEqual(["Overview"]);
     expect(tabs("business", ctx("employee"), { hasExports: true })).toEqual([]);
-    expect(tabs("settings", ctx("employee"))).toEqual(["All settings", "My appearance"]);
+    expect(tabs("settings", ctx("employee"))).toEqual(["All Settings", "My Appearance"]);
     expect(tabs("home", ctx("owner_admin"))).toEqual([]);
     expect(tabs("projects", null)).toEqual([]);
   });
@@ -114,7 +114,7 @@ describe("Area tabs", () => {
     expect(backLink("/clients/abc")?.to).toBe("/t/$tenantId/clients");
     // Every tool opened from the register, and every enquiry, leads back to the register; a proposal leads back to its enquiry.
     expect(["/opportunities", "/opportunities/forecast", "/opportunities/abc", "/clients", "/onboarding", "/signing"].map((p) => backLink(p)?.label)).toEqual(Array(6).fill("Project Register"));
-    expect(backLink("/opportunities/abc/proposal")).toMatchObject({ label: "the enquiry", enquiryId: "abc" });
+    expect(backLink("/opportunities/abc/proposal")).toMatchObject({ label: "The Enquiry", enquiryId: "abc" });
     expect(backLink("/people/abc")?.label).toBe("People");
     expect(["/projects", "/people/me", "/people/absence", ""].map(backLink)).toEqual([null, null, null, null]);
   });
@@ -141,16 +141,16 @@ describe("Settings hub", () => {
 
 describe("Settings and Time submenus", () => {
   it("gives admins every settings page and everyone else only their appearance", () => {
-    expect(settingsNav(ctx("owner_admin")).map((s) => s.label)).toEqual(["Users", "Business branding", "Project templates", "Dashboard", "Project numbering", "Working calendar", "Modules", "Commission settings", "Xero", "My appearance"]);
-    expect(settingsNav(ctx("owner_admin", [])).map((s) => s.label)).toEqual(["Users", "Business branding", "Working calendar", "Modules", "My appearance"]);
-    expect(settingsNav(ctx("resource_manager")).map((s) => s.label)).toEqual(["My appearance"]);
-    expect(settingsNav(ctx("employee")).map((s) => s.label)).toEqual(["My appearance"]);
+    expect(settingsNav(ctx("owner_admin")).map((s) => s.label)).toEqual(["Users", "Business Branding", "Project Templates", "Dashboard", "Project Numbering", "Working Calendar", "Modules", "Commission Settings", "Xero", "My Appearance"]);
+    expect(settingsNav(ctx("owner_admin", [])).map((s) => s.label)).toEqual(["Users", "Business Branding", "Working Calendar", "Modules", "My Appearance"]);
+    expect(settingsNav(ctx("resource_manager")).map((s) => s.label)).toEqual(["My Appearance"]);
+    expect(settingsNav(ctx("employee")).map((s) => s.label)).toEqual(["My Appearance"]);
   });
   it("limits Time sections by role and the commercial grant", () => {
-    expect(timeNav(ctx("owner_admin")).map((t) => t.label)).toEqual(["My week", "Expenses", "Approvals", "Client worklog", "Project hours", "Client approval"]);
-    expect(timeNav(ctx("resource_manager")).map((t) => t.label)).toEqual(["My week", "Expenses", "Client worklog", "Client approval"]);
-    expect(timeNav(ctx("resource_manager", ALL, true)).map((t) => t.label)).toEqual(["My week", "Expenses", "Client worklog", "Project hours", "Client approval"]);
-    expect(timeNav(ctx("employee")).map((t) => t.label)).toEqual(["My week", "Expenses"]);
+    expect(timeNav(ctx("owner_admin")).map((t) => t.label)).toEqual(["My Week", "Expenses", "Approvals", "Client Worklog", "Project Hours", "Client Approval"]);
+    expect(timeNav(ctx("resource_manager")).map((t) => t.label)).toEqual(["My Week", "Expenses", "Client Worklog", "Client Approval"]);
+    expect(timeNav(ctx("resource_manager", ALL, true)).map((t) => t.label)).toEqual(["My Week", "Expenses", "Client Worklog", "Project Hours", "Client Approval"]);
+    expect(timeNav(ctx("employee")).map((t) => t.label)).toEqual(["My Week", "Expenses"]);
     expect(timeNav(ctx("owner_admin", ["clients_projects", "commercial"]))).toEqual([]);
   });
 });

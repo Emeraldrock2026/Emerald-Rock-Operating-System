@@ -50,7 +50,7 @@ function EnquiryPage() {
   const { ctx } = useTenant();
   // Mirrors the database gate; nothing about an enquiry is requested for anyone else.
   if (!canSeeOpportunities(ctx.access)) {
-    return <NotPermitted title="Enquiries are for Owner/Admins">Enquiries show fees, so they are only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="Enquiries Are For Owner/Admins">Enquiries show fees, so they are only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   return <Loaded />;
 }
@@ -79,7 +79,7 @@ function Loaded() {
   if (opps.isPending) return <p className="text-sm text-muted-foreground">Loading the enquiry…</p>;
   if (opps.error) return <p role="alert" className="text-sm text-destructive">{friendlyError(opps.error)}</p>;
   if (!o) {
-    return <PageHeader title="Enquiry not found" description={<>This enquiry doesn't exist in this business. <Link to="/t/$tenantId/projects" params={{ tenantId }} search={parseReturn(keep.from)} className="underline">Back to the Project Register</Link></>} />;
+    return <PageHeader title="Enquiry Not Found" description={<>This enquiry doesn't exist in this business. <Link to="/t/$tenantId/projects" params={{ tenantId }} search={parseReturn(keep.from)} className="underline">Back To The Project Register</Link></>} />;
   }
   const open = isOpenStage(o.stage);
   const standard = numberingState(numbering.data?.settings) !== "off";
@@ -96,18 +96,18 @@ function Loaded() {
       <CommissionWorkflow target={{ opportunityId: o.id }} stageActions={{
         enquiry: <>
           <span className="w-full text-sm text-muted-foreground">{o.reference ? <>Reference <span className="font-mono">{o.reference}</span>, kept whatever the outcome.</> : standard ? (open ? "No official reference has been reserved." : "This older enquiry has no official reference. One can be assigned without reopening it or changing its outcome.") : "Recorded on the register."}</span>
-          {standard && !o.reference ? <Button size="sm" onClick={() => setDoing("number")}>Assign reference</Button> : null}
-          {o.stage !== "won" ? <Button size="sm" variant="outline" onClick={() => setDoing("stage")}>{open ? "Change stage or record outcome" : "Reopen"}</Button> : null}
+          {standard && !o.reference ? <Button size="sm" onClick={() => setDoing("number")}>Assign Reference</Button> : null}
+          {o.stage !== "won" ? <Button size="sm" variant="outline" onClick={() => setDoing("stage")}>{open ? "Change Stage Or Record Outcome" : "Reopen"}</Button> : null}
         </>,
-        onboarding: <Button asChild size="sm"><Link to="/t/$tenantId/onboarding" params={{ tenantId }} search={{ for: o.id }}>Client onboarding for this enquiry</Link></Button>,
+        onboarding: <Button asChild size="sm"><Link to="/t/$tenantId/onboarding" params={{ tenantId }} search={{ for: o.id }}>Client Onboarding For This Enquiry</Link></Button>,
         proposal: <>
-          <Button asChild size="sm"><Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }} search={keep}>{open ? "Open proposal" : "View proposal copies"}</Link></Button>
+          <Button asChild size="sm"><Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{ tenantId, opportunityId: o.id }} search={keep}>{open ? "Open Proposal" : "View Proposal Copies"}</Link></Button>
           <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }} search={{ for: o.id }}>Approval &amp; signing</Link></Button>
         </>,
-        appointment: o.project_id ? <Button asChild size="sm"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: o.project_id }} search={keep}>Open project</Link></Button>
+        appointment: o.project_id ? <Button asChild size="sm"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: o.project_id }} search={keep}>Open Project</Link></Button>
           : open ? <><span className="w-full text-sm text-muted-foreground">Record the signed copy and the purchase order, then confirm the appointment. That marks this won and creates one draft project with the same reference.</span>
-            <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }} search={{ for: o.id }}>Signed copy and purchase order</Link></Button><Button size="sm" onClick={() => setDoing("appoint")}>Confirm appointment</Button></> : null,
-        mobilisation: o.project_id ? <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: o.project_id }} search={{ ...keep, tab: "workflow" }}>Open the project workflow</Link></Button> : null,
+            <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }} search={{ for: o.id }}>Signed Copy And Purchase Order</Link></Button><Button size="sm" onClick={() => setDoing("appoint")}>Confirm Appointment</Button></> : null,
+        mobilisation: o.project_id ? <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: o.project_id }} search={{ ...keep, tab: "workflow" }}>Open The Project Workflow</Link></Button> : null,
       }}>
         {(st) => st.stage === "onboarding" || st.onboarding_id ? <div className="mt-3"><RegistrationLink tenantId={tenantId} opportunityId={o.id} clientId={o.client_id} linkedId={st.onboarding_id} version={st.version} canAct={st.can_act && st.stage === "onboarding"} /></div> : null}
       </CommissionWorkflow>

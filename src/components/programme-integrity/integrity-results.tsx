@@ -16,7 +16,7 @@ import type { CheckResult, CheckStatus, Finding } from "@/lib/domain/programme-i
 import { cn } from "@/lib/utils";
 
 const TONE: Record<CheckStatus, "ok" | "danger" | "paused" | "off"> = { pass: "ok", fail: "danger", notAssessed: "paused", notApplicable: "off" };
-const FILTERS: { value: CheckStatus | "all"; label: string }[] = [{ value: "all", label: "All" }, { value: "fail", label: "Fail" }, { value: "notAssessed", label: "Not assessed" }, { value: "pass", label: "Pass" }, { value: "notApplicable", label: "Not applicable" }];
+const FILTERS: { value: CheckStatus | "all"; label: string }[] = [{ value: "all", label: "All" }, { value: "fail", label: "Fail" }, { value: "notAssessed", label: "Not Assessed" }, { value: "pass", label: "Pass" }, { value: "notApplicable", label: "Not Applicable" }];
 const SHOWN = 200;
 export type { ActivityLabels };
 export const fileStamp = (iso: string) => iso.slice(0, 10);
@@ -59,7 +59,7 @@ function CheckRow({ c, labels, perDay, find }: { c: CheckResult; labels: Activit
         <p className="mt-1 text-xs text-muted-foreground">{describeWeight(c)} · Severity {c.severity}</p>
         {c.findings.length ? (
           <>
-            <h4 className="mt-3 text-sm font-semibold text-foreground">Evidence{find && matched.length !== c.findings.length ? ` matching your search (${matched.length} of ${c.findings.length})` : ` (${c.findings.length})`}</h4>
+            <h4 className="mt-3 text-sm font-semibold text-foreground">Evidence{find && matched.length !== c.findings.length ? ` Matching Your Search (${matched.length} Of ${c.findings.length})` : ` (${c.findings.length})`}</h4>
             <ul className="mt-1.5 space-y-1.5">{matched.slice(0, SHOWN).map((f, i) => <FindingRow key={i} f={f} labels={labels} perDay={perDay} />)}</ul>
             {matched.length > SHOWN ? <p className="mt-2 text-xs text-muted-foreground">Showing the first {SHOWN} of {matched.length}. Download the spreadsheet for every item.</p> : null}
           </>
@@ -106,16 +106,16 @@ export function IntegrityResults({ onAskRiver, result, query, filter, onQuery, o
             <p className="mt-0.5 break-all text-sm text-muted-foreground">{audit.source.fileName} · data date {report.programme.dataDate ?? "none"} ({audit.dataDateSource === "file" ? "from the file" : "confirmed by you"}){audit.baseline ? ` · baseline ${audit.baseline.fileName}` : ""}</p>
           </div>
           <div className="flex flex-wrap gap-2 print:hidden">
-            <Button type="button" className="h-11" disabled={making} onClick={() => void pdf()}><FileText aria-hidden /> {making ? "Preparing PDF…" : "PDF report"}</Button>
+            <Button type="button" className="h-11" disabled={making} onClick={() => void pdf()}><FileText aria-hidden /> {making ? "Preparing PDF…" : "PDF Report"}</Button>
             <Button type="button" variant="outline" className="h-11" onClick={() => downloadCsv(findingsCsv(report), `${base}.csv`)}><Download aria-hidden /> Spreadsheet (CSV)</Button>
-            <Button type="button" variant="outline" className="h-11" onClick={() => downloadText(assessmentJson(result, hasReview ? contractReviewChecklist(contractForm, review) : null), `${base}.json`, "application/json")}><Download aria-hidden /> Full report (JSON)</Button>
+            <Button type="button" variant="outline" className="h-11" onClick={() => downloadText(assessmentJson(result, hasReview ? contractReviewChecklist(contractForm, review) : null), `${base}.json`, "application/json")}><Download aria-hidden /> Full Report (JSON)</Button>
             <Button type="button" variant="outline" className="h-11" onClick={() => window.print()}><Printer aria-hidden /> Print</Button>
             {onAskRiver ? <Button type="button" variant="outline" className="h-11" title="Opens River with these findings beside the conversation. Nothing is shared until you confirm there." onClick={onAskRiver}><Waves aria-hidden /> Ask River</Button> : null}
           </div>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="col-span-2 rounded-md border border-border p-3 lg:col-span-1">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Integrity score</dt>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Integrity Score</dt>
             <dd className="mt-1 flex flex-wrap items-center gap-2"><span className="font-display text-3xl font-bold text-foreground">{s.score === null ? "No score" : s.score}</span>{s.score === null ? null : <span className="text-sm text-muted-foreground">out of 100</span>}
               <StatusBadge tone={s.provisional ? "paused" : "ok"}>{s.provisional ? "Provisional" : "All checks assessed"}</StatusBadge></dd>
           </div>
@@ -144,7 +144,7 @@ export function IntegrityResults({ onAskRiver, result, query, filter, onQuery, o
         </div>
         {report.importWarnings.length ? (
           <div className="mt-3 rounded-md border border-border bg-warning-surface p-3 text-sm text-warning-foreground">
-            <h3 className="font-semibold">Import notes ({report.importWarnings.length})</h3>
+            <h3 className="font-semibold">Import Notes ({report.importWarnings.length})</h3>
             <ul className="mt-1 list-disc space-y-0.5 pl-5">{report.importWarnings.map((w, i) => <li key={i} className="break-words">{w}</li>)}</ul>
           </div>
         ) : null}
@@ -156,7 +156,7 @@ export function IntegrityResults({ onAskRiver, result, query, filter, onQuery, o
           {FILTERS.map((f) => <Button key={f.value} type="button" variant={filter === f.value ? "default" : "outline"} aria-pressed={filter === f.value} className="h-11" onClick={() => onFilter(f.value)}>{f.label}</Button>)}
         </div>
         <div className="space-y-1">
-          <Label htmlFor="pic-find" className="text-xs">Find a check or activity</Label>
+          <Label htmlFor="pic-find" className="text-xs">Find A Check Or Activity</Label>
           <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden /><Input id="pic-find" type="search" className="h-11 pl-9" placeholder="Check name, activity ID or name" value={query} onChange={(e) => onQuery(e.target.value)} /></div>
         </div>
       </div>
@@ -170,11 +170,11 @@ export function IntegrityResults({ onAskRiver, result, query, filter, onQuery, o
       )) : <p className="mt-5 rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">No checks match. Change the filter or the search.</p>}
 
       <dl className="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-lg border border-border bg-card p-4 text-xs">
-        <dt className="col-span-2 mb-1 font-display text-sm font-bold text-foreground">About this check</dt>
+        <dt className="col-span-2 mb-1 font-display text-sm font-bold text-foreground">About This Check</dt>
         <dt className="text-muted-foreground">Kept</dt><dd className="text-foreground">Not saved. This result exists only in this browser session.</dd>
         <dt className="text-muted-foreground">Run</dt><dd className="text-foreground">{audit.createdAt}</dd>
-        <dt className="text-muted-foreground">File fingerprint</dt><dd className="break-all font-mono text-foreground">{audit.source.sha256}</dd>
-        {audit.baseline ? <><dt className="text-muted-foreground">Baseline fingerprint</dt><dd className="break-all font-mono text-foreground">{audit.baseline.sha256}</dd></> : null}
+        <dt className="text-muted-foreground">File Fingerprint</dt><dd className="break-all font-mono text-foreground">{audit.source.sha256}</dd>
+        {audit.baseline ? <><dt className="text-muted-foreground">Baseline Fingerprint</dt><dd className="break-all font-mono text-foreground">{audit.baseline.sha256}</dd></> : null}
         <dt className="text-muted-foreground">Versions</dt><dd className="text-foreground">Engine {audit.engineVersion} · reader {audit.source.parserVersion} · profile {audit.profileId}</dd>
       </dl>
     </section>

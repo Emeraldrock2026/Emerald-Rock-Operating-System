@@ -50,7 +50,7 @@ export function Worklog({ initial }: { initial?: { project?: string | undefined;
         </div>
         <div className="flex h-9 items-center gap-2">
           <Checkbox id="wl-chargeable" checked={chargeableOnly} onCheckedChange={(v) => setChargeableOnly(v === true)} />
-          <Label htmlFor="wl-chargeable" className="font-normal">Chargeable only</Label>
+          <Label htmlFor="wl-chargeable" className="font-normal">Chargeable Only</Label>
         </div>
         <Button variant="outline" disabled={!valid || q.isLoading || !!q.error || rows.length === 0} onClick={download}><Download className="size-4" aria-hidden />Download CSV</Button>
       </div>

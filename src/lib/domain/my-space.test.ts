@@ -10,7 +10,7 @@ const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]);
 
 describe("My space sections", () => {
   it("offers all eight sections, issued documents, the CV and a summary to the person themselves", () => {
-    expect(spaceSections(true).map((s) => s.label)).toEqual(["Summary", "My diary", "Check-ins", "Quarterly reviews", "Training & development", "Development plan", "Annual leave", "Personal profile", "Payslips", "Employment contracts", "Documents & policies", "CV"]);
+    expect(spaceSections(true).map((s) => s.label)).toEqual(["Summary", "My Diary", "Check-ins", "Quarterly Reviews", "Training & Development", "Development Plan", "Annual Leave", "Personal Profile", "Payslips", "Employment Contracts", "Documents & Policies", "CV"]);
   });
   it("never offers someone else's diary", () => {
     expect(spaceSections(false).some((s) => s.value === "diary")).toBe(false);

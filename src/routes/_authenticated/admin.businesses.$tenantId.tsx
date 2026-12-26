@@ -45,7 +45,7 @@ export const Route = createFileRoute("/_authenticated/admin/businesses/$tenantId
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  pendingComponent: () => <CenteredPanel title="Loading business…" />,
+  pendingComponent: () => <CenteredPanel title="Loading Business…" />,
   component: BusinessPage,
 });
 
@@ -71,7 +71,7 @@ function BusinessDetail({ email }: { email: string }) {
     return (
       <AdminFrame email={email}>
         <p className="text-muted-foreground">That business doesn't exist.</p>
-        <Link to="/admin" className="mt-4 inline-block text-primary underline">Back to businesses</Link>
+        <Link to="/admin" className="mt-4 inline-block text-primary underline">Back To Businesses</Link>
       </AdminFrame>
     );
 
@@ -94,14 +94,14 @@ function BusinessDetail({ email }: { email: string }) {
   return (
     <AdminFrame email={email}>
       <Link to="/admin" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden /> All businesses
+        <ArrowLeft className="size-4" aria-hidden /> All Businesses
       </Link>
       <PageHeader
         title={tenant.displayName}
         description={`${tenant.businessName} · Prefix ${tenant.projectPrefix} · Created ${londonDate(tenant.createdAt)}${tenant.isDemo ? " · Demo" : ""}`}
         actions={
           <Button variant={suspending ? "destructive" : "default"} onClick={() => setConfirming(true)}>
-            {suspending ? "Suspend business" : "Reactivate business"}
+            {suspending ? "Suspend Business" : "Reactivate Business"}
           </Button>
         }
       />
@@ -120,7 +120,7 @@ function BusinessDetail({ email }: { email: string }) {
               </li>
             ))}
           </ol>
-          <h3 className="mt-5 text-sm font-medium text-foreground">Modules switched on</h3>
+          <h3 className="mt-5 text-sm font-medium text-foreground">Modules Switched On</h3>
           <p className="mt-1 text-sm text-muted-foreground">
             {tenant.modulesEnabled.length
               ? tenant.modulesEnabled.map((m) => (isModuleId(m) ? MODULES[m].name : m)).join(", ")
@@ -196,7 +196,7 @@ function OwnersSection({ tenantId, owners }: { tenantId: string; owners: { id: s
         {owners.length === 0 ? <li className="py-2 text-muted-foreground">Nobody yet.</li> : null}
       </ul>
       <form onSubmit={submit} className="mt-4 space-y-2" noValidate>
-        <Label htmlFor="owner-email">Invite an Owner/Admin</Label>
+        <Label htmlFor="owner-email">Invite An Owner/Admin</Label>
         <div className="flex gap-2">
           <Input id="owner-email" type="email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} placeholder="name@company.co.uk" />
           <Button type="submit" disabled={saving || !emailInput.trim()}>{saving ? "Sending…" : "Invite"}</Button>

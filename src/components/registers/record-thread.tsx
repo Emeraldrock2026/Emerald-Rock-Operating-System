@@ -65,7 +65,7 @@ export function RecordThread({ tenantId, projectId, recordId, timezone, canWrite
   });
   return (
     <section aria-label="Links and comments" className="space-y-3 rounded-lg border p-3">
-      <h3 className="text-sm font-semibold">Linked records</h3>
+      <h3 className="text-sm font-semibold">Linked Records</h3>
       {!links.data?.length ? <p className="text-xs text-muted-foreground">No links.</p> : (
         <ul className="space-y-1 text-sm">{links.data.map((l) => (
           <li key={l.record_id}><span className="font-mono text-xs">{l.reference}</span> {l.accessible ? l.title : <span className="text-muted-foreground">— {RESTRICTION[l.restriction ?? ""] ?? "Not available to you"}</span>}</li>
@@ -86,7 +86,7 @@ export function RecordThread({ tenantId, projectId, recordId, timezone, canWrite
       {canWrite ? (
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (body.trim()) addComment.mutate(); }}>
           <Textarea aria-label="New comment" rows={2} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} />
-          <Button size="sm" variant="outline" disabled={!body.trim() || addComment.isPending}>Add comment</Button>
+          <Button size="sm" variant="outline" disabled={!body.trim() || addComment.isPending}>Add Comment</Button>
         </form>
       ) : null}
     </section>

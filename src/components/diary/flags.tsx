@@ -54,12 +54,12 @@ export function FlagPanel({ tenantId, employeeId, today, timezone, ask, onAsked 
               : who.reason}
           </p>
         </div>
-        <Button type="button" variant="outline" disabled={!who?.ok} onClick={() => setOwn(today)}><Flag className="size-4" aria-hidden /> Flag an issue</Button>
+        <Button type="button" variant="outline" disabled={!who?.ok} onClick={() => setOwn(today)}><Flag className="size-4" aria-hidden /> Flag An Issue</Button>
       </div>
       {flags.error ? (
         <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
           <span>Your flags didn't load. Nothing has been changed.</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => void flags.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => void flags.refetch()}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
         </div>
       ) : flags.data === undefined ? <p className="mt-3 text-sm text-muted-foreground">Loading your flags…</p>
         : flags.data.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">You haven't flagged anything.</p> : (
@@ -75,7 +75,7 @@ export function FlagPanel({ tenantId, employeeId, today, timezone, ask, onAsked 
                   </span>
                   <span className="flex flex-col items-end gap-1">
                     <span className={PILL(f.status === "open")}>{f.status === "open" ? "Open" : "Resolved"}</span>
-                    {f.status === "open" ? <Button type="button" variant="ghost" size="sm" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: f.id, version: f.version })}>Mark as resolved</Button> : null}
+                    {f.status === "open" ? <Button type="button" variant="ghost" size="sm" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: f.id, version: f.version })}>Mark As Resolved</Button> : null}
                   </span>
                 </li>
               ))}
@@ -104,11 +104,11 @@ function FlagDialog({ tenantId, today, date, recipient, onClose }: { tenantId: s
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Flag an issue to {recipient}</DialogTitle>
+          <DialogTitle>Flag An Issue To {recipient}</DialogTitle>
           <DialogDescription>Only {recipient}, your line manager, will be able to read this, inside Emerald Rock OS. No email is sent. It is separate from your private diary notes.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
-          <div className="grid gap-1.5"><Label htmlFor="flag-date">Date it is about</Label><Input id="flag-date" type="date" required className="w-44" value={on} onChange={(e) => setOn(e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="flag-date">Date It Is About</Label><Input id="flag-date" type="date" required className="w-44" value={on} onChange={(e) => setOn(e.target.value)} /></div>
           <div className="grid gap-1.5">
             <Label htmlFor="flag-message">Message</Label>
             <Textarea id="flag-message" required rows={4} maxLength={FLAG_MAX} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="What does your line manager need to know?" />
@@ -117,7 +117,7 @@ function FlagDialog({ tenantId, today, date, recipient, onClose }: { tenantId: s
           {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={send.isPending}>{send.isPending ? "Sending…" : `Send to ${recipient}`}</Button>
+            <Button type="submit" disabled={send.isPending}>{send.isPending ? "Sending…" : `Send To ${recipient}`}</Button>
           </div>
         </form>
       </DialogContent>
@@ -138,7 +138,7 @@ export function FlagInbox({ tenantId, timezone }: { tenantId: string; timezone: 
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm text-destructive">
         <span>Flags from your team didn't load. Nothing has been changed.</span>
-        <Button variant="outline" size="sm" onClick={() => void q.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+        <Button variant="outline" size="sm" onClick={() => void q.refetch()}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
       </div>
     );
   }
@@ -161,8 +161,8 @@ export function FlagInbox({ tenantId, timezone }: { tenantId: string; timezone: 
             </span>
             {noting === f.id ? (
               <form className="col-span-2 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); resolve.mutate({ id: f.id, version: f.version, note }); }}>
-                <div className="grid min-w-0 flex-1 gap-1"><Label htmlFor={`rn-${f.id}`} className="text-xs">Note for {f.from} (optional)</Label><Input id={`rn-${f.id}`} maxLength={FLAG_MAX} value={note} onChange={(e) => setNote(e.target.value)} /></div>
-                <Button type="submit" size="sm" disabled={resolve.isPending}>{resolve.isPending ? "Saving…" : "Mark as resolved"}</Button>
+                <div className="grid min-w-0 flex-1 gap-1"><Label htmlFor={`rn-${f.id}`} className="text-xs">Note For {f.from} (Optional)</Label><Input id={`rn-${f.id}`} maxLength={FLAG_MAX} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+                <Button type="submit" size="sm" disabled={resolve.isPending}>{resolve.isPending ? "Saving…" : "Mark As Resolved"}</Button>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setNoting(null)}>Cancel</Button>
               </form>
             ) : null}

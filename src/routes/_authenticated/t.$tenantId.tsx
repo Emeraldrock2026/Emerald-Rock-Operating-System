@@ -10,11 +10,11 @@ import { friendlyError } from "@/lib/db-errors";
 export const Route = createFileRoute("/_authenticated/t/$tenantId")({
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(tenantContextQuery(params.tenantId, context.user.id)),
-  pendingComponent: () => <CenteredPanel title="Opening business…" />,
+  pendingComponent: () => <CenteredPanel title="Opening Business…" />,
   errorComponent: ({ error }) => (
-    <CenteredPanel title="This business didn't load" description={friendlyError(error)}>
+    <CenteredPanel title="This Business Didn't Load" description={friendlyError(error)}>
       <Button asChild className="w-full">
-        <Link to="/select-business" search={{ choose: "1" }}>Choose a business</Link>
+        <Link to="/select-business" search={{ choose: "1" }}>Choose A Business</Link>
       </Button>
     </CenteredPanel>
   ),
@@ -40,9 +40,9 @@ function TenantLayout() {
           ? "Your invitation hasn't been activated yet. Sign out and sign in again."
           : "Your access to this business has been suspended or removed. Contact its Owner/Admin.";
     return (
-      <CenteredPanel title="No access" description={reason}>
+      <CenteredPanel title="No Access" description={reason}>
         <Button asChild className="w-full">
-          <Link to="/select-business" search={{ choose: "1" }}>Choose another business</Link>
+          <Link to="/select-business" search={{ choose: "1" }}>Choose Another Business</Link>
         </Button>
       </CenteredPanel>
     );

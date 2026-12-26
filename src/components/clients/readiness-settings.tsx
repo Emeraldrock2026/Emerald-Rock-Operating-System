@@ -38,7 +38,7 @@ export function ReadinessSettingsDialog({ tenantId, open, onOpenChange }: { tena
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
-        <DialogHeader><DialogTitle>Readiness requirements</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Readiness Requirements</DialogTitle></DialogHeader>
         <p className="text-sm text-muted-foreground">Choose what every appointment in this business must have before it shows as ready. Changes apply to all appointments and are kept in the audit history.</p>
         {q.error ? <p className="text-destructive">{friendlyError(q.error)}</p> : q.isLoading ? <p className="text-sm">Loading…</p> : (
           <form id="readiness-settings" key={q.data?.version ?? "new"} className="space-y-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); save.mutate(Object.fromEntries(READINESS_REQUIREMENTS.map(([k]) => [k, f.get(k) === "on"]))); }}>
@@ -47,7 +47,7 @@ export function ReadinessSettingsDialog({ tenantId, open, onOpenChange }: { tena
             ))}
           </form>
         )}
-        <DialogFooter><Button type="submit" form="readiness-settings" disabled={save.isPending || q.isLoading}>Save requirements</Button></DialogFooter>
+        <DialogFooter><Button type="submit" form="readiness-settings" disabled={save.isPending || q.isLoading}>Save Requirements</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

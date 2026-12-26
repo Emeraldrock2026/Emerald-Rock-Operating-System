@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/settings/numbe
 function NumberingGate() {
   const { ctx } = useTenant();
   if (!ctx.access || !can(ctx.access, "tenant.settings.manage")) {
-    return <NotPermitted title="Project numbering is for Owner/Admins">Only an Owner/Admin can review the number register and confirm the next project number.</NotPermitted>;
+    return <NotPermitted title="Project Numbering Is For Owner/Admins">Only an Owner/Admin can review the number register and confirm the next project number.</NotPermitted>;
   }
   return <RequireModule module="clients_projects"><NumberingPage /></RequireModule>;
 }
@@ -84,9 +84,9 @@ function NumberingPage() {
   if (!s) {
     return (
       <div className="max-w-3xl">
-        <PageHeader title="Project numbering" description="How project references are given in this business." />
+        <PageHeader title="Project Numbering" description="How project references are given in this business." />
         <section className={CARD}>
-          <h2 className={H2}>Simple sequential references</h2>
+          <h2 className={H2}>Simple Sequential References</h2>
           <p className="mt-2 text-sm text-muted-foreground">This business gives each new project the next reference in the form <span className="font-mono">{company}-0001</span>. The numbering standard with year, sector and service is not set up for it, so there is nothing to review here.</p>
         </section>
       </div>
@@ -105,12 +105,12 @@ function NumberingPage() {
 
   return (
     <div className="max-w-6xl space-y-6">
-      <PageHeader title="Project numbering" description={<>Format <span className="font-mono">{company}-YY-NNNN-SECTOR-SERVICE</span>. The four-digit number runs on permanently: it never resets with the year and is never reused, even for lost or cancelled work.</>} />
+      <PageHeader title="Project Numbering" description={<>Format <span className="font-mono">{company}-YY-NNNN-SECTOR-SERVICE</span>. The four-digit number runs on permanently: it never resets with the year and is never reused, even for lost or cancelled work.</>} />
 
       <section className={CARD} aria-label="Numbering status">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className={H2}>Next number</h2>
+            <h2 className={H2}>Next Number</h2>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {state === "live" ? <StatusBadge tone="ok">{`Confirmed: next is ${fourDigits(s.next_number ?? 0)}`}</StatusBadge> : <StatusBadge tone="paused">Not confirmed: nothing is issued automatically</StatusBadge>}
             </div>
@@ -120,12 +120,12 @@ function NumberingPage() {
                 : <>Numbers up to {fourDigits(s.reserved_through)} are treated as already used. Review the register below, add any references that are missing, then confirm the next number yourself. Until then you can still log unnumbered enquiries and give existing projects their verified references.</>}
             </p>
           </div>
-          <Button onClick={() => setConfirming(true)} variant={state === "live" ? "outline" : "default"}>{state === "live" ? "Raise next number" : "Confirm next number"}</Button>
+          <Button onClick={() => setConfirming(true)} variant={state === "live" ? "outline" : "default"}>{state === "live" ? "Raise Next Number" : "Confirm Next Number"}</Button>
         </div>
         <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-          <div><dt className={HEAD}>Treated as used up to</dt><dd className="mt-1 font-mono text-lg font-semibold text-foreground">{fourDigits(s.reserved_through)}</dd></div>
-          <div><dt className={HEAD}>Highest number known</dt><dd className="mt-1 font-mono text-lg font-semibold text-foreground">{fourDigits(top)}</dd></div>
-          <div><dt className={HEAD}>In the register</dt><dd className="mt-1 font-mono text-lg font-semibold text-foreground">{rows.length}</dd></div>
+          <div><dt className={HEAD}>Treated As Used Up To</dt><dd className="mt-1 font-mono text-lg font-semibold text-foreground">{fourDigits(s.reserved_through)}</dd></div>
+          <div><dt className={HEAD}>Highest Number Known</dt><dd className="mt-1 font-mono text-lg font-semibold text-foreground">{fourDigits(top)}</dd></div>
+          <div><dt className={HEAD}>In The Register</dt><dd className="mt-1 font-mono text-lg font-semibold text-foreground">{rows.length}</dd></div>
         </dl>
         {review.length ? (
           <ul className="mt-4 space-y-1.5 rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} aria-label="To review">
@@ -135,7 +135,7 @@ function NumberingPage() {
       </section>
 
       <section className={CARD} aria-label="Existing projects">
-        <h2 className={H2}>Existing projects</h2>
+        <h2 className={H2}>Existing Projects</h2>
         <p className="mt-1 text-sm text-muted-foreground">Check each project's name and details. A reference can't be edited once it is under the standard; the old reference stays searchable.</p>
         {all.length ? (
           <div className="mt-3 overflow-x-auto">
@@ -150,8 +150,8 @@ function NumberingPage() {
                     <td className={TD}><ProjectStatusBadge status={p.status} /></td>
                     <td className={`${TD} text-right`}>
                       <div className="flex flex-wrap justify-end gap-2">
-                        {!p.number_id ? <Button size="sm" onClick={() => setAdding({ project: p })}>Give verified reference</Button> : null}
-                        <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: p.id }}>Open to edit</Link></Button>
+                        {!p.number_id ? <Button size="sm" onClick={() => setAdding({ project: p })}>Give Verified Reference</Button> : null}
+                        <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: p.id }}>Open To Edit</Link></Button>
                       </div>
                     </td>
                   </tr>
@@ -165,16 +165,16 @@ function NumberingPage() {
       <section className={CARD} aria-label="Number register">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className={H2}>Number register</h2>
+            <h2 className={H2}>Number Register</h2>
             <p className="mt-1 text-sm text-muted-foreground">Every number issued here or registered as historic. Registering an earlier number never moves the automatic sequence.</p>
           </div>
-          <Button variant="outline" onClick={() => setAdding({})}><Plus className="size-4" aria-hidden />Register historic reference</Button>
+          <Button variant="outline" onClick={() => setAdding({})}><Plus className="size-4" aria-hidden />Register Historic Reference</Button>
         </div>
         <Input aria-label="Search the register" placeholder="Search reference, former reference or name" className="mt-3 max-w-sm" value={q} onChange={(e) => setQ(e.target.value)} />
         {shown.length ? (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[720px] border-collapse">
-              <thead><tr className="border-b border-border"><th className={TH}>Reference</th><th className={TH}>Sector and service</th><th className={TH}>Used for</th><th className={TH}>Source</th><th className={TH} aria-label="Actions" /></tr></thead>
+              <thead><tr className="border-b border-border"><th className={TH}>Reference</th><th className={TH}>Sector And Service</th><th className={TH}>Used For</th><th className={TH}>Source</th><th className={TH} aria-label="Actions" /></tr></thead>
               <tbody>
                 {shown.map((r) => {
                   const p = projectOf(r.project_id), o = oppOf(r.opportunity_id);
@@ -192,7 +192,7 @@ function NumberingPage() {
                       <td className={TD}>{r.source === "issued" ? "Issued here" : "Historic, typed"}</td>
                       <td className={`${TD} text-right`}>{r.source === "historic" && !r.project_id && !r.opportunity_id ? (
                         <div className="flex flex-wrap justify-end gap-2">
-                          {unnumbered.length ? <Button size="sm" onClick={() => setLinking(r)}>Give to a project</Button> : null}
+                          {unnumbered.length ? <Button size="sm" onClick={() => setLinking(r)}>Give To A Project</Button> : null}
                           <Button size="sm" variant="outline" onClick={() => setRemoving(r)}>Remove</Button>
                         </div>
                       ) : null}</td>
@@ -233,9 +233,9 @@ function HistoricDialog({ tenantId, company, settings, register, project, unnumb
     await registerHistoric(tenantId, r.value, requestId, r.value.project_id ? versions.get(r.value.project_id) ?? null : null);
   }, f.project_id ? "Reference given to the project. Its old reference stays searchable." : "Historic reference registered.", onClose);
   return (
-    <FormDialog title={project ? `Give ${project.reference} its verified reference` : "Register historic reference"}
+    <FormDialog title={project ? `Give ${project.reference} Its Verified Reference` : "Register Historic Reference"}
       description="Type the reference exactly as it was issued. This never moves the automatic sequence, and a reference can't be changed once it is on a project."
-      submit={f.project_id ? "Register and give to project" : "Register reference"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      submit={f.project_id ? "Register And Give To Project" : "Register Reference"} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField id="hist-year" label="Year (YY)" value={f.year2} onChange={set("year2")} maxLength={2} error={errors.year2} hint="The year the commission was opened." />
         <TextField id="hist-number" label="Number (NNNN)" value={f.number} onChange={set("number")} maxLength={4} error={errors.number} />
@@ -244,12 +244,12 @@ function HistoricDialog({ tenantId, company, settings, register, project, unnumb
       <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground" role="status">
         {preview ? <>Reference: <span className="font-mono font-semibold">{preview}</span>{clash ? " · this number is already in the register" : " · no collision found in the register"}</> : "Fill in the four parts to see the reference."}
       </p>
-      <SelectField id="hist-project" label="Existing project (optional)" value={f.project_id} onChange={set("project_id")} hint={unnumbered.length ? "Only projects without a reference under the standard are listed." : "Every existing project already has its reference."}>
+      <SelectField id="hist-project" label="Existing Project (Optional)" value={f.project_id} onChange={set("project_id")} hint={unnumbered.length ? "Only projects without a reference under the standard are listed." : "Every existing project already has its reference."}>
         <option value="">Not linked to a project here</option>
         {unnumbered.map((p) => <option key={p.id} value={p.id}>{p.reference} · {p.name}</option>)}
       </SelectField>
-      <TextField id="hist-title" label={f.project_id ? "Used for (optional)" : "Used for"} value={f.title} onChange={set("title")} maxLength={200} error={errors.title} hint="For example the proposal or client name." />
-      <AreaField id="hist-note" label="Note (optional)" value={f.note} onChange={set("note")} maxLength={500} error={errors.note} rows={2} />
+      <TextField id="hist-title" label={f.project_id ? "Used For (Optional)" : "Used For"} value={f.title} onChange={set("title")} maxLength={200} error={errors.title} hint="For example the proposal or client name." />
+      <AreaField id="hist-note" label="Note (Optional)" value={f.note} onChange={set("note")} maxLength={500} error={errors.note} rows={2} />
     </FormDialog>
   );
 }
@@ -266,9 +266,9 @@ function LinkDialog({ tenantId, entry, unnumbered, onClose }: { tenantId: string
     await assignProjectNumber(tenantId, projectId, entry.id, version);
   }, "Reference given to the project. Its old reference stays searchable.", onClose);
   return (
-    <FormDialog title={`Give ${entry.reference} to a project`} description="The project takes this reference exactly as registered. It can't be changed afterwards, and the project's old reference stays searchable."
-      submit="Give to project" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
-      <SelectField id="link-project" label="Existing project" value={projectId} onChange={setProjectId} error={error} hint="Only projects without a reference under the standard are listed.">
+    <FormDialog title={`Give ${entry.reference} To A Project`} description="The project takes this reference exactly as registered. It can't be changed afterwards, and the project's old reference stays searchable."
+      submit="Give To Project" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      <SelectField id="link-project" label="Existing Project" value={projectId} onChange={setProjectId} error={error} hint="Only projects without a reference under the standard are listed.">
         <option value="">Choose a project</option>
         {unnumbered.map((p) => <option key={p.id} value={p.id}>{p.reference} · {p.name}</option>)}
       </SelectField>
@@ -289,10 +289,10 @@ function ConfirmNextDialog({ tenantId, settings, register, onClose }: { tenantId
     await confirmNextNumber(tenantId, r.value, version);
   }, "Next number confirmed.", onClose);
   return (
-    <FormDialog title={settings.next_number === null ? "Confirm next number" : "Raise next number"}
+    <FormDialog title={settings.next_number === null ? "Confirm Next Number" : "Raise Next Number"}
       description={`Type the next number to issue. It must be above ${fourDigits(floor)}, the highest known or issued. It is not filled in for you, and it can only be raised afterwards, never lowered.`}
-      submit="Confirm next number" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
-      <TextField id="next-number" label="Next number to issue" value={next} onChange={setNext} maxLength={4} error={errors.next} />
+      submit="Confirm Next Number" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      <TextField id="next-number" label="Next Number To Issue" value={next} onChange={setNext} maxLength={4} error={errors.next} />
       <div className="space-y-1.5">
         <div className="flex items-start gap-2">
           <Checkbox id="next-confirm" checked={confirmed} onCheckedChange={(v) => setConfirmed(v === true)} aria-invalid={!!errors.confirmed} className="mt-0.5" />
@@ -313,7 +313,7 @@ function RemoveDialog({ tenantId, entry, onClose }: { tenantId: string; entry: R
     await removeHistoric(tenantId, entry.id, reason.trim());
   }, "Entry removed. The removal is kept in the audit trail.", onClose);
   return (
-    <FormDialog title={`Remove ${entry.reference}`} description="Only for a historic entry typed by mistake that isn't linked to anything. The removal and your reason are kept in the audit trail." submit="Remove entry" destructive
+    <FormDialog title={`Remove ${entry.reference}`} description="Only for a historic entry typed by mistake that isn't linked to anything. The removal and your reason are kept in the audit trail." submit="Remove Entry" destructive
       pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
       <AreaField id="remove-reason" label="Reason" value={reason} onChange={setReason} maxLength={300} error={error} rows={2} />
     </FormDialog>

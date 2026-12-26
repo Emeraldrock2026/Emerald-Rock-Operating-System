@@ -46,7 +46,7 @@ export function ProjectFinancials({ tenantId, projectId, bare }: { tenantId: str
   return (
     <section aria-labelledby={`pf-${projectId}`} className={bare ? "space-y-4" : "space-y-4"}>
       <div>
-        <h2 id={`pf-${projectId}`} className="text-sm font-semibold text-foreground">Project financials and work in progress</h2>
+        <h2 id={`pf-${projectId}`} className="text-sm font-semibold text-foreground">Project Financials And Work In Progress</h2>
         <p className="mt-1 text-xs text-muted-foreground">Visible only to Owner/Admins. Management figures from approved time, approved expenses, the planner and recorded invoices and receipts. Earned value and WIP are not invoices, revenue or cash.</p>
       </div>
       {body}
@@ -72,49 +72,49 @@ function Detail({ facts, p, onEstimate }: { facts: FinancialFacts; p: ProjectFac
         </ul>
       ) : null}
 
-      <Block title="Fee and hours" about="The original agreement is kept. Only approved variations are in the revised figures, once; pending requests are exposure only.">
+      <Block title="Fee And Hours" about="The original agreement is kept. Only approved variations are in the revised figures, once; pending requests are exposure only.">
         <dl className={GRID}>
-          <Fig label="Original fee" value={money(f.fee.original, p.fee.basis === null ? "No agreement" : "Not set")} />
-          <Fig label="Approved variations" value={p.fee.approved.count ? signed(f.fee.approved) : "None"} note={p.fee.approved.count ? `${p.fee.approved.count} approved` : undefined} />
-          <Fig label="Revised fee" value={money(f.fee.revised, "Not set")} strong />
+          <Fig label="Original Fee" value={money(f.fee.original, p.fee.basis === null ? "No agreement" : "Not set")} />
+          <Fig label="Approved Variations" value={p.fee.approved.count ? signed(f.fee.approved) : "None"} note={p.fee.approved.count ? `${p.fee.approved.count} approved` : undefined} />
+          <Fig label="Revised Fee" value={money(f.fee.revised, "Not set")} strong />
           <Fig label="Pending, not approved" value={!f.fee.pendingCount ? "None" : f.fee.pending === null ? "Withheld" : signed(f.fee.pending)} note={f.fee.pendingCount ? `${f.fee.pendingCount} ${f.fee.pendingCount === 1 ? "request" : "requests"}${f.fee.pendingUnpriced ? `, ${f.fee.pendingUnpriced} unpriced${f.fee.pendingCount > f.fee.pendingUnpriced ? ` (${gbp(f.fee.pendingPriced)} priced so far)` : ""}` : ""}; not in the fee` : undefined} />
-          <Fig label="Original hours" value={hrs(f.hours.original, p.fee.basis === null ? "No agreement" : "Not set")} />
-          <Fig label="Approved extra hours" value={p.fee.approved.count ? `${f.hours.approved > 0 ? "+" : ""}${hrs(f.hours.approved)}` : "None"} />
-          <Fig label="Revised hours" value={hrs(f.hours.revised)} strong />
-          <Fig label="Approved hours used" value={hrs(f.hours.used, "Timesheets off")} note={f.hours.left === null ? undefined : f.hours.left >= 0 ? `${hrs(f.hours.left)} left · ${hrs(f.hours.booked)} booked from today` : `${hrs(-f.hours.left)} over · ${hrs(f.hours.booked)} booked from today`} tone={f.hours.left !== null && f.hours.left < 0 ? "bad" : undefined} />
+          <Fig label="Original Hours" value={hrs(f.hours.original, p.fee.basis === null ? "No agreement" : "Not set")} />
+          <Fig label="Approved Extra Hours" value={p.fee.approved.count ? `${f.hours.approved > 0 ? "+" : ""}${hrs(f.hours.approved)}` : "None"} />
+          <Fig label="Revised Hours" value={hrs(f.hours.revised)} strong />
+          <Fig label="Approved Hours Used" value={hrs(f.hours.used, "Timesheets off")} note={f.hours.left === null ? undefined : f.hours.left >= 0 ? `${hrs(f.hours.left)} left · ${hrs(f.hours.booked)} booked from today` : `${hrs(-f.hours.left)} over · ${hrs(f.hours.booked)} booked from today`} tone={f.hours.left !== null && f.hours.left < 0 ? "bad" : undefined} />
         </dl>
       </Block>
 
-      <Block title="Earned value and work in progress" about="For management only. WIP is what has been earned but not yet invoiced; invoicing ahead of earning is shown apart as overbilling. Recharged expenses and VAT are not part of either.">
+      <Block title="Earned Value And Work In Progress" about="For management only. WIP is what has been earned but not yet invoiced; invoicing ahead of earning is shown apart as overbilling. Recharged expenses and VAT are not part of either.">
         <dl className={GRID}>
-          <Fig label="Earned to date" value={money(f.earned.value)} strong note={f.earned.source} />
-          <Fig label="Net issued (fee)" value={gbp(f.billing.netIssuedFee)} note="Time and agreed charges on issued invoices, excl. VAT and recharges" />
-          <Fig label="Work in progress" value={money(f.wip)} strong note={f.wip === null ? "Needs earned value" : "Earned less net issued"} />
+          <Fig label="Earned To Date" value={money(f.earned.value)} strong note={f.earned.source} />
+          <Fig label="Net Issued (Fee)" value={gbp(f.billing.netIssuedFee)} note="Time and agreed charges on issued invoices, excl. VAT and recharges" />
+          <Fig label="Work In Progress" value={money(f.wip)} strong note={f.wip === null ? "Needs earned value" : "Earned less net issued"} />
           <Fig label="Overbilling" value={money(f.overbilled)} tone={f.overbilled ? "bad" : undefined} note={f.overbilled ? "Invoiced ahead of earned" : undefined} />
         </dl>
       </Block>
 
-      <Block title="Cost and forecast" about="Costs come from approved time at each person's cost rate on the day worked and approved expenses with VAT taken off where stated. Agreed invoice rates never change costs.">
+      <Block title="Cost And Forecast" about="Costs come from approved time at each person's cost rate on the day worked and approved expenses with VAT taken off where stated. Agreed invoice rates never change costs.">
         <dl className={GRID}>
-          <Fig label="Labour cost so far" value={money(f.cost.labour)} note="All approved project hours" />
-          <Fig label="Expense cost so far" value={gbp(f.cost.expenses)} note={`${p.expenses.count} approved`} />
-          <Fig label="Actual cost so far" value={money(f.cost.actual)} strong />
-          <Fig label="Planned cost" value={money(f.cost.planned, "No cost budget set")} note={f.cost.planned === null ? "Set a budget on a cost basis on the project" : f.cost.plannedVariance === null ? undefined : f.cost.plannedVariance >= 0 ? `${gbp(f.cost.plannedVariance)} not yet spent` : `${gbp(-f.cost.plannedVariance)} over plan`} tone={f.cost.plannedVariance !== null && f.cost.plannedVariance < 0 ? "bad" : undefined} />
-          <Fig label="Cost of bookings from today" value={money(f.cost.remainingAllocated)} note={`${hrs(f.hours.booked)} in the planner`} />
-          <Fig label="Cost to complete" value={money(f.cost.toComplete)} note={f.cost.toCompleteSource === "estimate" ? `Your estimate as at ${formatDateGB(e?.as_at ?? "")}` : f.cost.toCompleteSource === "bookings" ? "From planner bookings; no estimate entered" : "Not estimated"} />
-          <Fig label="Forecast final cost" value={money(f.cost.final)} strong note="Actual so far plus cost to complete" />
-          <Fig label="Profit on work to date" value={money(f.profitToDate)} note="Earned less actual cost" tone={f.profitToDate !== null && f.profitToDate < 0 ? "bad" : undefined} />
-          <Fig label="Forecast income" value={money(f.forecast.income)} note={p.expenses.unpriced ? `Revised fee plus recharges; ${p.expenses.unpriced} not yet priced` : `Revised fee plus ${gbp(p.expenses.recharge)} of recharges`} />
-          <Fig label="Forecast profit" value={money(f.forecast.profit)} strong tone={f.forecast.profit !== null && f.forecast.profit < 0 ? "bad" : undefined} />
-          <Fig label="Forecast margin" value={percent(f.forecast.margin)} strong note="Profit as a share of forecast income" />
+          <Fig label="Labour Cost So Far" value={money(f.cost.labour)} note="All approved project hours" />
+          <Fig label="Expense Cost So Far" value={gbp(f.cost.expenses)} note={`${p.expenses.count} approved`} />
+          <Fig label="Actual Cost So Far" value={money(f.cost.actual)} strong />
+          <Fig label="Planned Cost" value={money(f.cost.planned, "No cost budget set")} note={f.cost.planned === null ? "Set a budget on a cost basis on the project" : f.cost.plannedVariance === null ? undefined : f.cost.plannedVariance >= 0 ? `${gbp(f.cost.plannedVariance)} not yet spent` : `${gbp(-f.cost.plannedVariance)} over plan`} tone={f.cost.plannedVariance !== null && f.cost.plannedVariance < 0 ? "bad" : undefined} />
+          <Fig label="Cost Of Bookings From Today" value={money(f.cost.remainingAllocated)} note={`${hrs(f.hours.booked)} in the planner`} />
+          <Fig label="Cost To Complete" value={money(f.cost.toComplete)} note={f.cost.toCompleteSource === "estimate" ? `Your estimate as at ${formatDateGB(e?.as_at ?? "")}` : f.cost.toCompleteSource === "bookings" ? "From planner bookings; no estimate entered" : "Not estimated"} />
+          <Fig label="Forecast Final Cost" value={money(f.cost.final)} strong note="Actual so far plus cost to complete" />
+          <Fig label="Profit On Work To Date" value={money(f.profitToDate)} note="Earned less actual cost" tone={f.profitToDate !== null && f.profitToDate < 0 ? "bad" : undefined} />
+          <Fig label="Forecast Income" value={money(f.forecast.income)} note={p.expenses.unpriced ? `Revised fee plus recharges; ${p.expenses.unpriced} not yet priced` : `Revised fee plus ${gbp(p.expenses.recharge)} of recharges`} />
+          <Fig label="Forecast Profit" value={money(f.forecast.profit)} strong tone={f.forecast.profit !== null && f.forecast.profit < 0 ? "bad" : undefined} />
+          <Fig label="Forecast Margin" value={percent(f.forecast.margin)} strong note="Profit as a share of forecast income" />
         </dl>
         <div className="flex flex-wrap items-center gap-3 border-t pt-3">
-          <Button size="sm" variant="outline" onClick={onEstimate}>{e ? "Update estimate" : "Record an estimate"}</Button>
+          <Button size="sm" variant="outline" onClick={onEstimate}>{e ? "Update Estimate" : "Record An Estimate"}</Button>
           <p className="min-w-0 text-xs text-muted-foreground" data-testid="current-estimate">{e ? `Last recorded as at ${formatDateGB(e.as_at)}: ${e.progress_percent === null ? "no progress stated" : `${e.progress_percent}% progress`}, ${e.cost_to_complete === null ? "no cost to complete" : `${gbp(e.cost_to_complete)} to complete`}${e.note ? `. ${e.note}` : ""}` : "No progress or cost-to-complete estimate has been recorded. Nothing is assumed in its place."}</p>
         </div>
         {(p.estimate_history?.length ?? 0) > 1 ? (
           <details className="text-sm">
-            <summary className="cursor-pointer font-medium text-foreground">{`Estimate history (${p.estimate_history?.length})`}</summary>
+            <summary className="cursor-pointer font-medium text-foreground">{`Estimate History (${p.estimate_history?.length})`}</summary>
             <ol aria-label="Estimate history" className="mt-2 space-y-1 text-xs text-muted-foreground">
               {p.estimate_history?.map((h, i) => <li key={h.revision ?? i}>{i === 0 ? "Current: " : ""}No. {h.revision}, as at {formatDateGB(h.as_at)}: {h.progress_percent === null ? "no progress stated" : `${h.progress_percent}% progress`}, {h.cost_to_complete === null ? "no cost to complete" : `${gbp(h.cost_to_complete)} to complete`}{h.note ? `. ${h.note}` : ""}</li>)}
             </ol>
@@ -123,13 +123,13 @@ function Detail({ facts, p, onEstimate }: { facts: FinancialFacts; p: ProjectFac
         ) : null}
       </Block>
 
-      <Block title="Invoices and cash" about="Drafts are internal and not yet issued. Issued figures come from invoices recorded in Cash that have a draft behind them; receipts are gross, as banked.">
+      <Block title="Invoices And Cash" about="Drafts are internal and not yet issued. Issued figures come from invoices recorded in Cash that have a draft behind them; receipts are gross, as banked.">
         <dl className={GRID}>
           <Fig label="On drafts, not issued" value={gbp(f.billing.draftsNet)} note={`${p.drafts.count} live, excl. VAT${p.drafts.vat_unstated ? ` · ${p.drafts.vat_unstated} with VAT not stated` : ` · VAT ${gbp(f.billing.draftsVat)}`}`} />
-          <Fig label="Net issued (fee)" value={gbp(f.billing.netIssuedFee)} note={`${p.issued.count} issued`} />
-          <Fig label="Recharges issued" value={gbp(f.billing.netIssuedRecharges)} note="Expenses, excl. VAT" />
-          <Fig label="VAT issued" value={gbp(f.billing.vatIssued)} />
-          <Fig label="Gross issued" value={gbp(f.billing.grossIssued)} strong note="Incl. VAT" />
+          <Fig label="Net Issued (Fee)" value={gbp(f.billing.netIssuedFee)} note={`${p.issued.count} issued`} />
+          <Fig label="Recharges Issued" value={gbp(f.billing.netIssuedRecharges)} note="Expenses, excl. VAT" />
+          <Fig label="VAT Issued" value={gbp(f.billing.vatIssued)} />
+          <Fig label="Gross Issued" value={gbp(f.billing.grossIssued)} strong note="Incl. VAT" />
           <Fig label="Received" value={gbp(f.billing.received)} strong note={p.issued.reversed_count ? `After ${p.issued.reversed_count} reversed ${p.issued.reversed_count === 1 ? "receipt" : "receipts"} (${gbp(p.issued.reversed)})` : "Gross receipts"} />
           <Fig label="Outstanding" value={gbp(f.billing.outstanding)} note={p.issued.next_due && f.billing.outstanding > 0 ? `Earliest due ${formatDateGB(p.issued.next_due)}` : undefined} />
           <Fig label="Overdue" value={gbp(f.billing.overdue)} tone={f.billing.overdue > 0 ? "bad" : undefined} note={`${gbp(f.billing.notYetDue)} not yet due`} />
@@ -145,7 +145,7 @@ function Detail({ facts, p, onEstimate }: { facts: FinancialFacts; p: ProjectFac
 
       {f.missing.length ? (
         <section aria-label="Missing or incomplete information" className="rounded-lg border bg-muted p-4">
-          <h3 className="text-sm font-semibold text-foreground">Missing or incomplete information</h3>
+          <h3 className="text-sm font-semibold text-foreground">Missing Or Incomplete Information</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{f.missing.map((m) => <li key={m}>{m}</li>)}</ul>
         </section>
       ) : null}
@@ -166,12 +166,12 @@ function EstimateDialog({ tenantId, p, today, onClose }: { tenantId: string; p: 
     await setProjectEstimate(tenantId, p.project_id, c.data, requestId);
   }, "Estimate recorded. Earlier estimates are kept.", onClose);
   return (
-    <FormDialog title={`Estimate for ${p.reference}`} description="Your own judgement, kept with its date. It replaces the last estimate in the figures; earlier ones stay as history. Leave a box empty if you have no figure: nothing is assumed." submit="Record estimate" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
-      <TextField id="pe-progress" label="Progress on the fee (%)" inputMode="decimal" value={form.progress} onChange={(v) => set({ progress: v })} error={errors.progress}
+    <FormDialog title={`Estimate For ${p.reference}`} description="Your own judgement, kept with its date. It replaces the last estimate in the figures; earlier ones stay as history. Leave a box empty if you have no figure: nothing is assumed." submit="Record Estimate" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+      <TextField id="pe-progress" label="Progress On The Fee (%)" inputMode="decimal" value={form.progress} onChange={(v) => set({ progress: v })} error={errors.progress}
         hint={p.fee.basis === "fixed" ? "Used for earned value on this fixed fee. Hours and invoices are not treated as progress." : "Only used for earned value on a fixed fee. This project earns from approved time or agreed charges."} />
-      <TextField id="pe-cost" label="Cost still to come (£)" inputMode="decimal" value={form.cost} onChange={(v) => set({ cost: v })} error={errors.cost} hint="Labour and expenses still needed to finish, at cost. Used instead of the cost of planner bookings." />
-      <TextField id="pe-date" label="As at" type="date" max={today} value={form.asAt} onChange={(v) => set({ asAt: v })} error={errors.asAt} />
-      <TextField id="pe-note" label="Note (optional)" maxLength={500} value={form.note} onChange={(v) => set({ note: v })} error={errors.note} />
+      <TextField id="pe-cost" label="Cost Still To Come (£)" inputMode="decimal" value={form.cost} onChange={(v) => set({ cost: v })} error={errors.cost} hint="Labour and expenses still needed to finish, at cost. Used instead of the cost of planner bookings." />
+      <TextField id="pe-date" label="As At" type="date" max={today} value={form.asAt} onChange={(v) => set({ asAt: v })} error={errors.asAt} />
+      <TextField id="pe-note" label="Note (Optional)" maxLength={500} value={form.note} onChange={(v) => set({ note: v })} error={errors.note} />
     </FormDialog>
   );
 }
@@ -184,8 +184,8 @@ export function FinancialDashboard({ projectId }: { projectId?: string | undefin
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "dashboard" }} className="font-semibold text-primary underline-offset-2 hover:underline">← All projects</Link>
-          <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId }} className="font-semibold text-primary underline-offset-2 hover:underline">Open the project</Link>
+          <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "dashboard" }} className="font-semibold text-primary underline-offset-2 hover:underline">← All Projects</Link>
+          <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId }} className="font-semibold text-primary underline-offset-2 hover:underline">Open The Project</Link>
         </div>
         <ProjectHeading tenantId={tenantId} projectId={projectId} />
         <ProjectFinancials tenantId={tenantId} projectId={projectId} />
@@ -206,28 +206,28 @@ export function FinancialDashboard({ projectId }: { projectId?: string | undefin
       <p className="max-w-3xl text-sm text-muted-foreground">As at {formatDateGB(facts.today || todayIn(ctx.tenant?.timezone ?? "Europe/London"))}. Management figures for {t.projects} {t.projects === 1 ? "project" : "projects"}. A total only includes projects where the figure is known; the rest are counted beside it, never added as zero.</p>
       <section aria-label="Director overview" className="rounded-lg border bg-card p-4 sm:p-5">
         <dl className={GRID}>
-          <Fig label="Earned to date" value={earned.value} strong note={earned.note ?? undefined} />
-          <Fig label="Work in progress" value={wip.value} strong note={wip.note ?? "Earned, not yet invoiced"} />
+          <Fig label="Earned To Date" value={earned.value} strong note={earned.note ?? undefined} />
+          <Fig label="Work In Progress" value={wip.value} strong note={wip.note ?? "Earned, not yet invoiced"} />
           <Fig label="Overbilling" value={over.value} tone={t.overbilled.total > 0 ? "bad" : undefined} note={over.note ?? "Invoiced ahead of earned; not netted off WIP"} />
-          <Fig label="Actual cost so far" value={cost.value} note={cost.note ?? undefined} />
-          <Fig label="Forecast income" value={fInc.value} note={fInc.note ?? undefined} />
-          <Fig label="Forecast final cost" value={fCost.value} note={fCost.note ?? undefined} />
-          <Fig label="Forecast profit" value={fProfit.value} strong note={fProfit.note ?? undefined} tone={whole && t.forecast.profit !== null && t.forecast.profit < 0 ? "bad" : undefined} />
-          <Fig label={whole ? "Weighted margin" : "Margin, complete projects only"} value={percent(t.forecast.margin)} strong={whole} note={whole ? "Total profit over total income, not an average" : `${t.forecast.projects} of ${t.projects} projects; total profit over total income`} />
+          <Fig label="Actual Cost So Far" value={cost.value} note={cost.note ?? undefined} />
+          <Fig label="Forecast Income" value={fInc.value} note={fInc.note ?? undefined} />
+          <Fig label="Forecast Final Cost" value={fCost.value} note={fCost.note ?? undefined} />
+          <Fig label="Forecast Profit" value={fProfit.value} strong note={fProfit.note ?? undefined} tone={whole && t.forecast.profit !== null && t.forecast.profit < 0 ? "bad" : undefined} />
+          <Fig label={whole ? "Weighted Margin" : "Margin, complete projects only"} value={percent(t.forecast.margin)} strong={whole} note={whole ? "Total profit over total income, not an average" : `${t.forecast.projects} of ${t.projects} projects; total profit over total income`} />
           <Fig label="On drafts, not issued" value={gbp(t.draftsNet)} note="Excl. VAT" />
-          <Fig label="Gross issued" value={gbp(t.grossIssued)} note="Incl. VAT" />
+          <Fig label="Gross Issued" value={gbp(t.grossIssued)} note="Incl. VAT" />
           <Fig label="Received" value={gbp(t.received)} />
           <Fig label="Outstanding" value={gbp(t.outstanding)} note={`${gbp(t.overdue)} overdue`} tone={t.overdue > 0 ? "bad" : undefined} />
         </dl>
       </section>
       {t.warnings.length ? (
         <section aria-label="Incomplete information" className="rounded-lg border border-warning/40 bg-warning-surface p-4 text-sm text-warning-foreground">
-          <h2 className="font-semibold">Incomplete information</h2>
+          <h2 className="font-semibold">Incomplete Information</h2>
           <ul className="mt-1 list-disc space-y-1 pl-5">{t.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
         </section>
       ) : null}
       <section aria-label="Projects" className="space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">Projects{t.highRisk ? ` · ${t.highRisk} at risk` : ""}</h2>
+        <h2 className="text-sm font-semibold text-foreground">Projects{t.highRisk ? ` · ${t.highRisk} At Risk` : ""}</h2>
         {!rows.length ? <p className="rounded-lg border border-dashed bg-card p-5 text-sm text-muted-foreground">No project has a fee, approved time, expenses or invoices yet.</p> : (
           <ul className="space-y-3">{rows.map((r) => <PortfolioRow key={r.facts.project_id} tenantId={tenantId} p={r.facts} f={r.fin} />)}</ul>
         )}
@@ -256,11 +256,11 @@ function PortfolioRow({ tenantId, p, f }: { tenantId: string; p: ProjectFacts; f
         {high ? <StatusBadge tone="off">At risk</StatusBadge> : f.risks.length ? <StatusBadge tone="paused">Watch</StatusBadge> : f.missing.length ? <StatusBadge tone="pending">Incomplete</StatusBadge> : <StatusBadge tone="ok">On track</StatusBadge>}
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Fig label="Revised fee" value={money(f.fee.revised, "Not set")} note={!f.fee.pendingCount ? undefined : f.fee.pending === null ? `${f.fee.pendingCount} pending, not all priced` : `${gbp(f.fee.pending)} pending`} />
+        <Fig label="Revised Fee" value={money(f.fee.revised, "Not set")} note={!f.fee.pendingCount ? undefined : f.fee.pending === null ? `${f.fee.pendingCount} pending, not all priced` : `${gbp(f.fee.pending)} pending`} />
         <Fig label="Earned" value={money(f.earned.value)} />
         <Fig label="WIP" value={money(f.wip)} note={f.overbilled ? `${gbp(f.overbilled)} overbilled` : undefined} />
-        <Fig label="Final cost" value={money(f.cost.final)} />
-        <Fig label="Forecast profit" value={money(f.forecast.profit)} note={f.forecast.margin === null ? undefined : percent(f.forecast.margin)} tone={f.forecast.profit !== null && f.forecast.profit < 0 ? "bad" : undefined} />
+        <Fig label="Final Cost" value={money(f.cost.final)} />
+        <Fig label="Forecast Profit" value={money(f.forecast.profit)} note={f.forecast.margin === null ? undefined : percent(f.forecast.margin)} tone={f.forecast.profit !== null && f.forecast.profit < 0 ? "bad" : undefined} />
         <Fig label="Outstanding" value={gbp(f.billing.outstanding)} note={f.billing.overdue > 0 ? `${gbp(f.billing.overdue)} overdue` : undefined} tone={f.billing.overdue > 0 ? "bad" : undefined} />
       </dl>
       {f.risks[0] || f.missing[0] ? <p className="mt-3 text-xs text-muted-foreground">{f.risks[0]?.text ?? f.missing[0]}{f.risks.length + f.missing.length > 1 ? ` (+${f.risks.length + f.missing.length - 1} more)` : ""}</p> : null}

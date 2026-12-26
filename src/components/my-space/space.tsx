@@ -50,12 +50,12 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
   const balance = period ? leaveBalance(period, leave.data!.requests) : null;
   const used = balance && balance.entitlement > 0 ? Math.min(100, Math.max(0, ((balance.booked + balance.pending) / balance.entitlement) * 100)) : 0;
   const development: { section: SpaceSection; icon: typeof CalendarDays; label: string; line: ReactNode }[] = [
-    { section: "check-ins", icon: CalendarDays, label: "Next check-in", line: state(checkIns, () => {
+    { section: "check-ins", icon: CalendarDays, label: "Next Check-in", line: state(checkIns, () => {
       const next = checkIns.data!.checkIns.filter((c) => c.status === "scheduled" && c.scheduled_for >= v.today).sort((a, b) => a.scheduled_for.localeCompare(b.scheduled_for))[0];
       const open = checkIns.data!.actions.filter((a) => !a.done).length;
       return `${next ? formatDateGB(next.scheduled_for) : "None scheduled"} · ${open} open ${open === 1 ? "action" : "actions"}`;
     }) },
-    { section: "reviews", icon: BarChart3, label: "Quarterly review", line: state(reviews, () => {
+    { section: "reviews", icon: BarChart3, label: "Quarterly Review", line: state(reviews, () => {
       const r = reviews.data!.find((x) => x.review_year === now.year && x.review_quarter === now.quarter);
       return `Q${now.quarter} ${now.year}: ${r ? (r.status === "completed" ? "completed" : "open") : "not started"}`;
     }) },
@@ -67,18 +67,18 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
   ];
   const shortcuts: { section: SpaceSection; icon: typeof CalendarDays; label: string }[] = [
     { section: "payslips", icon: FileText, label: "Payslips" },
-    { section: "contracts", icon: FileSignature, label: v.isSelf ? "My contract" : "Contracts" },
-    { section: "development", icon: BarChart3, label: "Development plan" },
-    { section: "documents", icon: FileText, label: "Documents & policies" },
-    { section: "profile", icon: UserRound, label: "Personal details" },
-    ...(v.isSelf ? [{ section: "diary" as const, icon: NotebookPen, label: "My diary" }] : []),
+    { section: "contracts", icon: FileSignature, label: v.isSelf ? "My Contract" : "Contracts" },
+    { section: "development", icon: BarChart3, label: "Development Plan" },
+    { section: "documents", icon: FileText, label: "Documents & Policies" },
+    { section: "profile", icon: UserRound, label: "Personal Details" },
+    ...(v.isSelf ? [{ section: "diary" as const, icon: NotebookPen, label: "My Diary" }] : []),
     { section: "cv", icon: ScrollText, label: "CV" },
   ];
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[15px] text-muted-foreground">{v.isSelf ? "Your dashboard: today, the week ahead, what needs you, then your records." : "Shared records for this person. Their diary stays private to them."}</p>
-        <Button type="button" className="h-11 px-5 text-[15px]" onClick={() => onSelect("leave")}><CalendarDays aria-hidden /> {v.isSelf ? "Book leave" : "Leave"}</Button>
+        <Button type="button" className="h-11 px-5 text-[15px]" onClick={() => onSelect("leave")}><CalendarDays aria-hidden /> {v.isSelf ? "Book Leave" : "Leave"}</Button>
       </div>
       {v.isSelf ? <DocumentActionsCard v={v} onSelect={onSelect} /> : null}
       {v.isSelf ? <EmployeeDashboard v={v} onSelect={onSelect} /> : null}
@@ -93,7 +93,7 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
           </div>
           <div className="pt-5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="font-display text-xl font-bold text-foreground">Annual leave</h3>
+              <h3 className="font-display text-xl font-bold text-foreground">Annual Leave</h3>
               {balance ? <p className="font-display text-base font-semibold text-primary">{balance.remaining} h remaining</p> : null}
             </div>
             {leave.error ? <p className="mt-2 text-sm text-destructive">Leave didn't load.</p>
@@ -106,11 +106,11 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
                   <p className="mt-2 text-sm text-muted-foreground">{balance.remaining} h remaining of {balance.entitlement} h ({balance.booked} h booked, {balance.pending} h pending)</p>
                 </>
               )}
-            <button type="button" onClick={() => onSelect("leave")} className="mt-3 inline-flex items-center gap-1.5 rounded font-display text-base font-semibold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">View bookings <ArrowUpRight className="size-4" aria-hidden /></button>
+            <button type="button" onClick={() => onSelect("leave")} className="mt-3 inline-flex items-center gap-1.5 rounded font-display text-base font-semibold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">View Bookings <ArrowUpRight className="size-4" aria-hidden /></button>
           </div>
         </section>
         <section aria-labelledby="space-development" className={CARD}>
-          <h3 id="space-development" className="font-display text-2xl font-bold text-foreground">{v.isSelf ? "My development" : "Development"}</h3>
+          <h3 id="space-development" className="font-display text-2xl font-bold text-foreground">{v.isSelf ? "My Development" : "Development"}</h3>
           <ul className="mt-3 divide-y divide-border border-t border-border">
             {development.map((d) => (
               <li key={d.section}>

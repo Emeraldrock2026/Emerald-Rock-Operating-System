@@ -75,7 +75,7 @@ export function ScheduleEditor({ value: m, onChange, master, agreement, referenc
               onChange={(e) => set({ services: e.target.checked ? [...m.services, s.code] : m.services.filter((c) => c !== s.code) })} />{s.code} · {s.label}</label>
           ))}
         </div>
-        <Button type="button" size="sm" variant="outline" className="mt-2" disabled={!m.services.length} onClick={fill}>{m.stages.length ? "Replace stages from the chosen services" : "Fill stages from the chosen services"}</Button>
+        <Button type="button" size="sm" variant="outline" className="mt-2" disabled={!m.services.length} onClick={fill}>{m.stages.length ? "Replace Stages From The Chosen Services" : "Fill Stages From The Chosen Services"}</Button>
         {conflicts.length ? <div role="alert" className="mt-2 rounded-md border border-warning/50 bg-warning/10 p-2 text-sm text-foreground">These services disagree. The work has been kept in and the exclusion left out; check that is what you intend:
           <ul className="list-disc pl-5">{conflicts.map((c) => <li key={c.key}>“{c.title}” is included, but {c.excludedBy} normally excludes it.</li>)}</ul></div> : null}
       </div>
@@ -87,21 +87,21 @@ export function ScheduleEditor({ value: m, onChange, master, agreement, referenc
         </div>
       </div>
       <div>
-        <h3 className={H3}>Hours and rate</h3>
+        <h3 className={H3}>Hours And Rate</h3>
         <div className="mt-2 grid gap-3 sm:grid-cols-4">
-          <Num id="cs-total" label="Total hours (includes 2 set-up hours)" kind="hours" min={STAGE0.qty} value={m.total_qty} onChange={(v) => set({ total_qty: v })} />
-          <Num id="cs-rate" label="Agreed hourly rate (£)" kind="money" value={m.rate} onChange={(v) => set({ rate: v, rate_label: "" })} />
+          <Num id="cs-total" label="Total Hours (Includes 2 Set-up Hours)" kind="hours" min={STAGE0.qty} value={m.total_qty} onChange={(v) => set({ total_qty: v })} />
+          <Num id="cs-rate" label="Agreed Hourly Rate (£)" kind="money" value={m.rate} onChange={(v) => set({ rate: v, rate_label: "" })} />
           <div className="space-y-1"><Label htmlFor="cs-rate-pick" className="text-xs">Or take a rate from the rate card</Label>
             <select id="cs-rate-pick" className={SELECT} value="" onChange={(e) => { const c = choices[Number(e.target.value)]; if (c) set({ rate: c.rate, rate_label: c.label }); }}>
               <option value="">{choices.length ? "Choose a rate" : "No rate card set"}</option>{choices.map((c, i) => <option key={c.label} value={i}>{c.label} · {formatPence(c.rate)}</option>)}</select></div>
-          <div className="space-y-1"><Label htmlFor="cs-mode" className="text-xs">Delivery hours</Label>
+          <div className="space-y-1"><Label htmlFor="cs-mode" className="text-xs">Delivery Hours</Label>
             <select id="cs-mode" className={SELECT} value={m.mode} onChange={(e) => set({ mode: e.target.value as CommissionContent["mode"] })}><option value="simple">One total, not split by stage</option><option value="detailed">Split by stage and grade</option></select></div>
         </div>
         <p className="mt-2 text-sm text-foreground" role="status" aria-label="Hours allowance">Set-up {formatHundredths(a.setup)} h · delivery allowance {formatHundredths(Math.max(a.delivery, 0))} h{detailed ? ` · allocated ${formatHundredths(a.allocated)} h · ${a.remaining < 0 ? `over by ${formatHundredths(-a.remaining)} h` : `remaining ${formatHundredths(a.remaining)} h`}` : ""}</p>
       </div>
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className={H3}>Schedule</h3>
-          <Button type="button" size="sm" variant="outline" onClick={() => set({ stages: relabel([...m.stages, { label: "", title: "", scope: "", deliverable: "", grade: "", qty: 0, rate: detailed ? m.rate : 0 }]) })}><Plus className="size-4" aria-hidden />Add stage</Button></div>
+          <Button type="button" size="sm" variant="outline" onClick={() => set({ stages: relabel([...m.stages, { label: "", title: "", scope: "", deliverable: "", grade: "", qty: 0, rate: detailed ? m.rate : 0 }]) })}><Plus className="size-4" aria-hidden />Add Stage</Button></div>
         <ol className="mt-2 space-y-3" aria-label="Schedule">
           <li className="rounded-md border border-border p-3" aria-label={STAGE0_LINE}>
             <div className="flex flex-wrap items-baseline justify-between gap-2"><p className="font-medium text-foreground">{STAGE0_LINE}</p><p className="font-mono text-sm text-foreground">{formatHundredths(STAGE0.qty)} h × {formatPence(m.rate)} = {formatPence(rows[0]!.fee ?? 0)}</p></div>
@@ -139,18 +139,18 @@ export function ScheduleEditor({ value: m, onChange, master, agreement, referenc
         {problems.length ? <ul className="mt-2 list-disc pl-5 text-sm text-foreground" aria-label="Schedule checks">{problems.map((p) => <li key={p}>{COMMISSION_PROBLEM[p] ?? p}</li>)}</ul> : null}
       </div>
       <div>
-        <h3 className={H3}>Commercial terms for this proposal</h3>
+        <h3 className={H3}>Commercial Terms For This Proposal</h3>
         <p className="mt-1 text-sm text-muted-foreground">Started from the master settings. Changes here apply to this proposal only.</p>
         <div className="mt-2 grid gap-3 sm:grid-cols-3">
           <div className="space-y-1"><Label htmlFor="cs-invoice" className="text-xs">Invoices</Label>
             <select id="cs-invoice" className={SELECT} value={m.terms.invoice} onChange={(e) => set({ terms: { ...m.terms, invoice: e.target.value as CommissionContent["terms"]["invoice"] } })}>{INVOICE_KINDS.map((k) => <option key={k} value={k}>{INVOICE_LABEL[k]}</option>)}</select></div>
           {m.terms.invoice === "custom" ? <Txt id="cs-invoice-detail" label="Describe the schedule (reads: “submitted …”)" value={m.terms.invoice_detail} onChange={(v) => set({ terms: { ...m.terms, invoice_detail: v } })} /> : null}
-          <Num id="cs-pay" label="Payment days" kind="whole" value={m.terms.payment_days} onChange={(v) => set({ terms: { ...m.terms, payment_days: Math.min(v, 120) } })} />
-          <Num id="cs-day" label="Working day (hours)" kind="hours" min={100} value={m.terms.day_qty} onChange={(v) => set({ terms: { ...m.terms, day_qty: Math.min(v, 2400) } })} />
-          <Num id="cs-lunch" label="Lunch (minutes)" kind="whole" value={m.terms.lunch_minutes} onChange={(v) => set({ terms: { ...m.terms, lunch_minutes: Math.min(v, 180) } })} />
-          <Num id="cs-mileage" label="Mileage (pence per mile)" kind="whole" value={m.terms.mileage_pence} onChange={(v) => set({ terms: { ...m.terms, mileage_pence: Math.min(v, 1000) } })} />
+          <Num id="cs-pay" label="Payment Days" kind="whole" value={m.terms.payment_days} onChange={(v) => set({ terms: { ...m.terms, payment_days: Math.min(v, 120) } })} />
+          <Num id="cs-day" label="Working Day (Hours)" kind="hours" min={100} value={m.terms.day_qty} onChange={(v) => set({ terms: { ...m.terms, day_qty: Math.min(v, 2400) } })} />
+          <Num id="cs-lunch" label="Lunch (Minutes)" kind="whole" value={m.terms.lunch_minutes} onChange={(v) => set({ terms: { ...m.terms, lunch_minutes: Math.min(v, 180) } })} />
+          <Num id="cs-mileage" label="Mileage (Pence Per Mile)" kind="whole" value={m.terms.mileage_pence} onChange={(v) => set({ terms: { ...m.terms, mileage_pence: Math.min(v, 1000) } })} />
           <div className="sm:col-span-3"><Txt id="cs-overtime" label="Overtime" rows={2} value={m.terms.overtime} onChange={(v) => set({ terms: { ...m.terms, overtime: v } })} /></div>
-          <div className="sm:col-span-3"><Txt id="cs-expenses" label="Other expenses" rows={2} value={m.terms.expenses} onChange={(v) => set({ terms: { ...m.terms, expenses: v } })} /></div>
+          <div className="sm:col-span-3"><Txt id="cs-expenses" label="Other Expenses" rows={2} value={m.terms.expenses} onChange={(v) => set({ terms: { ...m.terms, expenses: v } })} /></div>
         </div>
         <ul className="mt-2 space-y-1 text-sm text-muted-foreground" aria-label="Terms as printed">{termsStatements(m.terms).map((t) => <li key={t.label}><span className="font-medium text-foreground">{t.label}: </span>{t.text}</li>)}</ul>
         {m.rate_card.length ? (
@@ -159,21 +159,21 @@ export function ScheduleEditor({ value: m, onChange, master, agreement, referenc
         ) : null}
       </div>
       <div>
-        <h3 className={H3}>Contract for the works</h3>
+        <h3 className={H3}>Contract For The Works</h3>
         <p className="mt-1 text-sm text-muted-foreground">The client's construction contract, which sets what programmes are needed. It is separate from Emerald Rock's own appointment.</p>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          <Choice id="cs-form" label="Form of contract" value={m.contract.form} options={master.contracts.filter((c) => c.key !== "other").map((c) => c.label)} onChange={(v) => set({ contract: { ...m.contract, form: v } })} />
+          <Choice id="cs-form" label="Form Of Contract" value={m.contract.form} options={master.contracts.filter((c) => c.key !== "other").map((c) => c.label)} onChange={(v) => set({ contract: { ...m.contract, form: v } })} />
           <Txt id="cs-edition" label="Edition" value={m.contract.edition} onChange={(v) => set({ contract: { ...m.contract, edition: v } })} />
-          <Txt id="cs-options" label="Options and secondary clauses" value={m.contract.options} onChange={(v) => set({ contract: { ...m.contract, options: v } })} />
-          {profile?.terms.length ? <Choice id="cs-quotation" label="Programme or quotation basis" value={m.contract.quotation} options={profile.terms} onChange={(v) => set({ contract: { ...m.contract, quotation: v } })} />
-            : <Txt id="cs-quotation" label="Programme or quotation basis" value={m.contract.quotation} onChange={(v) => set({ contract: { ...m.contract, quotation: v } })} />}
+          <Txt id="cs-options" label="Options And Secondary Clauses" value={m.contract.options} onChange={(v) => set({ contract: { ...m.contract, options: v } })} />
+          {profile?.terms.length ? <Choice id="cs-quotation" label="Programme Or Quotation Basis" value={m.contract.quotation} options={profile.terms} onChange={(v) => set({ contract: { ...m.contract, quotation: v } })} />
+            : <Txt id="cs-quotation" label="Programme Or Quotation Basis" value={m.contract.quotation} onChange={(v) => set({ contract: { ...m.contract, quotation: v } })} />}
           <div className="sm:col-span-2"><Txt id="cs-amend" label="Amendments" rows={2} value={m.contract.amendments} onChange={(v) => set({ contract: { ...m.contract, amendments: v } })} /></div>
         </div>
         {profile?.note ? <p className="mt-1 text-xs text-muted-foreground">{profile.note}</p> : null}
       </div>
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className={H3}>Client and project details</h3>
-          {canPrefill ? <Button type="button" size="sm" variant="outline" onClick={onPrefill}>Fill from the onboarding form</Button> : null}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className={H3}>Client And Project Details</h3>
+          {canPrefill ? <Button type="button" size="sm" variant="outline" onClick={onPrefill}>Fill From The Onboarding Form</Button> : null}</div>
         <p className="mt-1 text-sm text-muted-foreground">Taken once from the client's approved onboarding form where one is linked, and reused in the agreement and later stages.</p>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
           {CLIENT_KEYS.map((k) => k === "software" ? <Choice key={k} id={`cs-c-${k}`} label={CLIENT_LABEL[k]} value={m.client[k]} options={software} onChange={(v) => set({ client: { ...m.client, [k]: v } })} />
@@ -181,7 +181,7 @@ export function ScheduleEditor({ value: m, onChange, master, agreement, referenc
         </div>
       </div>
       <div>
-        <h3 className={H3}>Consultancy agreement</h3>
+        <h3 className={H3}>Consultancy Agreement</h3>
         {!agreement ? <p className="mt-1 text-sm text-muted-foreground">This business has no agreement text stored. The document will not include one.</p> : (
           <>
             <label className="mt-2 flex items-start gap-2 text-sm text-foreground"><input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={!!m.agreement}

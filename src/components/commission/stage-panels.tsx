@@ -34,15 +34,15 @@ export function LaunchPackPanel({ tenantId, projectId, canManage, readOnly, team
   return (
     <section className={CARD} aria-label="Launch pack">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className={H3}>Launch pack{pack ? ` · version ${pack.version_no}` : ""}</h3>
-        {canManage && !readOnly ? <Button size="sm" variant={pack ? "outline" : "default"} onClick={() => setEditing(true)}>{pack ? "Issue a new version" : "Issue launch pack"}</Button> : null}
+        <h3 className={H3}>Launch Pack{pack ? ` · Version ${pack.version_no}` : ""}</h3>
+        {canManage && !readOnly ? <Button size="sm" variant={pack ? "outline" : "default"} onClick={() => setEditing(true)}>{pack ? "Issue A New Version" : "Issue Launch Pack"}</Button> : null}
       </div>
       {q.error ? <p role="alert" className="mt-2 text-sm text-destructive">{friendlyError(q.error)}</p> : null}
       {q.isPending ? <p className="mt-2 text-sm text-muted-foreground">Loading…</p> : !pack ? <p className="mt-2 text-sm text-muted-foreground">No launch pack has been issued. The team should not start until it has been issued and acknowledged.</p> : (
         <>
           <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
             <div className="sm:col-span-2"><dt className="font-medium text-foreground">Scope</dt><dd className="whitespace-pre-wrap text-muted-foreground">{pack.content.scope}</dd></div>
-            <div><dt className="font-medium text-foreground">Hours budget</dt><dd className="text-muted-foreground">{pack.content.budget_qty === null ? "Not set" : `${formatHundredths(pack.content.budget_qty)} hours`}</dd></div>
+            <div><dt className="font-medium text-foreground">Hours Budget</dt><dd className="text-muted-foreground">{pack.content.budget_qty === null ? "Not set" : `${formatHundredths(pack.content.budget_qty)} hours`}</dd></div>
             <div><dt className="font-medium text-foreground">Dates</dt><dd className="text-muted-foreground">{dmy(pack.content.start)} to {dmy(pack.content.finish)}</dd></div>
             <div className="sm:col-span-2"><dt className="font-medium text-foreground">Deliverables</dt><dd className="whitespace-pre-wrap text-muted-foreground">{pack.content.deliverables}</dd></div>
             {pack.content.risks ? <div><dt className="font-medium text-foreground">Risks</dt><dd className="whitespace-pre-wrap text-muted-foreground">{pack.content.risks}</dd></div> : null}
@@ -66,18 +66,18 @@ function LaunchDialog({ initial, pending, onClose, onSave }: { initial: LaunchCo
   const [c, setC] = useState(initial); const [hours, setHours] = useState(initial.budget_qty === null ? "" : formatHundredths(initial.budget_qty)); const [errors, setErrors] = useState<Record<string, string>>({});
   const set = <K extends keyof LaunchContent>(k: K) => (v: LaunchContent[K]) => setC((p) => ({ ...p, [k]: v }));
   return (
-    <FormDialog title="Issue the launch pack" description="A new version is issued to the allocated team, who each acknowledge it. Earlier versions are kept. Fees are never part of a launch pack." submit="Issue launch pack" pending={pending} onClose={onClose}
+    <FormDialog title="Issue The Launch Pack" description="A new version is issued to the allocated team, who each acknowledge it. Earlier versions are kept. Fees are never part of a launch pack." submit="Issue Launch Pack" pending={pending} onClose={onClose}
       onSubmit={() => {
         const e: Record<string, string> = {}; const qty = hours.trim() ? parseHundredths(hours) : null;
         if (!c.scope.trim()) e["scope"] = "Describe the scope."; if (!c.deliverables.trim()) e["deliverables"] = "List the deliverables."; if (hours.trim() && qty === null) e["hours"] = "Enter the hours as a number.";
         setErrors(e); if (Object.keys(e).length) return; onSave({ ...c, budget_qty: qty });
       }}>
       <AreaField id="lp-scope" label="Scope" value={c.scope} onChange={set("scope")} maxLength={6000} rows={4} error={errors["scope"]} />
-      <TextField id="lp-hours" label="Hours budget" value={hours} onChange={setHours} inputMode="decimal" error={errors["hours"]} />
+      <TextField id="lp-hours" label="Hours Budget" value={hours} onChange={setHours} inputMode="decimal" error={errors["hours"]} />
       <div className="grid gap-3 sm:grid-cols-2"><TextField id="lp-start" label="Start" type="date" value={c.start} onChange={set("start")} /><TextField id="lp-finish" label="Finish" type="date" value={c.finish} onChange={set("finish")} /></div>
       <AreaField id="lp-deliverables" label="Deliverables" value={c.deliverables} onChange={set("deliverables")} maxLength={4000} error={errors["deliverables"]} />
       <AreaField id="lp-risks" label="Risks" value={c.risks} onChange={set("risks")} maxLength={4000} />
-      <AreaField id="lp-standards" label="Standards to follow" value={c.standards} onChange={set("standards")} maxLength={4000} />
+      <AreaField id="lp-standards" label="Standards To Follow" value={c.standards} onChange={set("standards")} maxLength={4000} />
     </FormDialog>
   );
 }
@@ -121,14 +121,14 @@ export function DeliveryChanges({ tenantId, projectId }: { tenantId: string; pro
       <h3 className={H3}>Changes, approved budget and hours worked</h3>
       <p className="mt-1 text-xs text-muted-foreground">Only approved variations change the budget. Hours worked are approved timesheet hours. A figure that was never entered is shown as not recorded, and nothing is worked out from it.</p>
       <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4" aria-label="Delivery position">
-        <div><dt className="text-muted-foreground">Agreed hours</dt><dd className="font-medium text-foreground">{hours(d.original_hours)}</dd></div>
-        <div><dt className="text-muted-foreground">Approved variation hours</dt><dd className="font-medium text-foreground">{p.approvedHours > 0 ? "+" : ""}{p.approvedHours} h</dd></div>
-        <div><dt className="text-muted-foreground">Approved hours budget</dt><dd className="font-medium text-foreground">{hours(p.budgetHours)}</dd></div>
-        <div><dt className="text-muted-foreground">Hours worked</dt><dd className={`font-medium ${p.over ? "text-destructive" : "text-foreground"}`}>{d.actual_hours} h{p.usedPct !== null ? ` (${p.usedPct}%)` : ""}</dd></div>
-        <div><dt className="text-muted-foreground">Agreed fee excluding VAT</dt><dd className="font-medium text-foreground">{money(d.original_fee)}</dd></div>
-        <div><dt className="text-muted-foreground">Approved variation fee</dt><dd className="font-medium text-foreground">{formatGBP(p.approvedFee)}</dd></div>
-        <div><dt className="text-muted-foreground">Approved fee</dt><dd className="font-medium text-foreground">{money(p.budgetFee)}</dd></div>
-        <div><dt className="text-muted-foreground">Hours remaining</dt><dd className={`font-medium ${p.over ? "text-destructive" : "text-foreground"}`}>{p.remainingHours === null ? "Not available" : p.over ? `Over by ${-p.remainingHours} h` : `${p.remainingHours} h`}</dd></div>
+        <div><dt className="text-muted-foreground">Agreed Hours</dt><dd className="font-medium text-foreground">{hours(d.original_hours)}</dd></div>
+        <div><dt className="text-muted-foreground">Approved Variation Hours</dt><dd className="font-medium text-foreground">{p.approvedHours > 0 ? "+" : ""}{p.approvedHours} h</dd></div>
+        <div><dt className="text-muted-foreground">Approved Hours Budget</dt><dd className="font-medium text-foreground">{hours(p.budgetHours)}</dd></div>
+        <div><dt className="text-muted-foreground">Hours Worked</dt><dd className={`font-medium ${p.over ? "text-destructive" : "text-foreground"}`}>{d.actual_hours} h{p.usedPct !== null ? ` (${p.usedPct}%)` : ""}</dd></div>
+        <div><dt className="text-muted-foreground">Agreed Fee Excluding VAT</dt><dd className="font-medium text-foreground">{money(d.original_fee)}</dd></div>
+        <div><dt className="text-muted-foreground">Approved Variation Fee</dt><dd className="font-medium text-foreground">{formatGBP(p.approvedFee)}</dd></div>
+        <div><dt className="text-muted-foreground">Approved Fee</dt><dd className="font-medium text-foreground">{money(p.budgetFee)}</dd></div>
+        <div><dt className="text-muted-foreground">Hours Remaining</dt><dd className={`font-medium ${p.over ? "text-destructive" : "text-foreground"}`}>{p.remainingHours === null ? "Not available" : p.over ? `Over by ${-p.remainingHours} h` : `${p.remainingHours} h`}</dd></div>
       </dl>
       {p.over ? <p role="alert" className="mt-2 text-sm text-destructive">Hours worked are above the approved budget. Raise a variation with its reason before more work is done.</p> : null}
       {p.pending ? <p className="mt-2 text-sm text-foreground">{p.pending} {p.pending === 1 ? "variation is" : "variations are"} not decided yet and {p.pending === 1 ? "is" : "are"} not in the budget.</p> : null}
@@ -169,7 +169,7 @@ export function CloseoutPanel({ tenantId, projectId, canManage, pipeline, people
   return (
     <div className="space-y-4">
       <section className={CARD} aria-label="Handover">
-        <h3 className={H3}>Handover deliverables</h3>
+        <h3 className={H3}>Handover Deliverables</h3>
         <p className="mt-1 text-sm text-muted-foreground">Tick the stored files that are the agreed deliverables. Only ticked files appear in the handover list; nothing is sent from here.</p>
         <ul className="mt-2 space-y-1.5 text-sm" aria-label="Project files">
           {q.data.files.map((f) => (
@@ -185,10 +185,10 @@ export function CloseoutPanel({ tenantId, projectId, canManage, pipeline, people
       </section>
       <HandoverPanel tenantId={tenantId} projectId={projectId} saved={q.data.closeout.handover.length} dirty={JSON.stringify(c.handover) !== JSON.stringify(q.data.closeout.handover)} />
       <section className={CARD} aria-label="Feedback and testimonial">
-        <h3 className={H3}>Feedback and testimonial</h3>
+        <h3 className={H3}>Feedback And Testimonial</h3>
         <fieldset disabled={locked} className="mt-2 grid gap-3 sm:grid-cols-2">
-          <TextField id="co-feedback-on" label="Feedback requested on" type="date" value={c.feedback_requested_on ?? ""} onChange={(v) => setC({ ...c, feedback_requested_on: v || null })} />
-          <SelectField id="co-testimonial" label="Testimonial consent" value={c.testimonial} onChange={(v) => setC({ ...c, testimonial: v as Closeout["testimonial"] })}>
+          <TextField id="co-feedback-on" label="Feedback Requested On" type="date" value={c.feedback_requested_on ?? ""} onChange={(v) => setC({ ...c, feedback_requested_on: v || null })} />
+          <SelectField id="co-testimonial" label="Testimonial Consent" value={c.testimonial} onChange={(v) => setC({ ...c, testimonial: v as Closeout["testimonial"] })}>
             <option value="not_asked">Not asked</option><option value="consented">Client consented</option><option value="declined">Client declined</option></SelectField>
           <AreaField id="co-feedback-note" label="Feedback received or why it was not requested" value={c.feedback_note} onChange={(v) => setC({ ...c, feedback_note: v })} maxLength={1000} />
           <AreaField id="co-testimonial-note" label="Who consented, how and to what" value={c.testimonial_note} onChange={(v) => setC({ ...c, testimonial_note: v })} maxLength={1000} />
@@ -197,11 +197,11 @@ export function CloseoutPanel({ tenantId, projectId, canManage, pipeline, people
       <section className={CARD} aria-label="Hot Debrief">
         <h3 className={H3}>Hot Debrief</h3>
         <fieldset disabled={locked} className="mt-2 grid gap-3 sm:grid-cols-2">
-          <TextField id="co-held" label="Held on" type="date" value={c.debrief.held_on} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, held_on: v } })} />
+          <TextField id="co-held" label="Held On" type="date" value={c.debrief.held_on} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, held_on: v } })} />
           <span />
-          <AreaField id="co-well" label="What went well" value={c.debrief.went_well} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, went_well: v } })} maxLength={3000} />
-          <AreaField id="co-improve" label="What to improve" value={c.debrief.improve} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, improve: v } })} maxLength={3000} />
-          <div className="sm:col-span-2"><AreaField id="co-lessons" label="Lessons for future commissions" value={c.debrief.lessons} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, lessons: v } })} maxLength={3000} /></div>
+          <AreaField id="co-well" label="What Went Well" value={c.debrief.went_well} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, went_well: v } })} maxLength={3000} />
+          <AreaField id="co-improve" label="What To Improve" value={c.debrief.improve} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, improve: v } })} maxLength={3000} />
+          <div className="sm:col-span-2"><AreaField id="co-lessons" label="Lessons For Future Commissions" value={c.debrief.lessons} onChange={(v) => setC({ ...c, debrief: { ...c.debrief, lessons: v } })} maxLength={3000} /></div>
         </fieldset>
         <p className="mt-3 text-sm font-medium text-foreground">Actions</p>
         <ul className="mt-1 space-y-1.5 text-sm" aria-label="Debrief actions">
@@ -213,13 +213,13 @@ export function CloseoutPanel({ tenantId, projectId, canManage, pipeline, people
           ))}
           {!q.data.actions.length ? <li className="text-muted-foreground">No actions recorded.</li> : null}
         </ul>
-        {!locked ? <Button size="sm" variant="outline" className="mt-2" onClick={() => setAdding(true)}>Add action</Button> : null}
+        {!locked ? <Button size="sm" variant="outline" className="mt-2" onClick={() => setAdding(true)}>Add Action</Button> : null}
       </section>
-      {!locked ? <Button disabled={run.isPending} onClick={() => run.mutate(() => saveCloseout(tenantId, projectId, c.version, c), { onSuccess: () => toast.success("Close-out saved. Nothing has been sent.") })}>Save close-out</Button> : <p className="text-sm text-muted-foreground">Archived: this close-out is read-only.</p>}
+      {!locked ? <Button disabled={run.isPending} onClick={() => run.mutate(() => saveCloseout(tenantId, projectId, c.version, c), { onSuccess: () => toast.success("Close-out saved. Nothing has been sent.") })}>Save Close-out</Button> : <p className="text-sm text-muted-foreground">Archived: this close-out is read-only.</p>}
       <section className={CARD} aria-label="Commercial close">
-        <h3 className={H3}>Commercial close</h3>
+        <h3 className={H3}>Commercial Close</h3>
         {c.commercial_closed_at ? <p className="mt-1 text-sm text-foreground">Closed.{pipeline ? <ClosingNote tenantId={tenantId} projectId={projectId} /> : " The closing position is recorded for Owner/Admins with commercial access."}</p> : <p className="mt-1 text-sm text-muted-foreground">Not closed. An Owner/Admin with commercial access confirms the final hours, fee and invoicing position.</p>}
-        {pipeline && !c.commercial_closed_at && !locked ? <Button size="sm" className="mt-2" onClick={() => setClosing(true)}>Close commercial position</Button> : null}
+        {pipeline && !c.commercial_closed_at && !locked ? <Button size="sm" className="mt-2" onClick={() => setClosing(true)}>Close Commercial Position</Button> : null}
       </section>
       {pipeline ? <BenchmarkCard tenantId={tenantId} projectId={projectId} title="Benchmark: estimated against actual" /> : null}
       {adding ? <ActionDialog people={people.filter((p) => p.active !== false)} pending={run.isPending} onClose={() => setAdding(false)}
@@ -231,20 +231,20 @@ export function CloseoutPanel({ tenantId, projectId, canManage, pipeline, people
 function ActionDialog({ people, pending, onClose, onSave }: { people: { id: string; full_name: string }[]; pending: boolean; onClose: () => void; onSave: (text: string, owner: string, due: string | null) => void }) {
   const [text, setText] = useState(""); const [owner, setOwner] = useState(""); const [due, setDue] = useState(""); const [error, setError] = useState<string>();
   return (
-    <FormDialog title="Add a debrief action" description="Every action has an owner. The owner can mark it done." submit="Add action" pending={pending} onClose={onClose}
+    <FormDialog title="Add A Debrief Action" description="Every action has an owner. The owner can mark it done." submit="Add Action" pending={pending} onClose={onClose}
       onSubmit={() => { if (!text.trim() || !owner) { setError("Describe the action and choose its owner."); return; } onSave(text.trim(), owner, due || null); }}>
       <TextField id="da-text" label="Action" value={text} onChange={setText} maxLength={500} error={error} />
       <SelectField id="da-owner" label="Owner" value={owner} onChange={setOwner}><option value="">Choose a person</option>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</SelectField>
-      <TextField id="da-due" label="Due date" type="date" value={due} onChange={setDue} />
+      <TextField id="da-due" label="Due Date" type="date" value={due} onChange={setDue} />
     </FormDialog>
   );
 }
 function CloseDialog({ pending, onClose, onSave }: { pending: boolean; onClose: () => void; onSave: (note: string) => void }) {
   const [note, setNote] = useState(""); const [ok, setOk] = useState(false); const [error, setError] = useState<string>();
   return (
-    <FormDialog title="Close the commercial position" description="Confirm the final hours, fee and invoicing position have been checked. This records the close; it does not change any invoice or financial record." submit="Close commercial position" pending={pending} onClose={onClose}
+    <FormDialog title="Close The Commercial Position" description="Confirm the final hours, fee and invoicing position have been checked. This records the close; it does not change any invoice or financial record." submit="Close Commercial Position" pending={pending} onClose={onClose}
       onSubmit={() => { if (note.trim().length < 5 || !ok) { setError("Summarise the position and tick the confirmation."); return; } onSave(note.trim()); }}>
-      <AreaField id="cc-note" label="Closing position" value={note} onChange={setNote} maxLength={1000} error={error} />
+      <AreaField id="cc-note" label="Closing Position" value={note} onChange={setNote} maxLength={1000} error={error} />
       <label className="flex items-start gap-2 text-sm text-foreground"><input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={ok} onChange={(e) => setOk(e.target.checked)} />I have checked the final hours, fee and invoicing position.</label>
     </FormDialog>
   );
@@ -260,8 +260,8 @@ export function RegistrationLink({ tenantId, opportunityId, clientId, linkedId, 
   const options = forms.data ?? [];
   return options.length ? (
     <div className="flex flex-wrap items-end gap-2">
-      <SelectField id="reg-form" label="Approved onboarding form" value={pick} onChange={setPick}><option value="">Choose a form</option>{options.map((f) => <option key={f.id} value={f.id}>{f.invitee_company} · {f.invitee_name}{f.approved_at ? ` · approved ${formatDateGB(f.approved_at.slice(0, 10) as never)}` : ""}</option>)}</SelectField>
-      <Button size="sm" disabled={!pick || run.isPending} onClick={() => run.mutate(() => linkOnboarding(tenantId, opportunityId, pick, version), { onSuccess: () => toast.success("Onboarding form linked.") })}>Link form</Button>
+      <SelectField id="reg-form" label="Approved Onboarding Form" value={pick} onChange={setPick}><option value="">Choose a form</option>{options.map((f) => <option key={f.id} value={f.id}>{f.invitee_company} · {f.invitee_name}{f.approved_at ? ` · approved ${formatDateGB(f.approved_at.slice(0, 10) as never)}` : ""}</option>)}</SelectField>
+      <Button size="sm" disabled={!pick || run.isPending} onClick={() => run.mutate(() => linkOnboarding(tenantId, opportunityId, pick, version), { onSuccess: () => toast.success("Onboarding form linked.") })}>Link Form</Button>
     </div>
   ) : <p className="text-sm text-muted-foreground">{forms.isPending ? "Looking for approved forms…" : "This client has no approved onboarding form yet."}</p>;
 }

@@ -42,7 +42,7 @@ export function ProjectForm({ id, initial, clients, managers, onSubmit }: {
   return (
     <form id={id} onSubmit={submit} className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-name`}>Project name</Label>
+        <Label htmlFor={`${id}-name`}>Project Name</Label>
         <Input id={`${id}-name`} name="name" required maxLength={200} defaultValue={initial.name} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -57,7 +57,7 @@ export function ProjectForm({ id, initial, clients, managers, onSubmit }: {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-pm`}>Project manager</Label>
+          <Label htmlFor={`${id}-pm`}>Project Manager</Label>
           <Select value={pmId} onValueChange={setPmId}>
             <SelectTrigger id={`${id}-pm`}><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -67,11 +67,11 @@ export function ProjectForm({ id, initial, clients, managers, onSubmit }: {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-start`}>Start date</Label>
+          <Label htmlFor={`${id}-start`}>Start Date</Label>
           <Input id={`${id}-start`} name="start_date" type="date" required defaultValue={initial.start_date} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-finish`}>Planned finish date</Label>
+          <Label htmlFor={`${id}-finish`}>Planned Finish Date</Label>
           <Input id={`${id}-finish`} name="planned_finish_date" type="date" required defaultValue={initial.planned_finish_date} />
         </div>
       </div>

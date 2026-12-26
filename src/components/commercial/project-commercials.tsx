@@ -77,16 +77,16 @@ export function ProjectCommercials({ tenantId, projectId, canEdit, bare = false 
   return (
     <section className={bare ? "" : "rounded-lg border bg-card p-5 md:col-span-2"} aria-labelledby="commercial-h">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="commercial-h" className="text-sm font-semibold">Fee and budget hours</h2>
-        {canEdit && !editing && !row.isLoading && managed.data === false ? <Button size="sm" variant="outline" onClick={start}>{row.data ? "Edit" : "Add fee and budget"}</Button> : null}
+        <h2 id="commercial-h" className="text-sm font-semibold">Fee And Budget Hours</h2>
+        {canEdit && !editing && !row.isLoading && managed.data === false ? <Button size="sm" variant="outline" onClick={start}>{row.data ? "Edit" : "Add Fee And Budget"}</Button> : null}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">Visible only to people with commercial access.{managed.data ? " This project is under fee management: these are the revised figures, changed only by approved variations below." : ""}</p>
       {row.error ? <p className="mt-3 text-sm text-destructive">{friendlyError(row.error)}</p> : row.isLoading ? (
         <p className="mt-3 text-sm text-muted-foreground">Loading…</p>
       ) : editing ? (
         <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-          <div className="grid gap-1.5"><Label htmlFor="fee">Agreed fee (£)</Label><Input id="fee" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="e.g. 12,500.00" /></div>
-          <div className="grid gap-1.5"><Label htmlFor="bh">Budget hours</Label><Input id="bh" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="e.g. 120" /></div>
+          <div className="grid gap-1.5"><Label htmlFor="fee">Agreed Fee (£)</Label><Input id="fee" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="e.g. 12,500.00" /></div>
+          <div className="grid gap-1.5"><Label htmlFor="bh">Budget Hours</Label><Input id="bh" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="e.g. 120" /></div>
           <p className="text-xs text-muted-foreground sm:col-span-2">Leave a box empty if it isn't agreed yet.</p>
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
@@ -95,14 +95,14 @@ export function ProjectCommercials({ tenantId, projectId, canEdit, bare = false 
         </form>
       ) : (
         <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
-          <div><dt className="text-muted-foreground">Agreed fee</dt><dd className="mt-1 font-medium">{formatGBP(cur.agreed_fee)}</dd></div>
-          <div><dt className="text-muted-foreground">Budget hours</dt><dd className="mt-1 font-medium">{hrs(cur.budget_hours)}</dd></div>
-          <div><dt className="text-muted-foreground">Implied hourly rate</dt><dd className="mt-1 font-medium">{rate == null ? "—" : formatGBP(rate)}</dd></div>
+          <div><dt className="text-muted-foreground">Agreed Fee</dt><dd className="mt-1 font-medium">{formatGBP(cur.agreed_fee)}</dd></div>
+          <div><dt className="text-muted-foreground">Budget Hours</dt><dd className="mt-1 font-medium">{hrs(cur.budget_hours)}</dd></div>
+          <div><dt className="text-muted-foreground">Implied Hourly Rate</dt><dd className="mt-1 font-medium">{rate == null ? "—" : formatGBP(rate)}</dd></div>
         </dl>
       )}
       {history.data?.length ? (
         <details className="mt-5 text-sm">
-          <summary className="cursor-pointer text-muted-foreground">Change history ({history.data.length})</summary>
+          <summary className="cursor-pointer text-muted-foreground">Change History ({history.data.length})</summary>
           <ul className="mt-2 divide-y">
             {history.data.map((h) => (
               <li key={h.id} className="py-2">

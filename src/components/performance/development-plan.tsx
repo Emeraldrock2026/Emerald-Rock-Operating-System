@@ -28,21 +28,21 @@ function Plan({ p, w, today }: { p: PersonPerformance; w: Who; today: string }) 
       </p>
       {self ? (
         <form key={p.plan?.version ?? 0} aria-label="Career direction" className={`${CARD} space-y-3`} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); save.mutate({ direction: String(f.get("direction") ?? "").trim(), next_steps: String(f.get("next_steps") ?? "").trim() }); }}>
-          <Field id="dp-direction" label="Aspirational role or career direction" hint="Where you would like to go. It can change as often as you like."><Input id="dp-direction" name="direction" maxLength={500} defaultValue={p.plan?.direction ?? ""} /></Field>
-          <Field id="dp-steps" label="Practical next steps"><Textarea id="dp-steps" name="next_steps" rows={3} maxLength={2000} defaultValue={p.plan?.next_steps ?? ""} /></Field>
-          <Button type="submit" variant="outline" size="sm" disabled={save.isPending}>Save plan</Button>
+          <Field id="dp-direction" label="Aspirational Role Or Career Direction" hint="Where you would like to go. It can change as often as you like."><Input id="dp-direction" name="direction" maxLength={500} defaultValue={p.plan?.direction ?? ""} /></Field>
+          <Field id="dp-steps" label="Practical Next Steps"><Textarea id="dp-steps" name="next_steps" rows={3} maxLength={2000} defaultValue={p.plan?.next_steps ?? ""} /></Field>
+          <Button type="submit" variant="outline" size="sm" disabled={save.isPending}>Save Plan</Button>
         </form>
       ) : (
         <section aria-label="Career direction" className={CARD}>
           <dl className="space-y-2 text-sm">
-            <div><dt className={HINT}>Aspirational role or career direction</dt><dd className="text-foreground">{p.plan?.direction || "Not written yet."}</dd></div>
-            <div><dt className={HINT}>Practical next steps</dt><dd className="whitespace-pre-wrap text-foreground">{p.plan?.next_steps || "Not written yet."}</dd></div>
+            <div><dt className={HINT}>Aspirational Role Or Career Direction</dt><dd className="text-foreground">{p.plan?.direction || "Not written yet."}</dd></div>
+            <div><dt className={HINT}>Practical Next Steps</dt><dd className="whitespace-pre-wrap text-foreground">{p.plan?.next_steps || "Not written yet."}</dd></div>
           </dl>
         </section>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-display text-lg font-bold text-foreground">Objectives</h3>
-        {self && !adding ? <Button type="button" size="sm" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden /> Add an objective</Button> : null}
+        {self && !adding ? <Button type="button" size="sm" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden /> Add An Objective</Button> : null}
       </div>
       {self ? <p className={HINT}>A good objective says what you will do, how you will know it is achieved and by when. Linking a course or certificate shows its status here; it never marks training as done, which is updated in Training &amp; development.</p> : null}
       {adding ? <GoalEditor p={p} w={w} goal={null} onClose={() => setAdding(false)} /> : null}
@@ -65,9 +65,9 @@ function GoalCard({ g, p, w, today }: { g: Goal; p: PersonPerformance; w: Who; t
         <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[g.status]}`}>{GOAL_STATUS[g.status]}</span>
       </div>
       <dl className="mt-2 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
-        <div><dt className={HINT}>Success measure</dt><dd className="text-foreground">{g.success_measure || "Not set"}</dd></div>
-        <div><dt className={HINT}>Target date</dt><dd className={late ? "font-semibold text-destructive" : "text-foreground"}>{g.target_on ? <><span className="font-mono">{formatDateGB(g.target_on)}</span>{late ? " (passed)" : ""}</> : "Not set"}</dd></div>
-        <div><dt className={HINT}>Support needed</dt><dd className="text-foreground">{g.support_needed || "None recorded"}</dd></div>
+        <div><dt className={HINT}>Success Measure</dt><dd className="text-foreground">{g.success_measure || "Not set"}</dd></div>
+        <div><dt className={HINT}>Target Date</dt><dd className={late ? "font-semibold text-destructive" : "text-foreground"}>{g.target_on ? <><span className="font-mono">{formatDateGB(g.target_on)}</span>{late ? " (passed)" : ""}</> : "Not set"}</dd></div>
+        <div><dt className={HINT}>Support Needed</dt><dd className="text-foreground">{g.support_needed || "None recorded"}</dd></div>
         <div><dt className={HINT}>Progress</dt><dd className="whitespace-pre-wrap text-foreground">{g.progress_note || "None recorded"}</dd></div>
       </dl>
       {g.training ? <p className="mt-2 text-sm text-foreground">{linkedTrainingText(g.training, today)}</p> : null}
@@ -95,13 +95,13 @@ function GoalEditor({ p, w, goal, onClose }: { p: PersonPerformance; w: Who; goa
     }}>
       <Field id={`go-${k}`} label="Objective" hint="Specific and achievable: what you will do."><Input id={`go-${k}`} name="objective" maxLength={300} defaultValue={goal?.objective ?? ""} /></Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field id={`gm-${k}`} label="Success measure" hint="How you will know it has been achieved."><Input id={`gm-${k}`} name="success_measure" maxLength={500} defaultValue={goal?.success_measure ?? ""} /></Field>
-        <Field id={`gt-${k}`} label="Target date"><Input id={`gt-${k}`} name="target_on" type="date" defaultValue={goal?.target_on ?? ""} /></Field>
-        <Field id={`gs-${k}`} label="Support needed (optional)" hint="Time, mentoring, a project or training."><Input id={`gs-${k}`} name="support_needed" maxLength={500} defaultValue={goal?.support_needed ?? ""} /></Field>
+        <Field id={`gm-${k}`} label="Success Measure" hint="How you will know it has been achieved."><Input id={`gm-${k}`} name="success_measure" maxLength={500} defaultValue={goal?.success_measure ?? ""} /></Field>
+        <Field id={`gt-${k}`} label="Target Date"><Input id={`gt-${k}`} name="target_on" type="date" defaultValue={goal?.target_on ?? ""} /></Field>
+        <Field id={`gs-${k}`} label="Support Needed (Optional)" hint="Time, mentoring, a project or training."><Input id={`gs-${k}`} name="support_needed" maxLength={500} defaultValue={goal?.support_needed ?? ""} /></Field>
         <Field id={`gx-${k}`} label="Status"><select id={`gx-${k}`} name="status" className={SELECT} defaultValue={goal?.status ?? "not_started"}>{Object.entries(GOAL_STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
       </div>
-      <Field id={`gp-${k}`} label="Progress (optional)"><Textarea id={`gp-${k}`} name="progress_note" rows={2} maxLength={1000} defaultValue={goal?.progress_note ?? ""} /></Field>
-      <Field id={`gl-${k}`} label="Linked course or certificate (optional)" hint={options.length ? "From your Training & development records." : "Add the course or certificate under Training & development first."}>
+      <Field id={`gp-${k}`} label="Progress (Optional)"><Textarea id={`gp-${k}`} name="progress_note" rows={2} maxLength={1000} defaultValue={goal?.progress_note ?? ""} /></Field>
+      <Field id={`gl-${k}`} label="Linked Course Or Certificate (Optional)" hint={options.length ? "From your Training & development records." : "Add the course or certificate under Training & development first."}>
         <select id={`gl-${k}`} name="training" className={SELECT} defaultValue={goal?.training && options.some((o) => o.id === goal.training?.id) ? goal.training.id : ""} disabled={options.length === 0}>
           <option value="">None</option>
           {options.map((o) => <option key={o.id} value={o.id}>{`${o.kind === "certification" ? "Certificate" : "Course"}: ${o.title}`}</option>)}
@@ -109,7 +109,7 @@ function GoalEditor({ p, w, goal, onClose }: { p: PersonPerformance; w: Who; goa
       </Field>
       {problems.length ? <ul role="alert" className="list-disc space-y-0.5 pl-5 text-sm text-destructive">{problems.map((x) => <li key={x}>{x}</li>)}</ul> : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={save.isPending}>{goal ? "Save objective" : "Add objective"}</Button>
+        <Button type="submit" size="sm" disabled={save.isPending}>{goal ? "Save Objective" : "Add Objective"}</Button>
         <Button type="button" variant="outline" size="sm" onClick={onClose}>Cancel</Button>
       </div>
     </form>

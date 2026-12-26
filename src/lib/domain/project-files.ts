@@ -25,6 +25,13 @@ export function fileModuleAccess(i: FileModuleAccessInput): FileModuleAccess {
   return { visible: false, canUpload: false, historicOnly: false };
 }
 
+/**
+ * A project feature appears in the project's menu, tabs, dashboard cards and shortcuts only while it is switched on for the
+ * business and for the project (Dan, 26/12/2026). Switched off, it is hidden from everyone there, project admins included;
+ * it stays listed under Setup → Project Modules, where it can be switched back on, and its records are kept.
+ */
+export const inProjectMenus = (a: FileModuleAccess): boolean => a.visible && !a.historicOnly;
+
 /** Keeps letters, digits, dot, dash and underscore; never empty; max 120 chars keeping the extension. */
 export function safeFileName(name: string): string {
   const cleaned = name.normalize("NFKD").replace(/[^\w.\-]+/g, "_").replace(/_+/g, "_").replace(/^[._]+/, "");

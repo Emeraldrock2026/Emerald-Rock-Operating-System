@@ -18,7 +18,7 @@ export function SignInStatus({ tenantId, person, members, onRecord = false, acti
         {actionsOnly ? null : <span>Sign-in: {MEMBERSHIP_STATUS_LABEL[m.status].toLowerCase()}</span>}
         {m.status === "active" || m.status === "invited" ? (
           <Link to="/t/$tenantId/settings/users" params={{ tenantId }} className={usersLink} aria-label={`${m.status === "active" ? "Password reset" : "Resend or withdraw"} for ${person.full_name} in Settings, Users`}>
-            {m.status === "active" ? "Password reset in Settings > Users" : "Resend or withdraw in Settings > Users"}
+            {m.status === "active" ? "Password Reset In Settings > Users" : "Resend or withdraw in Settings > Users"}
           </Link>
         ) : null}
       </div>
@@ -34,7 +34,7 @@ export function SignInStatus({ tenantId, person, members, onRecord = false, acti
         <div>
           {match.email} already has access ({MEMBERSHIP_STATUS_LABEL[match.status].toLowerCase()}).{" "}
           {onRecord ? <span className="font-medium">Select their email in Linked login above</span> : <Link to="/t/$tenantId/people/$employeeId" params={{ tenantId, employeeId: person.id }} className={usersLink} aria-label={`Link ${person.full_name} to their existing sign-in`}>
-            Link it on their record
+            Link It On Their Record
           </Link>}{" "}
           instead of inviting again.
         </div>

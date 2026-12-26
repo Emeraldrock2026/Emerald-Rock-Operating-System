@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/select-business")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  pendingComponent: () => <CenteredPanel title="Loading your businesses…" />,
+  pendingComponent: () => <CenteredPanel title="Loading Your Businesses…" />,
   component: SelectBusiness,
 });
 
@@ -57,13 +57,13 @@ function SelectBusiness() {
     }
   }, [choose, navigate, platformAdmin, usable, user.id]);
 
-  if (!resolved) return <CenteredPanel title="Opening your business…" />;
+  if (!resolved) return <CenteredPanel title="Opening Your Business…" />;
 
   const unavailable = memberships.filter((m) => !isUsable(m) && m.status !== "removed" && m.status !== "invited");
 
   return (
     <CenteredPanel
-      title={usable.length ? "Choose a business" : "No business access yet"}
+      title={usable.length ? "Choose A Business" : "No Business Access Yet"}
       description={
         usable.length
           ? `Signed in as ${user.email}.`
@@ -109,12 +109,12 @@ function SelectBusiness() {
 
       {platformAdmin ? (
         <Button asChild variant="secondary" className="mt-6 w-full">
-          <Link to="/admin">Platform administration</Link>
+          <Link to="/admin">Platform Administration</Link>
         </Button>
       ) : null}
 
       <Button variant="outline" className="mt-6 w-full" onClick={() => signOut(queryClient, navigate)}>
-        Sign out
+        Sign Out
       </Button>
     </CenteredPanel>
   );

@@ -50,7 +50,7 @@ export function ProjectDashboard({ tenantId, projectId, timezone }: Props) {
   const upcoming = upcomingDates(dates.data ?? [], records.data ?? [], today, addDays(today, 28));
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card title="Upcoming dates (next 4 weeks)">
+      <Card title="Upcoming Dates (Next 4 Weeks)">
         {upcoming.length === 0 ? <p className="text-sm text-muted-foreground">No dates in the next four weeks.</p> : (
           <ul className="space-y-2 text-sm">
             {upcoming.slice(0, 8).map((u) => (
@@ -62,7 +62,7 @@ export function ProjectDashboard({ tenantId, projectId, timezone }: Props) {
           </ul>
         )}
       </Card>
-      <Card title="Recent activity">
+      <Card title="Recent Activity">
         {activity.error ? <p className="text-sm text-destructive">{friendlyError(activity.error)}</p> : null}
         {(activity.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No changes recorded yet.</p> : (
           <ul className="space-y-2 text-sm">
@@ -118,21 +118,21 @@ export function ProjectDetailsCard({ tenantId, projectId, canManage, bare = fals
       {editing ? (
         <form onSubmit={submit} className="grid gap-3">
           <div><Label htmlFor="pd-desc">Description</Label><Textarea id="pd-desc" name="description" defaultValue={p.description} maxLength={5000} /></div>
-          <div><Label htmlFor="pd-addr">Site address</Label><Textarea id="pd-addr" name="site_address" defaultValue={p.site_address} rows={2} maxLength={500} /></div>
+          <div><Label htmlFor="pd-addr">Site Address</Label><Textarea id="pd-addr" name="site_address" defaultValue={p.site_address} rows={2} maxLength={500} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div><Label htmlFor="pd-cf">Form of contract</Label><Input id="pd-cf" name="contract_form" defaultValue={p.contract_form} placeholder="e.g. NEC4 ECC Option A" maxLength={200} /></div>
-            <div><Label htmlFor="pd-cr">Contract reference</Label><Input id="pd-cr" name="contract_reference" defaultValue={p.contract_reference} maxLength={200} /></div>
+            <div><Label htmlFor="pd-cf">Form Of Contract</Label><Input id="pd-cf" name="contract_form" defaultValue={p.contract_form} placeholder="e.g. NEC4 ECC Option A" maxLength={200} /></div>
+            <div><Label htmlFor="pd-cr">Contract Reference</Label><Input id="pd-cr" name="contract_reference" defaultValue={p.contract_reference} maxLength={200} /></div>
           </div>
-          <div><Label htmlFor="pd-cn">Contract notes</Label><Textarea id="pd-cn" name="contract_notes" defaultValue={p.contract_notes} rows={2} maxLength={2000} /></div>
+          <div><Label htmlFor="pd-cn">Contract Notes</Label><Textarea id="pd-cn" name="contract_notes" defaultValue={p.contract_notes} rows={2} maxLength={2000} /></div>
           <div className="flex gap-2"><Button type="submit" disabled={save.isPending}>Save</Button><Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button></div>
         </form>
       ) : (
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div className="sm:col-span-2"><dt className="text-muted-foreground">Description</dt><dd className="mt-1 whitespace-pre-wrap">{p.description || "—"}</dd></div>
-          <div className="sm:col-span-2"><dt className="text-muted-foreground">Site address</dt><dd className="mt-1 whitespace-pre-wrap">{p.site_address || "—"}</dd></div>
-          <div><dt className="text-muted-foreground">Form of contract</dt><dd className="mt-1">{p.contract_form || "Not applicable / not set"}</dd></div>
-          <div><dt className="text-muted-foreground">Contract reference</dt><dd className="mt-1">{p.contract_reference || "—"}</dd></div>
-          {p.contract_notes ? <div className="sm:col-span-2"><dt className="text-muted-foreground">Contract notes</dt><dd className="mt-1 whitespace-pre-wrap">{p.contract_notes}</dd></div> : null}
+          <div className="sm:col-span-2"><dt className="text-muted-foreground">Site Address</dt><dd className="mt-1 whitespace-pre-wrap">{p.site_address || "—"}</dd></div>
+          <div><dt className="text-muted-foreground">Form Of Contract</dt><dd className="mt-1">{p.contract_form || "Not applicable / not set"}</dd></div>
+          <div><dt className="text-muted-foreground">Contract Reference</dt><dd className="mt-1">{p.contract_reference || "—"}</dd></div>
+          {p.contract_notes ? <div className="sm:col-span-2"><dt className="text-muted-foreground">Contract Notes</dt><dd className="mt-1 whitespace-pre-wrap">{p.contract_notes}</dd></div> : null}
         </dl>
       )}
     </Card>
@@ -168,11 +168,11 @@ export function OrganisationsCard({ tenantId, projectId, canManage }: Props) {
             <div><Label>Role</Label>
               <Select value={role} onValueChange={(v) => setRole(v as OrgRole)}><SelectTrigger aria-label="Organisation role"><SelectValue /></SelectTrigger>
                 <SelectContent>{(Object.keys(ORG_ROLE_LABEL) as OrgRole[]).map((r) => <SelectItem key={r} value={r}>{ORG_ROLE_LABEL[r]}</SelectItem>)}</SelectContent></Select></div>
-            <div><Label htmlFor="org-cn">Contact name</Label><Input id="org-cn" name="contact_name" maxLength={200} /></div>
-            <div><Label htmlFor="org-ce">Contact email</Label><Input id="org-ce" name="contact_email" type="email" maxLength={254} /></div>
-            <div><Label htmlFor="org-cp">Contact phone</Label><Input id="org-cp" name="contact_phone" maxLength={40} /></div>
+            <div><Label htmlFor="org-cn">Contact Name</Label><Input id="org-cn" name="contact_name" maxLength={200} /></div>
+            <div><Label htmlFor="org-ce">Contact Email</Label><Input id="org-ce" name="contact_email" type="email" maxLength={254} /></div>
+            <div><Label htmlFor="org-cp">Contact Phone</Label><Input id="org-cp" name="contact_phone" maxLength={40} /></div>
           </div>
-          <div className="flex gap-2"><Button type="submit" size="sm" disabled={add.isPending}>Add organisation</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
+          <div className="flex gap-2"><Button type="submit" size="sm" disabled={add.isPending}>Add Organisation</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
         </form>
       ) : null}
       {(q.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No organisations recorded. The project's client is shown above.</p> : (
@@ -220,7 +220,7 @@ export function TeamCard({ tenantId, projectId, canAssign }: Props & { canAssign
   // Access needs a login: people without one, and inactive people, are not offered.
   const candidates = (people.data ?? []).filter((p) => p.active && !!p.user_id && !onTeam.has(p.id));
   return (
-    <Card title="Project team and access">
+    <Card title="Project Team And Access">
       <p className="mb-3 text-xs text-muted-foreground">Everyone listed here can see this project; nobody else can, apart from Owner/Admins, who see every project. Being booked on the project in the planner does not give access. Project admins can change its details and modules, team members can add records and viewers can only look. Only an Owner/Admin can add or remove people.</p>
       {(q.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No one has been given access yet. Only Owner/Admins can see this project.</p> : (
         <ul className="divide-y text-sm">
@@ -246,7 +246,7 @@ export function TeamCard({ tenantId, projectId, canAssign }: Props & { canAssign
             <SelectContent>{candidates.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}</SelectContent></Select>
           <Select value={role} onValueChange={(v) => setRole(v as ProjectRole)}><SelectTrigger aria-label="Role" className="w-36"><SelectValue /></SelectTrigger>
             <SelectContent>{(Object.keys(PROJECT_ROLE_LABEL) as ProjectRole[]).map((r) => <SelectItem key={r} value={r}>{PROJECT_ROLE_LABEL[r]}</SelectItem>)}</SelectContent></Select>
-          <Button size="sm" disabled={!emp || add.isPending} onClick={() => add.mutate()}>Give access</Button>
+          <Button size="sm" disabled={!emp || add.isPending} onClick={() => add.mutate()}>Give Access</Button>
         </div>
       ) : null}
     </Card>
@@ -276,7 +276,7 @@ export function KeyDatesCard({ tenantId, projectId, canManage }: Props) {
     onSettled: () => void invalidate(),
   });
   return (
-    <Card title="Key dates">
+    <Card title="Key Dates">
       {(q.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No key dates yet.</p> : (
         <ul className="divide-y text-sm">
           {q.data!.map((k) => (
@@ -296,7 +296,7 @@ export function KeyDatesCard({ tenantId, projectId, canManage }: Props) {
         <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const label = String(f.get("label") ?? "").trim(); const due_on = String(f.get("due_on") ?? ""); if (label && due_on) { add.mutate({ label, due_on }); e.currentTarget.reset(); } }}>
           <div><Label htmlFor="kd-label">Milestone</Label><Input id="kd-label" name="label" required maxLength={200} className="w-56" /></div>
           <div><Label htmlFor="kd-date">Date</Label><Input id="kd-date" name="due_on" type="date" required className="w-40" /></div>
-          <Button type="submit" size="sm" disabled={add.isPending}>Add date</Button>
+          <Button type="submit" size="sm" disabled={add.isPending}>Add Date</Button>
         </form>
       ) : null}
     </Card>
@@ -338,12 +338,12 @@ export function ProjectModulesCard({ tenantId, projectId, businessModules, canMa
   const appliedName = templates.data?.find((t) => t.id === detail.data?.project?.template_id)?.name;
 
   return (
-    <Card title="Project modules">
+    <Card title="Project Modules">
       <p className="mb-3 text-xs text-muted-foreground">Only modules your business has switched on can be chosen. Switching one off hides it and stops new entries; nothing is deleted.</p>
       <ul className="grid gap-x-6 sm:grid-cols-2">
         {PROJECT_MODULE_IDS.map((id) => {
           const state = projectModuleState(id, businessModules, on);
-          if (state === "off_for_business" && !on.has(id)) return null;
+          // Setup is the one place all project features stay listed, including ones off for the business; only authorised switches may be used.
           const sid = `pm-${id}`;
           return (
             <li key={id} className="flex items-center justify-between gap-3 border-b py-2 text-sm">
@@ -360,7 +360,7 @@ export function ProjectModulesCard({ tenantId, projectId, businessModules, canMa
       {[...businessModules].filter((m) => MODULES[m].kind === "project").length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No project modules are switched on for this business yet. Ask your platform administrator.</p> : null}
 
       <div className="mt-4 border-t pt-4">
-        <h3 className="text-sm font-semibold">Template and folders</h3>
+        <h3 className="text-sm font-semibold">Template And Folders</h3>
         <p className="text-xs text-muted-foreground">{appliedName ? `Set up from template "${appliedName}". ` : ""}Folders are ready for Documents and Photos when those are built.</p>
         {canManage && isManager && (templates.data ?? []).some((t) => t.active) ? (
           <div className="mt-2 flex flex-wrap items-end gap-2">

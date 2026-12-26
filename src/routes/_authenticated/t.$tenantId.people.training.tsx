@@ -32,12 +32,12 @@ function TrainingMatrixPage() {
   const navigate = Route.useNavigate();
   // The same gate as My Space: an active, linked member. Whose records come back is decided by the database.
   const allowed = ctx.access ? can(ctx.access, "hr.own") || can(ctx.access, "hr.admin") : false;
-  if (!allowed) return <NotPermitted title="Training & competence isn't available">Your access to this business isn't active, so there's nothing to show here.</NotPermitted>;
+  if (!allowed) return <NotPermitted title="Training & Competence Isn't Available">Your access to this business isn't active, so there's nothing to show here.</NotPermitted>;
   const current: MatrixSearch = { ...(search.person ? { person: search.person } : {}), ...(search.qualification ? { qualification: search.qualification } : {}), ...(isCellState(search.status) ? { status: search.status } : {}) };
   return (
     <div className="max-w-[90rem]">
       <PageHeader
-        title="Training & competence"
+        title="Training & Competence"
         description="Who has which course or certificate recorded, and what has expired or is due."
         breadcrumb={<><Link to="/t/$tenantId/people" params={{ tenantId }} className="underline-offset-4 hover:underline">People</Link> / Training &amp; competence</>}
       />

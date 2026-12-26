@@ -63,18 +63,18 @@ function CvEditor({ v, source }: { v: Viewer; source: CvSource }) {
           <section className={`${CARD} space-y-3`} aria-labelledby="cv-head">
             <h3 id="cv-head" className={H3}>Heading</h3>
             <div className="space-y-1.5">
-              <Label htmlFor="cv-role">Role shown on the CV</Label>
+              <Label htmlFor="cv-role">Role Shown On The CV</Label>
               <Input id="cv-role" value={choices.role} maxLength={CV_LIMITS.role} onChange={(e) => setChoices((c) => ({ ...c, role: e.target.value }))} placeholder="e.g. Senior Planner" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cv-summary">Professional summary</Label>
+              <Label htmlFor="cv-summary">Professional Summary</Label>
               <Textarea id="cv-summary" rows={6} value={choices.summary} maxLength={CV_LIMITS.summary} onChange={(e) => setChoices((c) => ({ ...c, summary: e.target.value }))} />
               <p className={HINT}>{choices.summary.length} of {CV_LIMITS.summary} characters. Left out of the CV when empty.</p>
             </div>
           </section>
 
           <section className={`${CARD} space-y-3`} aria-labelledby="cv-projects">
-            <h3 id="cv-projects" className={H3}>Project experience</h3>
+            <h3 id="cv-projects" className={H3}>Project Experience</h3>
             {!source.projectHistory ? <p className="text-sm text-muted-foreground">Project history isn't available because Projects or Resource planning is switched off for this business.</p>
               : source.projects.length === 0 ? <p className="text-sm text-muted-foreground">No planned work up to today was found, so there is no project experience to offer.</p> : (
                 <ul className="divide-y divide-border">
@@ -100,7 +100,7 @@ function CvEditor({ v, source }: { v: Viewer; source: CvSource }) {
                               </div>
                             ))}
                             {mine.bullets.length < CV_LIMITS.bullets ? (
-                              <Button type="button" variant="outline" size="sm" aria-label={`Add contribution for ${p.name}`} onClick={() => setProject(p.project_id, (x) => ({ ...x, bullets: [...x.bullets, ""] }))}><Plus className="size-4" aria-hidden /> Add contribution</Button>
+                              <Button type="button" variant="outline" size="sm" aria-label={`Add contribution for ${p.name}`} onClick={() => setProject(p.project_id, (x) => ({ ...x, bullets: [...x.bullets, ""] }))}><Plus className="size-4" aria-hidden /> Add Contribution</Button>
                             ) : <p className={HINT}>Up to {CV_LIMITS.bullets} contributions per project.</p>}
                           </div>
                         ) : null}
@@ -112,7 +112,7 @@ function CvEditor({ v, source }: { v: Viewer; source: CvSource }) {
           </section>
 
           <section className={`${CARD} space-y-3`} aria-labelledby="cv-training">
-            <h3 id="cv-training" className={H3}>Training and qualifications</h3>
+            <h3 id="cv-training" className={H3}>Training And Qualifications</h3>
             {source.training.length === 0 ? <p className="text-sm text-muted-foreground">No completed courses or certificates are recorded. Items still planned or in progress are never offered.</p> : (
               <ul className="divide-y divide-border">
                 {source.training.map((t) => {
@@ -136,7 +136,7 @@ function CvEditor({ v, source }: { v: Viewer; source: CvSource }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className={H3}>Preview</h3>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setChoices(defaultChoices(source))}><RotateCcw className="size-4" aria-hidden /> Start again</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setChoices(defaultChoices(source))}><RotateCcw className="size-4" aria-hidden /> Start Again</Button>
               <Button type="button" size="sm" disabled={busy} onClick={() => void download()}><Download className="size-4" aria-hidden /> {busy ? "Preparing…" : "Download PDF"}</Button>
             </div>
           </div>
@@ -153,7 +153,7 @@ function CvEditor({ v, source }: { v: Viewer; source: CvSource }) {
               </header>
               {cv.summary ? <PreviewBlock title="Profile" colour={brand.colour}><p className="whitespace-pre-wrap break-words text-sm text-foreground">{cv.summary}</p></PreviewBlock> : null}
               {cv.experience.length ? (
-                <PreviewBlock title="Project experience" colour={brand.colour}>
+                <PreviewBlock title="Project Experience" colour={brand.colour}>
                   <ul className="space-y-3">
                     {cv.experience.map((e, i) => (
                       <li key={i}>
@@ -169,7 +169,7 @@ function CvEditor({ v, source }: { v: Viewer; source: CvSource }) {
                 </PreviewBlock>
               ) : null}
               {cv.training.length ? (
-                <PreviewBlock title="Training and qualifications" colour={brand.colour}>
+                <PreviewBlock title="Training And Qualifications" colour={brand.colour}>
                   <ul className="space-y-2">
                     {cv.training.map((t, i) => (
                       <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">

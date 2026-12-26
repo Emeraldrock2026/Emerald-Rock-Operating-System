@@ -15,9 +15,9 @@ const signed = (n: number) => `${n > 0 ? "+" : ""}${gbp(n)}`;
 const up1 = (n: number) => (Math.ceil(n * 10) / 10).toLocaleString("en-GB", { maximumFractionDigits: 1 });
 
 const FIELDS: readonly { key: Exclude<keyof HireForm, "start">; label: string; hint: string }[] = [
-  { key: "annualCost", label: "Annual employment cost (£)", hint: "Salary plus employer NI, pension and benefits for a year." },
-  { key: "upfront", label: "One-off hiring costs (£)", hint: "Recruitment, equipment and similar. Type 0 if none." },
-  { key: "monthlyHours", label: "Available hours in a full month", hint: "After allowing for leave and closures." },
+  { key: "annualCost", label: "Annual Employment Cost (£)", hint: "Salary plus employer NI, pension and benefits for a year." },
+  { key: "upfront", label: "One-off Hiring Costs (£)", hint: "Recruitment, equipment and similar. Type 0 if none." },
+  { key: "monthlyHours", label: "Available Hours In A Full Month", hint: "After allowing for leave and closures." },
   { key: "rate", label: "Charge-out rate per hour, excluding VAT (£)", hint: "What this person's time would be charged at." },
   { key: "utilisationPct", label: "Share of hours on new chargeable work (%)", hint: "Only work that isn't already in the planner." },
 ];
@@ -50,7 +50,7 @@ export function HiringScenario({ months, today }: { months: readonly HireBaselin
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="min-w-0 space-y-1.5">
-          <Label htmlFor="hire-start">Start date</Label>
+          <Label htmlFor="hire-start">Start Date</Label>
           <Input id="hire-start" type="date" min={today} max={last} value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })}
             aria-invalid={!!parsed.errors.start} aria-describedby="hire-start-hint" />
           <p id="hire-start-hint" className={`text-xs ${parsed.errors.start ? "text-destructive" : "text-muted-foreground"}`}>
@@ -77,8 +77,8 @@ export function HiringScenario({ months, today }: { months: readonly HireBaselin
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Scenario result">
               {[
                 { label: "Change in surplus over the months shown", value: signed(result.delta), note: `${gbp(result.value)} new work less ${gbp(result.cost)} cost of the hire` },
-                { label: "Additional chargeable hours", value: hrs(result.hours), note: `Break-even needs ${up1(result.breakEvenHours)} h` },
-                { label: "Break-even utilisation", value: `${up1(result.breakEvenPct)}%`, note: result.breakEvenPct > 100 ? "More than the hours available" : "Of the hire's available hours, including one-off costs" },
+                { label: "Additional Chargeable Hours", value: hrs(result.hours), note: `Break-even needs ${up1(result.breakEvenHours)} h` },
+                { label: "Break-even Utilisation", value: `${up1(result.breakEvenPct)}%`, note: result.breakEvenPct > 100 ? "More than the hours available" : "Of the hire's available hours, including one-off costs" },
               ].map((c) => (
                 <div key={c.label} className="min-w-0 rounded-lg border border-border bg-muted/40 p-4">
                   <dt className="text-sm text-muted-foreground">{c.label}</dt>
@@ -99,12 +99,12 @@ export function HiringScenario({ months, today }: { months: readonly HireBaselin
                 <thead>
                   <tr className="border-b border-border text-xs text-muted-foreground">
                     <th scope="col" className="py-2 pr-3 text-left font-medium">Month</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Extra hours</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">New work</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Cost of hire</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">Extra Hours</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">New Work</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">Cost Of Hire</th>
                     <th scope="col" className="py-2 pr-3 font-medium">Change</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Surplus now</th>
-                    <th scope="col" className="py-2 font-medium">Surplus with hire</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">Surplus Now</th>
+                    <th scope="col" className="py-2 font-medium">Surplus With Hire</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -139,7 +139,7 @@ export function HiringScenario({ months, today }: { months: readonly HireBaselin
                 <dd className={`tabular-nums ${result.downsideBefore === null ? "text-muted-foreground" : "text-foreground"}`}>{result.downsideBefore === null ? `Withheld for ${downsideWithheld} of ${months.length} months` : gbp(result.downsideBefore)}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">Downside surplus with the hire</dt>
+                <dt className="text-xs text-muted-foreground">Downside Surplus With The Hire</dt>
                 <dd className={`tabular-nums ${result.downsideAfter === null ? "text-muted-foreground" : "font-semibold text-foreground"}`}>{money(result.downsideAfter)}</dd>
               </div>
             </dl>

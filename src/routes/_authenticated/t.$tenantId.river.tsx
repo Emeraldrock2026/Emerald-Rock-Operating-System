@@ -31,9 +31,9 @@ function RiverPage() {
   const navigate = Route.useNavigate();
   if (!canUseRiver(ctx.access)) return (
     <div className="max-w-lg rounded-lg border border-border bg-card p-6">
-      <h1 className="text-lg font-semibold text-foreground">You can't use River here</h1>
+      <h1 className="text-lg font-semibold text-foreground">You Can't Use River Here</h1>
       <p className="mt-2 text-sm text-muted-foreground">River is for active members of a business with Projects switched on.</p>
-      <Button asChild className="mt-4"><Link to="/t/$tenantId" params={{ tenantId }}>Back to Home</Link></Button>
+      <Button asChild className="mt-4"><Link to="/t/$tenantId" params={{ tenantId }}>Back To Home</Link></Button>
     </div>
   );
   return (

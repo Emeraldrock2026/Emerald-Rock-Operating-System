@@ -48,11 +48,11 @@ function XeroCallback() {
     );
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <CenteredPanel title={problem ? "Xero wasn't connected" : "Connecting Xero"}>
+    <CenteredPanel title={problem ? "Xero Wasn't Connected" : "Connecting Xero"}>
       {problem ? (
         <div className="space-y-4 text-sm">
           <p role="alert">{problem}</p>
-          <Link to="/select-business" className="font-semibold text-primary underline underline-offset-2">Back to your business</Link>
+          <Link to="/select-business" className="font-semibold text-primary underline underline-offset-2">Back To Your Business</Link>
         </div>
       ) : <p className="text-sm" role="status">Finishing the read-only connection. This takes a few seconds.</p>}
     </CenteredPanel>

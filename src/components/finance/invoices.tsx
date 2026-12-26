@@ -99,12 +99,12 @@ function Prepare() {
         <h2 id="inv-step-1" className="font-display text-base font-bold text-foreground">1. Dates and client</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="min-w-0 space-y-1.5">
-            <Label htmlFor="inv-from">Work from</Label>
+            <Label htmlFor="inv-from">Work From</Label>
             <Input id="inv-from" type="date" value={range.from} max={range.to || undefined} aria-invalid={!!errors.from} onChange={(e) => { setRange({ ...range, from: e.target.value }); pick(null); }} />
             {errors.from ? <p className="text-xs text-destructive">{errors.from}</p> : null}
           </div>
           <div className="min-w-0 space-y-1.5">
-            <Label htmlFor="inv-to">Work to</Label>
+            <Label htmlFor="inv-to">Work To</Label>
             <Input id="inv-to" type="date" value={range.to} min={range.from || undefined} aria-invalid={!!errors.to} onChange={(e) => { setRange({ ...range, to: e.target.value }); pick(null); }} />
             {errors.to ? <p className="text-xs text-destructive">{errors.to}</p> : null}
           </div>
@@ -152,7 +152,7 @@ function Prepare() {
           {project.time_rule ? (
             <p role="status" data-testid="time-rule" className={`rounded-lg border px-4 py-3 text-sm ${timeCovered ? "border-warning/40 bg-warning-surface text-warning-foreground" : "border-border bg-muted text-foreground"}`}>
               <span className="font-semibold">{timeCovered ? "These hours can't be drafted. " : project.time_rule.mode === "employee" ? "" : "Agreed rate. "}</span>{timeRuleText(project.time_rule)}
-              {timeCovered ? <>{" "}Draft the agreed charges in{" "}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className="font-semibold underline underline-offset-2">Fees and variations</Link>; rechargeable expenses are drafted from Billing.</> : null}
+              {timeCovered ? <>{" "}Draft the agreed charges in{" "}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className="font-semibold underline underline-offset-2">Fees And Variations</Link>; rechargeable expenses are drafted from Billing.</> : null}
             </p>
           ) : null}
           {preview.missingHours > 0 ? (
@@ -179,9 +179,9 @@ function Prepare() {
                   <th scope="col" className="py-2 pr-3 font-medium">Person</th>
                   <th scope="col" className="py-2 pr-3 font-medium">Worked</th>
                   <th scope="col" className="py-2 pr-3 text-right font-medium">Hours</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Standard rate</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Rate for this draft (£/h)</th>
-                  <th scope="col" className="py-2 text-right font-medium">Value ex VAT</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Standard Rate</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Rate For This Draft (£/h)</th>
+                  <th scope="col" className="py-2 text-right font-medium">Value Ex VAT</th>
                 </tr>
               </thead>
               <tbody>
@@ -215,12 +215,12 @@ function Prepare() {
           <p className="text-xs text-muted-foreground">Leave a rate box empty to use the standard rate. A typed rate applies to this draft only and doesn't change Rates and costs. Values exclude VAT.</p>
 
           <details className="text-sm">
-            <summary className="cursor-pointer font-semibold text-foreground">{`Source timesheet entries (${preview.lineCount})`}</summary>
+            <summary className="cursor-pointer font-semibold text-foreground">{`Source Timesheet Entries (${preview.lineCount})`}</summary>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[34rem] text-left text-sm">
                 <thead><tr className="border-b border-border text-xs text-muted-foreground">
                   <th scope="col" className="py-2 pr-3 font-medium">Date</th><th scope="col" className="py-2 pr-3 font-medium">Person</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Hours</th><th scope="col" className="py-2 font-medium">Client narrative</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Hours</th><th scope="col" className="py-2 font-medium">Client Narrative</th>
                 </tr></thead>
                 <tbody>
                   {project.lines.map((l) => (
@@ -236,28 +236,28 @@ function Prepare() {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="inv-date">Invoice date</Label>
+              <Label htmlFor="inv-date">Invoice Date</Label>
               <Input id="inv-date" type="date" value={invoiceDate} aria-invalid={!!errors.invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
               {errors.invoiceDate ? <p className="text-xs text-destructive">{errors.invoiceDate}</p> : null}
             </div>
             <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="inv-due">Due date</Label>
+              <Label htmlFor="inv-due">Due Date</Label>
               <Input id="inv-due" type="date" value={due} min={invoiceDate || undefined} aria-invalid={!!errors.dueDate} aria-describedby="inv-due-hint" onChange={(e) => setDueDate(e.target.value)} />
               <p id="inv-due-hint" className={`text-xs ${errors.dueDate ? "text-destructive" : "text-muted-foreground"}`}>{errors.dueDate ?? (dueDate === null ? "14 days after the invoice date. Change it if needed." : "Changed from the usual 14 days.")}</p>
             </div>
             <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="inv-po">Purchase order or client reference</Label>
+              <Label htmlFor="inv-po">Purchase Order Or Client Reference</Label>
               <Input id="inv-po" value={po} maxLength={120} autoComplete="off" onChange={(e) => setPo(e.target.value)} />
               <p className="text-xs text-muted-foreground">Optional. Shown on the draft.</p>
             </div>
             <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-3">
-              <Label htmlFor="inv-note">Internal note (optional)</Label>
+              <Label htmlFor="inv-note">Internal Note (Optional)</Label>
               <Input id="inv-note" value={note} maxLength={500} autoComplete="off" onChange={(e) => setNote(e.target.value)} />
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" disabled={!canCreate || create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Creating…" : "Create draft"}</Button>
+            <Button type="button" disabled={!canCreate || create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Creating…" : "Create Draft"}</Button>
             <p className="min-w-0 text-sm text-muted-foreground">{timeCovered ? "This project's fee is invoiced through its agreed charges, not as time." : !project.client_id ? "This project has no client, so it can't be drafted." : preview.value === null ? "Every hour needs a rate before the draft can be created." : INTERNAL}</p>
           </div>
         </section>
@@ -289,9 +289,9 @@ function ProjectRow({ p, selected, onPick }: { p: EligibleProject; selected: boo
         <Button type="button" size="sm" variant={selected ? "default" : "outline"} aria-pressed={selected} onClick={onPick} aria-label={`${selected ? "Close preview for" : "Preview draft for"} ${p.reference} ${p.name}`}>{selected ? "Close" : "Preview"}</Button>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-        <Field label="Approved chargeable hours" value={hrs(pv.hours)} strong />
+        <Field label="Approved Chargeable Hours" value={hrs(pv.hours)} strong />
         <Field label={p.time_rule?.mode === "agreed_hourly" || p.time_rule?.mode === "agreed_day" ? "Value at the agreed rate, ex VAT" : "Value at standard rates, ex VAT"} value={p.time_rule?.mode === "blocked" ? "Not invoiced as time" : pv.value === null ? "Withheld: rate missing" : gbp(pv.value)} />
-        <Field label="Timesheet entries" value={String(pv.lineCount)} />
+        <Field label="Timesheet Entries" value={String(pv.lineCount)} />
         <Field label="Already on live drafts, time and agreed charges" value={gbp(p.drafted_value)} />
       </dl>
     </li>
@@ -325,7 +325,7 @@ function DraftList({ tenantId }: { tenantId: string }) {
                   <Field label="Work" value={dateRange(d.period_from, d.period_to)} />
                   <Field label="Hours" value={hrs(d.total_hours)} />
                   <Field label="Net, time and expenses, ex VAT" value={gbp(draftMoney(d).net)} strong={d.status !== "void"} />
-                  <Field label="Total including VAT" value={draftMoney(d).gross === null ? "VAT not stated" : gbp(draftMoney(d).gross ?? 0)} />
+                  <Field label="Total Including VAT" value={draftMoney(d).gross === null ? "VAT not stated" : gbp(draftMoney(d).gross ?? 0)} />
                   <Field label="Due" value={formatDateGB(d.due_date)} />
                 </dl>
               </li>
@@ -368,7 +368,7 @@ function DraftView({ draftId }: { draftId: string }) {
   });
   const back = (
     <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "invoices" }} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline-offset-2 hover:underline">
-      <ArrowLeft className="size-4" aria-hidden />All drafts
+      <ArrowLeft className="size-4" aria-hidden />All Drafts
     </Link>
   );
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
@@ -395,18 +395,18 @@ function DraftView({ draftId }: { draftId: string }) {
         <p className="text-sm font-medium text-foreground">{live ? INTERNAL : `Voided: ${d.void_reason ?? ""}. Its hours and expenses were released and can be drafted again.`}</p>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
           <Field label="Work" value={dateRange(d.period_from, d.period_to)} />
-          <Field label="Invoice date" value={formatDateGB(d.invoice_date)} />
-          <Field label="Due date" value={formatDateGB(d.due_date)} />
-          <Field label="Purchase order or reference" value={d.po_reference || "None given"} />
+          <Field label="Invoice Date" value={formatDateGB(d.invoice_date)} />
+          <Field label="Due Date" value={formatDateGB(d.due_date)} />
+          <Field label="Purchase Order Or Reference" value={d.po_reference || "None given"} />
           <Field label="Hours" value={hrs(d.total_hours)} strong />
-          <Field label="Timesheet entries" value={String(d.line_count)} />
-          <Field label="Expense lines" value={String(expenses.length)} />
+          <Field label="Timesheet Entries" value={String(d.line_count)} />
+          <Field label="Expense Lines" value={String(expenses.length)} />
           <Field label="Created" value={formatTimestamp(d.created_at, timeZone)} />
         </dl>
         <dl aria-label="Draft totals" className="grid max-w-md grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1.5 rounded-lg border border-border bg-background px-4 py-3 text-sm">
           <dt className="text-muted-foreground">Time</dt><dd className="text-right tabular-nums">{gbp(money.labour)}</dd>
-          <dt className="text-muted-foreground">Recharged expenses</dt><dd className="text-right tabular-nums">{gbp(money.expenses)}</dd>
-          {money.fees > 0 || charges.length > 0 ? <><dt className="text-muted-foreground">Agreed fee charges</dt><dd className="text-right tabular-nums">{gbp(money.fees)}</dd></> : null}
+          <dt className="text-muted-foreground">Recharged Expenses</dt><dd className="text-right tabular-nums">{gbp(money.expenses)}</dd>
+          {money.fees > 0 || charges.length > 0 ? <><dt className="text-muted-foreground">Agreed Fee Charges</dt><dd className="text-right tabular-nums">{gbp(money.fees)}</dd></> : null}
           <dt className="font-semibold text-foreground">Net, excluding VAT</dt><dd className="text-right font-semibold tabular-nums">{gbp(money.net)}</dd>
           <dt className="text-muted-foreground">{vatLabel(money)}</dt><dd className="text-right tabular-nums">{money.vat === null ? "Not stated" : gbp(money.vat)}</dd>
           <dt className="font-semibold text-foreground">Total, including VAT</dt><dd className="text-right font-semibold tabular-nums">{money.gross === null ? "Not stated" : gbp(money.gross)}</dd>
@@ -416,22 +416,22 @@ function DraftView({ draftId }: { draftId: string }) {
         {d.note ? <p className="break-words text-sm text-muted-foreground">Note: {d.note}</p> : null}
         {live ? (
           <div className="flex flex-wrap gap-2">
-            {d.status === "draft" ? <Button type="button" size="sm" disabled={act.isPending} onClick={() => act.mutate({ action: "review", draft: d, reason: "" })}>Mark as reviewed</Button>
-              : <Button type="button" size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate({ action: "unreview", draft: d, reason: "" })}>Withdraw review</Button>}
-            <Button type="button" size="sm" variant="outline" disabled={act.isPending} onClick={() => setVoiding(true)}>Void draft</Button>
+            {d.status === "draft" ? <Button type="button" size="sm" disabled={act.isPending} onClick={() => act.mutate({ action: "review", draft: d, reason: "" })}>Mark As Reviewed</Button>
+              : <Button type="button" size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate({ action: "unreview", draft: d, reason: "" })}>Withdraw Review</Button>}
+            <Button type="button" size="sm" variant="outline" disabled={act.isPending} onClick={() => setVoiding(true)}>Void Draft</Button>
           </div>
         ) : null}
       </section>
 
       <section aria-label="Draft lines by rate" className="rounded-lg border border-border bg-card p-4 sm:p-5">
-        <h3 className={HEAD}>By person and rate</h3>
+        <h3 className={HEAD}>By Person And Rate</h3>
         {agreedRateNotes(lines).map((n) => <p key={n} className="mt-2 text-sm text-muted-foreground">{n} It comes from the project's fee agreement, not from the person's own charge rate.</p>)}
         {lines.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No time on this draft. It bills expenses only.</p> : null}
         <div className={`mt-2 overflow-x-auto ${lines.length === 0 ? "hidden" : ""}`} tabIndex={0} role="region" aria-label="Hours by person and rate">
           <table className="w-full min-w-[32rem] text-left text-sm">
             <thead><tr className="border-b border-border text-xs text-muted-foreground">
               <th scope="col" className="py-2 pr-3 font-medium">Person</th><th scope="col" className="py-2 pr-3 text-right font-medium">Hours</th>
-              <th scope="col" className="py-2 pr-3 text-right font-medium">Rate</th><th scope="col" className="py-2 text-right font-medium">Value ex VAT</th>
+              <th scope="col" className="py-2 pr-3 text-right font-medium">Rate</th><th scope="col" className="py-2 text-right font-medium">Value Ex VAT</th>
             </tr></thead>
             <tbody>
               {groups.map((g) => (
@@ -446,12 +446,12 @@ function DraftView({ draftId }: { draftId: string }) {
           </table>
         </div>
         <details className="mt-4 text-sm">
-          <summary className="cursor-pointer font-semibold text-foreground">{`Timesheet entries on this draft (${lines.length})`}</summary>
+          <summary className="cursor-pointer font-semibold text-foreground">{`Timesheet Entries On This Draft (${lines.length})`}</summary>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[40rem] text-left text-sm">
               <thead><tr className="border-b border-border text-xs text-muted-foreground">
                 <th scope="col" className="py-2 pr-3 font-medium">Date</th><th scope="col" className="py-2 pr-3 font-medium">Person</th><th scope="col" className="py-2 pr-3 text-right font-medium">Hours</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">Rate</th><th scope="col" className="py-2 pr-3 text-right font-medium">Value</th><th scope="col" className="py-2 font-medium">Client narrative</th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">Rate</th><th scope="col" className="py-2 pr-3 text-right font-medium">Value</th><th scope="col" className="py-2 font-medium">Client Narrative</th>
               </tr></thead>
               <tbody>
                 {lines.map((l) => (
@@ -468,7 +468,7 @@ function DraftView({ draftId }: { draftId: string }) {
 
       {charges.length > 0 ? (
         <section aria-label="Agreed fee charges on this draft" className="rounded-lg border border-border bg-card p-4 sm:p-5">
-          <h3 className={HEAD}>Agreed fee charges</h3>
+          <h3 className={HEAD}>Agreed Fee Charges</h3>
           <p className="mt-1 text-sm text-muted-foreground">Charges from the project's fee agreement. They are not hours worked; no timesheet entries were created for them.</p>
           <ul className="mt-2 divide-y text-sm">
             {charges.map((c) => (
@@ -478,13 +478,13 @@ function DraftView({ draftId }: { draftId: string }) {
         </section>
       ) : null}
       <section aria-label="Recharged expenses on this draft" className="rounded-lg border border-border bg-card p-4 sm:p-5">
-        <h3 className={HEAD}>Recharged expenses</h3>
+        <h3 className={HEAD}>Recharged Expenses</h3>
         {expenses.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No expenses on this draft.</p> : (
           <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Expenses on this draft">
             <table className="w-full min-w-[34rem] text-left text-sm">
               <thead><tr className="border-b border-border text-xs text-muted-foreground">
                 <th scope="col" className="py-2 pr-3 font-medium">Date</th><th scope="col" className="py-2 pr-3 font-medium">Category</th><th scope="col" className="py-2 pr-3 font-medium">Details</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Receipt</th><th scope="col" className="py-2 text-right font-medium">Recharge ex VAT</th>
+                <th scope="col" className="py-2 pr-3 font-medium">Receipt</th><th scope="col" className="py-2 text-right font-medium">Recharge Ex VAT</th>
               </tr></thead>
               <tbody>
                 {expenses.map((x) => (
@@ -495,7 +495,7 @@ function DraftView({ draftId }: { draftId: string }) {
                   </tr>
                 ))}
               </tbody>
-              <tfoot><tr><th scope="row" colSpan={4} className="py-2 pr-3 text-right font-medium">Expenses total</th><td className="py-2 text-right font-semibold tabular-nums">{gbp(money.expenses)}</td></tr></tfoot>
+              <tfoot><tr><th scope="row" colSpan={4} className="py-2 pr-3 text-right font-medium">Expenses Total</th><td className="py-2 text-right font-semibold tabular-nums">{gbp(money.expenses)}</td></tr></tfoot>
             </table>
           </div>
         )}
@@ -537,8 +537,8 @@ function DraftView({ draftId }: { draftId: string }) {
               <Textarea id="void-reason" value={reason} maxLength={500} required onChange={(e) => setReason(e.target.value)} />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => { setVoiding(false); setReason(""); }}>Keep draft</Button>
-              <Button type="submit" variant="destructive" disabled={act.isPending || reason.trim().length < 3}>{act.isPending ? "Voiding…" : "Void draft"}</Button>
+              <Button type="button" variant="outline" onClick={() => { setVoiding(false); setReason(""); }}>Keep Draft</Button>
+              <Button type="submit" variant="destructive" disabled={act.isPending || reason.trim().length < 3}>{act.isPending ? "Voiding…" : "Void Draft"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

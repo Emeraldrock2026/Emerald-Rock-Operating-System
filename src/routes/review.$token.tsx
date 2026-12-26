@@ -17,7 +17,7 @@ import { categoryLabel } from "@/lib/domain/expenses";
 export const Route = createFileRoute("/review/$token")({
   head: () => ({
     meta: [
-      { title: "Review of time and expenses" },
+      { title: "Review Of Time And Expenses" },
       { name: "description", content: "Review and approve a consultancy's time and expenses for your project." },
       { name: "robots", content: "noindex, nofollow" },
       { name: "referrer", content: "no-referrer" },
@@ -51,18 +51,18 @@ function ReviewPage() {
     return <CenteredPanel title={done === "approved" ? "Thank you. Your approval has been recorded." : "Thank you. Your comments have been sent back."}><p className="text-sm text-muted-foreground">You can close this page. This link has now been used and no longer works.</p></CenteredPanel>;
   }
   if (!valid || q.isError || v?.state === "unavailable" || done === "unavailable") {
-    return <CenteredPanel title="This review link isn't available"><p className="text-sm text-muted-foreground">It may have expired, been withdrawn or been typed incorrectly. Ask the person who sent it for a new link.</p></CenteredPanel>;
+    return <CenteredPanel title="This Review Link Isn't Available"><p className="text-sm text-muted-foreground">It may have expired, been withdrawn or been typed incorrectly. Ask the person who sent it for a new link.</p></CenteredPanel>;
   }
   if (v?.state === "answered" || done === "answered") {
-    return <CenteredPanel title="This review has already been answered"><p className="text-sm text-muted-foreground">Each link works once. If something needs changing, contact the person who sent it.</p></CenteredPanel>;
+    return <CenteredPanel title="This Review Has Already Been Answered"><p className="text-sm text-muted-foreground">Each link works once. If something needs changing, contact the person who sent it.</p></CenteredPanel>;
   }
-  if (!v) return <CenteredPanel title="Opening the review…"><p className="text-sm text-muted-foreground">One moment.</p></CenteredPanel>;
+  if (!v) return <CenteredPanel title="Opening The Review…"><p className="text-sm text-muted-foreground">One moment.</p></CenteredPanel>;
   const totals = reviewTotals(v.time, v.expenses);
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-4 py-8">
       <header className="space-y-1">
         <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{v.business}</p>
-        <h1 className="text-2xl font-semibold text-foreground">Time and expenses for your approval</h1>
+        <h1 className="text-2xl font-semibold text-foreground">Time And Expenses For Your Approval</h1>
         <p className="text-sm text-muted-foreground">{v.projectReference} {v.projectName} · {day(v.periodFrom)} to {day(v.periodTo)}</p>
       </header>
       {v.note ? <p className="whitespace-pre-wrap rounded-lg border bg-card p-4 text-sm text-foreground">{v.note}</p> : null}
@@ -81,7 +81,7 @@ function ReviewPage() {
       ) : null}
       {v.expenses.length ? (
         <section aria-labelledby="rv-exp" className="space-y-2">
-          <h2 id="rv-exp" className="text-sm font-semibold text-foreground">Expenses ({formatGBP(totals.expenses)} excluding VAT)</h2>
+          <h2 id="rv-exp" className="text-sm font-semibold text-foreground">Expenses ({formatGBP(totals.expenses)} Excluding VAT)</h2>
           <ul className="divide-y rounded-lg border bg-card">
             {v.expenses.map((e, i) => (
               <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 p-3 text-sm">
@@ -93,12 +93,12 @@ function ReviewPage() {
         </section>
       ) : null}
       <form className="space-y-3 rounded-lg border bg-card p-4" onSubmit={(e) => e.preventDefault()}>
-        <div className="grid gap-1"><Label htmlFor="rv-name">Your name</Label><Input id="rv-name" autoComplete="name" maxLength={120} value={name} onChange={(e) => { setName(e.target.value); setProblem(null); }} /></div>
+        <div className="grid gap-1"><Label htmlFor="rv-name">Your Name</Label><Input id="rv-name" autoComplete="name" maxLength={120} value={name} onChange={(e) => { setName(e.target.value); setProblem(null); }} /></div>
         <div className="grid gap-1"><Label htmlFor="rv-note">Comments (needed if you are asking for a correction)</Label><Textarea id="rv-note" rows={3} maxLength={2000} value={note} onChange={(e) => { setNote(e.target.value); setProblem(null); }} /></div>
         {problem || done === "check" ? <p role="alert" className="text-sm text-destructive">{problem ?? "Check your name and comments, then try again."}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Button type="button" disabled={answer.isPending} onClick={() => go(true)}>Approve</Button>
-          <Button type="button" variant="outline" disabled={answer.isPending} onClick={() => go(false)}>Ask for a correction</Button>
+          <Button type="button" variant="outline" disabled={answer.isPending} onClick={() => go(false)}>Ask For A Correction</Button>
         </div>
         <p className="text-xs text-muted-foreground">Your answer is recorded with your name and the time. This link works once{isDateOnly(v.expiresAt.slice(0, 10)) ? ` and expires on ${formatDateGB(v.expiresAt.slice(0, 10))}` : ""}.</p>
       </form>

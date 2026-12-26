@@ -50,7 +50,7 @@ export function TrainingMatrix({ tenantId, today, search, onSearch }: { tenantId
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-5 text-sm text-destructive">
         <span>The training matrix didn't load. Nothing has been changed.</span>
-        <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
       </div>
     );
   }
@@ -94,7 +94,7 @@ export function TrainingMatrix({ tenantId, today, search, onSearch }: { tenantId
         </div>
         <div role="group" aria-label="Filter by status" className="mt-3 flex flex-wrap gap-2">
           <button type="button" aria-pressed={!search.status} onClick={() => onSearch({ ...search, status: undefined })}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${!search.status ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`}>All statuses</button>
+            className={`rounded-full border px-3 py-1 text-xs font-semibold outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${!search.status ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`}>All Statuses</button>
           {CELL_STATES.map((s) => (
             <button key={s} type="button" aria-pressed={search.status === s} onClick={() => onSearch({ ...search, status: search.status === s ? undefined : s })}
               className={`rounded-full border px-3 py-1 text-xs font-semibold outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${search.status === s ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`}>
@@ -106,7 +106,7 @@ export function TrainingMatrix({ tenantId, today, search, onSearch }: { tenantId
       </section>
 
       <section aria-labelledby="tm-priority" className="rounded-lg border border-border bg-card p-5 shadow-card">
-        <h2 id="tm-priority" className="font-display text-lg font-bold text-foreground">Expiry priorities</h2>
+        <h2 id="tm-priority" className="font-display text-lg font-bold text-foreground">Expiry Priorities</h2>
         {priorities.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">Nothing recorded as expired or due within 30 days{searching ? " in this search" : ""}.</p> : (
           <>
             <p className="mt-1 text-sm text-muted-foreground">{counts.expired} expired · {counts.due_soon} due within 30 days. Longest overdue first.</p>
@@ -120,16 +120,16 @@ export function TrainingMatrix({ tenantId, today, search, onSearch }: { tenantId
                 </li>
               ); })}
             </ol>
-            {priorities.length > 8 ? <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setAllPriorities((v) => !v)}>{allPriorities ? "Show fewer" : `Show all ${priorities.length}`}</Button> : null}
+            {priorities.length > 8 ? <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setAllPriorities((v) => !v)}>{allPriorities ? "Show Fewer" : `Show All ${priorities.length}`}</Button> : null}
           </>
         )}
       </section>
 
       <section aria-labelledby="tm-grid" className="space-y-3">
-        <h2 id="tm-grid" className="font-display text-lg font-bold text-foreground">People and qualifications</h2>
+        <h2 id="tm-grid" className="font-display text-lg font-bold text-foreground">People And Qualifications</h2>
         {whole.rows.length === 0 ? <p className="rounded-md border border-dashed border-border p-6 text-sm text-muted-foreground">No active people to show.</p>
           : whole.columns.length === 0 ? <p className="rounded-md border border-dashed border-border p-6 text-sm text-muted-foreground">No courses or certificates have been recorded yet for {whole.rows.length === 1 ? "this person" : `these ${whole.rows.length} people`}. They appear here once added on a person's training screen.</p>
-          : shown.rows.length === 0 || shown.columns.length === 0 ? <p className="rounded-md border border-dashed border-border p-6 text-sm text-muted-foreground">Nothing matches this search or status. <button type="button" className={LINK} onClick={() => onSearch({})}>Clear the search</button></p>
+          : shown.rows.length === 0 || shown.columns.length === 0 ? <p className="rounded-md border border-dashed border-border p-6 text-sm text-muted-foreground">Nothing matches this search or status. <button type="button" className={LINK} onClick={() => onSearch({})}>Clear The Search</button></p>
           : (
             <>
               {/* Desktop: person by qualification, names and headings stay in view while scrolling. */}

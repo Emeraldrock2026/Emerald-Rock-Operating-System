@@ -26,14 +26,14 @@ export function ServiceTemplatesEditor({ own, onChange }: { own: Record<string, 
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="min-w-0 space-y-1"><Label htmlFor="st-code">Service</Label>
           <select id="st-code" className={SELECT} value={code} onChange={(e) => setCode(e.target.value)}>{codes.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.label}{own[s.code] ? " (edited)" : ""}</option>)}</select></div>
-        {mine ? <Button type="button" size="sm" variant="outline" onClick={() => { const { [code]: _drop, ...rest } = own; onChange(rest); }}>Go back to the starting template</Button> : null}
+        {mine ? <Button type="button" size="sm" variant="outline" onClick={() => { const { [code]: _drop, ...rest } = own; onChange(rest); }}>Go Back To The Starting Template</Button> : null}
       </div>
       <p className="mt-2 text-sm text-muted-foreground" role="status">{mine ? "This business's own template is in force for new proposals." : "The starting template is in force. Change anything below to make it this business's own."}</p>
       <ol className="mt-3 space-y-3" aria-label="Included stages">
         {t.included.map((s, i) => (
           <li key={s.key} className="rounded-md border border-border p-3" aria-label={`Included stage ${i + 1}`}>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <div className="space-y-1"><Label htmlFor={`st-${i}-title`} className="text-xs">Stage title</Label><Input id={`st-${i}-title`} value={s.title} maxLength={120} onChange={(e) => setStage(i, { title: e.target.value })} /></div>
+              <div className="space-y-1"><Label htmlFor={`st-${i}-title`} className="text-xs">Stage Title</Label><Input id={`st-${i}-title`} value={s.title} maxLength={120} onChange={(e) => setStage(i, { title: e.target.value })} /></div>
               <div className="flex items-end gap-1">
                 <Button type="button" size="sm" variant="outline" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move stage ${i + 1} up`}><ArrowUp className="size-4" aria-hidden /></Button>
                 <Button type="button" size="sm" variant="outline" disabled={i === t.included.length - 1} onClick={() => move(i, 1)} aria-label={`Move stage ${i + 1} down`}><ArrowDown className="size-4" aria-hidden /></Button>
@@ -48,7 +48,7 @@ export function ServiceTemplatesEditor({ own, onChange }: { own: Record<string, 
         ))}
         {!t.included.length ? <li className="text-sm text-muted-foreground">No stages. A proposal for this service starts with set-up only.</li> : null}
       </ol>
-      <Button type="button" size="sm" variant="outline" className="mt-2" disabled={t.included.length >= 20} onClick={() => put({ ...t, included: [...t.included, { key: templateKey("stage", keys()), title: "", scope: "", deliverable: "" }] })}><Plus className="size-4" aria-hidden />Add stage</Button>
+      <Button type="button" size="sm" variant="outline" className="mt-2" disabled={t.included.length >= 20} onClick={() => put({ ...t, included: [...t.included, { key: templateKey("stage", keys()), title: "", scope: "", deliverable: "" }] })}><Plus className="size-4" aria-hidden />Add Stage</Button>
       <p className="mt-4 text-sm font-medium text-foreground">Normally excluded</p>
       <ul className="mt-1 space-y-2" aria-label="Excluded work">
         {t.excluded.map((e, i) => (
@@ -59,7 +59,7 @@ export function ServiceTemplatesEditor({ own, onChange }: { own: Record<string, 
         ))}
         {!t.excluded.length ? <li className="text-sm text-muted-foreground">Nothing is excluded by default.</li> : null}
       </ul>
-      <Button type="button" size="sm" variant="outline" className="mt-2" disabled={t.excluded.length >= 20} onClick={() => put({ ...t, excluded: [...t.excluded, { key: templateKey("exclusion", keys()), text: "" }] })}><Plus className="size-4" aria-hidden />Add exclusion</Button>
+      <Button type="button" size="sm" variant="outline" className="mt-2" disabled={t.excluded.length >= 20} onClick={() => put({ ...t, excluded: [...t.excluded, { key: templateKey("exclusion", keys()), text: "" }] })}><Plus className="size-4" aria-hidden />Add Exclusion</Button>
     </div>
   );
 }

@@ -46,16 +46,16 @@ async def run(browser,demo,login):
         destination=f'/t/{T}/projects'
         if login:
             await page.goto(B+'/auth?redirect='+destination,wait_until='domcontentloaded')
-            await expect(page.get_by_role('heading',name='Welcome back',exact=True)).to_be_visible()
+            await expect(page.get_by_role('heading',name='Welcome Back',exact=True)).to_be_visible()
             await branding(page)
-            await page.get_by_label('Work email',exact=True).fill('owner@fictional.test')
+            await page.get_by_label('Work Email',exact=True).fill('owner@fictional.test')
             await page.get_by_label('Password',exact=True).fill('synthetic-password-not-a-real-account')
-            await expect(page.get_by_role('button',name='Sign in',exact=True)).to_be_enabled()
+            await expect(page.get_by_role('button',name='Sign In',exact=True)).to_be_enabled()
             await page.screenshot(path=f'/tmp/browser/login-branding/login-{WIDTH}.png')
-            await page.get_by_role('button',name='Sign in',exact=True).click()
+            await page.get_by_role('button',name='Sign In',exact=True).click()
         else:
             await page.goto(B+destination,wait_until='domcontentloaded')
-        await expect(page.get_by_role('button',name='New enquiry',exact=True)).to_be_visible()
+        await expect(page.get_by_role('button',name='New Projects',exact=True)).to_be_visible()
         if WIDTH<1024:
             await expect(page.get_by_text('Active business: Fictional Rock Consulting',exact=True)).to_be_visible()
             await page.get_by_role('button',name='Menu',exact=True).click()
@@ -67,9 +67,9 @@ async def run(browser,demo,login):
         await page.screenshot(path=f'/tmp/browser/login-branding/{"demo" if demo else "non-demo"}-{WIDTH}.png')
         if login: assert mock.logins==1
         await page.goto(B+'/admin',wait_until='domcontentloaded')
-        await expect(page.get_by_role('button',name='New business',exact=True)).to_be_visible()
+        await expect(page.get_by_role('button',name='New Business',exact=True)).to_be_visible()
         await branding(page)
-        await expect(page.get_by_text('Platform administration',exact=True)).to_be_visible()
+        await expect(page.get_by_text('Platform Administration',exact=True)).to_be_visible()
         await page.screenshot(path=f'/tmp/browser/login-branding/admin-{WIDTH}.png')
         assert mock.report()
         print(f'PASS {WIDTH}: {"demo" if demo else "non-demo"}, {"login and " if login else ""}workspace and administration branding; no real network forwarded')

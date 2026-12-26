@@ -68,7 +68,7 @@ function FinancePage() {
   const search = Route.useSearch();
   // Mirrors the database gate: an active Owner/Admin with Commercial on. Nothing is requested for anyone else.
   if (!canSeeFinance(ctx.access)) {
-    return <NotPermitted title="Finance is for Owner/Admins">Rates, costs and project fee performance are only available to an Owner/Admin of this business.</NotPermitted>;
+    return <NotPermitted title="Finance Is For Owner/Admins">Rates, costs and project fee performance are only available to an Owner/Admin of this business.</NotPermitted>;
   }
   const label = financeNav(ctx.access).find((f) => f.view === search.view)?.label ?? "Project fee performance";
   return (

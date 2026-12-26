@@ -36,25 +36,25 @@ export function ActivityDialog({ tenantId, clientId, clientName, opportunity, op
   }, "Activity recorded.", onClose);
   const forClient = opportunities.filter((o) => o.client_id === clientId);
   return (
-    <FormDialog title="Record activity" description={`A call, meeting or note with ${clientName}. It is kept in the client's history; nothing is sent.`} submit="Record activity" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormDialog title="Record Activity" description={`A call, meeting or note with ${clientName}. It is kept in the client's history; nothing is sent.`} submit="Record Activity" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField id="act-kind" label="Type" value={f.kind} onChange={set("kind")} error={errors.kind}>{ACTIVITY_KINDS.map((k) => <option key={k} value={k}>{ACTIVITY_LABEL[k]}</option>)}</SelectField>
         <TextField id="act-date" label="Date" type="date" value={f.occurred_on} onChange={set("occurred_on")} max={today} error={errors.occurred_on} />
       </div>
-      <AreaField id="act-summary" label="What happened" value={f.summary} onChange={set("summary")} maxLength={2000} error={errors.summary} />
+      <AreaField id="act-summary" label="What Happened" value={f.summary} onChange={set("summary")} maxLength={2000} error={errors.summary} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField id="act-opp" label="Opportunity (optional)" value={f.opportunity_id} onChange={set("opportunity_id")}>
+        <SelectField id="act-opp" label="Opportunity (Optional)" value={f.opportunity_id} onChange={set("opportunity_id")}>
           <option value="">Not linked</option>
           {forClient.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}
         </SelectField>
-        <SelectField id="act-contact" label="Contact (optional)" value={f.contact_id} onChange={set("contact_id")}>
+        <SelectField id="act-contact" label="Contact (Optional)" value={f.contact_id} onChange={set("contact_id")}>
           <option value="">Not recorded</option>
           {(contacts.data ?? []).filter((c) => c.active || c.id === f.contact_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </SelectField>
       </div>
       <fieldset className="space-y-4 rounded-md border border-border p-3">
-        <legend className="px-1 text-sm font-semibold text-foreground">Follow-up (optional)</legend>
-        <TextField id="act-follow-action" label="What needs doing" value={f.follow_up_action} onChange={set("follow_up_action")} maxLength={300} error={errors.follow_up_action} />
+        <legend className="px-1 text-sm font-semibold text-foreground">Follow-up (Optional)</legend>
+        <TextField id="act-follow-action" label="What Needs Doing" value={f.follow_up_action} onChange={set("follow_up_action")} maxLength={300} error={errors.follow_up_action} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField id="act-follow-date" label="By" type="date" value={f.follow_up_on} onChange={set("follow_up_on")} error={errors.follow_up_on} />
           <SelectField id="act-follow-owner" label="Who" value={f.follow_up_owner_id} onChange={set("follow_up_owner_id")} hint="It appears on that person's My Day if they can open Opportunities.">
@@ -69,7 +69,7 @@ export function ActivityDialog({ tenantId, clientId, clientName, opportunity, op
 
 function CompleteButton({ tenantId, activity }: { tenantId: string; activity: ClientActivity }) {
   const done = useBdAction(tenantId, () => completeFollowUp(tenantId, activity.id, activity.version), "Follow-up completed.", () => {});
-  return <Button size="sm" variant="outline" disabled={done.isPending} onClick={() => done.mutate()} aria-label={`Mark the follow-up "${activity.follow_up_action}" as done`}>Mark done</Button>;
+  return <Button size="sm" variant="outline" disabled={done.isPending} onClick={() => done.mutate()} aria-label={`Mark the follow-up "${activity.follow_up_action}" as done`}>Mark Done</Button>;
 }
 
 /** Dated activity, newest first, each with its follow-up state. */
@@ -123,7 +123,7 @@ export function ClientBdPanel({ tenantId, clientId, clientName, clientActive }: 
       <section aria-label="Opportunities for this client">
         <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <h2 className="font-display text-lg font-bold text-foreground">Opportunities</h2>
-          <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ client: clientId, stage: "all" }}>Open in pipeline</Link></Button>
+          <Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/opportunities" params={{ tenantId }} search={{ client: clientId, stage: "all" }}>Open In Pipeline</Link></Button>
         </div>
         {opps.isPending ? <p className="text-sm text-muted-foreground">Loading opportunities…</p> : mine.length ? (
           <ul className="divide-y divide-border rounded-lg border border-border bg-card px-4">
@@ -140,7 +140,7 @@ export function ClientBdPanel({ tenantId, clientId, clientName, clientActive }: 
       <section aria-label="Client activity">
         <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <h2 className="font-display text-lg font-bold text-foreground">Calls, meetings and notes</h2>
-          <Button size="sm" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Record activity</Button>
+          <Button size="sm" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Record Activity</Button>
         </div>
         {activities.isPending ? <p className="text-sm text-muted-foreground">Loading activity…</p>
           : <ActivityList tenantId={tenantId} activities={activities.data ?? []} today={today} person={person} contact={contact} empty="No calls, meetings or notes recorded for this client yet." />}

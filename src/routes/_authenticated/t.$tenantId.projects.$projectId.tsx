@@ -30,7 +30,7 @@ import { REGISTER_MODULES, REGISTERS } from "@/lib/domain/registers";
 import { ChangeRegister } from "@/components/drawings/change-register";
 import { DrawingRegister } from "@/components/drawings/drawing-register";
 import { ProjectFilesPanel } from "@/components/project-files/project-files-panel";
-import { fileModuleAccess, type FileModuleId } from "@/lib/domain/project-files";
+import { fileModuleAccess, type FileModuleId, inProjectMenus } from "@/lib/domain/project-files";
 import { CommercialForecastCard } from "@/components/dashboard/commercial-forecast-card";
 import { MilestonesPanel } from "@/components/dashboard/milestones-panel";
 import { HealthCard } from "@/components/dashboard/health-card";
@@ -116,7 +116,7 @@ function ProjectPage() {
       businessOn: ctx.access?.enabledModules.has(id) ?? false, projectOn: projectMods.data?.has(id) ?? false,
       canView: true, canContribute, canManage: canManageProject,
     }),
-  })).filter((t) => t.access.visible && !t.access.historicOnly);
+  })).filter((t) => inProjectMenus(t.access));
   const changeAccess = fileModuleAccess({
     businessOn: ctx.access?.enabledModules.has("change_control") ?? false, projectOn: projectMods.data?.has("change_control") ?? false,
     canView: true, canContribute: canManageProject, canManage: canManageProject,
@@ -127,40 +127,40 @@ function ProjectPage() {
   });
 
   const reportTabs = (["progress_reports", "delay_reports"] as ReportModule[]).map((id) => ({
-    id, label: id === "progress_reports" ? "Progress reports" : "Delay reports",
+    id, label: id === "progress_reports" ? "Progress Reports" : "Delay Reports",
     access: fileModuleAccess({
       businessOn: ctx.access?.enabledModules.has(id) ?? false, projectOn: projectMods.data?.has(id) ?? false,
       canView: true, canContribute, canManage: canManageProject,
     }),
-  })).filter((t) => t.access.visible && !t.access.historicOnly);
+  })).filter((t) => inProjectMenus(t.access));
   const registerTabs = REGISTER_MODULES.map((id) => ({
     id, label: REGISTERS[id].label,
     access: fileModuleAccess({
       businessOn: ctx.access?.enabledModules.has(id) ?? false, projectOn: projectMods.data?.has(id) ?? false,
       canView: true, canContribute, canManage: canManageProject,
     }),
-  })).filter((t) => t.access.visible && !t.access.historicOnly);
+  })).filter((t) => inProjectMenus(t.access));
   const tabItems = [
     { value: "dashboard", label: "Dashboard" },
     { value: "workflow", label: "Workflow" },
     { value: "details", label: "Details" },
     ...(ctx.access && can(ctx.access, "commercial.view") ? [{ value: "financials", label: "Financials" }] : []),
-    { value: "team", label: "Project team" },
+    { value: "team", label: "Project Team" },
     ...(manage || detail.data?.myRole === "project_admin" ? [{ value: "appointments", label: "Appointments" }] : []),
     ...fileTabs.map((t) => ({ value: t.id as string, label: t.label })),
-    ...(drawingsAccess.visible && !drawingsAccess.historicOnly ? [{ value: "drawings", label: "Drawings" }] : []),
+    ...(inProjectMenus(drawingsAccess) ? [{ value: "drawings", label: "Drawings" }] : []),
     ...reportTabs.map((t) => ({ value: t.id as string, label: t.label })),
     ...registerTabs.map((t) => ({ value: t.id as string, label: t.label })),
-    ...(changeAccess.visible && !changeAccess.historicOnly ? [{ value: "changes", label: "Change register" }] : []),
+    ...(inProjectMenus(changeAccess) ? [{ value: "changes", label: "Change Register" }] : []),
     ...(manage || detail.data?.myRole === "project_admin" ? [{ value: "setup", label: "Setup" }] : []),
   ];
   const known = tabItems.some((t) => t.value === requested);
   const tab = known ? requested : "";
   useSectionNav({ parent: "projects", title: p ? p.reference : "Project", items: p ? tabItems : [], active: tab, onSelect: setTab });
   const dashModules = [
-    ...reportTabs.filter((t) => !t.access.historicOnly).map((t) => ({ id: t.id as string, label: t.label })),
-    ...registerTabs.filter((t) => !t.access.historicOnly).map((t) => ({ id: t.id as string, label: t.label })),
-    ...(changeAccess.visible && !changeAccess.historicOnly ? [{ id: "change_control", label: "Change register" }] : []),
+    ...reportTabs.map((t) => ({ id: t.id as string, label: t.label })),
+    ...registerTabs.map((t) => ({ id: t.id as string, label: t.label })),
+    ...(inProjectMenus(changeAccess) ? [{ id: "change_control", label: "Change Register" }] : []),
   ];
   const photosOn = (ctx.access?.enabledModules.has("photos") ?? false) && (projectMods.data?.has("photos") ?? false);
 
@@ -179,7 +179,7 @@ function ProjectPage() {
   if (projects.error) return <p className="text-sm text-destructive">{friendlyError(projects.error)}</p>;
   if (!p) {
     return (
-      <PageHeader title="Project not found" description={<>This project doesn't exist in this business or you can't see it. <Link to="/t/$tenantId/projects" params={{ tenantId }} className="underline">Back to Projects</Link></>} />
+      <PageHeader title="Project Not Found" description={<>This project doesn't exist in this business or you can't see it. <Link to="/t/$tenantId/projects" params={{ tenantId }} className="underline">Back To Projects</Link></>} />
     );
   }
 
@@ -201,7 +201,7 @@ function ProjectPage() {
   return (
     <>
       <PageHeader title={`${p.reference} · ${p.name}`} status={<ProjectStatusBadge status={p.status} />} />
-      {workflow.data?.id && tab !== "workflow" ? <WorkflowSummary target={{ projectId }}><Button size="sm" variant="outline" onClick={() => setTab("workflow")}>{archived ? "View archive and history" : "Continue the workflow"}</Button></WorkflowSummary> : null}
+      {workflow.data?.id && tab !== "workflow" ? <WorkflowSummary target={{ projectId }}><Button size="sm" variant="outline" onClick={() => setTab("workflow")}>{archived ? "View Archive And History" : "Continue The Workflow"}</Button></WorkflowSummary> : null}
       {archived ? <p role="status" className="mb-4 rounded-md border bg-muted/40 p-3 text-sm text-foreground">Archived: this project is read-only. History and downloads remain available.</p> : null}
       {/* Sections that draw their own heading are not named twice. */}
       {label && tab !== "team" && tab !== "appointments" ? <SectionHeading id="project-section" label={label} /> : null}
@@ -211,7 +211,7 @@ function ProjectPage() {
           <section aria-label="Section not available" className="rounded-lg border border-dashed p-5 text-sm">
             <p className="font-medium text-foreground">This section isn't available on this project.</p>
             <p className="mt-1 text-muted-foreground">It may be switched off for the project or the business, or it isn't open to you.</p>
-            <Button className="mt-3" size="sm" variant="outline" onClick={() => setTab("dashboard")}>Go to the project dashboard</Button>
+            <Button className="mt-3" size="sm" variant="outline" onClick={() => setTab("dashboard")}>Go To The Project Dashboard</Button>
           </section>
         )
       ) : null}
@@ -224,7 +224,7 @@ function ProjectPage() {
           <section aria-label="Project essentials" className="rounded-lg border bg-card p-5">
             <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
               <div className="sm:col-span-2">
-                <dt className="text-muted-foreground">Next action</dt>
+                <dt className="text-muted-foreground">Next Action</dt>
                 <dd className="mt-1 text-base font-semibold text-foreground">
                   {next.needsNext ? <button type="button" className="text-primary underline underline-offset-4" onClick={() => setTab("setup")}>{next.nextStep}</button> : next.nextStep}
                   {next.nextDate ? <span className={next.overdue ? "block text-sm font-semibold text-destructive" : "block text-sm font-normal text-muted-foreground"}>{next.overdue ? "Overdue: " : "Due "}{formatDateGB(next.nextDate)}</span> : null}
@@ -241,7 +241,7 @@ function ProjectPage() {
           ) : null}
           <div>
             <Button variant="outline" size="sm" aria-expanded={!!search.more} onClick={() => void navigate({ to: ".", replace: true, search: search.more ? keep : { more: true, ...keep } })}>
-              {search.more ? "Hide detailed analytics" : "Show detailed analytics"}
+              {search.more ? "Hide Detailed Analytics" : "Show Detailed Analytics"}
             </Button>
           </div>
           {search.more ? (
@@ -251,8 +251,8 @@ function ProjectPage() {
                 if (widget === "health") return <HealthCard key={widget} tenantId={tenantId} projectId={projectId} onOpenRecord={openRecord} onOpenSection={(section) => { document.querySelector(`[aria-label="${section === "milestones" ? "Milestones" : "Commercial forecast"}"]`)?.scrollIntoView({ block: "start" }); }} />;
                 // Photos belong to the Photos section only, so the activity feed here leaves them out.
                 if (widget === "live") return <LiveDashboard key={widget} tenantId={tenantId} projectId={projectId} timezone={timezone} modules={dashModules} settings={config} photosActive={false} onOpenRecord={openRecord} onOpenModule={(id) => setTab(id === "change_control" ? "changes" : id)} />;
-                if (widget === "milestones") { const prog = registerTabs.find((t) => t.id === "programmes" && !t.access.historicOnly); return prog ? <MilestonesPanel key={widget} tenantId={tenantId} projectId={projectId} timezone={timezone} canContribute={prog.access.canUpload} canManage={canManageProject} historicOnly={false} staleDays={config.freshness.milestones} /> : null; }
-                if (widget === "commercial") return ctx.access && can(ctx.access, "commercial.view") ? <CommercialForecastCard key={widget} tenantId={tenantId} projectId={projectId} canEdit={!archived && can(ctx.access, "commercial.edit")} changesVisible={changeAccess.visible && !changeAccess.historicOnly} changesEditable={changeAccess.visible && !changeAccess.historicOnly} staleDays={config.freshness.commercial} timezone={timezone} /> : null;
+                if (widget === "milestones") { const prog = registerTabs.find((t) => t.id === "programmes"); return prog ? <MilestonesPanel key={widget} tenantId={tenantId} projectId={projectId} timezone={timezone} canContribute={prog.access.canUpload} canManage={canManageProject} historicOnly={false} staleDays={config.freshness.milestones} /> : null; }
+                if (widget === "commercial") return ctx.access && can(ctx.access, "commercial.view") ? <CommercialForecastCard key={widget} tenantId={tenantId} projectId={projectId} canEdit={!archived && can(ctx.access, "commercial.edit")} changesVisible={inProjectMenus(changeAccess)} changesEditable={inProjectMenus(changeAccess)} staleDays={config.freshness.commercial} timezone={timezone} /> : null;
                 return null;
               })}
             </section>
@@ -262,14 +262,14 @@ function ProjectPage() {
 
       {tab === "details" ? (
         <div className="space-y-4">
-          {manage && p.status === "archived" && !workflowArchived ? <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => changeStatus("draft")}>Restore to Draft</Button> : null}
+          {manage && p.status === "archived" && !workflowArchived ? <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => changeStatus("draft")}>Restore To Draft</Button> : null}
           {manage && !archived ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted-foreground">Change status:</span>
               {allowedStatusTransitions(p.status).map((s) => (
                 <Button key={s} variant="outline" size="sm" disabled={save.isPending} onClick={() => changeStatus(s)}>{PROJECT_STATUS_LABEL[s]}</Button>
               ))}
-              {!editing ? <Button size="sm" className="ml-auto" onClick={() => setEditing(true)}>Edit details</Button> : null}
+              {!editing ? <Button size="sm" className="ml-auto" onClick={() => setEditing(true)}>Edit Details</Button> : null}
             </div>
           ) : null}
           {editing ? (
@@ -282,7 +282,7 @@ function ProjectPage() {
                 onSubmit={(v) => save.mutate(v)}
               />
               <div className="mt-4 flex gap-2">
-                <SubmitButton form="edit-project" pending={save.isPending} label="Save project" />
+                <SubmitButton form="edit-project" pending={save.isPending} label="Save Project" />
                 <Button variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
               </div>
             </section>
@@ -291,9 +291,9 @@ function ProjectPage() {
               <dl className="grid gap-x-8 gap-y-4 p-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <Item label="Reference" value={<><span className="font-mono">{p.reference}</span>{p.aliases.length ? <span className="block text-xs text-muted-foreground">Formerly {p.aliases.join(", ")}</span> : null}</>} />
                 <Item label="Client" value={p.client_name ?? "No client (internal)"} />
-                <Item label="Start date" value={formatDateGB(p.start_date)} />
-                <Item label="Planned finish date" value={formatDateGB(p.planned_finish_date)} />
-                {manage ? <Item label="Project manager" value={pm ?? "Not set"} /> : null}
+                <Item label="Start Date" value={formatDateGB(p.start_date)} />
+                <Item label="Planned Finish Date" value={formatDateGB(p.planned_finish_date)} />
+                {manage ? <Item label="Project Manager" value={pm ?? "Not set"} /> : null}
                 {enquiry ? <Item label="Enquiry" value={<Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: enquiry.id }} search={keep} className="font-medium text-primary underline underline-offset-4">Open the enquiry this project came from</Link>} /> : null}
                 <div className="sm:col-span-2 lg:col-span-4">
                   <dt className="text-muted-foreground">Scope</dt>
@@ -318,7 +318,7 @@ function ProjectPage() {
       {tab === "appointments" ? <AppointmentsPanel tenantId={tenantId} projectId={projectId} canManage={canManageProject} commercial={commercial} /> : null}
       {fileTab ? <ProjectFilesPanel key={fileTab.id} tenantId={tenantId} projectId={projectId} module={fileTab.id} canUpload={fileTab.access.canUpload && !archived} historicOnly={fileTab.access.historicOnly} timezone={timezone} focus={focus} /> : null}
       {tab === "drawings" && drawingsAccess.visible ? (
-        <DrawingRegister tenantId={tenantId} projectId={projectId} timezone={timezone} canContribute={drawingsAccess.canUpload} canManage={canManageProject} historicOnly={drawingsAccess.historicOnly} changeModuleOn={changeAccess.visible && !changeAccess.historicOnly} />
+        <DrawingRegister tenantId={tenantId} projectId={projectId} timezone={timezone} canContribute={drawingsAccess.canUpload} canManage={canManageProject} historicOnly={drawingsAccess.historicOnly} changeModuleOn={inProjectMenus(changeAccess)} />
       ) : null}
       {reportTab ? (
         <ReportsPanel key={reportTab.id} tenantId={tenantId} projectId={projectId} module={reportTab.id} timezone={timezone}
@@ -329,7 +329,7 @@ function ProjectPage() {
       {registerTab?.id === "programmes" ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
           <p className="min-w-0 flex-1 text-sm text-muted-foreground"><span className="font-semibold text-foreground">Programme integrity check.</span> Screen a P6 export against the Emerald Rock profile and see the evidence behind every check. Session only: it doesn't change this register.</p>
-          <Button asChild variant="outline" className="h-11"><Link to="/t/$tenantId/integrity" params={{ tenantId }} search={{ project: projectId }}>Check a programme file</Link></Button>
+          <Button asChild variant="outline" className="h-11"><Link to="/t/$tenantId/integrity" params={{ tenantId }} search={{ project: projectId }}>Check A Programme File</Link></Button>
         </div>
       ) : null}
       {registerTab?.id === "programmes" ? <ProgrammeMovement tenantId={tenantId} projectId={projectId} /> : null}

@@ -112,7 +112,7 @@ async def journey(browser):
         assert len(w.asks)==1 and w.asks[0]['project']==MINE and not w.asks[0]['shared']
         for word in ['rate','salary','payslip','password','service_role','access_token']: assert word not in w.asks[0]['raw'].lower(),word
         passed('a question is answered by the marked stand-in, with the project cited as a link to the real record and no restricted field sent')
-        box=page.get_by_label('Your question for River',exact=True)
+        box=page.get_by_label('Your Question For River',exact=True)
         await box.fill('What is the next action?'); await page.get_by_role('button',name='Send',exact=True).click()
         await expect(reply).to_have_count(2)
         assert 'Summarise this project' in w.asks[1]['raw'] and 'What is the next action?' in w.asks[1]['raw']
@@ -132,7 +132,7 @@ async def journey(browser):
         await page.get_by_role('button',name='Send',exact=True).click(); await expect(reply).to_have_count(3)
         assert w.asks[3]['raw'].count('Will this fail?')==1,'a failed question must not be sent twice in the history'
         passed('a provider failure shows a friendly error, keeps the question and is not retried automatically')
-        for name in ['Send','Clear chat']: await in_view(page,page.get_by_role('button',name=name,exact=True))
+        for name in ['Send','Clear Chat']: await in_view(page,page.get_by_role('button',name=name,exact=True))
         await in_view(page,side.get_by_label('Project',exact=True)); await no_sideways_scroll(page)
         await page.screenshot(path=str(OUT/f'chat-{W}.png'))
         # The conversation survives moving around the OS in this tab, and is gone after a reload: it was never stored.
@@ -142,7 +142,7 @@ async def journey(browser):
         await expect(page.get_by_role('heading',name="Hello, I'm River.",exact=True)).to_be_visible(); await expect(reply).to_have_count(0)
         await page.get_by_role('list',name='Suggestions',exact=True).get_by_role('button',name='Explain what I can access',exact=True).click()
         await expect(reply).to_have_count(1)
-        await page.get_by_role('button',name='Clear chat',exact=True).click()
+        await page.get_by_role('button',name='Clear Chat',exact=True).click()
         await expect(reply).to_have_count(0); await expect(page.get_by_role('heading',name="Hello, I'm River.",exact=True)).to_be_visible()
         assert not errs,errs
         clean(w)
@@ -156,12 +156,12 @@ async def not_connected(browser):
     try:
         await page.goto(f'{B}/t/{T}/river',wait_until='domcontentloaded')
         await expect(page.get_by_role('status').filter(has_text='AI not connected')).to_be_visible()
-        await expect(page.get_by_label('Your question for River',exact=True)).to_be_disabled()
+        await expect(page.get_by_label('Your Question For River',exact=True)).to_be_disabled()
         await expect(page.get_by_role('button',name='Send',exact=True)).to_be_disabled()
         await expect(page.get_by_role('button',name='Explain what I can access',exact=True)).to_be_disabled()
         await expect(page.get_by_text('You have no projects to choose yet. River can still explain what you can access.',exact=True)).to_be_visible()
         await expect(page.get_by_role('article',name="River's answer",exact=True)).to_have_count(0)
-        await page.get_by_text("What River can and can't see",exact=True).click()
+        await page.get_by_text("What River Can And Can't See",exact=True).click()
         await expect(page.get_by_text('Pay, rates, payslips and other payroll details',exact=True)).to_be_visible()
         await no_sideways_scroll(page); await page.screenshot(path=str(OUT/f'not-connected-{W}.png'))
         assert not w.asks and not errs,(w.asks,errs)
@@ -176,9 +176,9 @@ async def refusals(browser):
     w,c,page,errs=await start(browser,role='employee',projects=ROWS[:1])
     try:
         await page.goto(f'{B}/t/{T}/river?project={NOT_MINE}',wait_until='domcontentloaded')
-        await expect(page.get_by_role('heading',name="This project isn't available to you",exact=True)).to_be_visible()
-        await expect(page.get_by_label('Your question for River',exact=True)).to_have_count(0)
-        await page.get_by_role('button',name='Use River without a project',exact=True).click()
+        await expect(page.get_by_role('heading',name="This Project Isn't Available To You",exact=True)).to_be_visible()
+        await expect(page.get_by_label('Your Question For River',exact=True)).to_have_count(0)
+        await page.get_by_role('button',name='Use River Without A Project',exact=True).click()
         await expect(page.get_by_role('heading',name="Hello, I'm River.",exact=True)).to_be_visible()
         await expect(page.get_by_role('complementary',name='Context',exact=True).get_by_text('Employee',exact=True)).to_be_visible()
         assert 'project=' not in page.url and not w.asks
@@ -195,8 +195,8 @@ async def refusals(browser):
     try:
         await page.goto(f'{B}/t/{OTHER_T}/river?project={MINE}',wait_until='domcontentloaded')
         # The made-up sign-in answers as a member of any business, so this reaches River's own server check, which refuses.
-        await expect(page.get_by_role('heading',name="River isn't available to you here",exact=True)).to_be_visible()
-        await expect(page.get_by_label('Your question for River',exact=True)).to_have_count(0)
+        await expect(page.get_by_role('heading',name="River Isn't Available To You Here",exact=True)).to_be_visible()
+        await expect(page.get_by_label('Your Question For River',exact=True)).to_have_count(0)
         await expect(page.get_by_role('complementary',name='Context',exact=True)).to_have_count(0)
         assert not w.asks and w.contexts and all(x['tenant']==OTHER_T for x in w.contexts),(w.asks,w.contexts)
         clean(w)
@@ -208,8 +208,8 @@ async def refusals(browser):
     w,c,page,errs=await start(browser,member=False)
     try:
         await page.goto(f'{B}/t/{T}/river',wait_until='domcontentloaded')
-        await expect(page.get_by_role('heading',name="River isn't available to you here",exact=True)).to_be_visible()
-        await expect(page.get_by_label('Your question for River',exact=True)).to_have_count(0)
+        await expect(page.get_by_role('heading',name="River Isn't Available To You Here",exact=True)).to_be_visible()
+        await expect(page.get_by_label('Your Question For River',exact=True)).to_have_count(0)
         clean(w)
         passed('a refusal from the server wins over what the browser believes')
     except Exception:
@@ -227,7 +227,7 @@ async def refusals(browser):
         try:
             await page.goto(f'{B}/t/{T}/river',wait_until='domcontentloaded')
             await expect(page.get_by_role('heading',name=re.compile("You can't use|Access|Business suspended|This business|not available",re.I)).first).to_be_visible()
-            await expect(page.get_by_label('Your question for River',exact=True)).to_have_count(0)
+            await expect(page.get_by_label('Your Question For River',exact=True)).to_have_count(0)
             assert not w.asks and not w.contexts,(w.asks,w.contexts)
             clean(w)
             passed(f'{state}: no River chat and no River request')
@@ -238,7 +238,7 @@ async def refusals(browser):
     w=River(modules=('clients_projects','programmes')); await c.route('**/*',w.handle); page=await c.new_page()
     try:
         await page.goto(f'{B}/t/{T}/river',wait_until='domcontentloaded')
-        await expect(page.get_by_role('button',name='Sign in',exact=True)).to_be_visible()
+        await expect(page.get_by_role('button',name='Sign In',exact=True)).to_be_visible()
         assert '/auth' in page.url and not w.asks and not w.contexts
         passed('signed-out visitor: the existing sign-in page, no River request')
     except Exception:
@@ -257,7 +257,7 @@ async def menu_gates(browser):
                 if not on:
                     await page.goto(f'{B}/t/{T}/river',wait_until='domcontentloaded')
                     await expect(page.get_by_role('heading').filter(has_text=re.compile('isn.t switched on',re.I)).first).to_be_visible()
-                    await expect(page.get_by_label('Your question for River',exact=True)).to_have_count(0)
+                    await expect(page.get_by_label('Your Question For River',exact=True)).to_have_count(0)
                     assert not w.contexts and not w.asks
                 clean(w)
                 passed(f'{role}, Projects {"on" if on else "off"}: River {"in the menu" if on else "absent, and its address shows a clear message"}')
@@ -266,12 +266,12 @@ async def menu_gates(browser):
             finally: await c.close()
 
 async def run_demo(page):
-    await page.get_by_label('Current programme',exact=True).set_input_files({'name':'demo.json','mimeType':'application/json','buffer':json.dumps(DEMO).encode()})
+    await page.get_by_label('Current Programme',exact=True).set_input_files({'name':'demo.json','mimeType':'application/json','buffer':json.dumps(DEMO).encode()})
     await expect(page.get_by_text('5 activities · 4 relationships',exact=True)).to_be_visible()
-    await page.get_by_label('Legitimate open starts',exact=True).fill('A100')
-    await page.get_by_label('Legitimate open finishes',exact=True).fill('A140')
+    await page.get_by_label('Legitimate Open Starts',exact=True).fill('A100')
+    await page.get_by_label('Legitimate Open Finishes',exact=True).fill('A140')
     await page.get_by_role('switch',name='Resource loading is required',exact=True).click()
-    await page.get_by_role('button',name='Run check',exact=True).click()
+    await page.get_by_role('button',name='Run Check',exact=True).click()
     result=page.get_by_role('region',name='Assessment result',exact=True)
     await expect(result.get_by_text('64.96',exact=True)).to_be_visible(); await expect(result.get_by_text('90.13%',exact=True)).to_be_visible()
 
@@ -297,11 +297,11 @@ async def handoff(browser):
         await tips.get_by_role('button',name='Explain what I can access',exact=True).click()
         reply=page.get_by_role('article',name="River's answer",exact=True); await expect(reply).to_have_count(1)
         assert not w.asks[0]['shared'] and 'sourceSha256' not in w.asks[0]['raw'] and 'A100' not in w.asks[0]['raw']
-        await page.get_by_text("What River can and can't see",exact=True).click()
+        await page.get_by_text("What River Can And Can't See",exact=True).click()
         await expect(page.get_by_label('Programme findings preview',exact=True)).to_contain_text('"score": 64.96')
-        await card.get_by_role('button',name='Share these findings with River',exact=True).click()
+        await card.get_by_role('button',name='Share These Findings With River',exact=True).click()
         await expect(card.get_by_text('Shared with River for your questions in this conversation.',exact=True)).to_be_visible()
-        await page.get_by_role('button',name='Clear chat',exact=True).click()
+        await page.get_by_role('button',name='Clear Chat',exact=True).click()
         await expect(tips.get_by_role('button')).to_have_text(['What are the programme integrity findings?','Identify programme risks and actions','Draft a programme review narrative','Explain what I can access'])
         await tips.get_by_role('button',name='What are the programme integrity findings?',exact=True).click()
         await expect(reply).to_contain_text(f'{MOCK} Stand-in reply number 2 using S1, S2.')
@@ -313,7 +313,7 @@ async def handoff(browser):
         passed('findings are sent only after explicit confirmation, as the bounded excerpt, and the answer cites them as session-supplied and unverified')
         await card.get_by_role('button',name='Remove programme integrity findings',exact=True).click()
         await expect(card).to_have_count(0)
-        await page.get_by_label('Your question for River',exact=True).fill('And now?'); await page.get_by_role('button',name='Send',exact=True).click()
+        await page.get_by_label('Your Question For River',exact=True).fill('And now?'); await page.get_by_role('button',name='Send',exact=True).click()
         await expect(reply).to_have_count(2); assert not w.asks[2]['shared']
         await no_sideways_scroll(page); await page.screenshot(path=str(OUT/f'handoff-{W}.png'))
         # The check itself is untouched: the same file gives the same score and coverage after River was used.
@@ -321,7 +321,7 @@ async def handoff(browser):
         kept=page.get_by_role('region',name='Assessment result',exact=True)
         await expect(kept.get_by_text('64.96',exact=True)).to_be_visible(); await expect(kept.get_by_text('90.13%',exact=True)).to_be_visible()
         await run_demo(page)
-        for name in ['PDF report','Spreadsheet (CSV)','Full report (JSON)','Ask River']: await in_view(page,page.get_by_role('button',name=name,exact=True))
+        for name in ['PDF Report','Spreadsheet (CSV)','Full Report (JSON)','Ask River']: await in_view(page,page.get_by_role('button',name=name,exact=True))
         assert not errs,errs
         clean(w)
         passed('removed findings stop being sent; the checker still gives 64.96 and 90.13% and keeps its downloads')

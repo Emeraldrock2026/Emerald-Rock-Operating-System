@@ -109,12 +109,12 @@ export function CommissionWorkflow({ target, stageActions, children }: { target:
         {s.stage === "archive" ? <p className="mt-2 text-muted-foreground">This commission is archived and read-only.</p> : null}
         {s.can_act && s.stage !== "archive" ? (
           <div className="mt-3 flex flex-wrap gap-2">
-            {n.next ? <Button size="sm" variant={n.ready ? "default" : "outline"} disabled={!n.ready || act.isPending} onClick={() => setDoing({ kind: "advance", exception: false })}>Move to {STAGE_LABEL[n.next]}</Button> : null}
-            <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "action" })}>Update action</Button>
-            <Button size="sm" variant="outline" aria-expanded={open === s.stage} onClick={() => setOpen(open === s.stage ? null : s.stage)}><span aria-hidden>🧠</span> Guidance and checks</Button>
-            {n.next && n.exception ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "advance", exception: true })}>Record director's exception</Button> : null}
-            {stageNo(s.stage) > 0 ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "back" })}>Send back</Button> : null}
-            <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "hold" })}>{s.on_hold ? "Take off hold" : "Put on hold"}</Button>
+            {n.next ? <Button size="sm" variant={n.ready ? "default" : "outline"} disabled={!n.ready || act.isPending} onClick={() => setDoing({ kind: "advance", exception: false })}>Move To {STAGE_LABEL[n.next]}</Button> : null}
+            <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "action" })}>Update Action</Button>
+            <Button size="sm" variant="outline" aria-expanded={open === s.stage} onClick={() => setOpen(open === s.stage ? null : s.stage)}><span aria-hidden>🧠</span> Guidance And Checks</Button>
+            {n.next && n.exception ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "advance", exception: true })}>Record Director's Exception</Button> : null}
+            {stageNo(s.stage) > 0 ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "back" })}>Send Back</Button> : null}
+            <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "hold" })}>{s.on_hold ? "Take Off Hold" : "Put On Hold"}</Button>
           </div>
         ) : null}
         {open === s.stage && guidance.data?.[s.stage] ? <CribCard stage={s.stage} content={guidance.data[s.stage].content} version={guidance.data[s.stage].version} state={s} busy={act.isPending} onTick={(key, done) => act.mutate(() => tickCheck(tenantId, t, key, done))} /> : null}
@@ -147,13 +147,13 @@ export function CommissionWorkflow({ target, stageActions, children }: { target:
       ) : null}
       {doing?.kind === "action" ? <ActionDialog state={s} people={(people.data ?? []).filter((p) => p.active)} pending={act.isPending} onClose={() => setDoing(null)}
         onSave={(v) => act.mutate(() => updateAction(tenantId, t, s.version, v), { onSuccess: () => { toast.success("Action saved."); setDoing(null); } })} /> : null}
-      {doing?.kind === "advance" && n.next ? <ReasonDialog title={doing.exception ? "Record a director's exception" : `Move to ${STAGE_LABEL[n.next]}?`} pending={act.isPending} submit={doing.exception ? "Record exception and move on" : `Move to ${STAGE_LABEL[n.next]}`}
+      {doing?.kind === "advance" && n.next ? <ReasonDialog title={doing.exception ? "Record A Director's Exception" : `Move to ${STAGE_LABEL[n.next]}?`} pending={act.isPending} submit={doing.exception ? "Record Exception And Move On" : `Move to ${STAGE_LABEL[n.next]}`}
         description={doing.exception ? `This moves the commission to ${STAGE_LABEL[n.next]} without: ${n.blockers.join(" ")} Your reason is kept in the history with your name.` : "The stage change is recorded in the history. Nothing is sent to anyone."}
-        label={doing.exception ? "Why work may proceed without these" : null} min={doing.exception ? 20 : 0} onClose={() => setDoing(null)}
+        label={doing.exception ? "Why Work May Proceed Without These" : null} min={doing.exception ? 20 : 0} onClose={() => setDoing(null)}
         onSave={(reason) => act.mutate(() => moveStage(tenantId, t, s.version, n.next!, "", doing.exception ? reason : ""), { onSuccess: () => { toast.success(`Moved to ${STAGE_LABEL[n.next!]}.`); setDoing(null); } })} /> : null}
       {doing?.kind === "back" ? <BackDialog state={s} pending={act.isPending} onClose={() => setDoing(null)}
         onSave={(to, reason) => act.mutate(() => moveStage(tenantId, t, s.version, to, reason, ""), { onSuccess: () => { toast.success(`Sent back to ${STAGE_LABEL[to]}.`); setDoing(null); } })} /> : null}
-      {doing?.kind === "hold" ? <ReasonDialog title={s.on_hold ? "Take off hold?" : "Put on hold"} description={s.on_hold ? "The commission can move on again. This is recorded in the history." : "Nothing moves on while a commission is on hold. The reason is kept in the history."} submit={s.on_hold ? "Take off hold" : "Put on hold"}
+      {doing?.kind === "hold" ? <ReasonDialog title={s.on_hold ? "Take off hold?" : "Put On Hold"} description={s.on_hold ? "The commission can move on again. This is recorded in the history." : "Nothing moves on while a commission is on hold. The reason is kept in the history."} submit={s.on_hold ? "Take Off Hold" : "Put On Hold"}
         label={s.on_hold ? null : "Reason"} min={s.on_hold ? 0 : 5} pending={act.isPending} onClose={() => setDoing(null)}
         onSave={(reason) => act.mutate(() => setHold(tenantId, t, s.version, !s.on_hold, reason), { onSuccess: () => { toast.success(s.on_hold ? "Taken off hold." : "Put on hold."); setDoing(null); } })} /> : null}
     </section>
@@ -173,9 +173,9 @@ function BackDialog({ state, pending, onClose, onSave }: { state: CommissionStat
   const earlier = STAGES.slice(0, stageNo(state.stage)).filter((x) => state.pipeline || stageNo(x) >= 4);
   const [to, setTo] = useState<Stage>(earlier.at(-1) ?? "enquiry"); const [reason, setReason] = useState(""); const [error, setError] = useState<string>();
   return (
-    <FormDialog title="Send back to an earlier stage" description="Use this when something is rejected or has to be revised. The checks of the stages being redone are cleared, and the reason is kept in the history." submit="Send back" pending={pending} onClose={onClose}
+    <FormDialog title="Send Back To An Earlier Stage" description="Use this when something is rejected or has to be revised. The checks of the stages being redone are cleared, and the reason is kept in the history." submit="Send Back" pending={pending} onClose={onClose}
       onSubmit={() => { if (reason.trim().length < 5) { setError("Say why it is going back."); return; } onSave(to, reason.trim()); }}>
-      <SelectField id="wf-back-to" label="Back to" value={to} onChange={(v) => setTo(v as Stage)}>{earlier.map((x) => <option key={x} value={x}>{STAGE_LABEL[x]}</option>)}</SelectField>
+      <SelectField id="wf-back-to" label="Back To" value={to} onChange={(v) => setTo(v as Stage)}>{earlier.map((x) => <option key={x} value={x}>{STAGE_LABEL[x]}</option>)}</SelectField>
       <AreaField id="wf-back-reason" label="Reason" value={reason} onChange={setReason} maxLength={1000} error={error} />
     </FormDialog>
   );
@@ -184,11 +184,11 @@ function ActionDialog({ state, people, pending, onClose, onSave }: { state: Comm
   const [action, setAction] = useState(state.action); const [owner, setOwner] = useState(state.action_owner_id ?? ""); const [due, setDue] = useState<string>(state.action_due ?? ""); const [evidence, setEvidence] = useState(state.evidence);
   const [error, setError] = useState<string>();
   return (
-    <FormDialog title="Current action" description="What happens next on this commission, who owns it, when it is due and the evidence it rests on." submit="Save action" pending={pending} onClose={onClose}
+    <FormDialog title="Current Action" description="What happens next on this commission, who owns it, when it is due and the evidence it rests on." submit="Save Action" pending={pending} onClose={onClose}
       onSubmit={() => { if (action.trim() && (!owner || !due)) { setError("An action needs an owner and a due date."); return; } onSave({ action: action.trim(), owner: owner || null, due: due || null, evidence: evidence.trim() }); }}>
       <TextField id="wf-action" label="Action" value={action} onChange={setAction} maxLength={300} error={error} />
       <SelectField id="wf-owner" label="Owner" value={owner} onChange={setOwner}><option value="">No owner</option>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</SelectField>
-      <TextField id="wf-due" label="Due date" type="date" value={due} onChange={setDue} />
+      <TextField id="wf-due" label="Due Date" type="date" value={due} onChange={setDue} />
       <AreaField id="wf-evidence" label="Evidence (email, minute, document reference)" value={evidence} onChange={setEvidence} maxLength={1000} />
     </FormDialog>
   );

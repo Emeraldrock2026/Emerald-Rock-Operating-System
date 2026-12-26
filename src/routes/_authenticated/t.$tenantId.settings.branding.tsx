@@ -110,25 +110,25 @@ function BrandingPage() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
           <div className="grid gap-1.5">
-            <Label htmlFor="dn">Business display name</Label>
+            <Label htmlFor="dn">Business Display Name</Label>
             <Input id="dn" value={form.displayName} maxLength={80} onChange={(e) => set("displayName", e.target.value)} />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <LogoField label="Main logo" hint="Used on light navigation." tenantId={tenantId} path={form.logoPath} localUrls={localUrls}
+            <LogoField label="Main Logo" hint="Used on light navigation." tenantId={tenantId} path={form.logoPath} localUrls={localUrls}
               busy={upload.isPending} onFile={(f) => upload.mutate({ file: f, which: "logoPath" })} onRemove={() => set("logoPath", null)} />
-            <LogoField label="Logo for dark backgrounds" hint="Optional. Used when the navigation is dark." dark tenantId={tenantId} path={form.logoDarkPath} localUrls={localUrls}
+            <LogoField label="Logo For Dark Backgrounds" hint="Optional. Used when the navigation is dark." dark tenantId={tenantId} path={form.logoDarkPath} localUrls={localUrls}
               busy={upload.isPending} onFile={(f) => upload.mutate({ file: f, which: "logoDarkPath" })} onRemove={() => set("logoDarkPath", null)} />
           </div>
           <p className="-mt-3 text-xs text-muted-foreground">PNG, JPG or WebP, up to 2 MB. Logos keep their proportions.</p>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <ColourField id="pc" label="Primary colour" hint="Buttons, links, selected items." value={form.primary} onChange={(v) => set("primary", v)} />
-            <ColourField id="ac" label="Accent colour" hint="Navigation background." value={form.accent} onChange={(v) => set("accent", v)} />
+            <ColourField id="pc" label="Primary Colour" hint="Buttons, links, selected items." value={form.primary} onChange={(v) => set("primary", v)} />
+            <ColourField id="ac" label="Accent Colour" hint="Navigation background." value={form.accent} onChange={(v) => set("accent", v)} />
           </div>
 
           <div className="grid gap-1.5 sm:max-w-xs">
-            <Label htmlFor="da">Default appearance</Label>
+            <Label htmlFor="da">Default Appearance</Label>
             <Select value={form.appearance} onValueChange={(v) => set("appearance", v as Appearance)}>
               <SelectTrigger id="da"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -147,17 +147,17 @@ function BrandingPage() {
           ) : null}
 
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={!dirty || !valid || save.isPending || upload.isPending}>{save.isPending ? "Saving…" : "Save branding"}</Button>
+            <Button type="submit" disabled={!dirty || !valid || save.isPending || upload.isPending}>{save.isPending ? "Saving…" : "Save Branding"}</Button>
             <Button type="button" variant="ghost" disabled={!dirty} onClick={() => setForm(saved)}>Cancel</Button>
             <Button type="button" variant="outline" className="ml-auto"
               onClick={() => { if (window.confirm("Restore the default Emerald Rock OS colours and remove both logos? Nothing changes until you save.")) setForm((f) => ({ ...f, primary: DEFAULT_BRANDING.primary, accent: DEFAULT_BRANDING.accent, appearance: DEFAULT_BRANDING.appearance, logoPath: null, logoDarkPath: null })); }}>
-              Restore default branding
+              Restore Default Branding
             </Button>
           </div>
         </form>
 
         <section aria-label="Live preview" className="space-y-4">
-          <h2 className="text-sm font-semibold">Live preview</h2>
+          <h2 className="text-sm font-semibold">Live Preview</h2>
           {HEX.test(form.primary) && HEX.test(form.accent) ? (
             <>
               <Preview mode="light" form={form} tenantId={tenantId} localUrls={localUrls} />

@@ -23,7 +23,7 @@ export function Fees() {
   return (
     <div className="space-y-6">
       <section aria-label="Projects under fee management" className="rounded-lg border bg-card p-4 sm:p-5">
-        <h3 className={HEAD}>Projects under fee management</h3>
+        <h3 className={HEAD}>Projects Under Fee Management</h3>
         {positions.error ? <p className="mt-2 text-sm text-destructive">{friendlyError(positions.error)}</p> : positions.isLoading ? <p className="mt-2 text-sm text-muted-foreground">Loading…</p> : !positions.data?.length ? (
           <p className="mt-2 text-sm text-muted-foreground">No project is under fee management yet. Choose a project below to record its original agreement. Projects you leave alone keep working as before.</p>
         ) : (

@@ -57,13 +57,13 @@ export function EvidencePack({ tenantId: _tenantId, draft: d, lines, expenses, c
   return (
     <section aria-labelledby="evidence-pack" className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
       <div className="space-y-1">
-        <h3 id="evidence-pack" className="font-display text-base font-bold text-foreground">Evidence pack (PDF)</h3>
+        <h3 id="evidence-pack" className="font-display text-base font-bold text-foreground">Evidence Pack (PDF)</h3>
         <p className="text-sm text-muted-foreground">A supporting document for the client: the approved time with its client description, any agreed fee charges, the recharged expenses, the totals, and only the receipts you tick. Internal notes, pay and costs are never included. It is built on this device and is not sent or stored.</p>
       </div>
       {blocked ? <p role="alert" className="text-sm text-destructive">This draft's amounts don't add up, so no pack can be built from it.</p> : (
         <>
           <fieldset className="space-y-2">
-            <legend className={HEAD}>Receipts to include</legend>
+            <legend className={HEAD}>Receipts To Include</legend>
             {expenses.length === 0 ? <p className="text-sm text-muted-foreground">This draft has no expenses, so there are no receipts to choose.</p> : (
               <ul className="space-y-1.5 text-sm">
                 {expenses.map((x) => (
@@ -81,7 +81,7 @@ export function EvidencePack({ tenantId: _tenantId, draft: d, lines, expenses, c
               <span>I have checked that each ticked receipt is suitable to share with {d.client_name}.</span></label>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" disabled={build.isPending || (picked.size > 0 && !safe)} onClick={() => build.mutate()}>{build.isPending ? "Building…" : picked.size ? `Build pack with ${picked.size} ${picked.size === 1 ? "receipt" : "receipts"}` : "Build pack without receipts"}</Button>
+            <Button type="button" size="sm" disabled={build.isPending || (picked.size > 0 && !safe)} onClick={() => build.mutate()}>{build.isPending ? "Building…" : picked.size ? `Build Pack With ${picked.size} ${picked.size === 1 ? "receipt" : "receipts"}` : "Build Pack Without Receipts"}</Button>
             {built ? <Button type="button" size="sm" variant="outline" onClick={() => savePdf(built.bytes, built.name)}>Download {built.name}</Button> : null}
           </div>
           {built ? (

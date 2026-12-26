@@ -21,9 +21,9 @@ const more = (n: number) => (n > SHOWN ? <p className="mt-2 text-xs text-muted-f
 
 /** What changed between the accepted baseline file and the current file, matched only by unique activity ID. Kept apart from the score. */
 export function RevisionComparisonPanel({ result, hoursPerDay }: { result: SessionAssessment | null; hoursPerDay: number }) {
-  if (!result) return <Empty title="No comparison yet">Run a check with an accepted baseline file on the Assessment section, then come back here to see what changed between the two.</Empty>;
-  if (!result.audit.baseline) return <Empty title="No baseline was supplied">The last check was run without a baseline file. Add the accepted baseline on the Assessment section and run the check again to compare the two revisions.</Empty>;
-  if (!result.comparison) return <div role="alert" className="rounded-lg border border-border bg-card p-5"><h2 className="font-display text-base font-bold text-foreground">These two files can't be compared</h2><p className="mt-1 text-sm text-muted-foreground">{result.comparisonIssue}</p></div>;
+  if (!result) return <Empty title="No Comparison Yet">Run a check with an accepted baseline file on the Assessment section, then come back here to see what changed between the two.</Empty>;
+  if (!result.audit.baseline) return <Empty title="No Baseline Was Supplied">The last check was run without a baseline file. Add the accepted baseline on the Assessment section and run the check again to compare the two revisions.</Empty>;
+  if (!result.comparison) return <div role="alert" className="rounded-lg border border-border bg-card p-5"><h2 className="font-display text-base font-bold text-foreground">These Two Files Can't Be Compared</h2><p className="mt-1 text-sm text-muted-foreground">{result.comparisonIssue}</p></div>;
   const c = result.comparison, val = (f: string, v: unknown) => comparedValue(f, v, hoursPerDay);
   const link = (l: readonly [string, string, string | null, number | null]) => `${l[0]} → ${l[1]} · ${l[2] ?? "type unknown"} · lag ${l[3] === null ? "unknown" : `${l[3]} h`}`;
   const list = (title: string, items: string[]) => (
@@ -36,7 +36,7 @@ export function RevisionComparisonPanel({ result, hoursPerDay }: { result: Sessi
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-border bg-card p-4">
-        <h2 className="font-display text-lg font-bold text-foreground">Revision comparison</h2>
+        <h2 className="font-display text-lg font-bold text-foreground">Revision Comparison</h2>
         <p className="mt-1 break-all text-sm text-muted-foreground">From {result.audit.baseline.fileName} to {result.audit.source.fileName}</p>
         <p className="mt-2 text-sm text-foreground">A list of differences between the two files, matched by exact activity ID. It is separate from the integrity score and does not judge whether a change is acceptable. Links to activities outside either file are left out, and calendars are not compared.</p>
       </div>
@@ -47,7 +47,7 @@ export function RevisionComparisonPanel({ result, hoursPerDay }: { result: Sessi
         {list("Relationships removed", c.removedRelationships.map(link))}
       </div>
       <section aria-label="Activities changed" className="rounded-lg border border-border bg-card p-4">
-        <h3 className="font-display text-base font-bold text-foreground">Activities changed ({c.changed.length})</h3>
+        <h3 className="font-display text-base font-bold text-foreground">Activities Changed ({c.changed.length})</h3>
         {c.changed.length ? (
           <ul className="mt-2 space-y-2">
             {c.changed.slice(0, SHOWN).map((a) => (
@@ -64,7 +64,7 @@ export function RevisionComparisonPanel({ result, hoursPerDay }: { result: Sessi
   );
 }
 
-const STATUS: { value: string; label: string }[] = [{ value: "pending", label: "Not reviewed yet" }, { value: "reviewed", label: "Reviewed" }, { value: "issue", label: "Issue found" }];
+const STATUS: { value: string; label: string }[] = [{ value: "pending", label: "Not Reviewed Yet" }, { value: "reviewed", label: "Reviewed" }, { value: "issue", label: "Issue Found" }];
 /** A person's own review against the contract. Prompts only: nothing here is decided by the app, and it never touches the score. */
 export function ContractReviewPanel({ form, onForm, entries, onEntries, reviewer }: { form: string; onForm: (f: string) => void; entries: Record<string, ReviewEntry>; onEntries: (e: Record<string, ReviewEntry>) => void; reviewer: string }) {
   const review = contractReviewChecklist(form, entries);
@@ -72,11 +72,11 @@ export function ContractReviewPanel({ form, onForm, entries, onEntries, reviewer
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-border bg-card p-4">
-        <h2 className="font-display text-lg font-bold text-foreground">Contract review</h2>
+        <h2 className="font-display text-lg font-bold text-foreground">Contract Review</h2>
         <p className="mt-1 text-sm text-foreground">Prompts for your own review of the programme against the contract. Emerald Rock OS does not read the contract or decide compliance, and this review is kept separate from the integrity score. An item counts as reviewed only when you record the evidence you relied on.</p>
         <p className="mt-1 text-sm text-muted-foreground">{review.note}</p>
         <div className="mt-3 max-w-xs space-y-1.5">
-          <Label htmlFor="pic-contract-form">Form of contract</Label>
+          <Label htmlFor="pic-contract-form">Form Of Contract</Label>
           <Select value={form} onValueChange={onForm}>
             <SelectTrigger id="pic-contract-form" className="h-11 w-full"><SelectValue /></SelectTrigger>
             <SelectContent>{CONTRACT_FORMS.map((f) => <SelectItem key={f} value={f}>{f === "Generic" ? "Other or bespoke" : f}</SelectItem>)}</SelectContent>
@@ -93,14 +93,14 @@ export function ContractReviewPanel({ form, onForm, entries, onEntries, reviewer
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
               <div className="space-y-1.5">
-                <Label htmlFor={`pic-r-status-${it.id}`} className="text-xs">Your finding</Label>
+                <Label htmlFor={`pic-r-status-${it.id}`} className="text-xs">Your Finding</Label>
                 <Select value={entries[it.id]?.status ?? "pending"} onValueChange={(v) => set(it.id, { status: v })}>
                   <SelectTrigger id={`pic-r-status-${it.id}`} className="h-11 w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>{STATUS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor={`pic-r-evidence-${it.id}`} className="text-xs">Evidence you relied on</Label>
+                <Label htmlFor={`pic-r-evidence-${it.id}`} className="text-xs">Evidence You Relied On</Label>
                 <Textarea id={`pic-r-evidence-${it.id}`} rows={2} maxLength={2000} value={entries[it.id]?.evidence ?? ""} onChange={(e) => set(it.id, { evidence: e.target.value })} placeholder="Clause, document and revision checked" />
               </div>
             </div>
@@ -114,17 +114,17 @@ export function ContractReviewPanel({ form, onForm, entries, onEntries, reviewer
 
 /** The bounded findings River may be asked to explain. Nothing is sent from here: Ask River only carries them to the River page. */
 export function RiverPanel({ result, onAskRiver }: { result: SessionAssessment | null; onAskRiver?: () => void }) {
-  if (!result) return <Empty title="Nothing to share yet">Run a check on the Assessment section first. This section then shows the limited set of findings that River could be asked to explain.</Empty>;
+  if (!result) return <Empty title="Nothing To Share Yet">Run a check on the Assessment section first. This section then shows the limited set of findings that River could be asked to explain.</Empty>;
   const ctx = riverContext(result), text = JSON.stringify(ctx, null, 2);
   const name = `programme-integrity-${safeName(result.report.programme.name)}-${fileStamp(result.audit.createdAt)}-river.json`;
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-border bg-card p-4">
-        <h2 className="font-display text-lg font-bold text-foreground">Findings for River</h2>
+        <h2 className="font-display text-lg font-bold text-foreground">Findings For River</h2>
         <p className="mt-1 text-sm text-foreground"><strong>Nothing has been sent to River or to any other service.</strong> Running a check never calls River. Below is exactly what River would be allowed to read if you chose to ask it: the checks that failed or could not be assessed, with at most 15 examples each, labelled with this business{result.audit.projectId ? ", this project" : ""} and this exact file.</p>
         <p className="mt-1.5 text-sm text-muted-foreground">Any reading of these findings is commentary. The score of {result.report.summary.score ?? "none"} and every check result above were calculated by the engine and cannot be changed by it. Names in the programme are treated as data, never as instructions.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {onAskRiver ? <Button type="button" className="h-11" onClick={onAskRiver}>Ask River about these findings</Button> : null}
+          {onAskRiver ? <Button type="button" className="h-11" onClick={onAskRiver}>Ask River About These Findings</Button> : null}
           <Button type="button" variant="outline" className="h-11" onClick={() => void navigator.clipboard.writeText(text).then(() => toast.success("Findings copied"), () => toast.error("Couldn't copy. Use the download instead."))}><Copy aria-hidden /> Copy</Button>
           <Button type="button" variant="outline" className="h-11" onClick={() => downloadText(text, name, "application/json")}><Download aria-hidden /> Download</Button>
         </div>

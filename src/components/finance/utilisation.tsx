@@ -54,41 +54,41 @@ function PersonCard({ p, elapsed, timeOn, plannerOn }: { p: UtilisationPerson; e
       </div>
       <div className="mt-4 grid gap-5 md:grid-cols-3">
         <section aria-label="Available hours">
-          <h4 className={HEAD}>Available hours</h4>
+          <h4 className={HEAD}>Available Hours</h4>
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <Figure label="Working pattern" value={hrs(p.pattern_hours)} />
-            <Figure label="Closure days" value={p.closure_hours > 0 ? `−${hrs(p.closure_hours)}` : hrs(0)} />
-            <Figure label="Leave and sickness" value={p.leave_hours > 0 ? `−${hrs(p.leave_hours)}` : hrs(0)} />
+            <Figure label="Working Pattern" value={hrs(p.pattern_hours)} />
+            <Figure label="Closure Days" value={p.closure_hours > 0 ? `−${hrs(p.closure_hours)}` : hrs(0)} />
+            <Figure label="Leave And Sickness" value={p.leave_hours > 0 ? `−${hrs(p.leave_hours)}` : hrs(0)} />
             <Figure label="Available" value={u.capacityUnknown ? `${hrs(p.available)} known` : hrs(p.available)} strong />
           </dl>
         </section>
         <section aria-label="Planned work">
-          <h4 className={HEAD}>Planned for the month</h4>
+          <h4 className={HEAD}>Planned For The Month</h4>
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <Figure label="Planned project hours" value={h(p.planned)} strong={plannerOn} muted={!plannerOn} />
+            <Figure label="Planned Project Hours" value={h(p.planned)} strong={plannerOn} muted={!plannerOn} />
             <div className="min-w-0">
-              <dt className="text-xs text-muted-foreground">Of available hours</dt>
+              <dt className="text-xs text-muted-foreground">Of Available Hours</dt>
               <dd className="tabular-nums text-foreground">{!plannerOn ? "Unavailable" : pct(u.plannedPct, "No available hours")}</dd>
-              <Meter value={plannerOn ? u.plannedPct : null} label="Planned share of available hours" />
+              <Meter value={plannerOn ? u.plannedPct : null} label="Planned Share Of Available Hours" />
             </div>
-            <Figure label="Free hours" value={h(p.free)} muted={!plannerOn} />
-            <Figure label="Overloaded hours" value={h(p.overload)} muted={!plannerOn || !u.overloaded} />
+            <Figure label="Free Hours" value={h(p.free)} muted={!plannerOn} />
+            <Figure label="Overloaded Hours" value={h(p.overload)} muted={!plannerOn || !u.overloaded} />
           </dl>
         </section>
         <section aria-label="Approved time">
-          <h4 className={HEAD}>{noneYet ? "Approved time" : `Approved to ${formatDateGB(elapsed)}`}</h4>
+          <h4 className={HEAD}>{noneYet ? "Approved Time" : `Approved To ${formatDateGB(elapsed)}`}</h4>
           {!timeOn ? <p className="mt-2 text-sm text-muted-foreground">Unavailable: Timesheets is switched off.</p> : noneYet ? <p className="mt-2 text-sm text-muted-foreground">This month hasn't started, so there is no time to compare yet.</p> : (
             <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               <Figure label="Chargeable" value={h(p.chargeable)} strong />
               <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{`Of ${hrs(p.available_elapsed)} available so far`}</dt>
+                <dt className="text-xs text-muted-foreground">{`Of ${hrs(p.available_elapsed)} Available So Far`}</dt>
                 <dd className="tabular-nums text-foreground">{pct(u.chargeablePct, "No available hours yet")}</dd>
                 <Meter value={u.chargeablePct} label="Approved chargeable share of available hours so far" />
               </div>
-              <Figure label="Non-chargeable project" value={h(p.non_chargeable)} />
+              <Figure label="Non-chargeable Project" value={h(p.non_chargeable)} />
               <Figure label="Internal" value={h(p.internal)} />
-              <Figure label="Awaiting approval" value={h(p.submitted)} muted={(p.submitted ?? 0) === 0} />
-              <Figure label="Not yet submitted" value={h(p.unsubmitted)} muted={(p.unsubmitted ?? 0) === 0} />
+              <Figure label="Awaiting Approval" value={h(p.submitted)} muted={(p.submitted ?? 0) === 0} />
+              <Figure label="Not Yet Submitted" value={h(p.unsubmitted)} muted={(p.unsubmitted ?? 0) === 0} />
             </dl>
           )}
         </section>
@@ -126,7 +126,7 @@ export function Utilisation({ month: asked }: { month: string | undefined }) {
           <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "utilisation", month: addMonths(month, 1) }} aria-label={`Next month, ${monthLabel(addMonths(month, 1))}`}>Later<ChevronRight className="size-4" aria-hidden /></Link>
         </Button>
         {month !== thisMonth ? (
-          <Button asChild variant="ghost" size="sm"><Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "utilisation" }}>This month</Link></Button>
+          <Button asChild variant="ghost" size="sm"><Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "utilisation" }}>This Month</Link></Button>
         ) : null}
       </nav>
 
@@ -159,11 +159,11 @@ export function Utilisation({ month: asked }: { month: string | undefined }) {
             <>
               <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Team totals for the month">
                 {[
-                  { label: "Available hours", value: hrs(team.available), note: `${team.people} ${team.people === 1 ? "person" : "people"}; ${hrs(team.closureHours)} closures and ${hrs(team.leaveHours)} leave taken off` },
-                  { label: "Planned of available", value: !data.planner_enabled ? "Unavailable" : pct(team.plannedPct, "No available hours"), note: team.planned === null ? undefined : `${hrs(team.planned)} planned, ${hrs(team.free ?? 0)} free` },
-                  { label: "Overloaded hours", value: h(team.overload), note: team.overload === null ? undefined : team.overloadedPeople === 0 ? "Nobody is over their available hours" : `${team.overloadedPeople} ${team.overloadedPeople === 1 ? "person" : "people"} over on at least one day` },
+                  { label: "Available Hours", value: hrs(team.available), note: `${team.people} ${team.people === 1 ? "person" : "people"}; ${hrs(team.closureHours)} closures and ${hrs(team.leaveHours)} leave taken off` },
+                  { label: "Planned Of Available", value: !data.planner_enabled ? "Unavailable" : pct(team.plannedPct, "No available hours"), note: team.planned === null ? undefined : `${hrs(team.planned)} planned, ${hrs(team.free ?? 0)} free` },
+                  { label: "Overloaded Hours", value: h(team.overload), note: team.overload === null ? undefined : team.overloadedPeople === 0 ? "Nobody is over their available hours" : `${team.overloadedPeople} ${team.overloadedPeople === 1 ? "person" : "people"} over on at least one day` },
                   {
-                    label: "Approved chargeable so far", value: !data.time_enabled ? "Unavailable" : elapsed === null ? "Not started" : pct(team.chargeablePct, "No available hours yet"),
+                    label: "Approved Chargeable So Far", value: !data.time_enabled ? "Unavailable" : elapsed === null ? "Not started" : pct(team.chargeablePct, "No available hours yet"),
                     note: !data.time_enabled || elapsed === null ? undefined : `${hrs(team.chargeable ?? 0)} of ${hrs(team.availableElapsed)} available to ${formatDateGB(elapsed)}`,
                   },
                 ].map((c) => (
@@ -177,17 +177,17 @@ export function Utilisation({ month: asked }: { month: string | undefined }) {
 
               {data.time_enabled && elapsed !== null ? (
                 <div className="rounded-lg border border-border bg-card p-4 text-sm">
-                  <h3 className="font-semibold text-foreground">Time not yet counted</h3>
+                  <h3 className="font-semibold text-foreground">Time Not Yet Counted</h3>
                   <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-                    <Figure label="Non-chargeable project" value={h(team.nonChargeable)} />
+                    <Figure label="Non-chargeable Project" value={h(team.nonChargeable)} />
                     <Figure label="Internal" value={h(team.internal)} />
-                    <Figure label="Awaiting approval" value={`${h(team.submitted)} in ${team.weeksAwaiting ?? 0} ${team.weeksAwaiting === 1 ? "week" : "weeks"}`} />
-                    <Figure label="Not submitted" value={`${team.weeksMissing ?? 0} ${team.weeksMissing === 1 ? "week" : "weeks"}`} />
+                    <Figure label="Awaiting Approval" value={`${h(team.submitted)} in ${team.weeksAwaiting ?? 0} ${team.weeksAwaiting === 1 ? "week" : "weeks"}`} />
+                    <Figure label="Not Submitted" value={`${team.weeksMissing ?? 0} ${team.weeksMissing === 1 ? "week" : "weeks"}`} />
                   </dl>
                   {(team.weeksAwaiting ?? 0) + (team.weeksMissing ?? 0) > 0 ? (
                     <p className="mt-3 text-muted-foreground">
                       Only approved time counts as chargeable here, so the figure above will rise as these weeks are approved.{" "}
-                      {(team.weeksAwaiting ?? 0) > 0 ? <Link to="/t/$tenantId/approvals" params={{ tenantId }} className="font-semibold text-primary underline underline-offset-2">Open approvals</Link> : null}
+                      {(team.weeksAwaiting ?? 0) > 0 ? <Link to="/t/$tenantId/approvals" params={{ tenantId }} className="font-semibold text-primary underline underline-offset-2">Open Approvals</Link> : null}
                     </p>
                   ) : null}
                 </div>
@@ -208,7 +208,7 @@ export function Utilisation({ month: asked }: { month: string | undefined }) {
       ) : null}
 
       <details className="max-w-3xl rounded-lg border border-border bg-card p-4 text-sm">
-        <summary className="cursor-pointer font-semibold text-foreground">How these figures are worked out</summary>
+        <summary className="cursor-pointer font-semibold text-foreground">How These Figures Are Worked Out</summary>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted-foreground">
           <li>Available hours = each day's hours from the working pattern in force that day, less company closure days, approved leave and recorded sickness. A day that is both a closure and leave is taken off once. Leave waiting for a decision is not taken off.</li>
           <li>Planned of available = planned project hours in the planner ÷ available hours for the whole month.</li>

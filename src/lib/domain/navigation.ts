@@ -90,13 +90,13 @@ export function areaTabs(area: Area, access: MembershipContext | null, flags: Ta
   if (area === "projects") {
     // Projects is one register with no competing tabs; its other tools sit in the register's More menu (projectTools).
   } else if (area === "resources") {
-    if (can(access, "allocations.view_own")) out.push({ label: can(access, "allocations.view_all") ? "Planner" : "My plan", to: "/t/$tenantId/planner" });
-    if (canSeeTeam(access)) out.push({ label: "Team workload", to: "/t/$tenantId/team" });
+    if (can(access, "allocations.view_own")) out.push({ label: can(access, "allocations.view_all") ? "Planner" : "My Plan", to: "/t/$tenantId/planner" });
+    if (canSeeTeam(access)) out.push({ label: "Team Workload", to: "/t/$tenantId/team" });
     if (can(access, "time.own")) out.push({ label: "Timesheets", to: "/t/$tenantId/time" });
     if (flags.hasExports && !canSeeBusiness(access)) out.push({ label: "Exports", to: "/t/$tenantId/exports" });
   } else if (area === "people" && active) {
-    out.push({ label: everyone ? "Directory" : "My record", to: "/t/$tenantId/people" });
-    if (can(access, "hr.own") || can(access, "hr.admin")) out.push({ label: "Leave & absence", to: "/t/$tenantId/people/absence" });
+    out.push({ label: everyone ? "Directory" : "My Record", to: "/t/$tenantId/people" });
+    if (can(access, "hr.own") || can(access, "hr.admin")) out.push({ label: "Leave & Absence", to: "/t/$tenantId/people/absence" });
     if (flags.training) out.push({ label: "Training", to: "/t/$tenantId/people/training" });
     if (flags.starters) out.push({ label: "Onboarding", to: "/t/$tenantId/people/onboarding" });
     if (can(access, "hr.admin") || flags.approver) out.push({ label: "Performance", to: "/t/$tenantId/people/performance" });
@@ -106,7 +106,7 @@ export function areaTabs(area: Area, access: MembershipContext | null, flags: Ta
     if (canSeeFinance(access)) out.push({ label: "Finance", to: "/t/$tenantId/finance" });
     if (flags.hasExports) out.push({ label: "Exports", to: "/t/$tenantId/exports" });
   } else if (area === "settings" && active) {
-    out.push({ label: "All settings", to: "/t/$tenantId/settings" }, ...settingsNav(access).map((s) => ({ label: s.label, to: s.to })));
+    out.push({ label: "All Settings", to: "/t/$tenantId/settings" }, ...settingsNav(access).map((s) => ({ label: s.label, to: s.to })));
   }
   return out;
 }
@@ -119,9 +119,9 @@ export function projectTools(access: MembershipContext | null): TabEntry[] {
   if (!access) return [];
   const bd = canSeeOpportunities(access);
   return [
-    ...(bd ? [{ label: "Pipeline totals and follow-ups", to: "/t/$tenantId/opportunities" as const }] : []),
+    ...(bd ? [{ label: "Pipeline Totals And Follow-ups", to: "/t/$tenantId/opportunities" as const }] : []),
     ...(can(access, "clients.view") ? [{ label: "Clients", to: "/t/$tenantId/clients" as const }] : []),
-    ...(bd ? [{ label: "Client onboarding", to: "/t/$tenantId/onboarding" as const }, { label: "Approval & signing", to: "/t/$tenantId/signing" as const }, { label: "Workload forecast", to: "/t/$tenantId/opportunities/forecast" as const }, { label: "Commission benchmark", to: "/t/$tenantId/benchmark" as const }] : []),
+    ...(bd ? [{ label: "Client Onboarding", to: "/t/$tenantId/onboarding" as const }, { label: "Approval & Signing", to: "/t/$tenantId/signing" as const }, { label: "Workload Forecast", to: "/t/$tenantId/opportunities/forecast" as const }, { label: "Commission Benchmark", to: "/t/$tenantId/benchmark" as const }] : []),
   ];
 }
 
@@ -144,7 +144,7 @@ export function backLink(path: string): BackEntry | null {
   if (first === "projects" && second) return register;
   if (first === "clients") return second ? { label: "Clients", to: "/t/$tenantId/clients" } : register;
   if (first === "onboarding" || first === "signing" || first === "benchmark") return register;
-  if (first === "opportunities") return second && second !== "forecast" && third === "proposal" ? { label: "the enquiry", to: "/t/$tenantId/opportunities", enquiryId: second } : register;
+  if (first === "opportunities") return second && second !== "forecast" && third === "proposal" ? { label: "The Enquiry", to: "/t/$tenantId/opportunities", enquiryId: second } : register;
   if (first === "people" && second && !["me", "absence", "training", "onboarding", "performance", "documents"].includes(second)) return { label: "People", to: "/t/$tenantId/people" };
   return null;
 }
@@ -156,13 +156,13 @@ export function settingsNav(access: MembershipContext | null): { to: SettingsPat
   const admin = access ? can(access, "tenant.settings.manage") : false;
   const projects = admin && !!access?.enabledModules.has("clients_projects");
   return [
-    ...(admin ? [{ to: "/t/$tenantId/settings/users" as const, label: "Users", about: "Invite people and set their role and access in this business." }, { to: "/t/$tenantId/settings/branding" as const, label: "Business branding", about: "Set the name, logos and colours people see in this business." }] : []),
-    ...(projects ? [{ to: "/t/$tenantId/settings/templates" as const, label: "Project templates", about: "Choose which project modules new projects start with." }, { to: "/t/$tenantId/settings/dashboard" as const, label: "Dashboard", about: "Set how project dashboards count and show their figures." },
-      { to: "/t/$tenantId/settings/numbering" as const, label: "Project numbering", about: "Review the number register and confirm the next project number." }] : []),
-    ...(admin ? [{ to: "/t/$tenantId/settings/calendar" as const, label: "Working calendar", about: "Bank holidays and company shutdowns that close the business." }, { to: "/t/$tenantId/settings/modules" as const, label: "Modules", about: "See which modules are switched on for this business." }] : []),
-    ...(canSeeOpportunities(access) ? [{ to: "/t/$tenantId/settings/commission" as const, label: "Commission settings", about: "Rate card, commercial defaults, contract profiles, stage guidance and agreement text." }] : []),
+    ...(admin ? [{ to: "/t/$tenantId/settings/users" as const, label: "Users", about: "Invite people and set their role and access in this business." }, { to: "/t/$tenantId/settings/branding" as const, label: "Business Branding", about: "Set the name, logos and colours people see in this business." }] : []),
+    ...(projects ? [{ to: "/t/$tenantId/settings/templates" as const, label: "Project Templates", about: "Choose which project modules new projects start with." }, { to: "/t/$tenantId/settings/dashboard" as const, label: "Dashboard", about: "Set how project dashboards count and show their figures." },
+      { to: "/t/$tenantId/settings/numbering" as const, label: "Project Numbering", about: "Review the number register and confirm the next project number." }] : []),
+    ...(admin ? [{ to: "/t/$tenantId/settings/calendar" as const, label: "Working Calendar", about: "Bank holidays and company shutdowns that close the business." }, { to: "/t/$tenantId/settings/modules" as const, label: "Modules", about: "See which modules are switched on for this business." }] : []),
+    ...(canSeeOpportunities(access) ? [{ to: "/t/$tenantId/settings/commission" as const, label: "Commission Settings", about: "Rate card, commercial defaults, contract profiles, stage guidance and agreement text." }] : []),
     ...(canSeeFinance(access) ? [{ to: "/t/$tenantId/settings/xero" as const, label: "Xero", about: "Connect this business to its Xero organisation, read-only." }] : []),
-    { to: "/t/$tenantId/settings/appearance", label: "My appearance", about: "Choose light or dark for yourself." },
+    { to: "/t/$tenantId/settings/appearance", label: "My Appearance", about: "Choose light or dark for yourself." },
   ];
 }
 
@@ -172,13 +172,13 @@ export type TimeView = "approvals" | "worklog" | "hours" | "expenses" | "client"
 export function timeNav(access: MembershipContext | null): { view: TimeView | undefined; label: string }[] {
   if (!access || !can(access, "time.own")) return [];
   return [
-    { view: undefined, label: "My week" },
+    { view: undefined, label: "My Week" },
     { view: "expenses" as const, label: "Expenses" },
     ...(can(access, "time.approve") ? [{ view: "approvals" as const, label: "Approvals" }] : []),
-    ...(can(access, "time.worklog") ? [{ view: "worklog" as const, label: "Client worklog" }] : []),
-    ...(can(access, "commercial.view") && can(access, "time.worklog") ? [{ view: "hours" as const, label: "Project hours" }] : []),
+    ...(can(access, "time.worklog") ? [{ view: "worklog" as const, label: "Client Worklog" }] : []),
+    ...(can(access, "commercial.view") && can(access, "time.worklog") ? [{ view: "hours" as const, label: "Project Hours" }] : []),
     // Mirrors can_manage_project for managers; a project admin who is not a manager is still let in by the database.
-    ...(can(access, "time.worklog") && can(access, "projects.manage") ? [{ view: "client" as const, label: "Client approval" }] : []),
+    ...(can(access, "time.worklog") && can(access, "projects.manage") ? [{ view: "client" as const, label: "Client Approval" }] : []),
   ];
 }
 
@@ -195,17 +195,17 @@ export function canSeeFinance(access: MembershipContext | null): boolean {
 export function financeNav(access: MembershipContext | null): { view: FinanceView | undefined; label: string }[] {
   if (!canSeeFinance(access)) return [];
   return [
-    { view: undefined, label: "Project fee performance" },
-    { view: "dashboard", label: "Project financials and WIP" },
+    { view: undefined, label: "Project Fee Performance" },
+    { view: "dashboard", label: "Project Financials And WIP" },
     { view: "utilisation", label: "Utilisation" },
     { view: "forecast", label: "Forecast" },
-    { view: "fees", label: "Fees and variations" },
-    { view: "billing", label: "Billing and bulk invoices" },
-    { view: "invoices", label: "Invoice preparation" },
-    { view: "profit", label: "Project profitability" },
-    { view: "cash", label: "Cash flow and payments" },
-    { view: "xero", label: "Xero reconciliation" },
-    { view: "rates", label: "Rates and costs" },
+    { view: "fees", label: "Fees And Variations" },
+    { view: "billing", label: "Billing And Bulk Invoices" },
+    { view: "invoices", label: "Invoice Preparation" },
+    { view: "profit", label: "Project Profitability" },
+    { view: "cash", label: "Cash Flow And Payments" },
+    { view: "xero", label: "Xero Reconciliation" },
+    { view: "rates", label: "Rates And Costs" },
   ];
 }
 

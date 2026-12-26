@@ -74,7 +74,7 @@ export function ColourKey(props: { items: KeyItem[]; manage: boolean; armed: Pic
   return (
     <section aria-label="Colour key" className="mb-4 rounded-lg border bg-card p-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="text-sm font-semibold">Colour key</h2>
+        <h2 className="text-sm font-semibold">Colour Key</h2>
         <Input aria-label="Search the colour key" className="h-8 w-48" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search code or name" />
         <ul aria-label="Other colours" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <li className="flex items-center gap-1"><span className="size-3 rounded-sm bg-plan-leave" aria-hidden /> Unavailable (leave or absence)</li>
@@ -92,7 +92,7 @@ export function ColourKey(props: { items: KeyItem[]; manage: boolean; armed: Pic
         props.armed ? (
           <p role="status" className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-primary bg-accent px-2 py-1 text-xs text-accent-foreground">
             <span><strong>{props.items.find((i) => pickKey(i.pick) === pickKey(props.armed!))?.look.full ?? "Selected"}</strong> selected. Choose a person's day to book it; you confirm the hours before anything is saved.</span>
-            <Button type="button" size="sm" variant="ghost" className="h-6 px-2" onClick={() => props.onArm(null)}><X className="size-3" aria-hidden /> Clear selection</Button>
+            <Button type="button" size="sm" variant="ghost" className="h-6 px-2" onClick={() => props.onArm(null)}><X className="size-3" aria-hidden /> Clear Selection</Button>
           </p>
         ) : <p className="mt-2 text-xs text-muted-foreground">Drag a chip onto a person's day, or select a chip and then choose a day. Nothing is saved until you confirm.</p>
       ) : null}
@@ -277,11 +277,11 @@ export function PlannerGrid(p: GridProps) {
               )) : p.weeks.map((w) => (
                 <th key={w[0]} scope="col" className={cn("sticky top-0 z-20 min-w-28 border-b bg-card p-1 text-center font-medium", w.includes(p.today) && "bg-accent")}>
                   <button type="button" className="rounded px-1 text-xs underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Open the week of ${formatDateGB(w[0]!)}`} onClick={() => p.onOpenWeek(w[0]!)}>
-                    w/c {formatDateGB(w[0]!).slice(0, 5)}
+                    W/C {formatDateGB(w[0]!).slice(0, 5)}
                   </button>
                 </th>
               ))}
-              <th scope="col" className="sticky top-0 z-20 min-w-28 border-b bg-card p-2 text-right font-medium">{one ? "Week" : "All weeks"}</th>
+              <th scope="col" className="sticky top-0 z-20 min-w-28 border-b bg-card p-2 text-right font-medium">{one ? "Week" : "All Weeks"}</th>
             </tr>
           </thead>
           <tbody>
@@ -302,7 +302,7 @@ export function PlannerGrid(p: GridProps) {
           {one ? (
             <tfoot>
               <tr className="bg-muted/40">
-                <th scope="row" className={cn(sticky, "bg-muted p-2 text-left font-medium")}>Everyone shown</th>
+                <th scope="row" className={cn(sticky, "bg-muted p-2 text-left font-medium")}>Everyone Shown</th>
                 {days.map((d) => { const t = planTotals(p.rows.map((r) => p.dayOf(r.id, d))); return <td key={d} className="p-2 text-center text-xs"><span className="block text-muted-foreground">{t.booked} / {t.available}</span>{t.free > 0 ? <span className="font-semibold text-destructive">{formatPlanHours(t.free)} free</span> : null}</td>; })}
                 <td className="p-2 text-right text-xs">{(() => { const t = planTotals(p.rows.flatMap((r) => days.map((d) => p.dayOf(r.id, d)))); return `${t.booked} / ${t.available} h`; })()}</td>
               </tr>
@@ -337,7 +337,7 @@ export function PlannerGrid(p: GridProps) {
               <ul className="mt-2 space-y-2">
                 {p.weeks.map((w) => (
                   <li key={w[0]} className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-2">
-                    <button type="button" className="rounded py-1 text-left text-xs font-medium underline-offset-2 hover:underline" aria-label={`Open the week of ${formatDateGB(w[0]!)}`} onClick={() => p.onOpenWeek(w[0]!)}>w/c {formatDateGB(w[0]!).slice(0, 5)}</button>
+                    <button type="button" className="rounded py-1 text-left text-xs font-medium underline-offset-2 hover:underline" aria-label={`Open the week of ${formatDateGB(w[0]!)}`} onClick={() => p.onOpenWeek(w[0]!)}>W/C {formatDateGB(w[0]!).slice(0, 5)}</button>
                     <div className="min-w-0">{weekCell(row, w)}</div>
                   </li>
                 ))}

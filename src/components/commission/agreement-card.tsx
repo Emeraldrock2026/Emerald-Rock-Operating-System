@@ -43,7 +43,7 @@ export function AgreementCard({ tenantId, timezone }: { tenantId: string; timezo
 
   return (
     <section className={CARD} aria-label="Agreement text">
-      <h2 className={H2}>Agreement text</h2>
+      <h2 className={H2}>Agreement Text</h2>
       {q.error ? <p role="alert" className="mt-2 text-sm text-destructive">{friendlyError(q.error)}</p> : q.isPending ? <p className="mt-2 text-sm text-muted-foreground">Loading…</p> : !a || !found ? <p className="mt-2 text-sm text-muted-foreground">No agreement text is stored for this business. Proposals are made without one.</p> : (
         <>
           <div className="mt-1 flex flex-wrap items-center gap-2"><p className="text-sm text-foreground">{a.title} · version {a.version}</p>
@@ -80,7 +80,7 @@ export function AgreementCard({ tenantId, timezone }: { tenantId: string; timezo
 
           {a.source_note ? <p className="mt-2 rounded-md border border-border bg-muted/30 p-2 text-sm text-muted-foreground"><span className="font-medium text-foreground">Note saved with version {a.version}: </span>{a.source_note}</p> : null}
           <p className="mt-2 text-sm text-muted-foreground">Words in double braces, such as {"{{invoice_frequency}}"}, are filled in on each proposal from its own invoicing schedule, payment days, project number and client details. The wording itself is not editable on a proposal.</p>
-          <details className="mt-2 text-sm"><summary className="cursor-pointer font-medium text-foreground">Read the {a.clauses.length} clauses</summary>
+          <details className="mt-2 text-sm"><summary className="cursor-pointer font-medium text-foreground">Read The {a.clauses.length} Clauses</summary>
             <ol className="mt-2 space-y-1.5" aria-label="Clauses">{a.clauses.map((c, i) => <li key={i} className={c.level === 0 ? "font-medium text-foreground" : c.level === 2 ? "pl-8 text-muted-foreground" : "pl-4 text-muted-foreground"}>{c.ref ? <span className="mr-2 font-mono text-xs text-foreground">{c.ref}</span> : null}{c.text}</li>)}</ol></details>
 
           {versions.data && versions.data.length > 1 ? (
@@ -89,14 +89,14 @@ export function AgreementCard({ tenantId, timezone }: { tenantId: string; timezo
           ) : null}
 
           {!draft ? (
-            <div className="mt-3"><Button size="sm" variant="outline" onClick={() => setDraft({ title: a.title, note: "", clauses: a.clauses.map((c) => ({ ...c })) })}>Prepare a corrected version</Button>
+            <div className="mt-3"><Button size="sm" variant="outline" onClick={() => setDraft({ title: a.title, note: "", clauses: a.clauses.map((c) => ({ ...c })) })}>Prepare A Corrected Version</Button>
               <p className="mt-1 text-sm text-muted-foreground">Saves version {a.version + 1}. Version {a.version} stays as it is, and so does every proposal already made final.</p></div>
           ) : (
             <div role="region" aria-label="Corrected version" className="mt-3 space-y-3 rounded-md border border-border p-3">
               <p className="text-sm font-medium text-foreground">Corrected version (will be saved as version {a.version + 1})</p>
               <p className="text-sm text-muted-foreground">Change a clause number, or a number written inside the wording, only where the signed master document differs from what is shown. Words in double braces must stay.</p>
               <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="outline" disabled={!draftFound || draftFound.shifted.length === 0} onClick={renumber}>Renumber sections without gaps</Button>
+                <Button size="sm" variant="outline" disabled={!draftFound || draftFound.shifted.length === 0} onClick={renumber}>Renumber Sections Without Gaps</Button>
                 <p role="status" aria-label="Draft check" className="text-sm text-muted-foreground">{draftFound ? `${draftFound.gaps.length === 0 ? "No section number skipped" : `Skips ${draftFound.gaps.join(", ")}`}; sections ${runs(draftFound.sections.map((s) => s.no)) || "unnumbered"}; ${draftFound.crossRefs.filter((r) => r.issue).length} of ${draftFound.crossRefs.length} references point to no clause or to the wrong one.` : ""}</p>
               </div>
               <div><Label htmlFor="ag-title">Title</Label><Input id="ag-title" value={draft.title} maxLength={200} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></div>
@@ -114,7 +114,7 @@ export function AgreementCard({ tenantId, timezone }: { tenantId: string; timezo
               </ol>
               <div><Label htmlFor="ag-note">What was corrected, and what it was checked against</Label><Textarea id="ag-note" rows={3} maxLength={2000} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></div>
               {problem ? <p role="status" aria-label="Before saving" className="text-sm text-muted-foreground">{problem}</p> : null}
-              <div className="flex flex-wrap gap-2"><Button size="sm" disabled={Boolean(problem) || save.isPending} onClick={() => save.mutate()}>Save as version {a.version + 1}</Button><Button size="sm" variant="ghost" disabled={save.isPending} onClick={() => setDraft(null)}>Discard</Button></div>
+              <div className="flex flex-wrap gap-2"><Button size="sm" disabled={Boolean(problem) || save.isPending} onClick={() => save.mutate()}>Save As Version {a.version + 1}</Button><Button size="sm" variant="ghost" disabled={save.isPending} onClick={() => setDraft(null)}>Discard</Button></div>
             </div>
           )}
 
@@ -122,7 +122,7 @@ export function AgreementCard({ tenantId, timezone }: { tenantId: string; timezo
             <div className="mt-4 space-y-2 border-t border-border pt-3">
               {points(found) > 0 ? <p className="text-sm text-foreground">Version {a.version} still has the numbering points listed above. Confirm it only if it matches the signed master document as it stands.</p> : null}
               <label className="flex items-start gap-2 text-sm text-foreground"><input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={ok} onChange={(e) => setOk(e.target.checked)} />I have checked every clause number and cross-reference in version {a.version} against the signed master document.</label>
-              <Button size="sm" disabled={!ok || review.isPending} onClick={() => review.mutate()}>Confirm clause numbering</Button>
+              <Button size="sm" disabled={!ok || review.isPending} onClick={() => review.mutate()}>Confirm Clause Numbering</Button>
             </div>
           ) : null}
         </>

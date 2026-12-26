@@ -48,8 +48,8 @@ export function MyWeek({ week, onWeek }: { week: DateOnly; onWeek: (w: DateOnly)
           <p className="px-2 text-[15px] font-medium tabular-nums text-foreground">Week of {formatDateGB(week)} to {formatDateGB(addDays(week, 6))}</p>
           <Button variant="ghost" size="icon" className="h-full w-10 text-primary" aria-label="Next week" onClick={() => onWeek(addDays(week, 7))}><ChevronRight className="size-5" /></Button>
         </div>
-        <Button variant="outline" size="sm" disabled={week === thisWeek} onClick={() => onWeek(thisWeek)}>This week</Button>
-        {outstanding && outstanding !== week ? <Button variant="outline" size="sm" onClick={() => onWeek(outstanding)}>Next outstanding week ({formatDateGB(outstanding)})</Button>
+        <Button variant="outline" size="sm" disabled={week === thisWeek} onClick={() => onWeek(thisWeek)}>This Week</Button>
+        {outstanding && outstanding !== week ? <Button variant="outline" size="sm" onClick={() => onWeek(outstanding)}>Next Outstanding Week ({formatDateGB(outstanding)})</Button>
           : weeks.data && !outstanding ? <span className="text-xs text-muted-foreground">No weeks outstanding</span> : null}
         <Button asChild variant="ghost" size="sm" className="ml-auto"><Link to="/t/$tenantId/time" params={{ tenantId }} search={{ view: "expenses" }}><Receipt className="size-4" aria-hidden />Expenses</Link></Button>
       </div>
@@ -64,7 +64,7 @@ export function MyWeek({ week, onWeek }: { week: DateOnly; onWeek: (w: DateOnly)
             {admin ? (
               <>
                 <p className="mt-2 text-sm text-muted-foreground">Open your person record in People (or add one), then choose your login under “Login”.</p>
-                <Button asChild className="mt-4"><Link to="/t/$tenantId/people" params={{ tenantId }}>Open People to link your login</Link></Button>
+                <Button asChild className="mt-4"><Link to="/t/$tenantId/people" params={{ tenantId }}>Open People To Link Your Login</Link></Button>
               </>
             ) : <p className="mt-2 text-sm text-muted-foreground">Ask an Owner/Admin to link your login to your person record in People.</p>}
           </section>
@@ -121,15 +121,15 @@ function WeekSheet({ employeeId, week }: { employeeId: string; week: DateOnly })
   if (!d) {
     return (
       <section className="max-w-xl rounded-lg border bg-card p-5" aria-label="Start timesheet">
-        <h2 className="text-sm font-semibold text-foreground">No timesheet for this week yet</h2>
+        <h2 className="text-sm font-semibold text-foreground">No Timesheet For This Week Yet</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {planOn
             ? "Create a draft from the work planned for you this week, then correct the hours to what you actually worked. Planned work is brought in once; changing the plan later won't overwrite your timesheet. Planned work on your booked leave or a business closure day is left out."
             : "Start a timesheet and add the hours you worked."}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {planOn ? <Button disabled={open.isPending} onClick={() => open.mutate(true)}>Create draft from planned work</Button> : null}
-          <Button variant={planOn ? "outline" : "default"} disabled={open.isPending} onClick={() => open.mutate(false)}>Start blank timesheet</Button>
+          {planOn ? <Button disabled={open.isPending} onClick={() => open.mutate(true)}>Create Draft From Planned Work</Button> : null}
+          <Button variant={planOn ? "outline" : "default"} disabled={open.isPending} onClick={() => open.mutate(false)}>Start Blank Timesheet</Button>
         </div>
       </section>
     );
@@ -159,7 +159,7 @@ function WeekSheet({ employeeId, week }: { employeeId: string; week: DateOnly })
                 ? `Approved${s.decided_at ? ` on ${formatTimestamp(s.decided_at, tz)}` : ""}. Approved time is locked and can't be changed.`
                 : `Submitted${s.submitted_at ? ` on ${formatTimestamp(s.submitted_at, tz)}` : ""} and awaiting approval. Recall it to make changes.`}
             </p>
-            {s.status === "submitted" ? <Button variant="outline" size="sm" disabled={recall.isPending} onClick={() => recall.mutate(d)}>Recall to draft</Button> : null}
+            {s.status === "submitted" ? <Button variant="outline" size="sm" disabled={recall.isPending} onClick={() => recall.mutate(d)}>Recall To Draft</Button> : null}
           </div>
           <ReadOnlyLines lines={d.lines} weekStart={week} projectLabel={projectLabel} showPrivate capacity={capacity?.total} leaveOff={capacity ? leaveStillToDeduct(d.lines, week, capacity.blocked) : undefined} />
         </>
@@ -270,7 +270,7 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={copy.isPending || save.isPending} onClick={() => copy.mutate()}><Copy className="size-4" aria-hidden />Copy last week</Button>
+        <Button type="button" variant="outline" size="sm" disabled={copy.isPending || save.isPending} onClick={() => copy.mutate()}><Copy className="size-4" aria-hidden />Copy Last Week</Button>
         <span className="text-xs text-muted-foreground">Copies last week's work and hours onto the same days. Days that already have that work are left alone.</span>
       </div>
       <WeekGrid lines={lines} weekStart={week} selected={sel} onSelect={setSel} onCell={onCell} disabled={save.isPending}
@@ -287,11 +287,11 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
       {onBringInPlan ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4 text-sm">
           <p className="min-w-0 flex-1 text-muted-foreground">Planned work hasn't been brought into this week. It can be added once and won't change the lines you've entered.</p>
-          <Button variant="outline" size="sm" disabled={busy || dirty} title={dirty ? "Save your changes first" : undefined} onClick={onBringInPlan}>Bring in planned work</Button>
+          <Button variant="outline" size="sm" disabled={busy || dirty} title={dirty ? "Save Your Changes First" : undefined} onClick={onBringInPlan}>Bring In Planned Work</Button>
         </div>
       ) : null}
       <fieldset disabled={save.isPending} className="space-y-3">
-        <legend className="sr-only">Time for the week</legend>
+        <legend className="sr-only">Time For The Week</legend>
         {totals.days.map((day, i) => {
           if (day.date !== sel) return null;
           const dayLines = lines.filter((l) => l.work_date === day.date);
@@ -301,7 +301,7 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
                 <h3 className="font-medium text-foreground">{dayHeading(day.date, i)}</h3>
                 <div className="flex items-center gap-3">
                   <span className="tabular-nums text-muted-foreground">{capacity ? (capacity.blocked[i] ? `${capacity.blocked[i]} · ` : `Working hours ${hrs(capacity.days[i] ?? 0)} · `) : ""}Planned {hrs(day.planned)} · Actual {hrs(day.actual)}</span>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => addLine(day.date)}><Plus className="size-4" aria-hidden />Add line</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => addLine(day.date)}><Plus className="size-4" aria-hidden />Add Line</Button>
                 </div>
               </div>
               {dayLines.length ? (
@@ -343,30 +343,30 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
                             <span className="flex h-9 items-center tabular-nums text-muted-foreground">{l.planned_hours == null ? "—" : hrs(l.planned_hours)}</span>
                           </div>
                           <div className="grid gap-1">
-                            <Label htmlFor={`hrs-${l.key}`}>Actual hours</Label>
+                            <Label htmlFor={`hrs-${l.key}`}>Actual Hours</Label>
                             <Input id={`hrs-${l.key}`} inputMode="decimal" value={l.hoursText} placeholder="0" onChange={(e) => patch(l.key, { hoursText: e.target.value })}
                               aria-invalid={!parseTimesheetHours(l.hoursText).ok} />
                           </div>
                           <div className="flex gap-1">
-                            <Button type="button" variant="ghost" size="icon" aria-label="Split line" title="Split this line" onClick={() => split(l)}><Split className="size-4" /></Button>
+                            <Button type="button" variant="ghost" size="icon" aria-label="Split line" title="Split This Line" onClick={() => split(l)}><Split className="size-4" /></Button>
                             {canRemoveLine(l) ? (
-                              <Button type="button" variant="ghost" size="icon" aria-label="Remove line" title="Remove this line" onClick={() => setLines((cur) => cur.filter((x) => x.key !== l.key))}><Trash2 className="size-4" /></Button>
+                              <Button type="button" variant="ghost" size="icon" aria-label="Remove line" title="Remove This Line" onClick={() => setLines((cur) => cur.filter((x) => x.key !== l.key))}><Trash2 className="size-4" /></Button>
                             ) : null}
                           </div>
                         </div>
                         <div className="mt-3 grid gap-1 sm:max-w-sm">
-                          <Label htmlFor={`act-${l.key}`}>Activity (optional)</Label>
+                          <Label htmlFor={`act-${l.key}`}>Activity (Optional)</Label>
                           <Input id={`act-${l.key}`} maxLength={120} value={l.activity} placeholder="For example: programme review" onChange={(e) => patch(l.key, { activity: e.target.value })} />
                         </div>
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
                           {l.kind === "internal" ? null : (
                             <div className="grid gap-1">
-                              <Label htmlFor={`narr-${l.key}`}>Client note for the day{l.kind === "project_chargeable" ? " (needed to submit)" : ""}</Label>
+                              <Label htmlFor={`narr-${l.key}`}>Client Note For The Day{l.kind === "project_chargeable" ? " (Needed To Submit)" : ""}</Label>
                               <Textarea id={`narr-${l.key}`} rows={2} maxLength={2000} value={l.client_narrative} onChange={(e) => patch(l.key, { client_narrative: e.target.value })} />
                             </div>
                           )}
                           <div className="grid gap-1">
-                            <Label htmlFor={`note-${l.key}`}>Private note (never shown to clients)</Label>
+                            <Label htmlFor={`note-${l.key}`}>Private Note (Never Shown To Clients)</Label>
                             <Textarea id={`note-${l.key}`} rows={2} maxLength={2000} value={l.private_note} onChange={(e) => patch(l.key, { private_note: e.target.value })} />
                           </div>
                         </div>
@@ -386,8 +386,8 @@ function Editor({ detail, week, projectLabel, onBringInPlan, busy, capacity }: {
         <p className="text-xs text-muted-foreground">Your available hours leave out {hrs(capacity.blockedHours)} for closure days and booked leave this week. Anything you record on those days is kept as you entered it.</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" disabled={save.isPending || !dirty} onClick={() => save.mutate(false)}>Save draft</Button>
-        <Button disabled={save.isPending} onClick={() => save.mutate(true)}>{detail.sheet.status === "returned" ? "Resubmit for approval" : "Submit for approval"}</Button>
+        <Button variant="outline" disabled={save.isPending || !dirty} onClick={() => save.mutate(false)}>Save Draft</Button>
+        <Button disabled={save.isPending} onClick={() => save.mutate(true)}>{detail.sheet.status === "returned" ? "Resubmit For Approval" : "Submit For Approval"}</Button>
         <span className="text-xs text-muted-foreground" role="status">{dirty ? "Unsaved changes" : "All changes saved"}</span>
       </div>
     </div>

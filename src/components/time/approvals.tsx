@@ -35,7 +35,7 @@ export function Approvals() {
   return (
     <div className="space-y-6">
       <section aria-label="Awaiting approval">
-        <h2 className="mb-2 text-sm font-semibold text-foreground">Awaiting approval ({waiting.length})</h2>
+        <h2 className="mb-2 text-sm font-semibold text-foreground">Awaiting Approval ({waiting.length})</h2>
         {waiting.length === 0 ? <p className="text-sm text-muted-foreground">Nothing is waiting for a decision.</p> : (
           <ul className="divide-y rounded-lg border bg-card">
             {waiting.map((s) => (
@@ -51,7 +51,7 @@ export function Approvals() {
         )}
       </section>
       <section aria-label="Recent decisions">
-        <h2 className="mb-2 text-sm font-semibold text-foreground">Recent decisions</h2>
+        <h2 className="mb-2 text-sm font-semibold text-foreground">Recent Decisions</h2>
         {decided.length === 0 ? <p className="text-sm text-muted-foreground">No timesheets have been approved or returned yet.</p> : (
           <ul className="divide-y rounded-lg border bg-card">
             {decided.map((s) => (
@@ -134,7 +134,7 @@ function Review({ sheetId, name, mine, weekLabel, onDone }: {
             </div>
           ) : null}
           <div className="grid gap-1">
-            <Label htmlFor="decision-reason">{own && route === "self_approve" ? "Reason (needed to self-approve or return)" : "Reason (needed to return; optional when approving)"}</Label>
+            <Label htmlFor="decision-reason">{own && route === "self_approve" ? "Reason (Needed To Self-approve Or Return)" : "Reason (needed to return; optional when approving)"}</Label>
             <Textarea id="decision-reason" rows={2} maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           {own && route === "self_approve" ? (
@@ -145,9 +145,9 @@ function Review({ sheetId, name, mine, weekLabel, onDone }: {
           ) : null}
           <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={decide.isPending || route === "needs_other_admin" || (route === "self_approve" && (!confirmSelf || !reason.trim()))} onClick={() => decide.mutate("approve")}>
-              {route === "self_approve" ? "Approve my own time" : "Approve"}
+              {route === "self_approve" ? "Approve My Own Time" : "Approve"}
             </Button>
-            <Button type="button" variant="outline" disabled={decide.isPending || !reason.trim()} onClick={() => decide.mutate("return")}>Return for changes</Button>
+            <Button type="button" variant="outline" disabled={decide.isPending || !reason.trim()} onClick={() => decide.mutate("return")}>Return For Changes</Button>
           </div>
         </form>
       ) : null}

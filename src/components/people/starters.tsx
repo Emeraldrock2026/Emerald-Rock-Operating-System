@@ -45,17 +45,17 @@ export function StartFields({ id, value, onChange }: { id: string; value: StartF
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-start`}>Start date</Label>
+        <Label htmlFor={`${id}-start`}>Start Date</Label>
         <Input id={`${id}-start`} type="date" value={value.start} onChange={(e) => onChange({ ...value, start: e.target.value })} className="w-44" />
         <p className="text-xs text-muted-foreground">Checklist due dates are worked out from this date and can be changed afterwards.</p>
       </div>
       <div className="flex items-center gap-2">
         <Checkbox id={`${id}-probation`} checked={value.probation} onCheckedChange={(c) => onChange({ ...value, probation: c === true })} />
-        <Label htmlFor={`${id}-probation`}>Probation applies</Label>
+        <Label htmlFor={`${id}-probation`}>Probation Applies</Label>
       </div>
       {value.probation ? (
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-weeks`}>Review weeks after the start date</Label>
+          <Label htmlFor={`${id}-weeks`}>Review Weeks After The Start Date</Label>
           <Input id={`${id}-weeks`} value={value.weeksText} onChange={(e) => onChange({ ...value, weeksText: e.target.value })} inputMode="numeric" className="w-44" />
           <p className={`text-xs ${w && "problem" in w ? "text-destructive" : "text-muted-foreground"}`} aria-live="polite">
             {w && "problem" in w ? w.problem : w && isDateOnly(value.start) ? `Reviews on ${andList(suggestReviewDates(value.start, w.weeks).map((x) => formatDateGB(x.date)))}. Weeks 4, 8 and 12 are a suggestion; change them to suit.` : "Weeks 4, 8 and 12 are a suggestion; change them to suit."}
@@ -84,14 +84,14 @@ export function StartPlanDialog({ tenantId, employee, today, variant }: { tenant
   };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button type="button" variant={variant ?? "outline"}><ClipboardList className="size-4" aria-hidden /> Start onboarding plan</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant={variant ?? "outline"}><ClipboardList className="size-4" aria-hidden /> Start Onboarding Plan</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Start onboarding for {employee.full_name}</DialogTitle>
+          <DialogTitle>Start Onboarding For {employee.full_name}</DialogTitle>
           <DialogDescription>Creates the standard checklist and, with probation, the review dates. Each person has one plan; nothing is ticked or decided for you.</DialogDescription>
         </DialogHeader>
         <form id={`start-${employee.id}`} onSubmit={submit}><StartFields id={`sp-${employee.id}`} value={form} onChange={setForm} /></form>
-        <DialogFooter><Button type="submit" form={`start-${employee.id}`} disabled={act.isPending}>{act.isPending ? "Starting…" : "Start plan"}</Button></DialogFooter>
+        <DialogFooter><Button type="submit" form={`start-${employee.id}`} disabled={act.isPending}>{act.isPending ? "Starting…" : "Start Plan"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -125,17 +125,17 @@ function TaskDialog({ tenantId, plan, task, children }: { tenantId: string; plan
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setF(blank()); }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>{task ? "Change task" : "Add task"}</DialogTitle><DialogDescription>For {plan.full_name}. Keep it to what needs doing; no personal notes.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{task ? "Change Task" : "Add Task"}</DialogTitle><DialogDescription>For {plan.full_name}. Keep it to what needs doing; no personal notes.</DialogDescription></DialogHeader>
         <form id={fid} onSubmit={submit} className="space-y-3">
           <div className="space-y-1.5"><Label htmlFor={`${fid}-title`}>Task</Label><Input id={`${fid}-title`} value={f.title} maxLength={160} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Choice id={`${fid}-stage`} label="Stage" value={f.stage} options={STAGES} labels={STAGE_LABEL} onChange={(stage) => setF({ ...f, stage })} />
             <Choice id={`${fid}-owner`} label="Responsible" value={f.owner} options={OWNERS} labels={OWNER_LABEL} onChange={(owner) => setF({ ...f, owner })} />
             <Choice id={`${fid}-cat`} label="Topic" value={f.category} options={CATEGORIES} labels={CATEGORY_LABEL} onChange={(category) => setF({ ...f, category })} />
-            <div className="space-y-1.5"><Label htmlFor={`${fid}-due`}>Due date</Label><Input id={`${fid}-due`} type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label htmlFor={`${fid}-due`}>Due Date</Label><Input id={`${fid}-due`} type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} /></div>
           </div>
         </form>
-        <DialogFooter><Button type="submit" form={fid} disabled={act.isPending}>{act.isPending ? "Saving…" : task ? "Save task" : "Add task"}</Button></DialogFooter>
+        <DialogFooter><Button type="submit" form={fid} disabled={act.isPending}>{act.isPending ? "Saving…" : task ? "Save Task" : "Add Task"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -157,12 +157,12 @@ function ReviewDialog({ tenantId, plan, review, children }: { tenantId: string; 
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setF(blank()); }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>{review ? "Change review date" : "Add review date"}</DialogTitle><DialogDescription>For {plan.full_name}, start date {formatDateGB(plan.start_date)}.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{review ? "Change Review Date" : "Add Review Date"}</DialogTitle><DialogDescription>For {plan.full_name}, start date {formatDateGB(plan.start_date)}.</DialogDescription></DialogHeader>
         <form id={fid} onSubmit={submit} className="space-y-3">
           <div className="space-y-1.5"><Label htmlFor={`${fid}-label`}>Review</Label><Input id={`${fid}-label`} value={f.label} maxLength={80} onChange={(e) => setF({ ...f, label: e.target.value })} /></div>
-          <div className="space-y-1.5"><Label htmlFor={`${fid}-due`}>Review date</Label><Input id={`${fid}-due`} type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} className="w-44" /></div>
+          <div className="space-y-1.5"><Label htmlFor={`${fid}-due`}>Review Date</Label><Input id={`${fid}-due`} type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} className="w-44" /></div>
         </form>
-        <DialogFooter><Button type="submit" form={fid} disabled={act.isPending}>{act.isPending ? "Saving…" : "Save review date"}</Button></DialogFooter>
+        <DialogFooter><Button type="submit" form={fid} disabled={act.isPending}>{act.isPending ? "Saving…" : "Save Review Date"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -181,10 +181,10 @@ function HeldDialog({ tenantId, plan, review, today }: { tenantId: string; plan:
   };
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setOn(today); }}>
-      <DialogTrigger asChild><Button type="button" variant="outline" size="sm" aria-label={`Record as held: ${review.label}`}><CalendarCheck className="size-4" aria-hidden /> Record as held</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="outline" size="sm" aria-label={`Record as held: ${review.label}`}><CalendarCheck className="size-4" aria-hidden /> Record As Held</Button></DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>Record review as held</DialogTitle><DialogDescription>{review.label} for {plan.full_name}. This records only the date the review took place, not what was said or any outcome.</DialogDescription></DialogHeader>
-        <form id={fid} onSubmit={submit} className="space-y-1.5"><Label htmlFor={`${fid}-on`}>Date held</Label><Input id={`${fid}-on`} type="date" value={on} max={today} onChange={(e) => setOn(e.target.value)} className="w-44" /></form>
+        <DialogHeader><DialogTitle>Record Review As Held</DialogTitle><DialogDescription>{review.label} for {plan.full_name}. This records only the date the review took place, not what was said or any outcome.</DialogDescription></DialogHeader>
+        <form id={fid} onSubmit={submit} className="space-y-1.5"><Label htmlFor={`${fid}-on`}>Date Held</Label><Input id={`${fid}-on`} type="date" value={on} max={today} onChange={(e) => setOn(e.target.value)} className="w-44" /></form>
         <DialogFooter><Button type="submit" form={fid} disabled={act.isPending}>{act.isPending ? "Saving…" : "Save"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
@@ -208,10 +208,10 @@ function DecisionDialog({ tenantId, plan, today }: { tenantId: string; plan: Sta
   };
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setF({ outcome: "", decidedOn: today, next: "" }); }}>
-      <DialogTrigger asChild><Button type="button">Record outcome</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button">Record Outcome</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Record probation outcome</DialogTitle>
+          <DialogTitle>Record Probation Outcome</DialogTitle>
           <DialogDescription>For {plan.full_name}. This is your decision to record: nothing is decided automatically, and recording it doesn't change this person's status, login or access. It is kept as history and shown to Owner/Admins only.</DialogDescription>
         </DialogHeader>
         <form id={fid} onSubmit={submit} className="space-y-3">
@@ -222,11 +222,11 @@ function DecisionDialog({ tenantId, plan, today }: { tenantId: string; plan: Sta
               <SelectContent>{OUTCOMES.map((o) => <SelectItem key={o} value={o}>{OUTCOME_LABEL[o]}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label htmlFor={`${fid}-on`}>Decision date</Label><Input id={`${fid}-on`} type="date" value={f.decidedOn} max={today} onChange={(e) => setF({ ...f, decidedOn: e.target.value })} className="w-44" /></div>
-          {f.outcome === "extended" ? <div className="space-y-1.5"><Label htmlFor={`${fid}-next`}>Next review date</Label><Input id={`${fid}-next`} type="date" value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} className="w-44" /><p className="text-xs text-muted-foreground">Added to the plan as a new review date.</p></div> : null}
+          <div className="space-y-1.5"><Label htmlFor={`${fid}-on`}>Decision Date</Label><Input id={`${fid}-on`} type="date" value={f.decidedOn} max={today} onChange={(e) => setF({ ...f, decidedOn: e.target.value })} className="w-44" /></div>
+          {f.outcome === "extended" ? <div className="space-y-1.5"><Label htmlFor={`${fid}-next`}>Next Review Date</Label><Input id={`${fid}-next`} type="date" value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} className="w-44" /><p className="text-xs text-muted-foreground">Added to the plan as a new review date.</p></div> : null}
           {f.outcome === "passed" || f.outcome === "unsuccessful" ? <p className="text-xs text-muted-foreground">Review dates not yet held are closed. Reviews already held are kept.</p> : null}
         </form>
-        <DialogFooter><Button type="submit" form={fid} disabled={act.isPending}>{act.isPending ? "Saving…" : "Record outcome"}</Button></DialogFooter>
+        <DialogFooter><Button type="submit" form={fid} disabled={act.isPending}>{act.isPending ? "Saving…" : "Record Outcome"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -290,14 +290,14 @@ function PlanDetail({ tenantId, plan, role, today, tz }: { tenantId: string; pla
           <span className={`${PILL} ${TONE[STATUS_TONE[planStatus(plan, today)]]}`}>{STATUS_LABEL[planStatus(plan, today)]}</span>
         </div>
         <div className="mt-4"><Progress tasks={plan.tasks} today={today} /></div>
-        {admin ? <p className="mt-3"><Link to="/t/$tenantId/people/$employeeId" params={{ tenantId, employeeId: plan.employee_id }} className={LINK}>Open {plan.full_name}'s record <ArrowRight className="size-4" aria-hidden /></Link></p>
+        {admin ? <p className="mt-3"><Link to="/t/$tenantId/people/$employeeId" params={{ tenantId, employeeId: plan.employee_id }} className={LINK}>Open {plan.full_name}'s Record <ArrowRight className="size-4" aria-hidden /></Link></p>
           : <p className="mt-3 text-xs text-muted-foreground">You can tick manager tasks and record that a review was held. HR/admin and starter tasks are ticked by them.</p>}
       </section>
 
       <section aria-labelledby={`tasks-${plan.id}`} className={CARD}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 id={`tasks-${plan.id}`} className="font-display text-xl font-bold text-foreground">Checklist</h3>
-          {admin ? <TaskDialog tenantId={tenantId} plan={plan} task={null}><Button type="button" variant="outline" size="sm"><Plus className="size-4" aria-hidden /> Add task</Button></TaskDialog> : null}
+          {admin ? <TaskDialog tenantId={tenantId} plan={plan} task={null}><Button type="button" variant="outline" size="sm"><Plus className="size-4" aria-hidden /> Add Task</Button></TaskDialog> : null}
         </div>
         <p className="mt-1 text-xs text-muted-foreground">Ticking "training review" records that the conversation happened. It never adds a training record or certificate; those are entered in Training.</p>
         {plan.tasks.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">No tasks on this plan.</p> : byStage(plan.tasks).map((g) => (
@@ -316,9 +316,9 @@ function PlanDetail({ tenantId, plan, role, today, tz }: { tenantId: string; pla
 
       <section aria-labelledby={`prob-${plan.id}`} className={CARD}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 id={`prob-${plan.id}`} className="font-display text-xl font-bold text-foreground">Probation reviews</h3>
+          <h3 id={`prob-${plan.id}`} className="font-display text-xl font-bold text-foreground">Probation Reviews</h3>
           {admin && plan.probation ? <div className="flex flex-wrap gap-2">
-            <ReviewDialog tenantId={tenantId} plan={plan} review={null}><Button type="button" variant="outline" size="sm"><Plus className="size-4" aria-hidden /> Add review date</Button></ReviewDialog>
+            <ReviewDialog tenantId={tenantId} plan={plan} review={null}><Button type="button" variant="outline" size="sm"><Plus className="size-4" aria-hidden /> Add Review Date</Button></ReviewDialog>
             <DecisionDialog tenantId={tenantId} plan={plan} today={today} />
           </div> : null}
         </div>
@@ -326,7 +326,7 @@ function PlanDetail({ tenantId, plan, role, today, tz }: { tenantId: string; pla
         {!plan.probation ? (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
             <span>No probation applies to this plan, so there are no review dates.</span>
-            {admin ? <Button type="button" variant="outline" size="sm" disabled={act.isPending} onClick={() => act.mutate({ run: () => setProbation(tenantId, plan.id, true, plan.version), done: "Probation switched on. Add the review dates." })}>Switch probation on</Button> : null}
+            {admin ? <Button type="button" variant="outline" size="sm" disabled={act.isPending} onClick={() => act.mutate({ run: () => setProbation(tenantId, plan.id, true, plan.version), done: "Probation switched on. Add the review dates." })}>Switch Probation On</Button> : null}
           </div>
         ) : (
           <>
@@ -346,14 +346,14 @@ function PlanDetail({ tenantId, plan, role, today, tz }: { tenantId: string; pla
                           onClick={() => window.confirm(`Remove the review date "${r.label}"?`) && act.mutate({ run: () => removeReview(tenantId, r.id, r.version), done: "Review date removed." })}><Trash2 className="size-4" aria-hidden /></Button>
                       </> : null}
                       {admin && r.held_on ? <Button type="button" variant="ghost" size="sm" disabled={act.isPending} aria-label={`Clear held date: ${r.label}`}
-                        onClick={() => window.confirm("Clear the date this review was held?") && act.mutate({ run: () => setReviewHeld(tenantId, r.id, null, r.version), done: "Held date cleared." })}>Clear held date</Button> : null}
+                        onClick={() => window.confirm("Clear the date this review was held?") && act.mutate({ run: () => setReviewHeld(tenantId, r.id, null, r.version), done: "Held date cleared." })}>Clear Held Date</Button> : null}
                     </div>
                   </li>); })}
               </ul>
             )}
             {admin ? (
               <div className="mt-4 border-t border-border pt-3">
-                <h4 className="text-sm font-semibold text-foreground">Recorded outcomes</h4>
+                <h4 className="text-sm font-semibold text-foreground">Recorded Outcomes</h4>
                 {(plan.decisions ?? []).length === 0 ? <p className="mt-1 text-sm text-muted-foreground">No outcome has been recorded. Nothing is decided automatically, whatever the dates say.</p> : (
                   <ol className="mt-1 divide-y divide-border" aria-label="Recorded outcomes">
                     {(plan.decisions ?? []).map((d) => (
@@ -366,7 +366,7 @@ function PlanDetail({ tenantId, plan, role, today, tz }: { tenantId: string; pla
                 )}
                 <p className="mt-2 text-xs text-muted-foreground">Outcomes are shown to Owner/Admins only, never to the line manager or the person here. Recording one doesn't change their status, login or access.</p>
                 {!used ? <Button type="button" variant="link" className="mt-1 px-0" disabled={act.isPending}
-                  onClick={() => window.confirm("Switch probation off for this plan? Its review dates will be closed.") && act.mutate({ run: () => setProbation(tenantId, plan.id, false, plan.version), done: "Probation switched off." })}>No probation for this person</Button> : null}
+                  onClick={() => window.confirm("Switch probation off for this plan? Its review dates will be closed.") && act.mutate({ run: () => setProbation(tenantId, plan.id, false, plan.version), done: "Probation switched off." })}>No Probation For This Person</Button> : null}
               </div>
             ) : <p className="mt-3 text-xs text-muted-foreground">Probation outcomes are recorded by an Owner/Admin and aren't shown here.</p>}
           </>
@@ -375,7 +375,7 @@ function PlanDetail({ tenantId, plan, role, today, tz }: { tenantId: string; pla
 
       {admin && plan.events?.length ? (
         <details className={CARD}>
-          <summary className="cursor-pointer font-display text-base font-semibold text-foreground">History (latest {plan.events.length})</summary>
+          <summary className="cursor-pointer font-display text-base font-semibold text-foreground">History (Latest {plan.events.length})</summary>
           <ol className="mt-2 divide-y divide-border text-sm" aria-label="Plan history">
             {plan.events.map((e, i) => <li key={i} className="py-1.5"><span className="text-foreground">{eventText(e)}</span><span className="block text-xs text-muted-foreground">{e.actor_name}{e.created_at ? ` · ${formatTimestamp(e.created_at, tz)}` : ""}</span></li>)}
           </ol>
@@ -412,7 +412,7 @@ function StartForExisting({ tenantId, today, have }: { tenantId: string; today: 
                 <SelectContent>{without.map((e) => <SelectItem key={e.id} value={e.id}>{e.full_name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            {chosen ? <StartPlanDialog key={chosen.id} tenantId={tenantId} employee={chosen} today={today} variant="default" /> : <Button type="button" disabled>Start onboarding plan</Button>}
+            {chosen ? <StartPlanDialog key={chosen.id} tenantId={tenantId} employee={chosen} today={today} variant="default" /> : <Button type="button" disabled>Start Onboarding Plan</Button>}
           </div>
         )}
     </section>
@@ -425,7 +425,7 @@ export function StartersOverview({ tenantId, today, tz, person, onPerson }: { te
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-5 text-sm text-destructive">
         <span>Onboarding plans didn't load. Nothing has been changed.</span>
-        <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
       </div>
     );
   }
@@ -445,7 +445,7 @@ export function StartersOverview({ tenantId, today, tz, person, onPerson }: { te
   if (person && open) {
     return (
       <div className="space-y-4">
-        <button type="button" onClick={() => onPerson(undefined)} className={LINK}><ArrowLeft className="size-4" aria-hidden /> All plans</button>
+        <button type="button" onClick={() => onPerson(undefined)} className={LINK}><ArrowLeft className="size-4" aria-hidden /> All Plans</button>
         <PlanDetail tenantId={tenantId} plan={open} role={role} today={today} tz={tz} />
       </div>
     );
@@ -498,14 +498,14 @@ export function MyStarterCard({ tenantId, today, tz }: { tenantId: string; today
   if (!mine || (mine.tasks.every((t) => t.completed_at) && !mine.reviews.some((r) => !r.held_on))) return null;
   return (
     <section aria-labelledby="my-onboarding" className={CARD}>
-      <h3 id="my-onboarding" className="font-display text-xl font-bold text-foreground">My onboarding</h3>
+      <h3 id="my-onboarding" className="font-display text-xl font-bold text-foreground">My Onboarding</h3>
       <p className="text-sm text-muted-foreground">{startText(mine.start_date, today, true)}. These are the actions for you; your manager and HR/admin have their own.</p>
       {mine.tasks.length ? <>
         <div className="mt-3"><Progress tasks={mine.tasks} today={today} /></div>
         <ul className="mt-2 divide-y divide-border" aria-label="My starter actions">{mine.tasks.map((t) => <TaskRow key={t.id} tenantId={tenantId} t={t} as="starter" today={today} tz={tz} />)}</ul>
       </> : <p className="mt-3 text-sm text-muted-foreground">There are no actions for you on your plan.</p>}
       {mine.reviews.length ? <>
-        <h4 className="mt-4 text-sm font-semibold text-foreground">Review dates</h4>
+        <h4 className="mt-4 text-sm font-semibold text-foreground">Review Dates</h4>
         <ul className="mt-1 divide-y divide-border" aria-label="My review dates">
           {mine.reviews.map((r) => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span className="min-w-0 font-medium text-foreground">{r.label}</span><span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{formatDateGB(r.due_on)} {r.held_on ? <span className={`${PILL} ${TONE.ok}`}><CheckCircle2 className="size-3" aria-hidden /> Held {formatDateGB(r.held_on)}</span> : <span className={`${PILL} ${TONE.soft}`}><CalendarClock className="size-3" aria-hidden /> {r.due_on < today ? "To be arranged" : dueText(r.due_on, today)}</span>}</span></li>)}
         </ul>
@@ -525,7 +525,7 @@ export function PersonOnboardingCard({ tenantId, employee, today }: { tenantId: 
       {q.error ? <p role="alert" className="text-sm text-destructive">Onboarding didn't load.</p> : !q.data ? <p className="text-sm text-muted-foreground">Loading…</p> : plan ? (
         <>
           <p className="text-sm text-muted-foreground">{startText(plan.start_date, today, true)} · {planProgress(plan.tasks, today).done} of {plan.tasks.length} tasks done · {probationSummary(plan)}</p>
-          <Link to="/t/$tenantId/people/onboarding" params={{ tenantId }} search={{ person: employee.id }} className={LINK}>Open onboarding plan <ArrowRight className="size-4" aria-hidden /></Link>
+          <Link to="/t/$tenantId/people/onboarding" params={{ tenantId }} search={{ person: employee.id }} className={LINK}>Open Onboarding Plan <ArrowRight className="size-4" aria-hidden /></Link>
         </>
       ) : (
         <>

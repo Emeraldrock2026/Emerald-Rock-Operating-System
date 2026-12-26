@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/settings/xero"
 function XeroGate() {
   const { ctx } = useTenant();
   if (!canSeeFinance(ctx.access)) {
-    return <NotPermitted title="The Xero connection is for Owner/Admins">Only an Owner/Admin of this business, with Commercial switched on, can connect or disconnect Xero.</NotPermitted>;
+    return <NotPermitted title="The Xero Connection Is For Owner/Admins">Only an Owner/Admin of this business, with Commercial switched on, can connect or disconnect Xero.</NotPermitted>;
   }
   return <XeroSettings />;
 }
@@ -101,7 +101,7 @@ function XeroSettings() {
             <div className="mt-3 space-y-3 text-sm">
               <StatusBadge tone="pending">Not connected</StatusBadge>
               <p className="text-muted-foreground">You will sign in at Xero and tick one organisation. This app asks only to read invoices and payments ({XERO_SCOPES.replace("offline_access ", "")}) and to stay connected.</p>
-              <Button disabled={!ready || connect.isPending} onClick={() => connect.mutate()}>{connect.isPending ? "Opening Xero…" : "Connect to Xero"}</Button>
+              <Button disabled={!ready || connect.isPending} onClick={() => connect.mutate()}>{connect.isPending ? "Opening Xero…" : "Connect To Xero"}</Button>
               {!ready ? <p className="text-muted-foreground">Finish the setup below first.</p> : null}
             </div>
           ) : c.status === "pending" ? (
@@ -112,24 +112,24 @@ function XeroSettings() {
                 {c.candidates.map((o) => (
                   <li key={o.xeroTenantId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-border p-3">
                     <span className="min-w-0 break-words font-medium text-foreground">{o.name || "Unnamed organisation"}</span>
-                    <Button size="sm" disabled={pick.isPending} onClick={() => pick.mutate(o.xeroTenantId)} aria-label={`Use ${o.name || "this organisation"} for this business`}>Use this organisation</Button>
+                    <Button size="sm" disabled={pick.isPending} onClick={() => pick.mutate(o.xeroTenantId)} aria-label={`Use ${o.name || "this organisation"} for this business`}>Use This Organisation</Button>
                   </li>
                 ))}
               </ul>
-              <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>Cancel and disconnect</Button>
+              <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>Cancel And Disconnect</Button>
             </div>
           ) : (
             <div className="mt-3 space-y-3 text-sm">
               {c.status === "connected" ? <StatusBadge tone="ok">Connected, read-only</StatusBadge> : <StatusBadge tone="paused">Needs connecting again</StatusBadge>}
               <dl className="grid gap-3 sm:grid-cols-2">
-                <div><dt className="text-xs text-muted-foreground">Xero organisation</dt><dd className="break-words font-medium text-foreground">{c.organisation || "Unnamed organisation"}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Xero Organisation</dt><dd className="break-words font-medium text-foreground">{c.organisation || "Unnamed organisation"}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Authorised</dt><dd>{formatTimestamp(c.authorisedAt, timeZone)}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">Last successful refresh</dt><dd>{c.lastSuccessAt ? formatTimestamp(c.lastSuccessAt, timeZone) : "Never"}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">Permissions granted</dt><dd className="break-words">{c.scopes || "Not reported"}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Last Successful Refresh</dt><dd>{c.lastSuccessAt ? formatTimestamp(c.lastSuccessAt, timeZone) : "Never"}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Permissions Granted</dt><dd className="break-words">{c.scopes || "Not reported"}</dd></div>
               </dl>
               {c.lastError ? <p role="alert" className="text-warning-foreground">Last problem{c.lastErrorAt ? ` (${formatTimestamp(c.lastErrorAt, timeZone)})` : ""}: {xeroProblem(c.lastError)}</p> : null}
               <div className="flex flex-wrap gap-2">
-                <Button asChild size="sm"><Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "xero" }}>Open Xero reconciliation</Link></Button>
+                <Button asChild size="sm"><Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "xero" }}>Open Xero Reconciliation</Link></Button>
                 <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>Disconnect</Button>
               </div>
               <p className="text-muted-foreground">To use a different organisation, disconnect first. A connection is never switched to another organisation on its own.</p>
@@ -170,7 +170,7 @@ function XeroSettings() {
             <AlertDialogDescription>This removes the stored tokens and the read-only copy of Xero invoices and payments from this app, and asks Xero to remove the connection. Nothing in Xero is changed, and your manually recorded invoices, receipts and cash position are untouched.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogCancel>Keep It</AlertDialogCancel>
             <AlertDialogAction disabled={disconnect.isPending} onClick={(e) => { e.preventDefault(); disconnect.mutate(); }}>{disconnect.isPending ? "Disconnecting…" : "Disconnect"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

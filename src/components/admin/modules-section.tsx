@@ -66,9 +66,9 @@ export function ModulesSection({ tenantId, businessName, enabledIds }: { tenantI
     <section className="rounded-md border border-border bg-card p-5 md:col-span-2" aria-labelledby="modules-heading">
       <h2 id="modules-heading" className="font-medium text-foreground">Modules</h2>
       <p className="mt-1 text-sm text-muted-foreground">Switching a module off hides it from everyone in this business. Its data is kept.</p>
-      <h3 className="mt-4 text-sm font-semibold text-foreground">Business modules</h3>
+      <h3 className="mt-4 text-sm font-semibold text-foreground">Business Modules</h3>
       {renderList(BUSINESS_MODULE_IDS)}
-      <h3 className="mt-6 text-sm font-semibold text-foreground">Project modules</h3>
+      <h3 className="mt-6 text-sm font-semibold text-foreground">Project Modules</h3>
       <p className="text-xs text-muted-foreground">Project admins choose from the ones switched on here for each of their projects.</p>
       {renderList(PROJECT_MODULE_IDS)}
 
@@ -88,7 +88,7 @@ export function ModulesSection({ tenantId, businessName, enabledIds }: { tenantI
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
             <AlertDialogAction disabled={busy} onClick={(e) => { e.preventDefault(); void apply(); }}>
-              {turningOn ? "Switch on" : "Switch off"}
+              {turningOn ? "Switch On" : "Switch Off"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

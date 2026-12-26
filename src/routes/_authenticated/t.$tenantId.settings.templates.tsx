@@ -43,11 +43,11 @@ function TemplatesPage() {
   const admin = ctx.access ? can(ctx.access, "tenant.settings.manage") : false;
   const q = useQuery({ ...projectTemplatesQuery(tenantId), enabled: admin });
   const [editing, setEditing] = useState<Tpl | "new" | null>(null);
-  if (!admin) return (<><PageHeader title="Project templates" description="Only an Owner/Admin can manage project templates." /></>);
+  if (!admin) return (<><PageHeader title="Project Templates" description="Only an Owner/Admin can manage project templates." /></>);
   return (
     <>
-      <PageHeader title="Project templates" description="Set up new projects with your preferred modules and folders. Changing a template doesn't change projects already set up from it."
-        actions={editing ? null : <Button onClick={() => setEditing("new")}>New template</Button>} />
+      <PageHeader title="Project Templates" description="Set up new projects with your preferred modules and folders. Changing a template doesn't change projects already set up from it."
+        actions={editing ? null : <Button onClick={() => setEditing("new")}>New Template</Button>} />
       {editing ? <TemplateForm key={editing === "new" ? "new" : editing.id} tpl={editing === "new" ? null : editing} businessModules={ctx.access!.enabledModules} onDone={() => setEditing(null)} /> : null}
       {q.error ? <p className="text-sm text-destructive">{friendlyError(q.error)}</p> : null}
       {q.data && q.data.length === 0 && !editing ? <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">No templates yet.</p> : null}
@@ -101,11 +101,11 @@ function TemplateForm({ tpl, businessModules, onDone }: { tpl: Tpl | null; busin
     <form onSubmit={submit} className="mb-6 grid gap-4 rounded-lg border bg-card p-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <div><Label htmlFor="t-name">Name</Label><Input id="t-name" name="name" required maxLength={120} defaultValue={tpl?.name} /></div>
-        <div className="flex items-end gap-2"><Switch id="t-active" checked={active} onCheckedChange={setActive} /><Label htmlFor="t-active">Available for new projects</Label></div>
+        <div className="flex items-end gap-2"><Switch id="t-active" checked={active} onCheckedChange={setActive} /><Label htmlFor="t-active">Available For New Projects</Label></div>
       </div>
       <div><Label htmlFor="t-desc">Description</Label><Textarea id="t-desc" name="description" rows={2} maxLength={1000} defaultValue={tpl?.description} /></div>
       <fieldset>
-        <legend className="text-sm font-medium">Modules to switch on</legend>
+        <legend className="text-sm font-medium">Modules To Switch On</legend>
         <p className="text-xs text-muted-foreground">Modules not switched on for the business are skipped when the template is applied.</p>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           {PROJECT_MODULE_IDS.map((m) => (
@@ -117,13 +117,13 @@ function TemplateForm({ tpl, businessModules, onDone }: { tpl: Tpl | null; busin
         </div>
       </fieldset>
       <div>
-        <Label htmlFor="t-folders">Folder structure</Label>
+        <Label htmlFor="t-folders">Folder Structure</Label>
         <p className="text-xs text-muted-foreground">One folder per line. Use / for subfolders, e.g. "Drawings/Architectural".</p>
         <Textarea id="t-folders" name="folders" rows={6} defaultValue={tpl?.folder_paths.join("\n")} className="font-mono text-sm" />
         {folderError ? <p className="mt-1 text-sm text-destructive" role="alert">{folderError}</p> : null}
       </div>
       <p className="text-xs text-muted-foreground">Report templates and register settings will be added here when those modules are built.</p>
-      <div className="flex gap-2"><Button type="submit" disabled={save.isPending}>Save template</Button><Button type="button" variant="ghost" onClick={onDone}>Cancel</Button></div>
+      <div className="flex gap-2"><Button type="submit" disabled={save.isPending}>Save Template</Button><Button type="button" variant="ghost" onClick={onDone}>Cancel</Button></div>
     </form>
   );
 }

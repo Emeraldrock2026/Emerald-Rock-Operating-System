@@ -67,93 +67,93 @@ async def main():
         mk=World(); await page.route("**/*", mk.handle)   # before any page is opened
         page.on("pageerror", lambda e: print("PAGEERROR", str(e)[:400]))
         main_=page.get_by_role("main"); row=lambda name: main_.get_by_role("row").filter(has_text=name)
-        dlg=lambda name: page.get_by_role("dialog",name=f"Invite {name} to OS")
+        dlg=lambda name: page.get_by_role("dialog",name=f"Invite {name} To OS")
         try:
             # 1. Status on every person, and the button only where an invitation is possible
             await page.goto(f"{B}/t/{T}/people"); await expect(row("ZZ Sam Profile").get_by_text("Profile only")).to_be_visible(timeout=60000)
             await expect(row("ZZ Ivy Pending").get_by_text("Invitation pending")).to_be_visible(); await expect(row("ZZ Sue Paused").get_by_text("Login suspended")).to_be_visible()
             await expect(row("ZZ Alex Owner").get_by_text("Login active")).to_be_visible()
-            for n in("ZZ Ivy Pending","ZZ Sue Paused","ZZ Alex Owner"): await expect(row(n).get_by_role("button",name="Invite to OS")).to_have_count(0)
-            await main_.get_by_role("button",name=re.compile("Show 1 inactive")).click()
-            await expect(row("ZZ Ian Left").get_by_text("Profile only")).to_be_visible(); await expect(row("ZZ Ian Left").get_by_role("button",name="Invite to OS")).to_have_count(0)
-            await expect(main_.get_by_role("button",name="Invite to OS")).to_have_count(5)
+            for n in("ZZ Ivy Pending","ZZ Sue Paused","ZZ Alex Owner"): await expect(row(n).get_by_role("button",name="Invite To OS")).to_have_count(0)
+            await main_.get_by_role("button",name=re.compile("Show 1 Inactive")).click()
+            await expect(row("ZZ Ian Left").get_by_text("Profile only")).to_be_visible(); await expect(row("ZZ Ian Left").get_by_role("button",name="Invite To OS")).to_have_count(0)
+            await expect(main_.get_by_role("button",name="Invite To OS")).to_have_count(5)
             if W<500: assert await page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"), "the People page scrolls sideways on a phone"
             passed("People shows profile only, invitation pending, active and suspended, and offers Invite to OS only to active people without a login")
             # 2. Inviting an existing person: email prefilled, Employee by default, elevated roles explained, a failed email gives no access, a retry works once
-            await row("ZZ Sam Profile").get_by_role("button",name="Invite to OS").click(); d=dlg("ZZ Sam Profile")
-            await expect(d.get_by_label("Work email")).to_have_value("sam@zz-example.test"); await expect(d.get_by_label("Role")).to_have_text("Employee")
+            await row("ZZ Sam Profile").get_by_role("button",name="Invite To OS").click(); d=dlg("ZZ Sam Profile")
+            await expect(d.get_by_label("Work Email")).to_have_value("sam@zz-example.test"); await expect(d.get_by_label("Role")).to_have_text("Employee")
             await expect(d.get_by_text("only the projects they are assigned to")).to_be_visible(); await expect(d.locator("input[type=password]")).to_have_count(0)
             await d.get_by_label("Role").click(); await page.get_by_role("option",name="Resource Manager").click(); await expect(d.get_by_text(re.compile("^Elevated access"))).to_be_visible()
             await d.get_by_label("Role").click(); await page.get_by_role("option",name="Owner/Admin").click(); await expect(d.get_by_text(re.compile("^Full access"))).to_be_visible()
             await d.get_by_label("Role").click(); await page.get_by_role("option",name="Resource Manager").click()
-            mk.mail_fails=True; await d.get_by_role("button",name="Send invitation").click()
+            mk.mail_fails=True; await d.get_by_role("button",name="Send Invitation").click()
             await expect(d.get_by_role("alert")).to_contain_text("could not be sent, so no access was given"); assert not mk.sent and len(mk.members)==5
-            mk.mail_fails=False; await d.get_by_role("button",name="Send invitation").evaluate("b => { b.click(); b.click(); }")
+            mk.mail_fails=False; await d.get_by_role("button",name="Send Invitation").evaluate("b => { b.click(); b.click(); }")
             await expect(d.get_by_role("status")).to_contain_text("Invitation email sent to sam@zz-example.test. ZZ Sam Profile follows the link in it to set their own password, then signs in with Resource Manager access.")
             assert mk.sent==["sam@zz-example.test"] and len(mk.fn)==2 and mk.fn[-1]=={"employee":U(12),"email":"sam@zz-example.test","role":"resource_manager","mode":"invite"}, (mk.sent,mk.fn)
-            await d.get_by_role("button",name="Done").click(); await expect(row("ZZ Sam Profile").get_by_text("Invitation pending")).to_be_visible(); await expect(row("ZZ Sam Profile").get_by_role("button",name="Invite to OS")).to_have_count(0)
+            await d.get_by_role("button",name="Done").click(); await expect(row("ZZ Sam Profile").get_by_text("Invitation pending")).to_be_visible(); await expect(row("ZZ Sam Profile").get_by_role("button",name="Invite To OS")).to_have_count(0)
             passed("an existing person is invited with their email prefilled and Employee by default; a failed email gives no access and a double press sends one invitation")
             # 3. No email on the profile: it must be entered and valid, and is saved to the profile first
-            await row("ZZ Noa Noemail").get_by_role("button",name="Invite to OS").click(); d=dlg("ZZ Noa Noemail")
-            await expect(d.get_by_role("button",name="Send invitation")).to_be_disabled(); await d.get_by_label("Work email").fill("noa@"); await d.get_by_role("button",name="Send invitation").click()
+            await row("ZZ Noa Noemail").get_by_role("button",name="Invite To OS").click(); d=dlg("ZZ Noa Noemail")
+            await expect(d.get_by_role("button",name="Send Invitation")).to_be_disabled(); await d.get_by_label("Work Email").fill("noa@"); await d.get_by_role("button",name="Send Invitation").click()
             await expect(d.get_by_role("alert")).to_contain_text("Enter a full work email address"); assert len(mk.fn)==2
-            await d.get_by_label("Work email").fill(" Noa@ZZ-example.test "); await d.get_by_role("button",name="Send invitation").click()
+            await d.get_by_label("Work Email").fill(" Noa@ZZ-example.test "); await d.get_by_role("button",name="Send Invitation").click()
             await expect(d.get_by_role("status")).to_contain_text("Invitation email sent to noa@zz-example.test"); pt=mk.called("employees")
             assert pt and pt[-1]["body"]=={"email":"noa@zz-example.test"} and mk.fn[-1]["role"]=="employee", (pt,mk.fn[-1])
             await d.get_by_role("button",name="Done").click()
             passed("a person without an email needs a full work email, which is saved to their profile before the invitation")
             # 4. A current login with the same email is linked on request, with no email and no role change
-            await row("ZZ Lin Existing").get_by_role("button",name="Invite to OS").click(); d=dlg("ZZ Lin Existing")
+            await row("ZZ Lin Existing").get_by_role("button",name="Invite To OS").click(); d=dlg("ZZ Lin Existing")
             await expect(d.get_by_text("This email already has a login in this business.")).to_be_visible(); await expect(d.get_by_text("Resource Manager, active.")).to_be_visible()
-            await expect(d.get_by_label("Role")).to_have_count(0); n=len(mk.sent); await d.get_by_role("button",name="Link existing login").click()
+            await expect(d.get_by_label("Role")).to_have_count(0); n=len(mk.sent); await d.get_by_role("button",name="Link Existing Login").click()
             await expect(d.get_by_role("status")).to_contain_text("now linked to the login lin@zz-example.test. Its role (Resource Manager) was not changed.")
             lin=next(m for m in mk.members if m["email"]=="lin@zz-example.test"); assert mk.fn[-1]["mode"]=="link" and lin["role"]=="resource_manager" and len(mk.sent)==n and len([m for m in mk.members if m["email"]=="lin@zz-example.test"])==1
             await d.get_by_role("button",name="Done").click(); await expect(row("ZZ Lin Existing").get_by_text("Login active")).to_be_visible()
             passed("a matching login already in the business is linked only when asked, with no duplicate, no email and its role unchanged")
             # 5. A login from another business is added without an email; a suspended one is refused with where to fix it
-            await row("ZZ Dee Elsewhere").get_by_role("button",name="Invite to OS").click(); d=dlg("ZZ Dee Elsewhere"); await d.get_by_role("button",name="Send invitation").click()
+            await row("ZZ Dee Elsewhere").get_by_role("button",name="Invite To OS").click(); d=dlg("ZZ Dee Elsewhere"); await d.get_by_role("button",name="Send Invitation").click()
             await expect(d.get_by_role("status")).to_contain_text("already has a login, so no email was sent. ZZ Dee Elsewhere signs in with their existing password"); assert len(mk.sent)==n
             await d.get_by_role("button",name="Done").click()
-            await row("ZZ Kit Blocked").get_by_role("button",name="Invite to OS").click(); d=dlg("ZZ Kit Blocked"); await d.get_by_role("button",name="Send invitation").click()
+            await row("ZZ Kit Blocked").get_by_role("button",name="Invite To OS").click(); d=dlg("ZZ Kit Blocked"); await d.get_by_role("button",name="Send Invitation").click()
             await expect(d.get_by_role("alert")).to_contain_text("is suspended in this business. Reactivate it in Settings › Users"); await d.get_by_role("button",name="Cancel").click()
             await expect(row("ZZ Kit Blocked").get_by_text("Profile only")).to_be_visible()
             passed("someone with a login elsewhere is told to sign in as usual and gets no email; a suspended login is refused with where to reactivate it")
             # 6. Adding a person: Save and invite needs a work email; Save profile only never invites
-            await main_.get_by_role("button",name="Add person").click(); a=page.get_by_role("dialog",name="Add person")
-            await a.get_by_label("Create an onboarding plan").click(); await a.get_by_label("Full name").fill("ZZ Tia New"); calls=len(mk.fn); posts=len(mk.called("employees"))
+            await main_.get_by_role("button",name="Add Person").click(); a=page.get_by_role("dialog",name="Add Person")
+            await a.get_by_label("Create An Onboarding Plan").click(); await a.get_by_label("Full Name").fill("ZZ Tia New"); calls=len(mk.fn); posts=len(mk.called("employees"))
             await expect(a.get_by_label("Role")).to_have_text("Employee")
-            await a.get_by_role("button",name="Save and invite").click(); await expect(page.get_by_text("To invite this person, enter their full work email")).to_be_visible()
+            await a.get_by_role("button",name="Save And Invite").click(); await expect(page.get_by_text("To invite this person, enter their full work email")).to_be_visible()
             assert len(mk.called("employees"))==posts and len(mk.fn)==calls
-            await a.get_by_label("Work email (needed to invite)").fill("tia@zz-example.test"); await a.get_by_role("button",name="Save and invite").click()
+            await a.get_by_label("Work Email (Needed To Invite)").fill("tia@zz-example.test"); await a.get_by_role("button",name="Save And Invite").click()
             await expect(page.get_by_text(re.compile("Invitation email sent to tia@zz-example.test"))).to_be_visible(timeout=15000)
             assert mk.fn[-1]["role"]=="employee" and mk.sent[-1]=="tia@zz-example.test"; await expect(row("ZZ Tia New").get_by_text("Invitation pending")).to_be_visible()
-            await main_.get_by_role("button",name="Add person").click(); a=page.get_by_role("dialog",name="Add person"); await a.get_by_label("Create an onboarding plan").click()
-            await a.get_by_label("Full name").fill("ZZ Uma Later"); await a.get_by_label("Work email (needed to invite)").fill("uma@zz-example.test"); calls=len(mk.fn)
-            await a.get_by_role("button",name="Save profile only").click(); await expect(row("ZZ Uma Later").get_by_text("Profile only")).to_be_visible(timeout=15000)
+            await main_.get_by_role("button",name="Add Person").click(); a=page.get_by_role("dialog",name="Add Person"); await a.get_by_label("Create An Onboarding Plan").click()
+            await a.get_by_label("Full Name").fill("ZZ Uma Later"); await a.get_by_label("Work Email (Needed To Invite)").fill("uma@zz-example.test"); calls=len(mk.fn)
+            await a.get_by_role("button",name="Save Profile Only").click(); await expect(row("ZZ Uma Later").get_by_text("Profile only")).to_be_visible(timeout=15000)
             assert len(mk.fn)==calls and "uma@zz-example.test" not in mk.sent
             passed("Add person offers Save and invite or Save profile only; inviting needs a work email and profile only sends nothing")
             # 7. The profile is kept when the invitation fails, and the person can be invited again from their row
-            await main_.get_by_role("button",name="Add person").click(); a=page.get_by_role("dialog",name="Add person"); await a.get_by_label("Create an onboarding plan").click()
-            await a.get_by_label("Full name").fill("ZZ Vic Retry"); await a.get_by_label("Work email (needed to invite)").fill("vic@zz-example.test"); mk.mail_fails=True
-            await a.get_by_role("button",name="Save and invite").click()
+            await main_.get_by_role("button",name="Add Person").click(); a=page.get_by_role("dialog",name="Add Person"); await a.get_by_label("Create An Onboarding Plan").click()
+            await a.get_by_label("Full Name").fill("ZZ Vic Retry"); await a.get_by_label("Work Email (Needed To Invite)").fill("vic@zz-example.test"); mk.mail_fails=True
+            await a.get_by_role("button",name="Save And Invite").click()
             await expect(page.get_by_text(re.compile("ZZ Vic Retry's profile was saved, but no invitation was sent"))).to_be_visible(timeout=15000); mk.mail_fails=False
             assert len([x for x in mk.people if x["full_name"]=="ZZ Vic Retry"])==1
-            await row("ZZ Vic Retry").get_by_role("button",name="Invite to OS").click(); d=dlg("ZZ Vic Retry"); await d.get_by_role("button",name="Send invitation").click()
+            await row("ZZ Vic Retry").get_by_role("button",name="Invite To OS").click(); d=dlg("ZZ Vic Retry"); await d.get_by_role("button",name="Send Invitation").click()
             await expect(d.get_by_role("status")).to_contain_text("Invitation email sent to vic@zz-example.test"); await d.get_by_role("button",name="Done").click()
             assert len([x for x in mk.people if x["full_name"]=="ZZ Vic Retry"])==1 and mk.sent.count("vic@zz-example.test")==1
             passed("when the invitation fails after the profile is saved, the profile is kept once and the person is invited again from their row")
             # 8. The profile page: status, the button for a profile-only person, and Settings > Users still works
-            await page.goto(f"{B}/t/{T}/people/{U(19)}"); await expect(main_.get_by_role("heading",name="OS access")).to_be_visible(timeout=60000)
-            await expect(main_.get_by_text("Profile only")).to_be_visible(); await expect(main_.get_by_role("button",name="Invite to OS")).to_be_visible()
+            await page.goto(f"{B}/t/{T}/people/{U(19)}"); await expect(main_.get_by_role("heading",name="OS Access")).to_be_visible(timeout=60000)
+            await expect(main_.get_by_text("Profile only")).to_be_visible(); await expect(main_.get_by_role("button",name="Invite To OS")).to_be_visible()
             await page.goto(f"{B}/t/{T}/people/{U(13)}"); await expect(main_.get_by_text("Invitation pending")).to_be_visible(timeout=60000)
-            await expect(main_.get_by_text(re.compile("Signs in as ivy@zz-example.test. They haven't signed in yet"))).to_be_visible(); await expect(main_.get_by_role("button",name="Invite to OS")).to_have_count(0)
-            await page.goto(f"{B}/t/{T}/settings/users"); await expect(main_.get_by_role("button",name="Invite person")).to_be_visible(timeout=60000); await expect(main_.get_by_role("cell",name="sam@zz-example.test",exact=True)).to_be_visible()
+            await expect(main_.get_by_text(re.compile("Signs in as ivy@zz-example.test. They haven't signed in yet"))).to_be_visible(); await expect(main_.get_by_role("button",name="Invite To OS")).to_have_count(0)
+            await page.goto(f"{B}/t/{T}/settings/users"); await expect(main_.get_by_role("button",name="Invite Person")).to_be_visible(timeout=60000); await expect(main_.get_by_role("cell",name="sam@zz-example.test",exact=True)).to_be_visible()
             passed("a profile shows its access status and Invite to OS when it has no login, and Settings > Users still lists and invites")
             # 9. A Resource Manager sees no access status, no Invite to OS and the plain Add person, and the server step refuses them
             mk.role="resource_manager"; mk.urls.clear(); calls=len(mk.fn); await page.goto(f"{B}/t/{T}/people")
-            await expect(row("ZZ Kit Blocked")).to_be_visible(timeout=60000); await expect(main_.get_by_role("button",name="Invite to OS")).to_have_count(0); await expect(main_.get_by_text("Profile only")).to_have_count(0)
-            await main_.get_by_role("button",name="Add person").click(); a=page.get_by_role("dialog",name="Add person")
-            await expect(a.get_by_role("button",name="Add person")).to_be_visible(); await expect(a.get_by_role("button",name="Save and invite")).to_have_count(0); await expect(a.get_by_label("Role")).to_have_count(0)
+            await expect(row("ZZ Kit Blocked")).to_be_visible(timeout=60000); await expect(main_.get_by_role("button",name="Invite To OS")).to_have_count(0); await expect(main_.get_by_text("Profile only")).to_have_count(0)
+            await main_.get_by_role("button",name="Add Person").click(); a=page.get_by_role("dialog",name="Add Person")
+            await expect(a.get_by_role("button",name="Add Person")).to_be_visible(); await expect(a.get_by_role("button",name="Save And Invite")).to_have_count(0); await expect(a.get_by_label("Role")).to_have_count(0)
             assert not [u for u in mk.urls if u.startswith("tenant_memberships") and "email" in u], [u[:120] for u in mk.urls if u.startswith("tenant_memberships")]
             assert mk.invite('"s":"%s","s":"kit@zz-example.test","s":"owner_admin","s":"invite"'%U(19))=={"result":"refused","code":"NOT_AUTHORISED"} and len(mk.sent)==4
             passed("a Resource Manager gets no access status, no Invite to OS and no invite option when adding, and login details are not requested for them")

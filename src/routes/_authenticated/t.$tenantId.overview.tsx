@@ -53,11 +53,11 @@ function BusinessPage() {
 
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Business overview" description={`${tenant.displayName} · ${tenant.businessName}`}
+      <PageHeader title="Business Overview" description={`${tenant.displayName} · ${tenant.businessName}`}
         actions={canSeeFinance(ctx.access) || canSeeOpportunities(ctx.access) ? <>
           {canSeeOpportunities(ctx.access) ? <CreateProposalButton /> : null}
-          {canSeeOpportunities(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}>Client onboarding</Link></Button> : null}
-          {canSeeOpportunities(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }}>Proposal signing</Link></Button> : null}
+          {canSeeOpportunities(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}>Client Onboarding</Link></Button> : null}
+          {canSeeOpportunities(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }}>Proposal Signing</Link></Button> : null}
           {canSeeFinance(ctx.access) ? <Button asChild variant="outline"><Link to="/t/$tenantId/finance" params={{ tenantId }}>Finance</Link></Button> : null}
         </> : undefined} />
 
@@ -81,10 +81,10 @@ function BusinessPage() {
       </div>
 
       <section className="mt-8 border-t border-border pt-4" aria-labelledby="account-heading">
-        <h2 id="account-heading" className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Your account</h2>
+        <h2 id="account-heading" className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Your Account</h2>
         <dl className="mt-2 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div className="min-w-0">
-            <dt className="text-xs text-muted-foreground">Signed in as</dt>
+            <dt className="text-xs text-muted-foreground">Signed In As</dt>
             <dd className="truncate text-foreground">{user.email}</dd>
           </div>
           <div>
@@ -92,7 +92,7 @@ function BusinessPage() {
             <dd className="text-foreground">{ROLE_LABEL[membership.role]}{membership.role === "resource_manager" ? ` · fee and budget access ${membership.commercialAccess ? "granted" : "not granted"}` : ""}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Business timezone</dt>
+            <dt className="text-xs text-muted-foreground">Business Timezone</dt>
             <dd className="text-foreground">{tenant.timezone}</dd>
           </div>
           <div>
@@ -136,7 +136,7 @@ function WeekCard({ team }: { team: boolean }) {
   const overDays = tw ? tw.rows.reduce((n, r) => n + r.overDays + r.clashDays, 0) : figs.filter((f) => f.overAllocation > 0).length;
   return (
     <Link to={team ? "/t/$tenantId/team" : "/t/$tenantId/planner"} params={{ tenantId }} className="rounded-lg border border-border bg-card p-5 shadow-card hover:border-primary">
-      <h2 className="font-display text-lg font-bold text-foreground">{team ? "Team this week" : "My week"}</h2>
+      <h2 className="font-display text-lg font-bold text-foreground">{team ? "Team This Week" : "My Week"}</h2>
       <p className="text-xs text-muted-foreground">{formatDateGB(days[0]!)} – {formatDateGB(days[6]!)}</p>
       {avq.error ? <p className="mt-3 text-sm text-destructive">This week's availability didn't load.</p> : !ready ? <p className="mt-3 text-sm text-muted-foreground">Loading…</p> : !team && list.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">You aren't linked to an employee record yet.</p>
@@ -173,7 +173,7 @@ function CommercialCard() {
   const missing = live.filter((p) => byProject.get(p.id)?.agreed_fee == null).length;
   return (
     <section className="rounded-lg border border-border bg-card p-5 shadow-card" aria-labelledby="comm-heading">
-      <h2 id="comm-heading" className="text-sm font-semibold text-foreground">Fees on active and on-hold projects</h2>
+      <h2 id="comm-heading" className="text-sm font-semibold text-foreground">Fees On Active And On-hold Projects</h2>
       {!projects.data || !comm.data ? <p className="mt-3 text-sm text-muted-foreground">Loading…</p> : (
         <>
           <p className="mt-2 font-display text-3xl font-bold tabular-nums text-foreground">{formatGBP(fee)}</p>

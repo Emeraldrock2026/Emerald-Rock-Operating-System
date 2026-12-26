@@ -51,15 +51,15 @@ export function FollowUpList({ invoices, today, onReceipt, onFollowUp, onOpen }:
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
               <div><dt className="text-xs text-muted-foreground">Due</dt><dd className="tabular-nums">{formatDateGB(i.due_date)}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Expected</dt><dd className="tabular-nums">{when.basis === "passed" ? (i.expected_date ? `${formatDateGB(i.expected_date)} (passed)` : "No date set") : when.basis === "expected" && when.date ? formatDateGB(when.date) : "On the due date"}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">Received so far</dt><dd className="tabular-nums">{i.received > 0 ? gbp(i.received) : "Nothing yet"}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">Last receipt</dt><dd className="tabular-nums">{i.last_received_on ? formatDateGB(i.last_received_on) : "None"}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Received So Far</dt><dd className="tabular-nums">{i.received > 0 ? gbp(i.received) : "Nothing yet"}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Last Receipt</dt><dd className="tabular-nums">{i.last_received_on ? formatDateGB(i.last_received_on) : "None"}</dd></div>
             </dl>
             {i.follow_up_note ? <p className="mt-3 break-words text-sm text-muted-foreground">Note: {i.follow_up_note}</p> : null}
             {when.basis === "passed" ? <p className="mt-3 text-sm text-warning-foreground">Left out of the forecast until you set a new expected date.</p> : null}
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => onReceipt(i.id)} aria-label={`Record a receipt for ${i.invoice_number}`}>Record receipt</Button>
-              <Button size="sm" variant="outline" onClick={() => onFollowUp(i.id)} aria-label={`Follow-up for ${i.invoice_number}`}>Expected date and note</Button>
-              <Button size="sm" variant="ghost" onClick={() => onOpen(i.id)} aria-label={`Open ${i.invoice_number}`}>Receipts and history</Button>
+              <Button size="sm" onClick={() => onReceipt(i.id)} aria-label={`Record a receipt for ${i.invoice_number}`}>Record Receipt</Button>
+              <Button size="sm" variant="outline" onClick={() => onFollowUp(i.id)} aria-label={`Follow-up for ${i.invoice_number}`}>Expected Date And Note</Button>
+              <Button size="sm" variant="ghost" onClick={() => onOpen(i.id)} aria-label={`Open ${i.invoice_number}`}>Receipts And History</Button>
             </div>
           </li>
         );
@@ -75,7 +75,7 @@ export function IssuedList({ invoices, today, onOpen, onRecord }: { invoices: Is
     <div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <p className="min-w-0 text-sm text-muted-foreground">Record an invoice here once it has actually been issued to the client. A draft is never treated as issued on its own.</p>
-        <Button size="sm" onClick={onRecord}><Plus className="size-4" aria-hidden />Record issued invoice</Button>
+        <Button size="sm" onClick={onRecord}><Plus className="size-4" aria-hidden />Record Issued Invoice</Button>
       </div>
       {invoices.length ? (
         <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-card">
@@ -128,7 +128,7 @@ export function RecordInvoiceDialog({ tenantId, today, invoices, onClose }: { te
     await recordIssuedInvoice(tenantId, parsed.value, requestId);
   }, "Invoice recorded as issued. Nothing was sent.", onClose);
   return (
-    <FormDialog title="Record an issued invoice" submit="Record as issued" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title="Record An Issued Invoice" submit="Record As Issued" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description="Only for an invoice you have already issued to the client outside this app. Enter it exactly as issued; the amounts can't be edited afterwards, only cancelled with a reason.">
       <div className="space-y-1.5">
         <Label htmlFor="inv-client">Client</Label>
@@ -138,15 +138,15 @@ export function RecordInvoiceDialog({ tenantId, today, invoices, onClose }: { te
         </Select>
         {clients.error ? <p role="alert" className="text-xs text-destructive">{friendlyError(clients.error)}</p> : errors.clientId ? <p className="text-xs text-destructive">{errors.clientId}</p> : null}
       </div>
-      <TextField id="inv-number" label="Invoice number" value={form.invoiceNumber} onChange={(v) => set({ invoiceNumber: v })} error={errors.invoiceNumber} hint="As it appears on the invoice. Each number can be recorded once." maxLength={50} />
+      <TextField id="inv-number" label="Invoice Number" value={form.invoiceNumber} onChange={(v) => set({ invoiceNumber: v })} error={errors.invoiceNumber} hint="As it appears on the invoice. Each number can be recorded once." maxLength={50} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField id="inv-issued" label="Issue date" type="date" max={today} value={form.issueDate} onChange={(v) => set({ issueDate: v })} error={errors.issueDate} />
-        <TextField id="inv-due" label="Due date" type="date" value={form.dueDate} onChange={(v) => set({ dueDate: v })} error={errors.dueDate} />
+        <TextField id="inv-issued" label="Issue Date" type="date" max={today} value={form.issueDate} onChange={(v) => set({ issueDate: v })} error={errors.issueDate} />
+        <TextField id="inv-due" label="Due Date" type="date" value={form.dueDate} onChange={(v) => set({ dueDate: v })} error={errors.dueDate} />
       </div>
       <TextField id="inv-gross" label="Gross total, including VAT (£)" inputMode="decimal" value={form.gross} onChange={(v) => set({ gross: v })} error={errors.gross}
         hint={draft ? `The linked draft is ${moneyLine(draftMoney(draft))} (time ${gbp(draft.total_value)}, agreed fee charges ${gbp(draft.fee_total)}, expenses ${gbp(draft.expense_total)}). Type the gross total exactly as it appears on the issued invoice; nothing is filled in for you.` : "The full amount the client has to pay."} />
       <div className="space-y-1.5">
-        <Label htmlFor="inv-draft">Link to a reviewed draft (optional)</Label>
+        <Label htmlFor="inv-draft">Link To A Reviewed Draft (Optional)</Label>
         <Select value={form.draftId || NO_DRAFT} onValueChange={(v) => set({ draftId: v === NO_DRAFT ? "" : v })} disabled={!form.clientId}>
           <SelectTrigger id="inv-draft"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -156,7 +156,7 @@ export function RecordInvoiceDialog({ tenantId, today, invoices, onClose }: { te
         </Select>
         <p className="text-xs text-muted-foreground">{!form.clientId ? "Choose the client first." : linkable.length ? "A linked draft can no longer be voided, so its hours can't be billed twice." : "This client has no reviewed draft waiting to be linked."}</p>
       </div>
-      <TextField id="inv-note" label="Note (optional)" value={form.note} onChange={(v) => set({ note: v })} error={errors.note} maxLength={500} />
+      <TextField id="inv-note" label="Note (Optional)" value={form.note} onChange={(v) => set({ note: v })} error={errors.note} maxLength={500} />
     </FormDialog>
   );
 }
@@ -174,11 +174,11 @@ export function ReceiptDialog({ tenantId, today, invoice, onClose }: { tenantId:
     await recordReceipt(tenantId, invoice, date, checked.amount, note.trim(), requestId);
   }, "Receipt recorded.", onClose);
   return (
-    <FormDialog title={`Record a receipt for ${invoice.invoice_number}`} submit="Record receipt" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={`Record A Receipt For ${invoice.invoice_number}`} submit="Record Receipt" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description={`${invoice.client_name}. ${gbp(invoice.outstanding)} is outstanding of ${gbp(invoice.gross_total)}. Record only money that has actually arrived; a part payment is fine.`}>
-      <TextField id="rc-amount" label="Amount received (£)" inputMode="decimal" value={amount} onChange={setAmount} error={errors.amount} hint={`Up to ${gbp(invoice.outstanding)}.`} />
-      <TextField id="rc-date" label="Date received" type="date" max={today} value={date} onChange={setDate} error={errors.date} />
-      <TextField id="rc-note" label="Note (optional)" value={note} onChange={setNote} maxLength={500} hint="For example the payment reference." />
+      <TextField id="rc-amount" label="Amount Received (£)" inputMode="decimal" value={amount} onChange={setAmount} error={errors.amount} hint={`Up to ${gbp(invoice.outstanding)}.`} />
+      <TextField id="rc-date" label="Date Received" type="date" max={today} value={date} onChange={setDate} error={errors.date} />
+      <TextField id="rc-note" label="Note (Optional)" value={note} onChange={setNote} maxLength={500} hint="For example the payment reference." />
     </FormDialog>
   );
 }
@@ -194,11 +194,11 @@ export function FollowUpDialog({ tenantId, today, invoice, onClose }: { tenantId
     await setFollowUp(tenantId, invoice, date || null, note.trim());
   }, "Follow-up saved.", onClose);
   return (
-    <FormDialog title={`Follow-up for ${invoice.invoice_number}`} submit="Save follow-up" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={`Follow-up For ${invoice.invoice_number}`} submit="Save Follow-up" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description={`${invoice.client_name}, due ${formatDateGB(invoice.due_date)}. The expected date decides which week the forecast shows this money in. These notes stay in this app; nothing is sent to the client.`}>
-      <TextField id="fu-date" label="Expected collection date (optional)" type="date" value={date} onChange={setDate} error={error} hint="Leave empty to use the due date." />
+      <TextField id="fu-date" label="Expected Collection Date (Optional)" type="date" value={date} onChange={setDate} error={error} hint="Leave empty to use the due date." />
       <div className="space-y-1.5">
-        <Label htmlFor="fu-note">Follow-up note</Label>
+        <Label htmlFor="fu-note">Follow-up Note</Label>
         <Textarea id="fu-note" value={note} maxLength={1000} rows={3} onChange={(e) => setNote(e.target.value)} />
       </div>
     </FormDialog>
@@ -223,7 +223,7 @@ export function InvoiceDialog({ tenantId, today, timeZone, invoice, onReceipt, o
           </DialogHeader>
           <StateBadges invoice={invoice} today={today} />
           <dl className="grid grid-cols-3 gap-3 text-sm">
-            <div><dt className="text-xs text-muted-foreground">Gross total</dt><dd className="font-semibold tabular-nums">{gbp(invoice.gross_total)}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Gross Total</dt><dd className="font-semibold tabular-nums">{gbp(invoice.gross_total)}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Received</dt><dd className="font-semibold tabular-nums">{gbp(invoice.received)}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Outstanding</dt><dd className="font-semibold tabular-nums">{live ? gbp(invoice.outstanding) : "—"}</dd></div>
           </dl>
@@ -259,8 +259,8 @@ export function InvoiceDialog({ tenantId, today, timeZone, invoice, onReceipt, o
 
           {live ? (
             <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-              {invoice.outstanding > 0 ? <Button size="sm" onClick={onReceipt}>Record receipt</Button> : null}
-              <Button size="sm" variant="outline" onClick={() => setCancelling(true)}>Cancel this record</Button>
+              {invoice.outstanding > 0 ? <Button size="sm" onClick={onReceipt}>Record Receipt</Button> : null}
+              <Button size="sm" variant="outline" onClick={() => setCancelling(true)}>Cancel This Record</Button>
             </div>
           ) : null}
         </DialogContent>
@@ -285,9 +285,9 @@ function ReverseDialog({ tenantId, today, invoice, receipt, onClose }: { tenantI
     await reverseReceipt(tenantId, receipt.id, invoice.version, date, reason.trim(), requestId);
   }, "Receipt reversed. The original entry is kept.", onClose);
   return (
-    <FormDialog title="Reverse this receipt" submit="Reverse receipt" destructive pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title="Reverse This Receipt" submit="Reverse Receipt" destructive pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description={`${gbp(receipt.amount)} received on ${formatDateGB(receipt.received_on)} against ${invoice.invoice_number}. The amount becomes outstanding again. The original receipt stays in the history with this reversal beside it.`}>
-      <TextField id="rv-date" label="Date of the reversal" type="date" max={today} value={date} onChange={setDate} error={errors.date} hint={`For example the day the payment bounced. Earliest ${formatDateGB(receipt.received_on)}.`} />
+      <TextField id="rv-date" label="Date Of The Reversal" type="date" max={today} value={date} onChange={setDate} error={errors.date} hint={`For example the day the payment bounced. Earliest ${formatDateGB(receipt.received_on)}.`} />
       <TextField id="rv-reason" label="Reason" value={reason} onChange={setReason} error={errors.reason} maxLength={500} />
     </FormDialog>
   );
@@ -303,7 +303,7 @@ function CancelDialog({ tenantId, invoice, onClose, onDone }: { tenantId: string
     await cancelIssuedInvoice(tenantId, invoice, reason.trim());
   }, "Invoice record cancelled and kept in the list.", onDone);
   return (
-    <FormDialog title={`Cancel the record of ${invoice.invoice_number}`} submit="Cancel record" destructive pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={`Cancel The Record Of ${invoice.invoice_number}`} submit="Cancel Record" destructive pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description="Use this when the invoice was entered by mistake or was never issued. It stays in the list as cancelled with your reason. Any receipts must be reversed first. This does not cancel or credit anything in your accounts.">
       <TextField id="cx-reason" label="Reason" value={reason} onChange={setReason} error={error} maxLength={500} />
     </FormDialog>

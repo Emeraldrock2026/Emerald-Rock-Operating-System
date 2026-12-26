@@ -48,7 +48,7 @@ export function Expenses() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={!linked} onClick={() => setEdit("new")}><Plus className="size-4" aria-hidden />New expense</Button>
+        <Button disabled={!linked} onClick={() => setEdit("new")}><Plus className="size-4" aria-hidden />New Expense</Button>
         {admin ? (
           <div className="inline-flex rounded-md border border-input p-0.5" role="group" aria-label="Whose expenses">
             <Button size="sm" variant={all ? "ghost" : "secondary"} aria-pressed={!all} onClick={() => setAll(false)}>Mine</Button>
@@ -56,12 +56,12 @@ export function Expenses() {
           </div>
         ) : null}
         <p className="text-xs text-muted-foreground">Mileage: reimbursed at {rate(r.reimburse)}, recharged to clients at {rate(r.recharge)}.</p>
-        {admin ? <Button variant="outline" size="sm" onClick={() => setRatesOpen(true)}>Set mileage rates</Button> : null}
+        {admin ? <Button variant="outline" size="sm" onClick={() => setRatesOpen(true)}>Set Mileage Rates</Button> : null}
       </div>
       {!me.isLoading && !linked && !all ? <p className="max-w-xl rounded-lg border bg-card p-4 text-sm text-muted-foreground">Expenses are recorded against a person in People. Your login isn't linked to an active person record in this business, so you can't add any.</p> : null}
       <dl className="grid grid-cols-3 gap-3 rounded-lg border bg-card p-4 text-sm" aria-label="Reimbursement totals">
-        <div><dt className="text-muted-foreground">To be reimbursed</dt><dd className="mt-0.5 font-medium tabular-nums">{gbp(totals.due)}</dd></div>
-        <div><dt className="text-muted-foreground">Not yet approved</dt><dd className="mt-0.5 font-medium tabular-nums">{gbp(totals.pending)}</dd></div>
+        <div><dt className="text-muted-foreground">To Be Reimbursed</dt><dd className="mt-0.5 font-medium tabular-nums">{gbp(totals.due)}</dd></div>
+        <div><dt className="text-muted-foreground">Not Yet Approved</dt><dd className="mt-0.5 font-medium tabular-nums">{gbp(totals.pending)}</dd></div>
         <div><dt className="text-muted-foreground">Reimbursed</dt><dd className="mt-0.5 font-medium tabular-nums">{gbp(totals.paid)}</dd></div>
       </dl>
       {list.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p>
@@ -109,29 +109,29 @@ function ExpenseCard({ e, own, admin, projectLabel, onEdit, onPay }: { e: Expens
         <StatusBadge tone={TONE[e.status]}>{EXPENSE_STATUS_LABEL[e.status]}</StatusBadge>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-        <div><dt className="text-xs text-muted-foreground">{e.paid_by === "company" ? "Paid by the company" : "Paid by the person"}</dt><dd className="tabular-nums">{gbp(e.cost_amount)}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">VAT in that</dt><dd className="tabular-nums">{e.vat_amount === null ? "Not stated" : gbp(e.vat_amount)}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Reimburse to the person</dt><dd className="tabular-nums">{e.paid_by === "company" ? "Nothing" : gbp(e.reimburse_amount)}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Recharge to the client</dt><dd className="tabular-nums">{!e.rechargeable ? "Not recharged" : e.recharge_amount === null ? "Amount not set" : `${gbp(e.recharge_amount)} excl. VAT`}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">{e.paid_by === "company" ? "Paid By The Company" : "Paid By The Person"}</dt><dd className="tabular-nums">{gbp(e.cost_amount)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">VAT In That</dt><dd className="tabular-nums">{e.vat_amount === null ? "Not stated" : gbp(e.vat_amount)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Reimburse To The Person</dt><dd className="tabular-nums">{e.paid_by === "company" ? "Nothing" : gbp(e.reimburse_amount)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Recharge To The Client</dt><dd className="tabular-nums">{!e.rechargeable ? "Not recharged" : e.recharge_amount === null ? "Amount not set" : `${gbp(e.recharge_amount)} excl. VAT`}</dd></div>
       </dl>
       {e.status === "returned" && e.return_reason ? <p role="status" className="mt-3 rounded-md border border-warning bg-warning-surface p-3 text-sm text-warning-foreground">Returned: {e.return_reason}</p> : null}
       {own && e.private_note ? <p className="mt-2 text-xs text-muted-foreground">Private note: {e.private_note}</p> : null}
       <p className="mt-2 text-xs text-muted-foreground">{state === "paid" ? paidOnText(e) : REIMBURSEMENT_LABEL[state]}{e.self_approved ? " · Self-approved by the owner" : ""}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {e.receipt_path ? <Button variant="outline" size="sm" onClick={() => void openReceipt(e.receipt_path!)}><Paperclip className="size-4" aria-hidden />Open receipt</Button> : <span className="text-xs text-muted-foreground">No receipt attached</span>}
+        {e.receipt_path ? <Button variant="outline" size="sm" onClick={() => void openReceipt(e.receipt_path!)}><Paperclip className="size-4" aria-hidden />Open Receipt</Button> : <span className="text-xs text-muted-foreground">No receipt attached</span>}
         {editable ? (
           <>
             <input ref={photo} type="file" accept="image/jpeg,image/png" capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={(ev) => choose(ev.target.files?.[0])} />
             <input ref={file} type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" tabIndex={-1} aria-hidden onChange={(ev) => choose(ev.target.files?.[0])} />
-            <Button variant="outline" size="sm" disabled={attach.isPending} onClick={() => photo.current?.click()}><Camera className="size-4" aria-hidden />Take photo</Button>
-            <Button variant="outline" size="sm" disabled={attach.isPending} onClick={() => file.current?.click()}><FileText className="size-4" aria-hidden />{e.receipt_path ? "Replace file" : "Choose file"}</Button>
+            <Button variant="outline" size="sm" disabled={attach.isPending} onClick={() => photo.current?.click()}><Camera className="size-4" aria-hidden />Take Photo</Button>
+            <Button variant="outline" size="sm" disabled={attach.isPending} onClick={() => file.current?.click()}><FileText className="size-4" aria-hidden />{e.receipt_path ? "Replace File" : "Choose File"}</Button>
             <Button variant="outline" size="sm" onClick={onEdit}>Edit</Button>
-            <Button size="sm" disabled={submit.isPending} onClick={() => submit.mutate()}>{e.status === "returned" ? "Resubmit" : "Submit for approval"}</Button>
-            {e.status === "draft" && !e.submitted_at ? <Button variant="ghost" size="sm" disabled={remove.isPending} onClick={() => remove.mutate()}>Delete draft</Button> : null}
+            <Button size="sm" disabled={submit.isPending} onClick={() => submit.mutate()}>{e.status === "returned" ? "Resubmit" : "Submit For Approval"}</Button>
+            {e.status === "draft" && !e.submitted_at ? <Button variant="ghost" size="sm" disabled={remove.isPending} onClick={() => remove.mutate()}>Delete Draft</Button> : null}
           </>
         ) : null}
-        {own && e.status === "submitted" ? <Button variant="outline" size="sm" disabled={recall.isPending} onClick={() => recall.mutate()}>Recall to draft</Button> : null}
-        {admin && (state === "due" || state === "paid") ? <Button variant="outline" size="sm" onClick={onPay}>{state === "due" ? "Record reimbursement" : "Withdraw reimbursement"}</Button> : null}
+        {own && e.status === "submitted" ? <Button variant="outline" size="sm" disabled={recall.isPending} onClick={() => recall.mutate()}>Recall To Draft</Button> : null}
+        {admin && (state === "due" || state === "paid") ? <Button variant="outline" size="sm" onClick={onPay}>{state === "due" ? "Record Reimbursement" : "Withdraw Reimbursement"}</Button> : null}
       </div>
     </li>
   );
@@ -153,7 +153,7 @@ function ExpenseDialog({ existing, today, rates, onClose }: { existing: Expense 
   const miles = parseMiles(f.miles);
   const cost = parseMoney(f.cost);
   return (
-    <FormDialog title={existing ? "Edit expense" : "New expense"} description="Saved as a draft. Nothing is paid or charged until it is approved." submit="Save draft" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormDialog title={existing ? "Edit Expense" : "New Expense"} description="Saved as a draft. Nothing is paid or charged until it is approved." submit="Save Draft" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField id="ex-date" label="Date" type="date" max={today} value={f.expense_date} onChange={(v) => set("expense_date", v)} error={errors.expense_date} />
         <div className="space-y-1.5">
@@ -199,12 +199,12 @@ function ExpenseDialog({ existing, today, rates, onClose }: { existing: Expense 
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField id="ex-cost" label="Amount paid (£, including any VAT)" inputMode="decimal" value={f.cost} onChange={(v) => set("cost", v)} error={errors.cost} />
-            <TextField id="ex-vat" label="VAT in that (£)" inputMode="decimal" value={f.vat} onChange={(v) => set("vat", v)} error={errors.vat} hint="Leave empty if the receipt doesn't show VAT. Nothing is assumed." />
+            <TextField id="ex-vat" label="VAT In That (£)" inputMode="decimal" value={f.vat} onChange={(v) => set("vat", v)} error={errors.vat} hint="Leave empty if the receipt doesn't show VAT. Nothing is assumed." />
           </div>
-          {f.paid_by === "employee" ? <TextField id="ex-reimb" label="Amount to reimburse (£)" inputMode="decimal" value={f.reimburse} onChange={(v) => set("reimburse", v)} error={errors.reimburse} hint={`Leave empty to claim the full amount${cost !== null ? ` (${gbp(cost)})` : ""}.`} /> : null}
+          {f.paid_by === "employee" ? <TextField id="ex-reimb" label="Amount To Reimburse (£)" inputMode="decimal" value={f.reimburse} onChange={(v) => set("reimburse", v)} error={errors.reimburse} hint={`Leave empty to claim the full amount${cost !== null ? ` (${gbp(cost)})` : ""}.`} /> : null}
         </>
       )}
-      {f.project_id ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={f.rechargeable} onChange={(e) => set("rechargeable", e.target.checked)} />Recharge this to the client</label> : null}
+      {f.project_id ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={f.rechargeable} onChange={(e) => set("rechargeable", e.target.checked)} />Recharge This To The Client</label> : null}
       {f.rechargeable && !f.mileage ? <TextField id="ex-rech" label="Recharge to the client (£, excluding VAT)" inputMode="decimal" value={f.recharge} onChange={(v) => set("recharge", v)} error={errors.recharge} hint="Leave empty for the approver to set." /> : null}
       <div className="space-y-1.5">
         <Label htmlFor="ex-note">Private note (never shown to clients or line managers)</Label>
@@ -225,9 +225,9 @@ function RatesDialog({ rates, onClose }: { rates: MileageRates; onClose: () => v
     await setMileageRates(tenantId, x, y, rates.version);
   }, "Mileage rates saved. They apply to mileage saved from now on.", onClose);
   return (
-    <FormDialog title="Mileage rates" description="Typed by you. No rate or tax treatment is assumed; existing claims keep the rate they were saved with." submit="Save rates" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormDialog title="Mileage Rates" description="Typed by you. No rate or tax treatment is assumed; existing claims keep the rate they were saved with." submit="Save Rates" pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}>
       <TextField id="mr-a" label="Reimbursed to the person (£ a mile)" inputMode="decimal" value={a} onChange={setA} hint="Empty = not set; mileage can't be claimed until it is." />
-      <TextField id="mr-b" label="Recharged to clients (£ a mile)" inputMode="decimal" value={b} onChange={setB} hint="Empty = not set; the approver types the recharge." />
+      <TextField id="mr-b" label="Recharged To Clients (£ A Mile)" inputMode="decimal" value={b} onChange={setB} hint="Empty = not set; the approver types the recharge." />
     </FormDialog>
   );
 }
@@ -239,10 +239,10 @@ function ReimburseDialog({ e, today, onClose }: { e: Expense; today: string; onC
   const [ref, setRef] = useState("");
   const save = useExpenseAction(() => setReimbursed(tenantId, e, undo ? null : date, ref.trim()), undo ? "Reimbursement withdrawn." : "Reimbursement recorded.", onClose);
   return (
-    <FormDialog title={undo ? "Withdraw reimbursement" : "Record reimbursement"} submit={undo ? "Withdraw" : "Record"} destructive={undo} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title={undo ? "Withdraw Reimbursement" : "Record Reimbursement"} submit={undo ? "Withdraw" : "Record"} destructive={undo} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description={undo ? `This records that ${gbp(e.reimburse_amount)} was not in fact paid. The history is kept.` : `Record that ${gbp(e.reimburse_amount)} has been paid to the person. No payment is made from here.`}>
-      {undo ? null : <TextField id="rb-date" label="Paid on" type="date" max={today} value={date} onChange={setDate} />}
-      <TextField id="rb-ref" label={undo ? "Reason" : "Payment reference (optional)"} value={ref} maxLength={200} onChange={setRef} />
+      {undo ? null : <TextField id="rb-date" label="Paid On" type="date" max={today} value={date} onChange={setDate} />}
+      <TextField id="rb-ref" label={undo ? "Reason" : "Payment Reference (Optional)"} value={ref} maxLength={200} onChange={setRef} />
     </FormDialog>
   );
 }

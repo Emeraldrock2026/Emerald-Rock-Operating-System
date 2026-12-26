@@ -31,12 +31,12 @@ function AbsencePage() {
   const navigate = Route.useNavigate();
   // The same gate as My Space: an active member. Who is listed, and whether a reason kind comes back, is decided by the database.
   const allowed = ctx.access ? can(ctx.access, "hr.own") || can(ctx.access, "hr.admin") : false;
-  if (!allowed) return <NotPermitted title="Leave & absence isn't available">Your access to this business isn't active, so there's nothing to show here.</NotPermitted>;
+  if (!allowed) return <NotPermitted title="Leave & Absence Isn't Available">Your access to this business isn't active, so there's nothing to show here.</NotPermitted>;
   const today = todayIn(ctx.tenant?.timezone ?? "Europe/London");
   return (
     <div className="max-w-[80rem]">
       <PageHeader
-        title="Leave & absence"
+        title="Leave & Absence"
         description="Who is off and when. Holiday is requested and sickness reported in My Space; this calendar only shows them."
         breadcrumb={<><Link to="/t/$tenantId/people" params={{ tenantId }} className="underline-offset-4 hover:underline">People</Link> / Leave &amp; absence</>}
       />

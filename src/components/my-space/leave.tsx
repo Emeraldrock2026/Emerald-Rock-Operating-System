@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatDateGB, isDateOnly } from "@/lib/domain/dates";
 import { dayLabelGB } from "@/lib/domain/home";
 import { LEAVE_PROBLEM_TEXT, leaveActions, leaveBalance, leaveRequestCheck } from "@/lib/domain/my-space";
+import { daysText, defaultLeavePeriod, fullDayHours, hoursAsDays, LEAVE_DEFAULT, LEAVE_POLICY_NOTES, nextOpenLeaveYear } from "@/lib/domain/leave-days";
 import { closuresQuery, leaveConflictsQuery } from "@/lib/calendar-data";
 import { closedDays } from "@/lib/domain/calendar";
 import { leaveQuery } from "@/lib/my-space-data";
@@ -40,15 +41,21 @@ export function LeaveSection({ v }: { v: Viewer }) {
     checked(await supabase.from("leave_periods").update({ entitlement_hours: a.entitlement_hours }).eq("id", a.id).eq("version", a.version).select("id")), "Entitlement updated.");
   const reason = (what: string) => (window.prompt(`Reason for ${what} (required):`) ?? "").trim();
   const own = patterns.data?.get(v.employee.id) ?? [];
+  // Days are the same hours shown at this person's full working day; nothing is stored in days.
+  const dayHours = fullDayHours(own, v.today);
+  const asDays = (hours: number) => { const d = hoursAsDays(hours, dayHours); return d === null ? "" : ` (${daysText(d)})`; };
+  const [draft, setDraft] = useState({ starts_on: "", ends_on: "", hours: "", note: "" });
+  const [suggested, setSuggested] = useState<string | null>(null);
 
   return (
     <div className="space-y-4">
-      <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"><span className="font-medium">How leave is counted.</span> Leave is counted in hours from {v.isSelf ? "your" : "this person's"} working pattern on each day requested. Days with no working hours cost nothing. {HOLIDAY_NOTE}</p>
+      <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"><span className="font-medium">How leave is counted.</span> Leave is counted in hours from {v.isSelf ? "your" : "this person's"} working pattern on each day requested{dayHours ? `, and shown in days at a full working day of ${dayHours} h` : ""}. Days with no working hours cost nothing. {HOLIDAY_NOTE}</p>
+      <p role="note" className="rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"><span className="font-medium">Full days only for now.</span> Morning (AM) and afternoon (PM) half days can't be requested yet: recording them needs a change to how leave is stored, which is waiting for approval. Until then each requested working day counts as a full day.</p>
       <Load q={q} what="Annual leave">{({ periods, requests }) => (
         <>
-          <LeaveSummaryCard v={v} periods={periods} requests={requests} />
+          <LeaveSummaryCard v={v} periods={periods} requests={requests} dayHours={dayHours} />
           <section aria-labelledby="lp-h" className={`${CARD} space-y-3`}>
-            <h3 id="lp-h" className={H3}>Leave periods and entitlement</h3>
+            <h3 id="lp-h" className={H3}>Leave Periods And Entitlement</h3>
             {periods.length === 0 ? <p className="text-sm text-muted-foreground">No leave period has been set, so no allowance is assumed and leave can't be requested yet.{v.isAdmin ? "" : " Ask an Owner/Admin to set one."}</p> : (
               <ul className="divide-y divide-border">
                 {periods.map((p) => {
@@ -56,11 +63,11 @@ export function LeaveSection({ v }: { v: Viewer }) {
                   return (
                     <li key={p.id} className="space-y-1 py-3 text-sm" aria-label={`Leave period ${formatDateGB(p.starts_on)} to ${formatDateGB(p.ends_on)}`}>
                       <p className="font-medium text-foreground"><span className="font-mono">{formatDateGB(p.starts_on)}</span> – <span className="font-mono">{formatDateGB(p.ends_on)}</span>{p.note ? <span className="font-normal text-muted-foreground"> · {p.note}</span> : null}</p>
-                      <p className="font-mono text-foreground">{b.entitlement} h entitlement − {b.booked} h booked − {b.pending} h pending = <span className={b.remaining < 0 ? "font-semibold text-destructive" : "font-semibold"}>{b.remaining} h remaining</span></p>
+                      <p className="font-mono text-foreground">{b.entitlement} h{asDays(b.entitlement)} entitlement − {b.booked} h booked − {b.pending} h pending = <span className={b.remaining < 0 ? "font-semibold text-destructive" : "font-semibold"}>{b.remaining} h{asDays(b.remaining)} remaining</span></p>
                       {v.isAdmin ? (
                         <form key={p.version} className="flex flex-wrap items-end gap-2 pt-1" aria-label="Change entitlement" onSubmit={(e) => { e.preventDefault(); const h = Number(text(new FormData(e.currentTarget), "hours")); if (h >= 0) setHours.mutate({ id: p.id, version: p.version, entitlement_hours: h }); }}>
-                          <Field id={`eh-${p.id}`} label="Entitlement (hours)"><Input id={`eh-${p.id}`} name="hours" type="number" min={0} max={5000} step={0.25} defaultValue={p.entitlement_hours} required className="w-32 font-mono" /></Field>
-                          <Button type="submit" variant="outline" size="sm" disabled={setHours.isPending}>Update entitlement</Button>
+                          <Field id={`eh-${p.id}`} label="Entitlement (Hours)"><Input id={`eh-${p.id}`} name="hours" type="number" min={0} max={5000} step={0.25} defaultValue={p.entitlement_hours} required className="w-32 font-mono" /></Field>
+                          <Button type="submit" variant="outline" size="sm" disabled={setHours.isPending}>Update Entitlement</Button>
                         </form>
                       ) : null}
                     </li>
@@ -69,16 +76,30 @@ export function LeaveSection({ v }: { v: Viewer }) {
               </ul>
             )}
             {v.isAdmin ? (
-              <form className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-[11rem_11rem_9rem_minmax(0,1fr)_auto] lg:items-end" aria-label="Add leave period" onSubmit={(e) => {
-                e.preventDefault(); const f = new FormData(e.currentTarget); const s = text(f, "starts_on"); const en = text(f, "ends_on"); const h = text(f, "hours");
-                if (isDateOnly(s) && isDateOnly(en) && en >= s && h !== "" && Number(h) >= 0) { addPeriod.mutate({ starts_on: s, ends_on: en, entitlement_hours: Number(h), note: text(f, "note") }); e.currentTarget.reset(); }
-              }}>
-                <Field id="lp-s" label="Period starts"><Input id="lp-s" name="starts_on" type="date" required /></Field>
-                <Field id="lp-e" label="Period ends"><Input id="lp-e" name="ends_on" type="date" required /></Field>
-                <Field id="lp-h2" label="Entitlement (hours)"><Input id="lp-h2" name="hours" type="number" min={0} max={5000} step={0.25} required className="font-mono" /></Field>
-                <Field id="lp-n" label="Note (optional)"><Input id="lp-n" name="note" maxLength={1000} /></Field>
-                <Button type="submit" disabled={addPeriod.isPending}>Add period</Button>
-              </form>
+              <div className="space-y-3 border-t border-border pt-3">
+                <div className="rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground">
+                  <p><span className="font-medium">Standard allowance: {LEAVE_DEFAULT.days} days for a full-time full year, 1 January to 31 December.</span> It is only a starting point for a new period: nothing is added until you press Add Period, and existing periods, entitlements and balances are never changed by it.</p>
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">{LEAVE_POLICY_NOTES.map((n) => <li key={n}>{n}</li>)}</ul>
+                  <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => {
+                    const d = defaultLeavePeriod(nextOpenLeaveYear(Number(v.today.slice(0, 4)), periods), own);
+                    setDraft((f) => ({ ...f, starts_on: d.starts_on, ends_on: d.ends_on, hours: d.entitlement_hours === null ? "" : String(d.entitlement_hours) }));
+                    setSuggested(d.reason === "ok" ? `Filled in ${d.days} days at ${d.dayHours} h a day = ${d.entitlement_hours} h. Check it against the contract before adding.`
+                      : d.reason === "not_full_time" ? "Dates filled in. This person's working pattern is part time, so no hours are suggested: enter the agreed entitlement."
+                      : "Dates filled in. No working hours are set for this person, so no hours are suggested: enter the agreed entitlement.");
+                  }}>Use Standard Allowance</Button>
+                  {suggested ? <p role="status" className="mt-2 text-xs text-foreground">{suggested}</p> : null}
+                </div>
+                <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[11rem_11rem_9rem_minmax(0,1fr)_auto] lg:items-end" aria-label="Add leave period" onSubmit={(e) => {
+                  e.preventDefault(); const { starts_on: st, ends_on: en, hours: h, note: n } = draft;
+                  if (isDateOnly(st) && isDateOnly(en) && en >= st && h !== "" && Number(h) >= 0) { addPeriod.mutate({ starts_on: st, ends_on: en, entitlement_hours: Number(h), note: n.trim() }); setDraft({ starts_on: "", ends_on: "", hours: "", note: "" }); setSuggested(null); }
+                }}>
+                  <Field id="lp-s" label="Period Starts"><Input id="lp-s" name="starts_on" type="date" required value={draft.starts_on} onChange={(e) => setDraft((f) => ({ ...f, starts_on: e.target.value }))} /></Field>
+                  <Field id="lp-e" label="Period Ends"><Input id="lp-e" name="ends_on" type="date" required value={draft.ends_on} onChange={(e) => setDraft((f) => ({ ...f, ends_on: e.target.value }))} /></Field>
+                  <Field id="lp-h2" label="Entitlement (Hours)"><Input id="lp-h2" name="hours" type="number" min={0} max={5000} step={0.25} required className="font-mono" value={draft.hours} onChange={(e) => setDraft((f) => ({ ...f, hours: e.target.value }))} /></Field>
+                  <Field id="lp-n" label="Note (Optional)"><Input id="lp-n" name="note" maxLength={1000} value={draft.note} onChange={(e) => setDraft((f) => ({ ...f, note: e.target.value }))} /></Field>
+                  <Button type="submit" disabled={addPeriod.isPending}>Add Period</Button>
+                </form>
+              </div>
             ) : null}
           </section>
 
@@ -87,19 +108,19 @@ export function LeaveSection({ v }: { v: Viewer }) {
             const check = from && to && closures.data ? leaveRequestCheck({ from, to, periods, requests, patterns: own, closed: closedDays(closures.data, from, to) }) : null;
             return (
               <form id="request-leave" className={`${CARD} scroll-mt-24 space-y-3`} aria-label="Request leave" onSubmit={(e) => { e.preventDefault(); if (check && !check.problem && !sick) request.mutate(); }}>
-                <h3 className={H3}>Request leave</h3>
+                <h3 className={H3}>Request Leave</h3>
                 <div className="grid gap-3 sm:grid-cols-[11rem_11rem_minmax(0,1fr)]">
-                  <Field id="lr-f" label="First day"><Input id="lr-f" type="date" required value={from} onChange={(e) => { setFrom(e.target.value); if (!to) setTo(e.target.value); }} /></Field>
-                  <Field id="lr-t" label="Last day"><Input id="lr-t" type="date" required value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-                  <Field id="lr-n" label="Note (optional)"><Input id="lr-n" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+                  <Field id="lr-f" label="First Day"><Input id="lr-f" type="date" required value={from} onChange={(e) => { setFrom(e.target.value); if (!to) setTo(e.target.value); }} /></Field>
+                  <Field id="lr-t" label="Last Day"><Input id="lr-t" type="date" required value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+                  <Field id="lr-n" label="Note (Optional)"><Input id="lr-n" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
                 </div>
                 {patterns.error || closures.error ? <p role="alert" className="text-sm text-destructive">Your working hours or the working calendar didn't load, so the request can't be counted here.</p>
                   : !patterns.data || !closures.data ? <p className="text-sm text-muted-foreground">Loading your working hours…</p>
                   : sick ? <p role="alert" className="text-sm text-destructive">Sickness is recorded for {rangeGB(sick.starts_on, sick.ends_on)}. Holiday can't be requested over it: change or cancel that sickness record below first if it is wrong.</p>
                   : check?.problem ? <p role="alert" className="text-sm text-destructive">{LEAVE_PROBLEM_TEXT[check.problem]}{check.problem === "overbooked" ? ` It needs ${check.hours} h.` : ""}</p>
-                  : check ? <p role="status" className="text-sm text-foreground">This request is <span className="font-mono font-semibold">{check.hours} h</span>: {check.days.map((d) => `${dayLabelGB(d.date)} ${d.hours} h`).join(", ")}. <span className="font-mono">{check.remainingAfter} h</span> would remain in the period.{check.closed.length ? ` Left out as closure days: ${check.closed.map((d) => `${dayLabelGB(d.date)} (${d.name})`).join(", ")}.` : ""}</p>
+                  : check ? <p role="status" className="text-sm text-foreground">This request is <span className="font-mono font-semibold">{check.hours} h</span> ({daysText(check.days.length)}, each a full day): {check.days.map((d) => `${dayLabelGB(d.date)} ${d.hours} h`).join(", ")}. <span className="font-mono">{check.remainingAfter} h{check.remainingAfter === null ? "" : asDays(check.remainingAfter)}</span> would remain in the period.{check.closed.length ? ` Left out as closure days: ${check.closed.map((d) => `${dayLabelGB(d.date)} (${d.name})`).join(", ")}.` : ""}</p>
                   : <p className={HINT}>Choose dates to see how many hours the request uses.</p>}
-                <Button type="submit" disabled={request.isPending || !check || !!check.problem || !!sick || !patterns.data || !closures.data}>{request.isPending ? "Sending…" : "Request leave"}</Button>
+                <Button type="submit" disabled={request.isPending || !check || !!check.problem || !!sick || !patterns.data || !closures.data}>{request.isPending ? "Sending…" : "Request Leave"}</Button>
               </form>
             );
           })() : null}
@@ -114,7 +135,7 @@ export function LeaveSection({ v }: { v: Viewer }) {
                   return (
                     <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-2.5 text-sm">
                       <div className="min-w-0">
-                        <p className="text-foreground"><span className="font-mono">{formatDateGB(r.starts_on)}</span> – <span className="font-mono">{formatDateGB(r.ends_on)}</span> · <span className="font-mono">{r.hours} h</span> · <span className="font-medium">{STATUS[r.status]}</span></p>
+                        <p className="text-foreground"><span className="font-mono">{formatDateGB(r.starts_on)}</span> – <span className="font-mono">{formatDateGB(r.ends_on)}</span> · <span className="font-mono">{r.hours} h{asDays(r.hours)}</span> · <span className="font-medium">{STATUS[r.status]}</span></p>
                         {r.note ? <p className="break-words text-xs text-muted-foreground">Note: {r.note}</p> : null}
                         {r.decision_note ? <p className="break-words text-xs text-muted-foreground">Reason: {r.decision_note}</p> : null}
                         {flagged.length ? <p role="status" className="text-xs font-medium text-warning-foreground">Counts {Math.round(flagged.reduce((n, c) => n + c.hours, 0) * 100) / 100} h on {flagged.map((c) => `${dayLabelGB(c.day)} (${c.closure})`).join(", ")}, now a closure day. Nothing has been changed; an Owner/Admin can take it out in Settings → Working calendar.</p> : null}
@@ -126,7 +147,7 @@ export function LeaveSection({ v }: { v: Viewer }) {
                           <Button type="button" size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, version: r.version, approve: true, note: "" })}>Approve</Button>
                           <Button type="button" variant="outline" size="sm" disabled={decide.isPending} onClick={() => { const n = reason("declining"); if (n) decide.mutate({ id: r.id, version: r.version, approve: false, note: n }); }}>Decline</Button>
                         </> : null}
-                        {can.cancel ? <Button type="button" variant="outline" size="sm" disabled={cancel.isPending} onClick={() => { const n = reason("cancelling this booked leave"); if (n) cancel.mutate({ id: r.id, version: r.version, note: n }); }}>Cancel leave</Button> : null}
+                        {can.cancel ? <Button type="button" variant="outline" size="sm" disabled={cancel.isPending} onClick={() => { const n = reason("cancelling this booked leave"); if (n) cancel.mutate({ id: r.id, version: r.version, note: n }); }}>Cancel Leave</Button> : null}
                       </div>
                     </li>
                   );

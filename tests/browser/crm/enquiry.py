@@ -80,21 +80,21 @@ async def main():
         main_=page.get_by_role("main")
         try:
             # 1. A new enquiry with a brand-new client and contact: refusals explained, sector and service asked for, reference issued by the server step
-            await page.goto(f"{B}/t/{T}/opportunities"); await main_.get_by_role("button",name="New enquiry").click(timeout=60000)
-            d=page.get_by_role("dialog",name="New enquiry"); await expect(d.get_by_role("button",name="New contact")).to_be_disabled()
-            await d.get_by_role("button",name="New client").click()
+            await page.goto(f"{B}/t/{T}/opportunities"); await main_.get_by_role("button",name="New Projects").click(timeout=60000)
+            d=page.get_by_role("dialog",name="New Enquiry"); await expect(d.get_by_role("button",name="New Contact")).to_be_disabled()
+            await d.get_by_role("button",name="New Client").click()
             mk.fail["clients"]={"code":"23505","message":'duplicate key value violates unique constraint "clients_tenant_name_idx"',"details":None,"hint":None}
-            await d.get_by_label("Name").fill("ZZ Harbour Homes"); await d.get_by_role("button",name="Add client").click()
+            await d.get_by_label("Name").fill("ZZ Harbour Homes"); await d.get_by_role("button",name="Add Client").click()
             await expect(d.get_by_role("alert")).to_contain_text("A client with that name already exists."); mk.fail.clear()
-            await d.get_by_label("Name").fill("ZZ Quick Client"); await d.get_by_role("button",name="Add client").click()
+            await d.get_by_label("Name").fill("ZZ Quick Client"); await d.get_by_role("button",name="Add Client").click()
             await expect(d.locator("#opp-client option:checked")).to_have_text("ZZ Quick Client", timeout=15000); cid=mk.clients[-1]["id"]
-            await d.get_by_role("button",name="New contact").click(); await d.get_by_label("Name").fill("ZZ New Contact"); await d.get_by_label("Email (optional)").fill("bad@nowhere")
-            await d.get_by_role("button",name="Add contact").click(); await expect(d.get_by_role("alert")).to_contain_text("full email address"); assert not mk.called("client_contacts")
-            await d.get_by_label("Email (optional)").fill("zz@example.com"); await d.get_by_label("Email (optional)").press("Enter")
+            await d.get_by_role("button",name="New Contact").click(); await d.get_by_label("Name").fill("ZZ New Contact"); await d.get_by_label("Email (Optional)").fill("bad@nowhere")
+            await d.get_by_role("button",name="Add Contact").click(); await expect(d.get_by_role("alert")).to_contain_text("full email address"); assert not mk.called("client_contacts")
+            await d.get_by_label("Email (Optional)").fill("zz@example.com"); await d.get_by_label("Email (Optional)").press("Enter")
             await expect(d.locator("#opp-contact option:checked")).to_have_text("ZZ New Contact", timeout=15000); kid=mk.contacts[-1]["id"]
             assert mk.called("client_contacts")[-1]["client_id"]==cid and not mk.called("receive_enquiry")
             passed("a new client and contact are added from the form; a duplicate name and a bad email are explained and nothing else is saved")
-            add=d.get_by_role("button",name="Log enquiry",exact=True)
+            add=d.get_by_role("button",name="Log Enquiry",exact=True)
             await add.click(); await expect(d.get_by_text("Give the opportunity a title.")).to_be_visible()
             await d.get_by_label("Title").fill("ZZ quick tender"); await add.click()
             await expect(d.get_by_text("Choose a sector.")).to_be_visible(); await expect(d.get_by_text("Choose a service.")).to_be_visible(); assert not mk.called("receive_enquiry")
@@ -107,26 +107,26 @@ async def main():
             await expect(page.get_by_role("list",name="Opportunities").get_by_text("ZZ Quick Client")).to_be_visible(timeout=15000); new=mk.opps[0]["id"]
             passed("a new enquiry needs a title, sector and service, shows a refusal in plain words, retries with the same request, and is logged with its reference in one step")
             # 2. Proposal: chooser, prefilled editor, draft save, preview PDF made in the browser, resume
-            await main_.get_by_role("button",name="Create proposal").click(); ch=page.get_by_role("dialog")
+            await main_.get_by_role("button",name="Create Proposal").click(); ch=page.get_by_role("dialog")
             await expect(ch.get_by_role("link",name="Start proposal: ZZ Dock road tender")).to_be_visible(); await ch.get_by_role("link",name="Start proposal: ZZ quick tender").click()
             await expect(page).to_have_url(re.compile(f"/opportunities/{new}/proposal$"),timeout=20000)
-            await expect(page.get_by_role("region",name="Opportunity")).to_contain_text("ZZ Quick Client · ZZ New Contact",timeout=30000); await expect(page.get_by_label("For the attention of (optional)")).to_have_value("ZZ New Contact")
+            await expect(page.get_by_role("region",name="Opportunity")).to_contain_text("ZZ Quick Client · ZZ New Contact",timeout=30000); await expect(page.get_by_label("For The Attention Of (Optional)")).to_have_value("ZZ New Contact")
             # Every new proposal starts on the fee schedule: no manual fee lines and no separate tender steps to choose instead.
             sch=page.get_by_role("region",name="Fee schedule"); await expect(sch.get_by_role("listitem",name="Stage 0 – Contractual engagement and project set-up")).to_have_count(1)
             for gone in ["Add fee line","Use ERC tender planning steps","Go back to manual fee lines","Use the fee schedule (set-up, stages and total hours)"]: await expect(page.get_by_role("button",name=gone)).to_have_count(0)
-            await expect(sch.get_by_label("Total hours (includes 2 set-up hours)")).to_have_value("2"); await expect(sch.get_by_label("Agreed hourly rate (£)")).to_have_value("0.00"); await expect(sch.get_by_label("Mileage (pence per mile)")).to_have_value("55")
-            await expect(sch.get_by_label("Invoices")).to_have_value("last_thursday"); await expect(page.get_by_label("VAT rate (%)")).to_have_value("20")
-            await page.get_by_label("Project summary (optional)").fill("ZZ tender programme and narrative")
-            await page.get_by_role("button",name="Save draft").click(); await expect(page.get_by_text("Draft saved. Nothing has been sent.")).to_be_visible(timeout=15000)
-            await expect(page.get_by_role("button",name="Save draft")).to_be_disabled(); assert len(mk.called("save_proposal_draft"))==1 and mk.called("save_proposal_draft")[0]["_opportunity"]==new
+            await expect(sch.get_by_label("Total Hours (Includes 2 Set-up Hours)")).to_have_value("2"); await expect(sch.get_by_label("Agreed Hourly Rate (£)")).to_have_value("0.00"); await expect(sch.get_by_label("Mileage (Pence Per Mile)")).to_have_value("55")
+            await expect(sch.get_by_label("Invoices")).to_have_value("last_thursday"); await expect(page.get_by_label("VAT Rate (%)")).to_have_value("20")
+            await page.get_by_label("Project Summary (Optional)").fill("ZZ tender programme and narrative")
+            await page.get_by_role("button",name="Save Draft").click(); await expect(page.get_by_text("Draft saved. Nothing has been sent.")).to_be_visible(timeout=15000)
+            await expect(page.get_by_role("button",name="Save Draft")).to_be_disabled(); assert len(mk.called("save_proposal_draft"))==1 and mk.called("save_proposal_draft")[0]["_opportunity"]==new
             c0=mk.called("save_proposal_draft")[0]["_content"]
             assert c0["lines"]==[{"description":"Stage 0 – Contractual engagement and project set-up","kind":"time","qty":200,"rate":0}] and c0["commission"]["terms"]["mileage_pence"]==55 and c0["commission"]["terms"]["invoice"]=="last_thursday" and c0["vat_rate"]==2000 and "tender" not in c0 and "_step" not in mk.called("save_proposal_draft")[0], c0
-            await page.get_by_role("button",name="Preview draft PDF").click(); dl=page.get_by_role("dialog"); await expect(dl).to_be_visible(timeout=30000)
-            async with page.expect_download() as di: await dl.get_by_role("link",name="Download draft PDF").click()
+            await page.get_by_role("button",name="Preview Draft PDF").click(); dl=page.get_by_role("dialog"); await expect(dl).to_be_visible(timeout=30000)
+            async with page.expect_download() as di: await dl.get_by_role("link",name="Download Draft PDF").click()
             f=await di.value; assert os.path.getsize(await f.path())>1000 and f.suggested_filename.lower().endswith(".pdf")
-            await page.goto(f"{B}/t/{T}/opportunities"); await main_.get_by_role("button",name="Create proposal").click(timeout=60000)
+            await page.goto(f"{B}/t/{T}/opportunities"); await main_.get_by_role("button",name="Create Proposal").click(timeout=60000)
             await page.get_by_role("dialog").get_by_role("link",name="Resume draft: ZZ quick tender").click()
-            await expect(page.get_by_label("Project summary (optional)")).to_have_value("ZZ tender programme and narrative",timeout=30000)
+            await expect(page.get_by_label("Project Summary (Optional)")).to_have_value("ZZ tender programme and narrative",timeout=30000)
             passed("the proposal editor opens prefilled, saves a draft once, makes a preview PDF in the browser and resumes the saved draft")
             # 3. Register filters survive a refresh on the detail page; the return state is only ever register filters
             await page.goto(f"{B}/t/{T}/projects?show=unsuccessful&q=canal"); reg=page.get_by_role("list",name="Project Register",exact=True)
@@ -135,7 +135,7 @@ async def main():
             await expect(page.get_by_role("heading",name="ZZ Canal wharf bid",level=1)).to_be_visible(timeout=30000)
             await page.reload(); await expect(page.get_by_role("heading",name="ZZ Canal wharf bid",level=1)).to_be_visible(timeout=60000)
             back=page.get_by_role("link",name="Back to Project Register"); href=await back.get_attribute("href"); assert "show=unsuccessful" in href and "q=canal" in href, href
-            wf=page.get_by_role("region",name="Workflow"); assert "from=" in await wf.get_by_role("link",name="View proposal copies").get_attribute("href")
+            wf=page.get_by_role("region",name="Workflow"); assert "from=" in await wf.get_by_role("link",name="View Proposal Copies").get_attribute("href")
             await back.click(); await expect(page).to_have_url(re.compile(r"/projects\?(?=.*show=unsuccessful)(?=.*q=canal)"),timeout=20000); await expect(reg.get_by_role("listitem")).to_have_count(1)
             await page.goto(f"{B}/t/{T}/opportunities/{O3}?from="+"to%3D%2F%2Fevil.example%26show%3Dlive%26client%3Dnot-an-id"); await expect(back).to_be_visible(timeout=60000)
             href=await back.get_attribute("href"); assert "show=live" in href and "evil" not in href and "not-an-id" not in href and href.startswith(f"/t/{T}/projects"), href
@@ -148,22 +148,22 @@ async def main():
             passed("register filters come back from an enquiry or a project section after a refresh; anything that is not a register filter is dropped")
             # 4. A closed enquiry takes its missing reference without being reopened; a won one takes its project's
             await page.goto(f"{B}/t/{T}/opportunities/{O3}"); await expect(wf).to_contain_text("can be assigned without reopening it",timeout=60000)
-            await wf.get_by_role("button",name="Assign reference").click(); d=page.get_by_role("dialog",name="Assign reference"); await expect(d).to_contain_text("it is not reopened and its outcome does not change")
-            await d.get_by_role("button",name="Assign reference").click(); await expect(d.get_by_text("Choose a sector.")).to_be_visible(); assert not mk.called("reserve_opportunity_number")
-            await pick(d,"Sector","COM"); await pick(d,"Service","ADV"); await d.get_by_role("button",name="Assign reference").click(); await expect(page.get_by_role("dialog")).to_have_count(0,timeout=20000)
+            await wf.get_by_role("button",name="Assign Reference").click(); d=page.get_by_role("dialog",name="Assign Reference"); await expect(d).to_contain_text("it is not reopened and its outcome does not change")
+            await d.get_by_role("button",name="Assign Reference").click(); await expect(d.get_by_text("Choose a sector.")).to_be_visible(); assert not mk.called("reserve_opportunity_number")
+            await pick(d,"Sector","COM"); await pick(d,"Service","ADV"); await d.get_by_role("button",name="Assign Reference").click(); await expect(page.get_by_role("dialog")).to_have_count(0,timeout=20000)
             r=mk.called("reserve_opportunity_number"); assert len(r)==1 and r[0]["_opportunity"]==O3 and r[0]["_expected_version"]==1 and r[0]["_sector"]=="COM" and r[0]["_service"]=="ADV" and not r[0].get("_number"), r
-            await expect(page.get_by_role("heading",level=1)).to_contain_text("-COM-ADV · ZZ Canal wharf bid",timeout=20000); await expect(wf.get_by_role("button",name="Assign reference")).to_have_count(0)
+            await expect(page.get_by_role("heading",level=1)).to_contain_text("-COM-ADV · ZZ Canal wharf bid",timeout=20000); await expect(wf.get_by_role("button",name="Assign Reference")).to_have_count(0)
             await expect(wf.get_by_role("button",name="Reopen")).to_be_visible(); assert next(x for x in mk.opps if x["id"]==O3)["stage"]=="lost" and not [x for x in mk.refused if "stage" in x[1]]
-            await page.goto(f"{B}/t/{T}/opportunities/{O4}"); await wf.get_by_role("button",name="Assign reference").click(timeout=60000); d=page.get_by_role("dialog",name="Assign reference")
+            await page.goto(f"{B}/t/{T}/opportunities/{O4}"); await wf.get_by_role("button",name="Assign Reference").click(timeout=60000); d=page.get_by_role("dialog",name="Assign Reference")
             await expect(d).to_contain_text("takes exactly the reference its project already holds"); await expect(d.get_by_label("Sector",exact=True)).to_have_count(0)
             mk.fail["reserve_opportunity_number"]=refusal("NUMBERING_PROJECT_FIRST","give the project its registered reference first")
-            await d.get_by_role("button",name="Assign reference").click(); await expect(page.get_by_text("Give the project its registered reference in Settings > Project numbering first.")).to_be_visible(timeout=15000); mk.fail.clear()
+            await d.get_by_role("button",name="Assign Reference").click(); await expect(page.get_by_text("Give the project its registered reference in Settings > Project numbering first.")).to_be_visible(timeout=15000); mk.fail.clear()
             assert next(x for x in mk.opps if x["id"]==O4)["reference"] is None and mk.next==9004
             await page.keyboard.press("Escape")
             passed("a lost enquiry takes a reference without reopening or changing its outcome; a won enquiry asks for no codes and waits for its project's reference")
             # 5. Onboarding approval: the enquiry it creates is numbered in the same step; approving without one still works
-            await page.goto(f"{B}/t/{T}/onboarding"); li=page.get_by_role("listitem").filter(has_text="ZZ Northgate Ltd"); await li.get_by_role("button",name="Review form").click(timeout=60000)
-            rd=page.get_by_role("dialog",name="ZZ Northgate Ltd"); await rd.get_by_label(re.compile("^Create a new enquiry for new work")).click(); grp=rd.get_by_role("group",name="Official reference"); await expect(grp).to_be_visible(timeout=20000)
+            await page.goto(f"{B}/t/{T}/onboarding"); li=page.get_by_role("listitem").filter(has_text="ZZ Northgate Ltd"); await li.get_by_role("button",name="Review Form").click(timeout=60000)
+            rd=page.get_by_role("dialog",name="ZZ Northgate Ltd"); await rd.get_by_label(re.compile("^Create a new enquiry for new work")).click(); grp=rd.get_by_role("group",name="Official Reference"); await expect(grp).to_be_visible(timeout=20000)
             await rd.get_by_label("I have reviewed this form and want to approve it.").click(); await rd.get_by_role("button",name="Approve",exact=True).click()
             await expect(rd.get_by_role("alert")).to_contain_text("Choose a sector and a service"); assert not mk.called("approve_client_onboarding")
             await pick(grp,"Sector","RAI"); await pick(grp,"Service","TND"); await expect(grp.get_by_text(re.compile(r"Reference preview: ZZT-\d\d-9004-RAI-TND"))).to_be_visible()
@@ -171,18 +171,18 @@ async def main():
             a=mk.called("approve_client_onboarding"); assert len(a)==1 and a[0]["_decision"]["create_opportunity"] is True and a[0]["_decision"]["sector"]=="RAI" and a[0]["_decision"]["service"]=="TND" and "number_id" not in a[0]["_decision"], a
             await page.keyboard.press("Escape"); await expect(page.get_by_role("dialog")).to_have_count(0)
             mk.next=None; await page.reload()   # the next number is not confirmed
-            li2=page.get_by_role("listitem").filter(has_text="ZZ Second Co"); await li2.get_by_role("button",name="Review form").click(timeout=60000); rd=page.get_by_role("dialog",name="ZZ Second Co"); await rd.get_by_label(re.compile("^Create a new enquiry for new work")).click(); grp=rd.get_by_role("group",name="Official reference")
+            li2=page.get_by_role("listitem").filter(has_text="ZZ Second Co"); await li2.get_by_role("button",name="Review Form").click(timeout=60000); rd=page.get_by_role("dialog",name="ZZ Second Co"); await rd.get_by_label(re.compile("^Create a new enquiry for new work")).click(); grp=rd.get_by_role("group",name="Official Reference")
             await expect(grp.get_by_role("status")).to_contain_text("No new number can be issued yet",timeout=20000); await expect(grp.get_by_label("Sector",exact=True)).to_have_count(0)
             await rd.get_by_label("I have reviewed this form and want to approve it.").click(); await rd.get_by_role("button",name="Approve",exact=True).click()
             await expect(rd.get_by_role("alert")).to_contain_text("No reference can be issued until the next project number is confirmed"); assert len(mk.called("approve_client_onboarding"))==1
             await rd.get_by_label(re.compile("^Create a new enquiry for new work")).click(); await expect(grp).to_have_count(0); await rd.get_by_role("button",name="Approve",exact=True).click()
             await expect(rd.get_by_text(re.compile("^Approved\\."))).to_be_visible(timeout=15000); a=mk.called("approve_client_onboarding")
             assert len(a)==2 and a[1]["_decision"]["create_opportunity"] is False and not {"sector","service","number_id"}&set(a[1]["_decision"]), a
-            await expect(rd.get_by_role("link",name="Create proposal")).to_have_count(0)
+            await expect(rd.get_by_role("link",name="Create Proposal")).to_have_count(0)
             passed("approving a form asks for the sector and service before creating an enquiry, shows its reference, and can still approve without creating one when no number can be issued")
             # 6. Not an Owner/Admin: no enquiry page and no enquiry is requested
             await page.keyboard.press("Escape"); mk.role="resource_manager"; mk.reads.clear()
-            await page.goto(f"{B}/t/{T}/opportunities/{O3}"); await expect(main_.get_by_text("Enquiries are for Owner/Admins")).to_be_visible(timeout=60000)
+            await page.goto(f"{B}/t/{T}/opportunities/{O3}"); await expect(main_.get_by_text("Enquiries Are For Owner/Admins")).to_be_visible(timeout=60000)
             assert "opportunities" not in mk.reads and "client_onboardings" not in mk.reads, mk.reads
             passed("a manager with commercial access gets no enquiry page and no enquiry is requested")
         except Exception as e:

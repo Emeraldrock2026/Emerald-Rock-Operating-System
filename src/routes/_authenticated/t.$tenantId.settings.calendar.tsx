@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/settings/calen
 function CalendarGate() {
   const { ctx } = useTenant();
   if (!ctx.access || !can(ctx.access, "tenant.settings.manage")) {
-    return <NotPermitted title="The working calendar is for Owner/Admins">Only an Owner/Admin can set bank holidays and company shutdowns. Closure days still show in your own plan and leave.</NotPermitted>;
+    return <NotPermitted title="The Working Calendar Is For Owner/Admins">Only an Owner/Admin can set bank holidays and company shutdowns. Closure days still show in your own plan and leave.</NotPermitted>;
   }
   return <CalendarPage />;
 }
@@ -49,7 +49,7 @@ function Failed({ what, retry }: { what: string; retry: () => void }) {
   return (
     <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
       <span>{what} didn't load. Nothing has been changed.</span>
-      <Button type="button" variant="outline" size="sm" onClick={retry}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+      <Button type="button" variant="outline" size="sm" onClick={retry}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
     </div>
   );
 }
@@ -131,14 +131,14 @@ function CalendarPage() {
 
   return (
     <div className="max-w-3xl space-y-4">
-      <PageHeader title="Working calendar" description="Days the business is closed. Closure days are non-working for everyone: they take nothing from leave, can't be given new work and are left out of draft timesheets." />
+      <PageHeader title="Working Calendar" description="Days the business is closed. Closure days are non-working for everyone: they take nothing from leave, can't be given new work and are left out of draft timesheets." />
 
       <section className={CARD} aria-labelledby="bh-h">
-        <h2 id="bh-h" className={H2}>Bank holidays</h2>
+        <h2 id="bh-h" className={H2}>Bank Holidays</h2>
         {settings.error ? <Failed what="The bank holiday settings" retry={() => void settings.refetch()} /> : settings.isPending ? <p className="mt-2 text-sm text-muted-foreground">Loading…</p> : (
           <dl className="mt-2 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-3">
             <div><dt className="text-xs text-muted-foreground">Region</dt><dd className="text-foreground">{regionLabel(s?.holiday_region)}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Last refreshed</dt><dd className="text-foreground">{s?.holidays_refreshed_at ? formatTimestamp(s.holidays_refreshed_at, tz) : "Never"}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Last Refreshed</dt><dd className="text-foreground">{s?.holidays_refreshed_at ? formatTimestamp(s.holidays_refreshed_at, tz) : "Never"}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Covers</dt><dd className="font-mono text-foreground">{s?.holidays_from && s.holidays_to ? `${formatDateGB(s.holidays_from)} – ${formatDateGB(s.holidays_to)}` : "Nothing yet"}</dd></div>
           </dl>
         )}
@@ -147,13 +147,13 @@ function CalendarPage() {
 
         <form className="mt-4 flex flex-wrap items-end gap-3 border-t border-border pt-4" aria-label="Check bank holidays" onSubmit={(e) => { e.preventDefault(); if (chosen) preview.mutate(chosen); }}>
           <div className="grid gap-1.5">
-            <Label htmlFor="bh-region">UK region</Label>
+            <Label htmlFor="bh-region">UK Region</Label>
             <select id="bh-region" className={SELECT} value={chosen} onChange={(e) => { setRegion(e.target.value as HolidayRegion | ""); setCheck(null); }} required>
               <option value="">Choose a region</option>
               {HOLIDAY_REGIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
             </select>
           </div>
-          <Button type="submit" variant="outline" disabled={!chosen || preview.isPending || confirm.isPending}>{preview.isPending ? "Checking GOV.UK…" : "Check GOV.UK for bank holidays"}</Button>
+          <Button type="submit" variant="outline" disabled={!chosen || preview.isPending || confirm.isPending}>{preview.isPending ? "Checking GOV.UK…" : "Check GOV.UK For Bank Holidays"}</Button>
         </form>
         <p className="mt-2 text-xs text-muted-foreground">The list comes from the official GOV.UK bank holidays feed. Nothing is saved until you confirm.</p>
 
@@ -162,12 +162,12 @@ function CalendarPage() {
           <div className="mt-3 rounded-md border border-border bg-muted/40 p-4" role="region" aria-label="Bank holiday preview">
             <p className="text-sm font-medium text-foreground">{regionLabel(check.region)}: official list to <span className="font-mono">{formatDateGB(check.preview.coveredTo)}</span></p>
             <p className="mt-1 text-sm text-muted-foreground">{check.preview.add.length} to add · {check.preview.rename.length} to rename · {check.preview.remove.length} to remove · {check.preview.unchanged} already held</p>
-            {check.preview.add.length ? <><h3 className="mt-3 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">To add</h3><DayList items={check.preview.add} /></> : null}
-            {check.preview.rename.length ? <><h3 className="mt-3 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">To rename</h3><DayList items={check.preview.rename} /></> : null}
+            {check.preview.add.length ? <><h3 className="mt-3 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">To Add</h3><DayList items={check.preview.add} /></> : null}
+            {check.preview.rename.length ? <><h3 className="mt-3 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">To Rename</h3><DayList items={check.preview.rename} /></> : null}
             {check.preview.remove.length ? <><h3 className="mt-3 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">To remove (no longer bank holidays for this region)</h3><DayList items={check.preview.remove} /></> : null}
             <p className="mt-3 text-xs text-muted-foreground">Dates before 1 January this year aren't added, and past closure days are never removed. Leave already requested and work already booked aren't changed; anything affected is listed below for you to deal with.</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate({ region: check.region, digest: check.digest })}>{confirm.isPending ? "Saving…" : check.preview.add.length + check.preview.rename.length + check.preview.remove.length === 0 ? "Confirm (no changes, record the refresh)" : "Confirm and save"}</Button>
+              <Button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate({ region: check.region, digest: check.digest })}>{confirm.isPending ? "Saving…" : check.preview.add.length + check.preview.rename.length + check.preview.remove.length === 0 ? "Confirm (no changes, record the refresh)" : "Confirm And Save"}</Button>
               <Button type="button" variant="ghost" disabled={confirm.isPending} onClick={() => setCheck(null)}>Discard</Button>
             </div>
           </div>
@@ -175,14 +175,14 @@ function CalendarPage() {
 
         {closures.error ? <Failed what="The closure days" retry={() => void closures.refetch()} /> : holidays.length ? (
           <div className="mt-4 border-t border-border pt-3">
-            <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Next bank holidays held</h3>
+            <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Next Bank Holidays Held</h3>
             <DayList items={holidays.map((h) => ({ date: h.starts_on, title: h.name }))} />
           </div>
         ) : null}
       </section>
 
       <section className={CARD} aria-labelledby="sd-h">
-        <h2 id="sd-h" className={H2}>Company shutdowns</h2>
+        <h2 id="sd-h" className={H2}>Company Shutdowns</h2>
         <p className="mt-1 text-xs text-muted-foreground">Days or ranges when the whole business is closed, such as a Christmas shutdown. Weekends and bank holidays inside a range aren't counted twice.</p>
         {closures.isPending ? <p className="mt-3 text-sm text-muted-foreground">Loading…</p> : closures.error ? null : shutdowns.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">No company shutdowns have been added.</p> : (
           <ul className="mt-3 divide-y divide-border">
@@ -200,15 +200,15 @@ function CalendarPage() {
           e.preventDefault(); const p = shutdownProblem(name, from, to); setProblem(p); if (!p) add.mutate();
         }}>
           <div className="grid gap-1.5"><Label htmlFor="sd-n">Name</Label><Input id="sd-n" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="e.g. Christmas shutdown" required /></div>
-          <div className="grid gap-1.5"><Label htmlFor="sd-f">First day</Label><Input id="sd-f" type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (!to) setTo(e.target.value); }} required /></div>
-          <div className="grid gap-1.5"><Label htmlFor="sd-t">Last day</Label><Input id="sd-t" type="date" value={to} onChange={(e) => setTo(e.target.value)} required /></div>
-          <Button type="submit" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add shutdown"}</Button>
+          <div className="grid gap-1.5"><Label htmlFor="sd-f">First Day</Label><Input id="sd-f" type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (!to) setTo(e.target.value); }} required /></div>
+          <div className="grid gap-1.5"><Label htmlFor="sd-t">Last Day</Label><Input id="sd-t" type="date" value={to} onChange={(e) => setTo(e.target.value)} required /></div>
+          <Button type="submit" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add Shutdown"}</Button>
         </form>
         {problem ? <p role="alert" className="mt-2 text-sm text-destructive">{problem}</p> : null}
       </section>
 
       <section className={CARD} aria-labelledby="rc-h">
-        <h2 id="rc-h" className={H2}>Needs reconciling</h2>
+        <h2 id="rc-h" className={H2}>Needs Reconciling</h2>
         <p className="mt-1 text-xs text-muted-foreground">Leave and planned work that were in place before a closure day was added. Nothing here is changed automatically.</p>
 
         <h3 className="mt-4 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Leave counting hours on a closure day</h3>
@@ -225,7 +225,7 @@ function CalendarPage() {
                       <p className="text-xs text-muted-foreground">Counts <span className="font-mono">{hours} h</span> on {rows.map((x) => `${dayLabelGB(x.day)} (${x.closure})`).join(", ")}</p>
                     </div>
                     <Button type="button" variant="outline" size="sm" disabled={reconcile.isPending}
-                      onClick={() => window.confirm(`Take ${hours} h of closure days out of this leave request? The person's remaining leave goes up by ${hours} h.`) && reconcile.mutate({ id, version: r.version })}>Take closure days out</Button>
+                      onClick={() => window.confirm(`Take ${hours} h of closure days out of this leave request? The person's remaining leave goes up by ${hours} h.`) && reconcile.mutate({ id, version: r.version })}>Take Closure Days Out</Button>
                   </li>
                 );
               })}

@@ -9,17 +9,17 @@ export type SpaceSection = "summary" | "diary" | "check-ins" | "reviews" | "trai
 
 /** `group` clusters the tabs: everyday things first, then development, then records. */
 const SECTIONS: { value: SpaceSection; label: string; group: string }[] = [
-  { value: "summary", label: "Summary", group: "Day to day" },
-  { value: "diary", label: "My diary", group: "Day to day" },
+  { value: "summary", label: "Summary", group: "Day To Day" },
+  { value: "diary", label: "My Diary", group: "Day To Day" },
   { value: "check-ins", label: "Check-ins", group: "Development" },
-  { value: "reviews", label: "Quarterly reviews", group: "Development" },
-  { value: "training", label: "Training & development", group: "Development" },
-  { value: "development", label: "Development plan", group: "Development" },
-  { value: "leave", label: "Annual leave", group: "Day to day" },
-  { value: "profile", label: "Personal profile", group: "Records" },
+  { value: "reviews", label: "Quarterly Reviews", group: "Development" },
+  { value: "training", label: "Training & Development", group: "Development" },
+  { value: "development", label: "Development Plan", group: "Development" },
+  { value: "leave", label: "Annual Leave", group: "Day To Day" },
+  { value: "profile", label: "Personal Profile", group: "Records" },
   { value: "payslips", label: "Payslips", group: "Records" },
-  { value: "contracts", label: "Employment contracts", group: "Records" },
-  { value: "documents", label: "Documents & policies", group: "Records" },
+  { value: "contracts", label: "Employment Contracts", group: "Records" },
+  { value: "documents", label: "Documents & Policies", group: "Records" },
   { value: "cv", label: "CV", group: "Records" },
 ];
 

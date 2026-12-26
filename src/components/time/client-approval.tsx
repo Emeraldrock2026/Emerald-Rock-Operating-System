@@ -79,7 +79,7 @@ export function ClientApproval() {
         </div>
         {cand.data ? (
           <fieldset disabled={rule.isPending} className="space-y-2 border-t pt-3">
-            <legend className="sr-only">Client approval rule</legend>
+            <legend className="sr-only">Client Approval Rule</legend>
             <p className="text-sm text-muted-foreground">By default, approval inside the business is enough. Switch these on only if this client must also approve before invoicing. While on, items the client hasn't approved are held back from invoice drafts.</p>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={cand.data.timeRequired} onChange={(e) => rule.mutate({ time: e.target.checked, expenses: cand.data.expensesRequired })} />The client must approve time on this project</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={cand.data.expensesRequired} onChange={(e) => rule.mutate({ time: cand.data.timeRequired, expenses: e.target.checked })} />The client must approve recharged expenses on this project</label>
@@ -93,7 +93,7 @@ export function ClientApproval() {
           <section className="space-y-3" aria-labelledby="ca-items">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="ca-items" className="text-sm font-semibold text-foreground">Approved time and recharged expenses in this period</h2>
-              {all.length ? <Button variant="outline" size="sm" onClick={() => setPicked(picked.size === all.length ? new Set() : new Set(all))}>{picked.size === all.length ? "Untick all" : "Tick all not yet sent"}</Button> : null}
+              {all.length ? <Button variant="outline" size="sm" onClick={() => setPicked(picked.size === all.length ? new Set() : new Set(all))}>{picked.size === all.length ? "Untick All" : "Tick All Not Yet Sent"}</Button> : null}
             </div>
             {!cand.data.time.length && !cand.data.expenses.length ? <p className="rounded-lg border border-dashed bg-card p-5 text-sm text-muted-foreground">Nothing approved inside the business for this project in these dates.</p> : (
               <ul className="divide-y rounded-lg border bg-card">
@@ -116,10 +116,10 @@ export function ClientApproval() {
             <div className="space-y-3 rounded-lg border bg-card p-4">
               <p className="text-sm text-foreground">Selected: {hrs(totals.hours)} and {gbp(totals.expenses)} of expenses (excl. VAT). The client sees dates, names, hours, activities, client notes and recharge amounts only: never rates, costs or private notes.</p>
               <div className="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                <div className="grid gap-1"><Label htmlFor="ca-days">Link lasts (days)</Label><Input id="ca-days" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} /></div>
-                <div className="grid gap-1"><Label htmlFor="ca-note">Note to the client (optional)</Label><Textarea id="ca-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+                <div className="grid gap-1"><Label htmlFor="ca-days">Link Lasts (Days)</Label><Input id="ca-days" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} /></div>
+                <div className="grid gap-1"><Label htmlFor="ca-note">Note To The Client (Optional)</Label><Textarea id="ca-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></div>
               </div>
-              <Button disabled={create.isPending || (!chosenTime.length && !chosenExp.length)} onClick={() => create.mutate()}>Create review link</Button>
+              <Button disabled={create.isPending || (!chosenTime.length && !chosenExp.length)} onClick={() => create.mutate()}>Create Review Link</Button>
               <p className="text-xs text-muted-foreground">Nothing is emailed. You share the link yourself. It works once, and anyone holding it can answer, so send it only to the client.</p>
             </div>
             {link ? (
@@ -127,7 +127,7 @@ export function ClientApproval() {
                 <p className="font-medium text-foreground">Copy this link now. It can't be shown again.</p>
                 <p className="break-all rounded-md bg-muted p-2 font-mono text-xs">{link.url}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button size="sm" onClick={() => void navigator.clipboard.writeText(link.url).then(() => toast.success("Link copied."), () => toast.error("Couldn't copy. Select the link and copy it by hand."))}><Copy className="size-4" aria-hidden />Copy link</Button>
+                  <Button size="sm" onClick={() => void navigator.clipboard.writeText(link.url).then(() => toast.success("Link copied."), () => toast.error("Couldn't copy. Select the link and copy it by hand."))}><Copy className="size-4" aria-hidden />Copy Link</Button>
                   <span className="text-xs text-muted-foreground">Expires {formatTimestamp(link.expiresAt, tz)}</span>
                 </div>
               </div>
@@ -136,7 +136,7 @@ export function ClientApproval() {
         ) : null}
       {project && reviews.data?.length ? (
         <section className="space-y-3" aria-labelledby="ca-reviews">
-          <h2 id="ca-reviews" className="text-sm font-semibold text-foreground">Reviews for this project</h2>
+          <h2 id="ca-reviews" className="text-sm font-semibold text-foreground">Reviews For This Project</h2>
           <ul className="space-y-3">{reviews.data.map((r) => <ReviewRow key={r.id} r={r} tz={tz} onChanged={refresh} />)}</ul>
         </section>
       ) : null}
@@ -163,8 +163,8 @@ function ReviewRow({ r, tz, onChanged }: { r: Review; tz: string; onChanged: () 
       {status === "returned" ? <p className="text-xs text-muted-foreground">These items are free again. Approved time can't be rewritten, so agree the correction with the client, then send a new review (leave out anything disputed and add a note). Until a review is approved, they stay held back from invoice drafts.</p> : null}
       {status === "open" ? (
         <div className="flex flex-wrap items-end gap-2">
-          <div className="grid min-w-0 flex-1 gap-1"><Label htmlFor={`rv-${r.id}`}>Reason for withdrawing (optional)</Label><Input id={`rv-${r.id}`} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
-          <Button variant="outline" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate()}>Withdraw link</Button>
+          <div className="grid min-w-0 flex-1 gap-1"><Label htmlFor={`rv-${r.id}`}>Reason For Withdrawing (Optional)</Label><Input id={`rv-${r.id}`} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+          <Button variant="outline" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate()}>Withdraw Link</Button>
         </div>
       ) : null}
     </li>

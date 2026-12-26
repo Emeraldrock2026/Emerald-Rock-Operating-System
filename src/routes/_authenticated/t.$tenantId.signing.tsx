@@ -90,7 +90,7 @@ function SigningPage() {
   const openFile = async (bucket: "proposals" | typeof SIGNED_BUCKET, path: string, name: string) => { try { window.location.assign(await signedFileUrl(bucket, path, name)); } catch (e) { toast.error(friendlyError(e)); } };
 
   if (!allowed) {
-    return <NotPermitted title="Proposal signing is for Owner/Admins">Proposals show fees, so approval and signing are only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="Proposal Signing Is For Owner/Admins">Proposals show fees, so approval and signing are only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   const error = signings.error ?? copies.error ?? opps.error;
   const stats: [string, string, string][] = [
@@ -101,7 +101,7 @@ function SigningPage() {
   ];
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Proposal approval and signing" breadcrumb={only ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: only }} className="hover:underline">← Back to the enquiry</Link> : <Link to="/t/$tenantId/projects" params={{ tenantId }} className="hover:underline">Project Register</Link>}
+      <PageHeader title="Proposal Approval And Signing" breadcrumb={only ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: only }} className="hover:underline">← Back To The Enquiry</Link> : <Link to="/t/$tenantId/projects" params={{ tenantId }} className="hover:underline">Project Register</Link>}
         description="Each final proposal copy is approved internally, issued to the client's authorised signer and kept with its signed copy. Nothing here sends anything unless you explicitly send through DocuSign, and nothing activates a project." />
       {error ? <p role="alert" className="mb-3 text-sm text-destructive">{friendlyError(error)}</p> : null}
       {only ? <p role="status" className="mb-3 rounded-md border bg-card px-3 py-2 text-sm text-foreground">Showing {enquiry ? <span className="font-medium">{enquiry.reference ? `${enquiry.reference} · ` : ""}{enquiry.title}</span> : "one enquiry"} only. <Link to="/t/$tenantId/signing" params={{ tenantId }} className="font-medium underline underline-offset-4">Show every proposal</Link></p> : null}
@@ -112,13 +112,13 @@ function SigningPage() {
       </dl>
 
       <section aria-labelledby="sg-ready" className="mt-6">
-        <h2 id="sg-ready" className="text-base font-semibold text-foreground">Final copies ready to put forward</h2>
+        <h2 id="sg-ready" className="text-base font-semibold text-foreground">Final Copies Ready To Put Forward</h2>
         {copies.isPending || opps.isPending ? <p className="mt-2 text-sm text-muted-foreground">Loading final copies…</p> : ready.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">None. Only the newest final copy of an open opportunity can be put forward, and only once.</p> : (
           <ul className="mt-2 space-y-2">
             {ready.map((c) => (
               <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border bg-card p-3">
                 <div className="min-w-0"><p className="truncate font-medium text-foreground">{c.reference ?? "No reference"} · Rev {c.revision_code}</p><p className="truncate text-sm text-muted-foreground">{c.client_name} · {c.title} · {formatPence(c.total_pence)}</p></div>
-                <Button size="sm" onClick={() => setDoing({ mode: "start", copy: c })}>Start approval</Button>
+                <Button size="sm" onClick={() => setDoing({ mode: "start", copy: c })}>Start Approval</Button>
               </li>
             ))}
           </ul>
@@ -143,26 +143,26 @@ function SigningPage() {
                 <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                   <div><dt className="inline text-muted-foreground">Signature: </dt><dd className="inline text-foreground">{signatureLabel(s)}{s.signed_on ? `, ${day(s.signed_on)}${s.signed_name ? ` by ${s.signed_name}` : ""}` : ""}</dd></div>
                   <div><dt className="inline text-muted-foreground">Signer: </dt><dd className="inline break-words text-foreground">{s.signer_name} · {s.signer_email}</dd></div>
-                  <div><dt className="inline text-muted-foreground">Purchase order: </dt><dd className="inline text-foreground">{PO_LABEL[s.po_state]}{s.po_number ? ` (${s.po_number})` : ""}</dd></div>
-                  <div><dt className="inline text-muted-foreground">Valid until: </dt><dd className="inline text-foreground">{s.valid_until ? day(s.valid_until) : "Not on the copy"}{f.expired ? " – validity has passed" : ""}</dd></div>
+                  <div><dt className="inline text-muted-foreground">Purchase Order: </dt><dd className="inline text-foreground">{PO_LABEL[s.po_state]}{s.po_number ? ` (${s.po_number})` : ""}</dd></div>
+                  <div><dt className="inline text-muted-foreground">Valid Until: </dt><dd className="inline text-foreground">{s.valid_until ? day(s.valid_until) : "Not on the copy"}{f.expired ? " – validity has passed" : ""}</dd></div>
                   {s.issued_on ? <div><dt className="inline text-muted-foreground">Issued: </dt><dd className="inline text-foreground">{day(s.issued_on)}{s.reminder_on ? `, reminder ${day(s.reminder_on)}${f.reminderDue ? " – due" : ""}` : ""}</dd></div> : null}
                   {s.envelope_status && s.method === "docusign" ? <div><dt className="inline text-muted-foreground">DocuSign: </dt><dd className="inline text-foreground">{s.envelope_status}{s.envelope_synced_at ? `, checked ${formatTimestamp(s.envelope_synced_at, timezone)}` : ""}</dd></div> : null}
                 </dl>
                 {(s.status === "revise" && s.review_note) || s.close_reason ? <p className="mt-1 text-sm text-foreground">{s.status === "revise" ? `To revise: ${s.review_note}` : `Reason: ${s.close_reason}`}</p> : null}
                 {s.status === "signed" ? <p className="mt-1 text-sm text-muted-foreground">{hold ?? `The appointment can now be confirmed on the opportunity; nothing is confirmed automatically.${s.po_state === "pending" || s.po_state === "unknown" ? " The purchase order is still outstanding and is needed before work starts." : ""}`}</p> : null}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {s.status === "review" ? <><Button size="sm" onClick={() => act("approve")}>Approve to issue</Button><Button size="sm" variant="outline" onClick={() => act("revise")}>Needs a new revision</Button></> : null}
-                  {s.status === "approved" && s.envelope_status !== "sending" ? <Button size="sm" onClick={() => act("issue")}>Record issue by hand</Button> : null}
-                  {s.status === "approved" && docusignOn ? <Button size="sm" variant="outline" onClick={() => act("send")}>{s.envelope_status === "sending" ? "Check or resend with DocuSign DEMO" : "Send with DocuSign DEMO"}</Button> : null}
-                  {s.status === "issued" && s.method === "manual" ? <><Button size="sm" onClick={() => act("archive")}>Archive signed copy</Button><Button size="sm" variant="outline" onClick={() => act("reminder")}>Reminder date</Button><Button size="sm" variant="outline" onClick={() => act("declined")}>Record declined</Button></> : null}
-                  {s.status === "issued" && s.method === "docusign" ? <><Button size="sm" disabled={sync.isPending} onClick={() => sync.mutate(s)}>Check DocuSign status</Button><Button size="sm" variant="outline" onClick={() => act("void")}>Void in DocuSign</Button></> : null}
-                  {s.status !== "withdrawn" && s.status !== "superseded" ? <Button size="sm" variant="outline" onClick={() => act("po")}>Purchase order</Button> : null}
+                  {s.status === "review" ? <><Button size="sm" onClick={() => act("approve")}>Approve To Issue</Button><Button size="sm" variant="outline" onClick={() => act("revise")}>Needs A New Revision</Button></> : null}
+                  {s.status === "approved" && s.envelope_status !== "sending" ? <Button size="sm" onClick={() => act("issue")}>Record Issue By Hand</Button> : null}
+                  {s.status === "approved" && docusignOn ? <Button size="sm" variant="outline" onClick={() => act("send")}>{s.envelope_status === "sending" ? "Check Or Resend With DocuSign DEMO" : "Send With DocuSign DEMO"}</Button> : null}
+                  {s.status === "issued" && s.method === "manual" ? <><Button size="sm" onClick={() => act("archive")}>Archive Signed Copy</Button><Button size="sm" variant="outline" onClick={() => act("reminder")}>Reminder Date</Button><Button size="sm" variant="outline" onClick={() => act("declined")}>Record Declined</Button></> : null}
+                  {s.status === "issued" && s.method === "docusign" ? <><Button size="sm" disabled={sync.isPending} onClick={() => sync.mutate(s)}>Check DocuSign Status</Button><Button size="sm" variant="outline" onClick={() => act("void")}>Void In DocuSign</Button></> : null}
+                  {s.status !== "withdrawn" && s.status !== "superseded" ? <Button size="sm" variant="outline" onClick={() => act("po")}>Purchase Order</Button> : null}
                   {s.revision_path ? <Button size="sm" variant="outline" onClick={() => void openFile("proposals", s.revision_path, `${name}.pdf`)}>Original PDF</Button> : null}
                   {s.signed_pdf_path ? <Button size="sm" variant="outline" onClick={() => void openFile(SIGNED_BUCKET, s.signed_pdf_path!, `${name} signed.pdf`)}>Signed PDF</Button> : null}
                   {s.certificate_path ? <Button size="sm" variant="outline" onClick={() => void openFile(SIGNED_BUCKET, s.certificate_path!, `${name} certificate.pdf`)}>Certificate</Button> : null}
-                  {s.status === "signed" && !hold && open.has(s.opportunity_id) ? <Button asChild size="sm"><Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: s.opportunity_id }} search={{ act: "appoint" }}>Confirm appointment…</Link></Button> : null}
+                  {s.status === "signed" && !hold && open.has(s.opportunity_id) ? <Button asChild size="sm"><Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: s.opportunity_id }} search={{ act: "appoint" }}>Confirm Appointment…</Link></Button> : null}
                   {["review", "revise", "approved", "declined"].includes(s.status) && s.envelope_status !== "sending" || (s.status === "issued" && s.method === "manual") || (s.status === "signed" && s.demo) ? <Button size="sm" variant="outline" onClick={() => act("withdrawn")}>Withdraw</Button> : null}
-                  {!only ? <Button asChild size="sm" variant="ghost"><Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: s.opportunity_id }}>Open the enquiry</Link></Button> : null}
+                  {!only ? <Button asChild size="sm" variant="ghost"><Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: s.opportunity_id }}>Open The Enquiry</Link></Button> : null}
                   <Button size="sm" variant="ghost" onClick={() => act("history")}>History</Button>
                 </div>
               </li>
@@ -172,7 +172,7 @@ function SigningPage() {
       </section>
 
       <section aria-labelledby="sg-docusign" className="mt-6 rounded-lg border bg-card p-4">
-        <h2 id="sg-docusign" className="text-base font-semibold text-foreground">DocuSign (demo only)</h2>
+        <h2 id="sg-docusign" className="text-base font-semibold text-foreground">DocuSign (Demo Only)</h2>
         <p className="mt-1 text-sm text-muted-foreground">This connects to DocuSign's demo (test) environment only. Anything signed there is labelled DEMO and never allows an appointment to be confirmed; for real work, issue by hand and archive the signed copy.</p>
         {ds.isPending ? <p className="mt-1 text-sm text-muted-foreground">Checking the DocuSign set-up…</p> : ds.isError || !ds.data ? <p className="mt-1 text-sm text-muted-foreground">The DocuSign set-up couldn't be checked. Recording by hand still works.</p> : ds.data.missing.length ? (
           <div className="mt-1 space-y-2 text-sm text-muted-foreground">
@@ -277,29 +277,29 @@ function ActionDialog({ tenantId, doing, today, timezone, onClose, onDone }: { t
                 {signers.length ? <div className="grid gap-1.5"><p className="text-sm text-muted-foreground">{signers.length === 1 ? "Filled from the authorised signer named on the client's onboarding form. Change it if someone else will sign." : "Authorised signers named on the client's onboarding form:"}</p>
                   <div className="flex flex-wrap gap-2">{signers.map((g) => <Button key={g.email} type="button" size="sm" variant="outline" onClick={() => { setName(g.name); setEmail(g.email); clear(); }}>Use {g.name}</Button>)}</div></div>
                   : <p className="text-sm text-muted-foreground">No onboarding form names an authorised signer for this opportunity, so enter them here.</p>}
-                <div className="grid gap-1"><Label htmlFor="sg-name">Authorised signer</Label><Input id="sg-name" maxLength={120} value={name} onChange={(e) => { setName(e.target.value); clear(); }} /></div>
-                <div className="grid gap-1"><Label htmlFor="sg-email">Signer's email</Label><Input id="sg-email" type="email" inputMode="email" maxLength={254} value={email} onChange={(e) => { setEmail(e.target.value); clear(); }} /></div>
+                <div className="grid gap-1"><Label htmlFor="sg-name">Authorised Signer</Label><Input id="sg-name" maxLength={120} value={name} onChange={(e) => { setName(e.target.value); clear(); }} /></div>
+                <div className="grid gap-1"><Label htmlFor="sg-email">Signer's Email</Label><Input id="sg-email" type="email" inputMode="email" maxLength={254} value={email} onChange={(e) => { setEmail(e.target.value); clear(); }} /></div>
               </>
             ) : null}
-            {mode === "issue" || mode === "archive" ? <div className="grid gap-1"><Label htmlFor="sg-date1">{mode === "issue" ? "Date issued" : "Date signed"}</Label><Input id="sg-date1" type="date" max={today} value={date1} onChange={(e) => { setDate1(e.target.value); clear(); }} /></div> : null}
-            {mode === "issue" ? <div className="grid gap-1"><Label htmlFor="sg-date2">Reminder date (optional)</Label><Input id="sg-date2" type="date" min={date1} value={date2} onChange={(e) => { setDate2(e.target.value); clear(); }} /></div> : null}
-            {mode === "reminder" ? <div className="grid gap-1"><Label htmlFor="sg-date1">Reminder date (leave empty for none)</Label><Input id="sg-date1" type="date" value={date1} onChange={(e) => { setDate1(e.target.value); clear(); }} /></div> : null}
+            {mode === "issue" || mode === "archive" ? <div className="grid gap-1"><Label htmlFor="sg-date1">{mode === "issue" ? "Date Issued" : "Date Signed"}</Label><Input id="sg-date1" type="date" max={today} value={date1} onChange={(e) => { setDate1(e.target.value); clear(); }} /></div> : null}
+            {mode === "issue" ? <div className="grid gap-1"><Label htmlFor="sg-date2">Reminder Date (Optional)</Label><Input id="sg-date2" type="date" min={date1} value={date2} onChange={(e) => { setDate2(e.target.value); clear(); }} /></div> : null}
+            {mode === "reminder" ? <div className="grid gap-1"><Label htmlFor="sg-date1">Reminder Date (Leave Empty For None)</Label><Input id="sg-date1" type="date" value={date1} onChange={(e) => { setDate1(e.target.value); clear(); }} /></div> : null}
             {mode === "archive" ? (
               <>
-                <div className="grid gap-1"><Label htmlFor="sg-name">Signed by</Label><Input id="sg-name" maxLength={120} value={name} onChange={(e) => { setName(e.target.value); clear(); }} /></div>
+                <div className="grid gap-1"><Label htmlFor="sg-name">Signed By</Label><Input id="sg-name" maxLength={120} value={name} onChange={(e) => { setName(e.target.value); clear(); }} /></div>
                 <div className="grid gap-1"><Label htmlFor="sg-signed">Signed PDF</Label><Input id="sg-signed" type="file" accept="application/pdf" onChange={(e) => { setSigned(e.target.files?.[0] ?? null); clear(); }} /></div>
                 <div className="grid gap-1"><Label htmlFor="sg-cert">Signing certificate or audit trail PDF (optional)</Label><Input id="sg-cert" type="file" accept="application/pdf" onChange={(e) => { setCert(e.target.files?.[0] ?? null); clear(); }} /></div>
               </>
             ) : null}
             {mode === "po" ? (
               <>
-                <div className="grid gap-1"><Label htmlFor="sg-po">Purchase order status</Label>
+                <div className="grid gap-1"><Label htmlFor="sg-po">Purchase Order Status</Label>
                   <Select value={po} onValueChange={(v) => { setPoState(v as PoState); clear(); }}><SelectTrigger id="sg-po"><SelectValue /></SelectTrigger>
                     <SelectContent>{(Object.keys(PO_LABEL) as PoState[]).map((k) => <SelectItem key={k} value={k}>{PO_LABEL[k]}</SelectItem>)}</SelectContent></Select></div>
-                {po === "received" ? <div className="grid gap-1"><Label htmlFor="sg-po-no">Purchase order number</Label><Input id="sg-po-no" maxLength={80} value={poNumber} onChange={(e) => { setPoNumber(e.target.value); clear(); }} /></div> : null}
+                {po === "received" ? <div className="grid gap-1"><Label htmlFor="sg-po-no">Purchase Order Number</Label><Input id="sg-po-no" maxLength={80} value={poNumber} onChange={(e) => { setPoNumber(e.target.value); clear(); }} /></div> : null}
               </>
             ) : null}
-            {["approve", "revise", "issue", "declined", "withdrawn", "void"].includes(mode) ? <div className="grid gap-1"><Label htmlFor="sg-text">{mode === "approve" || mode === "issue" ? "Note (optional)" : mode === "revise" ? "What needs revising?" : "Reason"}</Label>
+            {["approve", "revise", "issue", "declined", "withdrawn", "void"].includes(mode) ? <div className="grid gap-1"><Label htmlFor="sg-text">{mode === "approve" || mode === "issue" ? "Note (Optional)" : mode === "revise" ? "What needs revising?" : "Reason"}</Label>
               <Textarea id="sg-text" rows={3} maxLength={mode === "void" ? 200 : 500} value={text} onChange={(e) => { setText(e.target.value); clear(); }} /></div> : null}
             {mode === "send" && s ? (
               <>

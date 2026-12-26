@@ -160,7 +160,7 @@ function RecordDialog(p: Props & { rec: Rec; onClose: () => void; onRevision: ()
             return <Button key={s} size="sm" variant="outline" title={problem ?? undefined} disabled={dirty || !!problem || update.isPending} onClick={() => update.mutate({ status: s })}>Mark {c.statusLabel[s]!.toLowerCase()}</Button>;
           })}
         </div>
-        {p.module === "programmes" && p.canContribute && !p.historicOnly ? <Button size="sm" variant="outline" onClick={p.onRevision}>Create new revision</Button> : null}
+        {p.module === "programmes" && p.canContribute && !p.historicOnly ? <Button size="sm" variant="outline" onClick={p.onRevision}>Create New Revision</Button> : null}
         {p.module === "programmes" && rec.fields["kind"] && rec.status === "draft" && !reviewed ? <p role="status" className="text-sm text-warning-foreground">Mark submitted and Mark current are blocked until this version passes its integrity review below.</p> : null}
         {dirty && moves.length ? <p className="text-xs text-muted-foreground">Save your changes before changing the status.</p> : null}
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
@@ -195,7 +195,7 @@ function RecordDialog(p: Props & { rec: Rec; onClose: () => void; onRevision: ()
             {rec.fields["file_id"] ? <div className="flex items-center gap-2 text-sm"><span>{String(rec.fields["file_name"] ?? c.file.label)} (version {String(rec.fields["file_version"])})</span><Button size="sm" variant="ghost" onClick={() => void openFile()}>Open</Button></div>
               : <p className="text-xs text-muted-foreground">No file yet.</p>}
             {editable && fileReplaceable(p.module, rec.status) ? (
-              <div><Label htmlFor="rg-file">{rec.fields["file_id"] ? "Replace with a new version" : "Upload file"}</Label>
+              <div><Label htmlFor="rg-file">{rec.fields["file_id"] ? "Replace With A New Version" : "Upload File"}</Label>
                 <Input id="rg-file" type="file" disabled={upload.isPending || dirty} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
                 {pct !== null ? <p className="text-xs text-muted-foreground">Uploading… {pct}%</p> : null}
                 <p className="text-xs text-muted-foreground">Earlier versions are kept. Uploading doesn't change the status. Once {c.file.lockedIn.map((s) => c.statusLabel[s]!.toLowerCase()).join(" or ")}, the file can't be replaced.</p></div>

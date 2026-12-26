@@ -296,3 +296,11 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] Build clean, 1,073 rule tests; River 25, Integrity 33, release 7, People invite 9, Settings invitations 7, core 12 at both widths; River provider left off
 - [x] people/add_and_invite.py (8) and people/detail_sign_in.py (6) rewritten for the current People controls; pass at 1280 and 390
 - [x] Programme Integrity result kept in tab memory across Ask River and back, access rechecked, return link in River; return_journey.py 7 at both widths; 1,079 rule tests
+
+## OS usability, 26/12/2026
+- [x] Rename the primary creation button to New Projects, keeping the enquiry and numbering workflow
+- [x] Title Case headings, menus, tabs, buttons, field labels and standalone shortcuts; preserve prose, data and acronyms
+- [x] Name and test the existing rule that hides switched-off project features from menus, tabs and dashboard cards, keeping Setup switches
+- [x] 25-day calendar-year standard allowance as an explicit pre-fill for a new period, day figures alongside hours, existing entitlements untouched
+- [ ] Waiting on Dan's approval and leave policy: half-day storage and partial availability, configurable business default; proposal in docs/leave/half-days-proposal.md, not applied
+- [ ] Finish mocked desktop/phone checks and record results

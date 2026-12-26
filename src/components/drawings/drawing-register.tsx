@@ -72,9 +72,9 @@ export function DrawingRegister(props: Props) {
               <SelectContent><SelectItem value="all">All disciplines</SelectItem>{disciplines.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select></div>
         ) : null}
         <div className="flex-1" />
-        {canContribute ? <Button variant="outline" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" />Add drawing</Button> : null}
-        {canContribute && drawings.length ? <Button onClick={() => setUploadFor(null)}><Upload className="mr-2 h-4 w-4" />Upload new revision</Button> : null}
-        {canManage && !historicOnly ? <Button variant="ghost" onClick={() => setSettingsOpen(true)}><Settings2 className="mr-2 h-4 w-4" />Revision sequence</Button> : null}
+        {canContribute ? <Button variant="outline" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" />Add Drawing</Button> : null}
+        {canContribute && drawings.length ? <Button onClick={() => setUploadFor(null)}><Upload className="mr-2 h-4 w-4" />Upload New Revision</Button> : null}
+        {canManage && !historicOnly ? <Button variant="ghost" onClick={() => setSettingsOpen(true)}><Settings2 className="mr-2 h-4 w-4" />Revision Sequence</Button> : null}
       </div>
       {q.data ? <p className="text-xs text-muted-foreground">Revision sequence: {describeScheme(q.data.scheme)}. Uploading a revision never authorises it; a project admin authorises for use separately.</p> : null}
       {q.error ? <p className="text-sm text-destructive">{friendlyError(q.error)}</p> : null}
@@ -86,8 +86,8 @@ export function DrawingRegister(props: Props) {
               <tr className="text-left text-xs text-muted-foreground">
                 <th className="sticky left-0 z-10 min-w-28 border-b bg-card p-2">Number</th>
                 <th className="sticky left-28 z-10 min-w-48 border-b bg-card p-2">Title</th>
-                <th className="sticky left-76 z-10 min-w-24 border-b bg-card p-2">Latest received</th>
-                <th className="sticky left-100 z-10 min-w-28 border-b border-r bg-card p-2">Authorised for use</th>
+                <th className="sticky left-76 z-10 min-w-24 border-b bg-card p-2">Latest Received</th>
+                <th className="sticky left-100 z-10 min-w-28 border-b border-r bg-card p-2">Authorised For Use</th>
                 {dates.map((d) => <th key={d} className="min-w-20 whitespace-nowrap border-b p-2 text-center font-normal">{formatDateGB(d)}</th>)}
               </tr>
             </thead>
@@ -146,12 +146,12 @@ function AddDrawingDialog({ tenantId, projectId, onClose }: Props & { onClose: (
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Add drawing</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Add Drawing</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }}>
-          <div><Label htmlFor="d-number">Drawing number</Label><Input id="d-number" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={80} required /></div>
+          <div><Label htmlFor="d-number">Drawing Number</Label><Input id="d-number" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={80} required /></div>
           <div><Label htmlFor="d-title">Title</Label><Input id="d-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required /></div>
-          <div><Label htmlFor="d-disc">Discipline (optional)</Label><Input id="d-disc" value={discipline} onChange={(e) => setDiscipline(e.target.value)} maxLength={60} placeholder="e.g. Architectural" /></div>
-          <Button type="submit" disabled={m.isPending || !number.trim() || !title.trim()}>Add drawing</Button>
+          <div><Label htmlFor="d-disc">Discipline (Optional)</Label><Input id="d-disc" value={discipline} onChange={(e) => setDiscipline(e.target.value)} maxLength={60} placeholder="e.g. Architectural" /></div>
+          <Button type="submit" disabled={m.isPending || !number.trim() || !title.trim()}>Add Drawing</Button>
         </form>
       </DialogContent>
     </Dialog>
@@ -197,7 +197,7 @@ function UploadRevisionDialog({ tenantId, projectId, timezone, drawings, scheme,
   return (
     <Dialog open onOpenChange={(o) => { if (!o && pct === null) onClose(); }}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Upload new revision</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Upload New Revision</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => void submit(e)}>
           <div><Label>Drawing</Label>
             <Select value={drawingId} onValueChange={(v) => { setDrawingId(v); const dd = drawings.find((x) => x.id === v); setRevision(nextRevision(latestRevision(dd?.revisions.map((r) => r.revision) ?? [], scheme), scheme)); }}>
@@ -210,15 +210,15 @@ function UploadRevisionDialog({ tenantId, projectId, timezone, drawings, scheme,
               {scheme.series.length > 1 ? (
                 <div className="mt-1 flex flex-wrap gap-1">{scheme.series.map((s, i) => <Button key={s} type="button" size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setRevision(nextRevision(latest, scheme, i))}>Next {s}</Button>)}</div>
               ) : null}</div>
-            <div><Label htmlFor="r-date">Revision date</Label><Input id="r-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
+            <div><Label htmlFor="r-date">Revision Date</Label><Input id="r-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
           </div>
-          <div><Label htmlFor="r-purpose">Purpose or status (optional)</Label><Input id="r-purpose" value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={120} placeholder="e.g. For comment" /></div>
+          <div><Label htmlFor="r-purpose">Purpose Or Status (Optional)</Label><Input id="r-purpose" value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={120} placeholder="e.g. For comment" /></div>
           <div><Label htmlFor="r-file">File</Label><Input id="r-file" type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
           {problem ? <p className="text-sm text-destructive">{problem}</p> : null}
           {file && fileProblem ? <p className="text-sm text-destructive">{fileProblem}</p> : null}
           {pct !== null ? <Progress value={pct} className="h-1.5" /> : null}
           {err ? <p className="text-sm text-destructive">{err} You can try again.</p> : null}
-          <Button type="submit" disabled={!!problem || !!fileProblem || pct !== null}>Upload revision</Button>
+          <Button type="submit" disabled={!!problem || !!fileProblem || pct !== null}>Upload Revision</Button>
         </form>
       </DialogContent>
     </Dialog>
@@ -248,7 +248,7 @@ function DrawingDialog({ tenantId, projectId, timezone, canContribute, canManage
         <DialogHeader><DialogTitle>{drawing.number} · {drawing.title}</DialogTitle></DialogHeader>
         <p className="text-sm text-muted-foreground">{drawing.reference}{drawing.discipline ? ` · ${drawing.discipline}` : ""}</p>
         <p className="text-sm">{authorisationNote(drawing.latest?.revision ?? null, drawing.authorised?.revision ?? null)}</p>
-        {canContribute ? <Button size="sm" className="w-fit" onClick={onUpload}><Upload className="mr-2 h-4 w-4" />Upload new revision</Button> : null}
+        {canContribute ? <Button size="sm" className="w-fit" onClick={onUpload}><Upload className="mr-2 h-4 w-4" />Upload New Revision</Button> : null}
         <ul className="divide-y rounded border text-sm">
           {[...drawing.revisions].reverse().map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-2 p-2">
@@ -258,7 +258,7 @@ function DrawingDialog({ tenantId, projectId, timezone, canContribute, canManage
               {r.authorised ? <Badge>Authorised for use</Badge> : null}
               <Button size="sm" variant="ghost" onClick={() => void openFile(r.file_id, r.file_version)}>Open</Button>
               {canManage && !historicOnly ? (
-                <Button size="sm" variant="outline" disabled={auth.isPending} onClick={() => auth.mutate({ id: r.id, on: !r.authorised })}>{r.authorised ? "Withdraw authorisation" : "Authorise for use"}</Button>
+                <Button size="sm" variant="outline" disabled={auth.isPending} onClick={() => auth.mutate({ id: r.id, on: !r.authorised })}>{r.authorised ? "Withdraw Authorisation" : "Authorise For Use"}</Button>
               ) : null}
             </li>
           ))}
@@ -295,7 +295,7 @@ function SchemeDialog({ tenantId, projectId, scheme, version, onClose }: Props &
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Revision sequence</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Revision Sequence</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
           <div><Label htmlFor="s-series">Series, in order</Label><Input id="s-series" value={series} onChange={(e) => setSeries(e.target.value)} />
             <p className="mt-1 text-xs text-muted-foreground">Letters for each stage, e.g. "P, C" for preliminary then construction. Use "A-Z" for single-letter revisions.</p></div>

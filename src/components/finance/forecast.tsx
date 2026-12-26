@@ -66,18 +66,18 @@ function MonthCard({ m, today, tenantId, onEdit }: { m: ForecastMonth; today: st
           </div>
         </div>
         <Button variant="outline" size="sm" onClick={onEdit} aria-label={`${entered ? "Change" : "Enter"} business costs for ${monthLabel(monthKey(m.month))}`}>
-          <Pencil className="size-4" aria-hidden />{entered ? "Change costs" : "Enter costs"}
+          <Pencil className="size-4" aria-hidden />{entered ? "Change Costs" : "Enter Costs"}
         </Button>
       </div>
 
       <div className="mt-4 grid gap-5 md:grid-cols-3">
         <section aria-label="Estimated work value">
-          <h4 className={HEAD}>Estimated work value</h4>
+          <h4 className={HEAD}>Estimated Work Value</h4>
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <Figure label="Approved chargeable" value={`${gbp(m.approvedValue)} · ${hrs(m.approvedHours)}`} />
-            <Figure label="Planned on fee projects" value={`${gbp(m.plannedValue)} · ${hrs(m.plannedHours)}`} />
-            <Figure label="Work value" value={money(m.workValue)} strong={m.workValue !== null} muted={m.workValue === null} />
-            <Figure label="Above fees left" value={m.aboveFee === null ? "Can't be told" : gbp(m.aboveFee)} muted={(m.aboveFee ?? 0) === 0} />
+            <Figure label="Approved Chargeable" value={`${gbp(m.approvedValue)} · ${hrs(m.approvedHours)}`} />
+            <Figure label="Planned On Fee Projects" value={`${gbp(m.plannedValue)} · ${hrs(m.plannedHours)}`} />
+            <Figure label="Work Value" value={money(m.workValue)} strong={m.workValue !== null} muted={m.workValue === null} />
+            <Figure label="Above Fees Left" value={m.aboveFee === null ? "Can't be told" : gbp(m.aboveFee)} muted={(m.aboveFee ?? 0) === 0} />
           </dl>
         </section>
         <section aria-label="Costs">
@@ -85,18 +85,18 @@ function MonthCard({ m, today, tenantId, onEdit }: { m: ForecastMonth; today: st
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <Figure label={`Staff (${r.active_people} ${r.active_people === 1 ? "person" : "people"})`} value={money(m.staffCost, `Withheld: ${r.uncosted_people} with no rate`)} muted={m.staffCost === null} />
             <Figure label="Overheads" value={money(r.overheads, "Not entered")} muted={r.overheads === null} />
-            <Figure label="Other expenses" value={money(r.other_expenses, "Not entered")} muted={r.other_expenses === null} />
-            <Figure label="Total cost" value={money(m.totalCost)} strong={m.totalCost !== null} muted={m.totalCost === null} />
+            <Figure label="Other Expenses" value={money(r.other_expenses, "Not entered")} muted={r.other_expenses === null} />
+            <Figure label="Total Cost" value={money(m.totalCost)} strong={m.totalCost !== null} muted={m.totalCost === null} />
           </dl>
           {r.costs_note ? <p className="mt-2 break-words text-xs text-muted-foreground">Note: {r.costs_note}</p> : null}
         </section>
         <section aria-label="Indicative operating surplus">
-          <h4 className={HEAD}>Indicative operating surplus</h4>
+          <h4 className={HEAD}>Indicative Operating Surplus</h4>
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <Figure label="Work value less cost" value={money(m.surplus)} strong={m.surplus !== null} muted={m.surplus === null} />
+            <Figure label="Work Value Less Cost" value={money(m.surplus)} strong={m.surplus !== null} muted={m.surplus === null} />
             <Figure label="Margin" value={m.surplus === null ? "Withheld" : m.marginPct === null ? "No work value" : pct(m.marginPct)} muted={m.marginPct === null} />
-            <Figure label="Downside work value" value={m.uncapped ? "Can't be capped" : money(m.downsideValue)} muted={m.downsideValue === null} />
-            <Figure label="Downside surplus" value={m.uncapped ? "Can't be capped" : money(m.downsideSurplus)} strong={m.downsideSurplus !== null} muted={m.downsideSurplus === null} />
+            <Figure label="Downside Work Value" value={m.uncapped ? "Can't be capped" : money(m.downsideValue)} muted={m.downsideValue === null} />
+            <Figure label="Downside Surplus" value={m.uncapped ? "Can't be capped" : money(m.downsideSurplus)} strong={m.downsideSurplus !== null} muted={m.downsideSurplus === null} />
           </dl>
           <p className="mt-2 text-xs text-muted-foreground">Downside leaves out planned work above the fees left.</p>
         </section>
@@ -105,13 +105,13 @@ function MonthCard({ m, today, tenantId, onEdit }: { m: ForecastMonth; today: st
       {current && ((r.submitted_hours ?? 0) > 0 || (r.unsubmitted_hours ?? 0) > 0 || (r.unconfirmed_planned_hours ?? 0) > 0) ? (
         <p className="mt-4 text-sm text-muted-foreground">
           Not counted yet: {hrs(r.submitted_hours ?? 0)} awaiting approval, {hrs(r.unsubmitted_hours ?? 0)} in draft or returned timesheets, and {hrs(r.unconfirmed_planned_hours ?? 0)} planned on earlier days with no approved timesheet.{" "}
-          {(r.submitted_hours ?? 0) > 0 ? <Link to="/t/$tenantId/approvals" params={{ tenantId }} className="font-semibold text-primary underline underline-offset-2">Open approvals</Link> : null}
+          {(r.submitted_hours ?? 0) > 0 ? <Link to="/t/$tenantId/approvals" params={{ tenantId }} className="font-semibold text-primary underline underline-offset-2">Open Approvals</Link> : null}
         </p>
       ) : null}
 
       {m.lines.length ? (
         <details className="mt-4 text-sm">
-          <summary className="cursor-pointer font-semibold text-foreground">{`Work by project (${m.lines.length})`}</summary>
+          <summary className="cursor-pointer font-semibold text-foreground">{`Work By Project (${m.lines.length})`}</summary>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[40rem] text-left text-sm">
               <thead>
@@ -179,7 +179,7 @@ function CostsDialog({ m, tenantId, onClose }: { m: ForecastMonth; tenantId: str
       <DialogContent>
         <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{`Business costs for ${label}`}</DialogTitle>
+            <DialogTitle>{`Business Costs For ${label}`}</DialogTitle>
             <DialogDescription>
               Excluding VAT. Leave out salaries, employer NI, pensions and staff benefits: those are already counted from Rates and costs. Leave a box empty if you don't know yet; type 0 if there is none.
             </DialogDescription>
@@ -187,13 +187,13 @@ function CostsDialog({ m, tenantId, onClose }: { m: ForecastMonth; tenantId: str
           {field("overheads", "Overheads for the month (£)", "Rent, software, insurance, professional fees and similar running costs.")}
           {field("other_expenses", "Other expenses for the month (£)", "Anything else the business expects to pay this month.")}
           <div className="space-y-1.5">
-            <Label htmlFor="costs-note">Note (optional)</Label>
+            <Label htmlFor="costs-note">Note (Optional)</Label>
             <Input id="costs-note" value={form.note} maxLength={500} onChange={(e) => setForm({ ...form, note: e.target.value })} aria-invalid={!!errors.note} />
             {errors.note ? <p className="text-xs text-destructive">{errors.note}</p> : null}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save costs"}</Button>
+            <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save Costs"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -252,12 +252,12 @@ export function Forecast() {
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Totals for the six months">
         {[
-          { label: "Estimated work value", value: money(totals.workValue), note: totals.aboveFee === null ? "Fee left can't be told for some work" : totals.aboveFee > 0 ? `${gbp(totals.aboveFee)} of this is above the fees left` : undefined },
-          { label: "Cost of staff", value: money(totals.staffCost), note: "Everyone's annual cost by calendar day, busy or not" },
-          { label: "Overheads and other", value: money(totals.businessCosts, "Not all entered") },
-          { label: "Indicative operating surplus", value: money(totals.surplus), note: totals.marginPct === null ? undefined : `${pct(totals.marginPct)} of work value` },
-          { label: "Downside work value", value: totals.uncappedMonths > 0 ? "Can't be capped" : money(totals.downsideValue), note: "Planned work above the fees left is excluded" },
-          { label: "Downside surplus", value: totals.uncappedMonths > 0 ? "Can't be capped" : money(totals.downsideSurplus), note: totals.uncappedMonths > 0 ? `Fees left can't be told in ${totals.uncappedMonths} of ${months.length} months` : "If work above the fees left is not recovered" },
+          { label: "Estimated Work Value", value: money(totals.workValue), note: totals.aboveFee === null ? "Fee left can't be told for some work" : totals.aboveFee > 0 ? `${gbp(totals.aboveFee)} of this is above the fees left` : undefined },
+          { label: "Cost Of Staff", value: money(totals.staffCost), note: "Everyone's annual cost by calendar day, busy or not" },
+          { label: "Overheads And Other", value: money(totals.businessCosts, "Not all entered") },
+          { label: "Indicative Operating Surplus", value: money(totals.surplus), note: totals.marginPct === null ? undefined : `${pct(totals.marginPct)} of work value` },
+          { label: "Downside Work Value", value: totals.uncappedMonths > 0 ? "Can't be capped" : money(totals.downsideValue), note: "Planned work above the fees left is excluded" },
+          { label: "Downside Surplus", value: totals.uncappedMonths > 0 ? "Can't be capped" : money(totals.downsideSurplus), note: totals.uncappedMonths > 0 ? `Fees left can't be told in ${totals.uncappedMonths} of ${months.length} months` : "If work above the fees left is not recovered" },
         ].map((c) => (
           <div key={c.label} className="min-w-0 rounded-lg border border-border bg-card p-4">
             <dt className="text-sm text-muted-foreground">{c.label}</dt>
@@ -273,17 +273,17 @@ export function Forecast() {
         </p>
       ) : (
         <section aria-label="Six months at a glance" className="rounded-lg border border-border bg-card p-4 sm:p-5">
-          <h3 className="font-display text-base font-bold text-foreground">Six months at a glance</h3>
+          <h3 className="font-display text-base font-bold text-foreground">Six Months At A Glance</h3>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[44rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
                   <th scope="col" className="py-2 pr-3 font-medium">Month</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Work value</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Total cost</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Work Value</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Total Cost</th>
                   <th scope="col" className="py-2 pr-3 text-right font-medium">Surplus</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Downside surplus</th>
-                  <th scope="col" className="hidden w-40 py-2 font-medium md:table-cell">Value against cost</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Downside Surplus</th>
+                  <th scope="col" className="hidden w-40 py-2 font-medium md:table-cell">Value Against Cost</th>
                 </tr>
               </thead>
               <tbody>

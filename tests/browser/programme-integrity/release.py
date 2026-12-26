@@ -52,11 +52,11 @@ def pdf(path):
     raw=Path(path).read_bytes(); assert raw[:5]==b'%PDF-' and b'%%EOF' in raw[-1024:],raw[:20]
     r=PdfReader(str(path)); pages=[pg.extract_text() for pg in r.pages]; return r,pages,'\n'.join(pages)
 async def run(page,key,name,count):
-    await page.get_by_label('Current programme',exact=True).set_input_files(xer(name,key))
+    await page.get_by_label('Current Programme',exact=True).set_input_files(xer(name,key))
     await expect(page.get_by_text(count,exact=True)).to_be_visible()
-    await page.get_by_label('Legitimate open starts',exact=True).fill('M000')
-    await page.get_by_label('Legitimate open finishes',exact=True).fill('M900')
-    await page.get_by_role('button',name='Run check',exact=True).click()
+    await page.get_by_label('Legitimate Open Starts',exact=True).fill('M000')
+    await page.get_by_label('Legitimate Open Finishes',exact=True).fill('M900')
+    await page.get_by_role('button',name='Run Check',exact=True).click()
     result=page.get_by_role('region',name='Assessment result',exact=True); await expect(result).to_be_visible(); return result
 async def counts(result):
     await expect(result.get_by_role('list',name='Checks by result',exact=True)).to_be_visible()
@@ -81,7 +81,7 @@ async def pair(browser):
         assert await counts(result)==['Pass 11','Fail 10','Not assessed 5','Not applicable 2'],await counts(result)
         await expect(result.get_by_text('Provisional',exact=True)).to_be_visible(); await expect(result.get_by_text('80.41%',exact=True)).to_be_visible()
         await expect(result.get_by_text('This score is provisional and is not acceptance of the programme.',exact=True)).to_be_visible()
-        j=json.loads((await get(page,'Full report (JSON)','.json','bad')).read_text()); s=j['report']['summary']
+        j=json.loads((await get(page,'Full Report (JSON)','.json','bad')).read_text()); s=j['report']['summary']
         by={x['id']:x for x in j['report']['checks']}
         assert s['failed']==10 and s['coverage']==80.41 and s['provisional'] and j['audit']['persisted'] is False
         for cid,code in [('logic','B200'),('hardConstraints','B230'),('negativeFloat','B240'),('highDuration','B250'),('highFloat','B260'),('invalidDates','B270')]:
@@ -90,7 +90,7 @@ async def pair(browser):
         await expect(result.get_by_text(str(s['score']),exact=True)).to_be_visible()
         csv=(await get(page,'Spreadsheet (CSV)','.csv','bad')).read_text()
         for code in DEFECTS: assert f'"{code}"' in csv,code
-        r,pages,text=pdf(await get(page,'PDF report','.pdf','bad'))
+        r,pages,text=pdf(await get(page,'PDF Report','.pdf','bad'))
         flat=re.sub(r'\s+',' ',text)
         for want in ['ERC Programme Integrity Assessment','ZZ-BAD Hawthorn Quay defects','zz-bad.xer','No project selected','Source format','Data date','Run date',str(s['score']),'80.41%','Provisional','not a DCMA cert','Critical path test','Critical Path Length Index','Not assessed',*DEFECTS,'ZZ Orphan survey','ZZ Late cladding']:
             assert want in flat,f'PDF is missing {want!r}'
@@ -102,16 +102,16 @@ async def pair(browser):
         await page.screenshot(path=str(OUT/f'bad-{W}.png'))
         passed(f'defective XER: 10 failed checks each naming its known activity, critical path test and CPLI Not assessed, score {s["score"]} and 80.41% on screen, in the JSON, the CSV and a {len(r.pages)}-page branded PDF')
         # The control programme, in the same session: the old result goes, nothing false is reported.
-        await page.get_by_label('Current programme',exact=True).set_input_files(xer('zz-good.xer','goodXer'))
+        await page.get_by_label('Current Programme',exact=True).set_input_files(xer('zz-good.xer','goodXer'))
         await expect(page.get_by_role('region',name='Assessment result',exact=True)).to_have_count(0)
         result=await run(page,'goodXer','zz-good.xer','8 activities · 7 relationships')
         assert await counts(result)==['Pass 21','Fail 0','Not assessed 5','Not applicable 2'],await counts(result)
         await expect(result.get_by_text('100',exact=True)).to_be_visible(); await expect(result.get_by_text('Provisional',exact=True)).to_be_visible()
-        r,pages,text=pdf(await get(page,'PDF report','.pdf','good')); flat=re.sub(r'\s+',' ',text)
+        r,pages,text=pdf(await get(page,'PDF Report','.pdf','good')); flat=re.sub(r'\s+',' ',text)
         for want in ['ZZ-GOOD Hawthorn Quay control','zz-good.xer','80.41%','Provisional','Critical path test','Not assessed']: assert want in flat,want
         for code in ['B200','B210','B220','B230','B240','B250','B260','B270','ZZ-BAD']: assert code not in flat,f'{code} must not appear in the control report'
         assert all(list(pg.images) for pg in r.pages)
-        j=json.loads((await get(page,'Full report (JSON)','.json','good')).read_text())
+        j=json.loads((await get(page,'Full Report (JSON)','.json','good')).read_text())
         assert j['report']['summary']['score']==100 and j['report']['summary']['failed']==0 and not any(x['findings'] for x in j['report']['checks'] if x['status']=='fail')
         wide=await page.evaluate('document.documentElement.scrollWidth - window.innerWidth'); assert wide<=1,wide
         assert not errs,errs; assert w.report()
@@ -124,29 +124,29 @@ async def intake(browser):
     w,c,page,errs=await start(browser)
     try:
         await page.goto(f'{B}/t/{T}/integrity',wait_until='domcontentloaded')
-        current=page.get_by_label('Current programme',exact=True)
+        current=page.get_by_label('Current Programme',exact=True)
         # Two projects in one export: nothing is read until one is chosen, and they are never merged.
         await current.set_input_files(xer('zz-pair.xer','pairXer'))
         await expect(page.get_by_text('This XER holds 2 projects. Which one should be checked?',exact=True)).to_be_visible()
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await page.get_by_role('button',name='Run Check',exact=True).click()
         await expect(page.get_by_role('region',name='Assessment result',exact=True)).to_have_count(0)
         await page.get_by_role('combobox').filter(has_text='Choose a project').click()
         await expect(page.get_by_role('option')).to_have_text(['ZZ-GOOD Hawthorn Quay control (project ID 1)','ZZ-BAD Hawthorn Quay defects (project ID 2)'])
         await page.get_by_role('option',name='ZZ-BAD Hawthorn Quay defects (project ID 2)',exact=True).click()
         await expect(page.get_by_text('16 activities · 21 relationships',exact=True)).to_be_visible()
-        await page.get_by_label('Legitimate open starts',exact=True).fill('M000'); await page.get_by_label('Legitimate open finishes',exact=True).fill('M900')
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await page.get_by_label('Legitimate Open Starts',exact=True).fill('M000'); await page.get_by_label('Legitimate Open Finishes',exact=True).fill('M900')
+        await page.get_by_role('button',name='Run Check',exact=True).click()
         result=page.get_by_role('region',name='Assessment result',exact=True)
         assert await counts(result)==['Pass 11','Fail 10','Not assessed 5','Not applicable 2'],await counts(result)
         passed('an XER holding two projects waits for a choice, then gives the chosen project the same result as its own file')
         # No data date in the file.
         await current.set_input_files(xer('zz-undated.xer','undatedXer'))
         await expect(page.get_by_text('8 activities · 7 relationships',exact=True)).to_be_visible()
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await page.get_by_role('button',name='Run Check',exact=True).click()
         await expect(page.get_by_role('alert').filter(has_text='Confirm the data date')).to_be_visible()
         await expect(result).to_have_count(0)
-        await page.get_by_label('Confirm the data date',exact=True).fill('2027-01-04T08:00')
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await page.get_by_label('Confirm The Data Date',exact=True).fill('2027-01-04T08:00')
+        await page.get_by_role('button',name='Run Check',exact=True).click()
         assert await counts(result)==['Pass 21','Fail 0','Not assessed 5','Not applicable 2'],await counts(result)
         await expect(result.get_by_text('confirmed by you',exact=False)).to_be_visible()
         passed('an XER with no data date is not scored until one is confirmed, and the result says who supplied it')
@@ -156,7 +156,7 @@ async def intake(browser):
             await current.set_input_files({'name':name,'mimeType':'application/octet-stream','buffer':body})
             await expect(page.get_by_role('alert').filter(has_text=words)).to_be_visible()
             await expect(result).to_have_count(0)
-            await page.get_by_role('button',name='Run check',exact=True).click()
+            await page.get_by_role('button',name='Run Check',exact=True).click()
             await expect(result).to_have_count(0)
         alert=page.get_by_role('alert').filter(has_text="can't be read here yet"); box=await alert.bounding_box()
         assert box and box['x']>=0 and box['x']+box['width']<=W+1,box
@@ -173,13 +173,13 @@ async def with_project(browser):
         await page.goto(f'{B}/t/{T}/integrity?project={P}',wait_until='domcontentloaded')
         await expect(page.get_by_role('link',name='← ZZ-26-0001 ZZ Hawthorn Quay MSCP · Programmes',exact=True)).to_be_visible()
         await run(page,'badXer','zz-bad.xer','16 activities · 21 relationships')
-        r,pages,text=pdf(await get(page,'PDF report','.pdf','project')); flat=re.sub(r'\s+',' ',text)
+        r,pages,text=pdf(await get(page,'PDF Report','.pdf','project')); flat=re.sub(r'\s+',' ',text)
         assert 'ZZ-26-0001' in flat and 'ZZ Hawthorn Quay MSCP' in flat and 'No project selected' not in flat
         reads=[u for u in w.urls if u.startswith('projects?')]
         assert reads and all('tenant_id=eq.'+T in u and 'id=eq.'+P in u for u in reads),reads
         await page.goto(f'{B}/t/{T}/integrity?project={U(78)}',wait_until='domcontentloaded')
-        await expect(page.get_by_role('heading',name="This project isn't available to you",exact=True)).to_be_visible()
-        await expect(page.get_by_label('Current programme',exact=True)).to_have_count(0)
+        await expect(page.get_by_role('heading',name="This Project Isn't Available To You",exact=True)).to_be_visible()
+        await expect(page.get_by_label('Current Programme',exact=True)).to_have_count(0)
         assert not errs,errs; assert w.report()
         passed('employee with an assigned project: the PDF carries that project reference; an unassigned project in the address offers no file controls')
     except Exception:

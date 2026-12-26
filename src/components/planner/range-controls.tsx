@@ -25,7 +25,7 @@ export function RangeControls(props: {
         <Button type="button" variant="outline" size="sm" onClick={() => props.onChange({ from: props.thisMonday })}>Today</Button>
         <Button type="button" variant="outline" size="icon" aria-label={`Next ${stepText}`} onClick={() => props.onChange({ from: addDays(monday, step) })}><ChevronRight className="h-4 w-4" /></Button>
       </div>
-      <div className="grid gap-1"><Label htmlFor={props.id} className="text-xs">Start from (Monday of)</Label>
+      <div className="grid gap-1"><Label htmlFor={props.id} className="text-xs">Start From (Monday Of)</Label>
         <Input id={props.id} type="date" className="h-9 w-40" value={monday} onChange={(e) => { if (isDateOnly(e.target.value)) props.onChange({ from: startOfWeek(e.target.value) }); }} />
       </div>
       {spans.length > 1 ? (
@@ -33,7 +33,7 @@ export function RangeControls(props: {
           {spans.map((n) => (
             <button key={n} type="button" aria-pressed={span === n} onClick={() => props.onChange({ weeks: n })}
               className={cn("h-9 px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", span === n ? "bg-primary font-medium text-primary-foreground" : "bg-background hover:bg-muted")}>
-              {n} {n === 1 ? "week" : "weeks"}
+              {n} {n === 1 ? "Week" : "Weeks"}
             </button>
           ))}
         </div>

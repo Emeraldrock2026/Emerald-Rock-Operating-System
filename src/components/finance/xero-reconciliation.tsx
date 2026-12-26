@@ -16,9 +16,9 @@ import { xeroConnectionQuery, xeroCopyQuery, xeroKey, xeroProblem } from "@/lib/
 import { FormDialog, gbp, HEAD, useCashAction } from "./cash-parts";
 
 const MATCH: Record<Match, { label: string; tone: "ok" | "paused" | "pending" }> = {
-  agrees: { label: "Agrees with your record", tone: "ok" },
-  differs: { label: "Differs from your record", tone: "paused" },
-  not_recorded: { label: "Not recorded here", tone: "pending" },
+  agrees: { label: "Agrees With Your Record", tone: "ok" },
+  differs: { label: "Differs From Your Record", tone: "paused" },
+  not_recorded: { label: "Not Recorded Here", tone: "pending" },
 };
 
 /**
@@ -73,7 +73,7 @@ export function XeroReconciliation() {
               {fresh === "never" ? <StatusBadge tone="pending">Never refreshed</StatusBadge> : fresh === "stale" ? <StatusBadge tone="paused">{`Older than ${XERO_STALE_HOURS} hours`}</StatusBadge> : <StatusBadge tone="ok">Refreshed recently</StatusBadge>}
             </div>
           </div>
-          <Button size="sm" disabled={refresh.isPending || c.status !== "connected"} onClick={() => refresh.mutate()}><RefreshCw className="size-4" aria-hidden />{refresh.isPending ? "Reading Xero…" : "Refresh from Xero"}</Button>
+          <Button size="sm" disabled={refresh.isPending || c.status !== "connected"} onClick={() => refresh.mutate()}><RefreshCw className="size-4" aria-hidden />{refresh.isPending ? "Reading Xero…" : "Refresh From Xero"}</Button>
         </div>
         <p className="mt-3 text-sm text-muted-foreground">Last successful refresh: <span className="text-foreground">{c.lastSuccessAt ? formatTimestamp(c.lastSuccessAt, timeZone) : "never"}</span>. Figures below are as at that time, not live.</p>
         {c.lastError ? <p role="alert" className="mt-2 text-sm text-warning-foreground">Last refresh failed{c.lastErrorAt ? ` (${formatTimestamp(c.lastErrorAt, timeZone)})` : ""}: {xeroProblem(c.lastError)} The copy shown is the earlier one.</p> : null}
@@ -92,10 +92,10 @@ export function XeroReconciliation() {
             <p className="mt-3 text-sm text-muted-foreground">These Xero figures are not counted in Cash flow and payments unless you tick an invoice below and add it. Only its outstanding balance is forecast; Xero payments are never added to your bank balance.</p>
             <div className="mt-3 grid grid-cols-1 items-center gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
               <p className="min-w-0 text-sm text-muted-foreground" role="status">{blocked ?? (picked.length ? `${picked.length} ticked, ${gbp(pickedTotal)} outstanding in Xero.` : eligible.size ? `${eligible.size} ${eligible.size === 1 ? "invoice" : "invoices"} can be added. Tick the ones to follow in the cash forecast.` : "No invoice in this copy can be added to the forecast.")}</p>
-              <Button size="sm" disabled={!!blocked || !picked.length} onClick={() => setConfirming(true)}>Add ticked to cash forecast</Button>
+              <Button size="sm" disabled={!!blocked || !picked.length} onClick={() => setConfirming(true)}>Add Ticked To Cash Forecast</Button>
             </div>
 
-            <h2 className="mt-6 font-display text-lg font-bold text-foreground">Sales invoices in Xero</h2>
+            <h2 className="mt-6 font-display text-lg font-bold text-foreground">Sales Invoices In Xero</h2>
             {r.rows.length ? (
               <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-card">
                 <table className="w-full min-w-[52rem] text-left text-sm">
@@ -103,7 +103,7 @@ export function XeroReconciliation() {
                     <tr className="border-b border-border text-xs text-muted-foreground">
                       <th scope="col" aria-label="Add to forecast" className="px-3 py-2" /><th scope="col" className="px-3 py-2 font-medium">Invoice</th><th scope="col" className="px-3 py-2 font-medium">Contact</th><th scope="col" className="px-3 py-2 font-medium">Due</th>
                       <th scope="col" className="px-3 py-2 text-right font-medium">Total</th><th scope="col" className="px-3 py-2 text-right font-medium">Paid</th><th scope="col" className="px-3 py-2 text-right font-medium">Credited</th>
-                      <th scope="col" className="px-3 py-2 text-right font-medium">Outstanding</th><th scope="col" className="px-3 py-2 font-medium">Against your records</th><th scope="col" className="px-3 py-2 font-medium">Cash forecast</th>
+                      <th scope="col" className="px-3 py-2 text-right font-medium">Outstanding</th><th scope="col" className="px-3 py-2 font-medium">Against Your Records</th><th scope="col" className="px-3 py-2 font-medium">Cash Forecast</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -114,7 +114,7 @@ export function XeroReconciliation() {
                       return (
                         <tr key={x.xero_invoice_id} className="border-b border-border align-top last:border-0">
                           <td className="px-3 py-2">{choice === "eligible" ? <input type="checkbox" className="size-4 accent-primary" disabled={!!blocked} checked={ticked.has(x.xero_invoice_id)} onChange={(e) => tick(x.xero_invoice_id, e.target.checked)} aria-label={`Add ${x.invoice_number || "invoice with no number"} to the cash forecast`} /> : null}</td>
-                          <th scope="row" className="px-3 py-2 font-medium">{x.invoice_number || "No number"}<span className="block text-xs font-normal text-muted-foreground">{x.status === "PAID" ? "Paid in Xero" : x.due_date && x.due_date < today ? "Overdue in Xero" : "Awaiting payment"}</span></th>
+                          <th scope="row" className="px-3 py-2 font-medium">{x.invoice_number || "No Number"}<span className="block text-xs font-normal text-muted-foreground">{x.status === "PAID" ? "Paid in Xero" : x.due_date && x.due_date < today ? "Overdue in Xero" : "Awaiting payment"}</span></th>
                           <td className="px-3 py-2">{x.contact_name}</td>
                           <td className="px-3 py-2 tabular-nums">{x.due_date ? formatDateGB(x.due_date) : "No due date"}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{gbp(x.total)}</td>
@@ -164,7 +164,7 @@ function AddDialog({ tenantId, runId, ids, total, onDone, onClose }: { tenantId:
   const requestId = useMemo(() => crypto.randomUUID(), []);
   const save = useCashAction(tenantId, () => selectXeroForCash(tenantId, runId, ids, requestId), "Added to the cash forecast.", onDone);
   return (
-    <FormDialog title="Add to the cash forecast" submit={`Add ${ids.length} ${ids.length === 1 ? "balance" : "balances"}`} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
+    <FormDialog title="Add To The Cash Forecast" submit={`Add ${ids.length} ${ids.length === 1 ? "balance" : "balances"}`} pending={save.isPending} onClose={onClose} onSubmit={() => save.mutate()}
       description="The forecast will count what Xero says is still outstanding on these invoices, in the week of the due date unless you set an expected date. After each successful refresh it follows Xero's figure; a paid, voided or missing invoice stops being counted and is flagged.">
       <p className="text-sm text-foreground">{ids.length} {ids.length === 1 ? "invoice" : "invoices"}, {gbp(total)} outstanding in Xero.</p>
       <p className="text-sm text-muted-foreground">Payments already recorded in Xero are not added to your bank balance. Nothing is recorded as an issued invoice or a receipt here, and nothing changes in Xero.</p>

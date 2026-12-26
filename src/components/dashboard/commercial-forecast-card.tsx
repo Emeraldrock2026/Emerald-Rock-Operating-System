@@ -113,12 +113,12 @@ export function CommercialForecastCard(p: Props) {
     <section className="rounded-lg border bg-card p-4" aria-label="Commercial forecast">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold">Commercial forecast</h2>
+          <h2 className="text-sm font-semibold">Commercial Forecast</h2>
           <p className="text-xs text-muted-foreground">Visible only to people with commercial access. Figures are as entered; change estimates are not valuations or entitlements.</p>
         </div>
         {p.canEdit && !editing && !q.isLoading ? (
           <Button size="sm" variant="outline" onClick={() => { setFc(row?.forecast_final_account != null ? String(row.forecast_final_account) : ""); setNote(row?.forecast_note ?? ""); setBasis(row?.budget_basis ?? "revenue"); setOrig(row?.original_budget != null ? String(row.original_budget) : ""); setEditing(true); }}>
-            {row ? "Update budget and forecast" : "Enter budget and forecast"}
+            {row ? "Update Budget And Forecast" : "Enter Budget And Forecast"}
           </Button>
         ) : null}
       </div>
@@ -127,26 +127,26 @@ export function CommercialForecastCard(p: Props) {
           {stale ? <p className="mt-2 text-sm text-warning-foreground">Stale forecast — over {staleDays} calendar days or update date missing.</p> : null}
           {editing ? (
             <form className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_2fr_auto] lg:items-end" onSubmit={(e) => { e.preventDefault(); saveForecast.mutate(); }}>
-              <div className="grid gap-1.5"><Label htmlFor="basis">Budget basis</Label>
+              <div className="grid gap-1.5"><Label htmlFor="basis">Budget Basis</Label>
                 <select id="basis" className="h-9 rounded-md border bg-background px-2 text-sm" value={basis} onChange={(e) => setBasis(e.target.value as BudgetBasis)}>
                   {BUDGET_BASES.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
                 </select></div>
-              <div className="grid gap-1.5"><Label htmlFor="obud">Original budget (£)</Label><Input id="obud" inputMode="decimal" value={orig} onChange={(e) => setOrig(e.target.value)} placeholder="Not set" /></div>
-              <div className="grid gap-1.5"><Label htmlFor="ffa">Forecast final account (£)</Label><Input id="ffa" inputMode="decimal" value={fc} onChange={(e) => setFc(e.target.value)} placeholder="Leave blank if not known" /></div>
-              <div className="grid gap-1.5"><Label htmlFor="ffa-note">Basis or note</Label><Input id="ffa-note" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+              <div className="grid gap-1.5"><Label htmlFor="obud">Original Budget (£)</Label><Input id="obud" inputMode="decimal" value={orig} onChange={(e) => setOrig(e.target.value)} placeholder="Not set" /></div>
+              <div className="grid gap-1.5"><Label htmlFor="ffa">Forecast Final Account (£)</Label><Input id="ffa" inputMode="decimal" value={fc} onChange={(e) => setFc(e.target.value)} placeholder="Leave blank if not known" /></div>
+              <div className="grid gap-1.5"><Label htmlFor="ffa-note">Basis Or Note</Label><Input id="ffa-note" value={note} onChange={(e) => setNote(e.target.value)} /></div>
               <div className="flex gap-2"><Button type="submit" disabled={saveForecast.isPending}>Save</Button><Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button></div>
             </form>
           ) : null}
           <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">Current budget · {basisLabel(f.basis)} basis</dt><dd className="text-lg font-semibold tabular-nums">{f.budget != null ? formatGBP(f.budget) : "Not set"}</dd>
+            <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">Current Budget · {basisLabel(f.basis)} Basis</dt><dd className="text-lg font-semibold tabular-nums">{f.budget != null ? formatGBP(f.budget) : "Not set"}</dd>
               <dd className="text-xs text-muted-foreground">{f.original != null ? `Original ${formatGBP(f.original)}${adjustments.length ? ` · adjustments ${f.adjustmentsTotal > 0 ? "+" : ""}${formatGBP(f.adjustmentsTotal)}` : ""}` : "Original budget not set"}</dd>
               <dd className="text-xs text-muted-foreground">Agreed fee {formatGBP(row?.agreed_fee ?? null)} · {row?.budget_hours != null ? `${row.budget_hours.toLocaleString("en-GB")} budget hours` : "budget hours not set"}</dd></div>
-            <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">Forecast final account</dt><dd className="text-lg font-semibold tabular-nums">{forecastText(f.forecast)}</dd>
+            <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">Forecast Final Account</dt><dd className="text-lg font-semibold tabular-nums">{forecastText(f.forecast)}</dd>
               <dd className="text-xs text-muted-foreground">{row?.forecast_updated_on ? `Updated ${formatDateGB(row.forecast_updated_on as DateOnly)}` : ""}{row?.forecast_note ? ` · ${row.forecast_note}` : ""}</dd></div>
-            <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">Variance to budget</dt>
+            <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">Variance To Budget</dt>
               <dd className={`text-lg font-semibold tabular-nums ${varTone}`}>{f.variance == null ? "Not available" : `${f.variance > 0 ? "+" : ""}${formatGBP(f.variance)}`}</dd>
               <dd className="text-xs text-muted-foreground">{f.variance == null ? (f.forecast == null ? "Needs a forecast" : "Needs an original budget") : `${f.variancePct != null ? `${f.variancePct > 0 ? "+" : ""}${f.variancePct}% · ` : ""}${f.variance > 0 ? "Above budget" : f.variance < 0 ? "Below budget" : "On budget"}${f.direction === "favourable" ? " (favourable)" : f.direction === "adverse" ? " (adverse)" : ""}`}</dd></div>
-            <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">Pending change exposure</dt>
+            <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">Pending Change Exposure</dt>
               <dd className="text-lg font-semibold tabular-nums">{!p.changesVisible ? "Not available" : f.pendingCount > 0 && f.unestimated === f.pendingCount ? "Not estimated" : formatGBP(f.pendingExposure)}</dd>
               <dd className="text-xs text-muted-foreground">{!p.changesVisible ? "Change control is off for this project" : `${f.pendingCount} pending change${f.pendingCount === 1 ? "" : "s"}${f.unestimated ? ` · ${f.unestimated} not estimated` : ""}`}</dd></div>
           </dl>
@@ -169,13 +169,13 @@ export function CommercialForecastCard(p: Props) {
                 <div className="grid gap-1"><Label htmlFor="adj-amt" className="text-xs">Amount (£)</Label><Input id="adj-amt" inputMode="decimal" value={adjAmt} onChange={(e) => setAdjAmt(e.target.value)} placeholder="e.g. -2500" /></div>
                 <div className="grid gap-1"><Label htmlFor="adj-date" className="text-xs">Effective</Label><Input id="adj-date" type="date" value={adjDate} onChange={(e) => setAdjDate(e.target.value)} /></div>
                 <div className="grid gap-1"><Label htmlFor="adj-reason" className="text-xs">Reason</Label><Input id="adj-reason" value={adjReason} onChange={(e) => setAdjReason(e.target.value)} /></div>
-                <Button type="submit" size="sm" variant="outline" disabled={addAdjustment.isPending}>Add adjustment</Button>
+                <Button type="submit" size="sm" variant="outline" disabled={addAdjustment.isPending}>Add Adjustment</Button>
               </form>
             ) : null}
           </details>
           {p.changesVisible && pending.length ? (
             <details className="mt-3 rounded-md border p-3 text-sm">
-              <summary className="cursor-pointer text-xs text-muted-foreground">Pending changes and estimates ({pending.length})</summary>
+              <summary className="cursor-pointer text-xs text-muted-foreground">Pending Changes And Estimates ({pending.length})</summary>
               <ul className="mt-2 divide-y">
                 {pending.map((c) => <EstimateRow key={c.id} c={c} editable={p.canEdit && p.changesEditable} onSave={(raw) => saveEstimate.mutate({ c, raw })} />)}
               </ul>

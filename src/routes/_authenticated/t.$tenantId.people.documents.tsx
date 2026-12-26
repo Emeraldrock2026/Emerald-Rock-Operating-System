@@ -27,13 +27,13 @@ function DocumentsPage() {
   const admin = ctx.access ? can(ctx.access, "hr.admin") : false;
   if (!admin) {
     return (
-      <NotPermitted title="Documents & policies is for Owner/Admins">Documents issued to you are in My Space, under Documents & policies, where you can open and acknowledge them.</NotPermitted>
+      <NotPermitted title="Documents & Policies Is For Owner/Admins">Documents issued to you are in My Space, under Documents & policies, where you can open and acknowledge them.</NotPermitted>
     );
   }
   return (
     <div className="max-w-[72rem]">
       <PageHeader
-        title="Documents & policies"
+        title="Documents & Policies"
         description="Issue a version to chosen people and see who has acknowledged it. Files are private; nothing is emailed, and an acknowledgement is a record of receipt, not a signature."
         breadcrumb={<><Link to="/t/$tenantId/people" params={{ tenantId }} className="underline-offset-4 hover:underline">People</Link> / Documents &amp; policies</>}
       />

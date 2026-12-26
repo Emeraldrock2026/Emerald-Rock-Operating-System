@@ -82,10 +82,10 @@ export function Performance() {
           {timeOn ? (
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Totals across the projects listed">
               {[
-                { label: "Approved hours", value: totals.approvedHours === null ? "Unavailable" : hrs(totals.approvedHours) },
-                { label: "Chargeable time value", value: blocked(totals.chargeableValue) },
-                { label: "Direct labour cost", value: blocked(totals.labourCost) },
-                { label: "Indicative contribution", value: blocked(totals.contribution), note: totals.contributionPct === null ? undefined : `${pct(totals.contributionPct)} of time value` },
+                { label: "Approved Hours", value: totals.approvedHours === null ? "Unavailable" : hrs(totals.approvedHours) },
+                { label: "Chargeable Time Value", value: blocked(totals.chargeableValue) },
+                { label: "Direct Labour Cost", value: blocked(totals.labourCost) },
+                { label: "Indicative Contribution", value: blocked(totals.contribution), note: totals.contributionPct === null ? undefined : `${pct(totals.contributionPct)} of time value` },
               ].map((c) => (
                 <div key={c.label} className="min-w-0 rounded-lg border border-border bg-card p-4">
                   <dt className="text-sm text-muted-foreground">{c.label}</dt>
@@ -113,28 +113,28 @@ export function Performance() {
                     <section aria-label="Hours">
                       <h4 className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Hours</h4>
                       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                        <Figure label="Budget hours" value={r.budget_hours === null ? "Not set" : hrs(r.budget_hours)} muted={r.budget_hours === null} />
+                        <Figure label="Budget Hours" value={r.budget_hours === null ? "Not set" : hrs(r.budget_hours)} muted={r.budget_hours === null} />
                         <Figure label="Approved" value={off ? "Unavailable" : hrs(r.approved_hours ?? 0)} strong={!off} muted={off} />
                         <Figure label="Chargeable" value={off ? "Unavailable" : hrs(r.approved_chargeable ?? 0)} muted={off} />
                         <Figure label="Non-chargeable" value={off ? "Unavailable" : hrs(r.approved_non_chargeable ?? 0)} muted={off} />
-                        <Figure label="Hours remaining" value={off ? "Unavailable" : p.hours?.remaining == null ? "Budget not set" : signedHours(p.hours.remaining)} strong={!off && p.hours?.remaining != null} muted={off || p.hours?.remaining == null} />
+                        <Figure label="Hours Remaining" value={off ? "Unavailable" : p.hours?.remaining == null ? "Budget not set" : signedHours(p.hours.remaining)} strong={!off && p.hours?.remaining != null} muted={off || p.hours?.remaining == null} />
                       </dl>
                     </section>
                     <section aria-label="Fee">
-                      <h4 className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Against agreed fee</h4>
+                      <h4 className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Against Agreed Fee</h4>
                       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                        <Figure label="Agreed fee" value={r.agreed_fee === null ? "Not set" : gbp(r.agreed_fee)} muted={r.agreed_fee === null} />
-                        <Figure label="Chargeable time value" value={p.value === "ok" ? gbp(r.chargeable_value ?? 0) : WHY[p.value]} strong={p.value === "ok"} muted={p.value !== "ok"} />
-                        <Figure label="Share of fee" value={p.value !== "ok" ? WHY[p.value] : p.fee?.usedPct == null ? (r.agreed_fee === null ? "Fee not set" : "Fee is £0") : pct(p.fee.usedPct)} muted={p.fee?.usedPct == null} />
-                        <Figure label="Fee less time value" value={p.value !== "ok" ? WHY[p.value] : p.fee?.remaining == null ? "Fee not set" : gbp(p.fee.remaining)} strong={p.fee?.remaining != null} muted={p.fee?.remaining == null} />
+                        <Figure label="Agreed Fee" value={r.agreed_fee === null ? "Not set" : gbp(r.agreed_fee)} muted={r.agreed_fee === null} />
+                        <Figure label="Chargeable Time Value" value={p.value === "ok" ? gbp(r.chargeable_value ?? 0) : WHY[p.value]} strong={p.value === "ok"} muted={p.value !== "ok"} />
+                        <Figure label="Share Of Fee" value={p.value !== "ok" ? WHY[p.value] : p.fee?.usedPct == null ? (r.agreed_fee === null ? "Fee not set" : "Fee is £0") : pct(p.fee.usedPct)} muted={p.fee?.usedPct == null} />
+                        <Figure label="Fee Less Time Value" value={p.value !== "ok" ? WHY[p.value] : p.fee?.remaining == null ? "Fee not set" : gbp(p.fee.remaining)} strong={p.fee?.remaining != null} muted={p.fee?.remaining == null} />
                       </dl>
                     </section>
                     <section aria-label="Contribution">
-                      <h4 className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Indicative contribution</h4>
+                      <h4 className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Indicative Contribution</h4>
                       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                        <Figure label="Direct labour cost" value={p.cost === "ok" ? gbp(r.labour_cost ?? 0) : WHY[p.cost]} muted={p.cost !== "ok"} />
+                        <Figure label="Direct Labour Cost" value={p.cost === "ok" ? gbp(r.labour_cost ?? 0) : WHY[p.cost]} muted={p.cost !== "ok"} />
                         <Figure label="Contribution" value={p.cost === "ok" ? gbp(r.contribution ?? 0) : WHY[p.cost]} strong={p.cost === "ok"} muted={p.cost !== "ok"} />
-                        <Figure label="Share of time value" value={p.cost !== "ok" ? WHY[p.cost] : p.contributionPct === null ? "No chargeable value" : pct(p.contributionPct)} muted={p.contributionPct === null} />
+                        <Figure label="Share Of Time Value" value={p.cost !== "ok" ? WHY[p.cost] : p.contributionPct === null ? "No chargeable value" : pct(p.contributionPct)} muted={p.contributionPct === null} />
                       </dl>
                     </section>
                   </div>
@@ -146,7 +146,7 @@ export function Performance() {
                   {range ? (
                     <p className="mt-4 text-sm">
                       <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ view: "worklog", project: r.project_id, from: range.from, to: range.to }} className="text-primary underline underline-offset-2">
-                        Approved worklog{range.truncated ? " (latest year)" : ""}
+                        Approved Worklog{range.truncated ? " (Latest Year)" : ""}
                       </Link>
                     </p>
                   ) : null}
@@ -158,7 +158,7 @@ export function Performance() {
       )}
 
       <details className="max-w-3xl rounded-lg border border-border bg-card p-4 text-sm">
-        <summary className="cursor-pointer font-semibold text-foreground">How these figures are worked out</summary>
+        <summary className="cursor-pointer font-semibold text-foreground">How These Figures Are Worked Out</summary>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted-foreground">
           <li>Hours remaining = budget hours − all approved project hours (chargeable and non-chargeable). A minus figure is an overrun.</li>
           <li>Chargeable time value = approved chargeable hours × each person's charge-out rate (excluding VAT) in force on the day worked.</li>

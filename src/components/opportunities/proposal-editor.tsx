@@ -165,7 +165,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
         {behind && dirty ? (
           <div className="mt-3 rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} role="alert">
             <p>This draft was saved by someone else while you were editing. Your text is still here, but it can't be saved over theirs. Copy anything you want to keep, then load the latest draft.</p>
-            <Button type="button" size="sm" variant="outline" className="mt-2" onClick={loadLatest}>Load the latest draft</Button>
+            <Button type="button" size="sm" variant="outline" className="mt-2" onClick={loadLatest}>Load The Latest Draft</Button>
           </div>
         ) : null}
         {draft === null && open ? <p className="mt-3 text-sm text-muted-foreground">Started from the enquiry: title, contact and expected dates, with the fee schedule and this business's current commercial terms. Its internal scope note, estimated hours, win probability and next action are never copied, and no hours or rate are assumed. Nothing is saved until you save the draft.</p> : null}
@@ -173,7 +173,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
 
       {converted.length ? (
         <section className={CARD} aria-label="Converted draft" role="status">
-          <h2 className={H2}>Converted to the fee schedule</h2>
+          <h2 className={H2}>Converted To The Fee Schedule</h2>
           <p className="mt-1 text-sm text-muted-foreground">Every proposal now uses one fee schedule with the two-hour set-up charged once. The stored draft is unchanged until you save. Final copies already made are never changed.</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground">{converted.map((n) => <li key={n}>{n}</li>)}</ul>
         </section>
@@ -188,11 +188,11 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
                 {(Object.keys(KIND_LABEL) as ProposalKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
               </SelectField>
               <TextField id="prop-title" label="Title" value={form.title} onChange={set("title")} maxLength={TEXT_LIMITS.title} error={errors["title"]} />
-              <TextField id="prop-issue" label="Date of issue" type="date" value={form.issue_date} onChange={set("issue_date")} error={errors["issue_date"]} />
-              <TextField id="prop-valid" label="Valid for (calendar days)" value={form.valid_days} onChange={set("valid_days")} maxLength={3} error={errors["valid_days"]}
+              <TextField id="prop-issue" label="Date Of Issue" type="date" value={form.issue_date} onChange={set("issue_date")} error={errors["issue_date"]} />
+              <TextField id="prop-valid" label="Valid For (Calendar Days)" value={form.valid_days} onChange={set("valid_days")} maxLength={3} error={errors["valid_days"]}
                 hint={until ? `Valid until ${formatDateGB(until)}. The usual period is ${DEFAULT_VALID_DAYS} days.` : `The usual period is ${DEFAULT_VALID_DAYS} days.`} />
-              <TextField id="prop-author" label="From (author)" value={form.author_name} onChange={set("author_name")} maxLength={TEXT_LIMITS.author_name} error={errors["author_name"]} />
-              <TextField id="prop-role" label="Author's role (optional)" value={form.author_role} onChange={set("author_role")} maxLength={TEXT_LIMITS.author_role} error={errors["author_role"]} />
+              <TextField id="prop-author" label="From (Author)" value={form.author_name} onChange={set("author_name")} maxLength={TEXT_LIMITS.author_name} error={errors["author_name"]} />
+              <TextField id="prop-role" label="Author's Role (Optional)" value={form.author_role} onChange={set("author_role")} maxLength={TEXT_LIMITS.author_role} error={errors["author_role"]} />
             </div>
           </section>
 
@@ -200,32 +200,32 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
             <h2 className={H2}>Client</h2>
             <p className="mt-1 break-words text-sm text-muted-foreground">Prepared for <span className="font-medium text-foreground">{clientName}</span>, as named on the opportunity.</p>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <TextField id="prop-attention" label="For the attention of (optional)" value={form.attention} onChange={set("attention")} maxLength={TEXT_LIMITS.attention} error={errors["attention"]} />
-              <AreaField id="prop-address" label="Client address (optional)" value={form.client_address} onChange={set("client_address")} maxLength={TEXT_LIMITS.client_address} error={errors["client_address"]} rows={3} />
+              <TextField id="prop-attention" label="For The Attention Of (Optional)" value={form.attention} onChange={set("attention")} maxLength={TEXT_LIMITS.attention} error={errors["attention"]} />
+              <AreaField id="prop-address" label="Client Address (Optional)" value={form.client_address} onChange={set("client_address")} maxLength={TEXT_LIMITS.client_address} error={errors["client_address"]} rows={3} />
             </div>
           </section>
 
           <section className={CARD} aria-label="Fees">
             <h2 className={H2}>Schedule 1 – services, dates and fee</h2>
             <p className="mt-1 text-sm text-muted-foreground">The dates, each stage's scope and deliverable, and the fee are entered once here and printed together. Amounts are in pounds and pence, excluding VAT.</p>
-            <div className="mt-3"><AreaField id="prop-scope" label="Project summary (optional)" value={form.scope} onChange={set("scope")} maxLength={TEXT_LIMITS.scope} error={errors["scope"]} rows={3} /></div>
+            <div className="mt-3"><AreaField id="prop-scope" label="Project Summary (Optional)" value={form.scope} onChange={set("scope")} maxLength={TEXT_LIMITS.scope} error={errors["scope"]} rows={3} /></div>
             <div className="mt-3" role="region" aria-label="Fee schedule">
               {form.commission ? <ScheduleEditor value={form.commission} onChange={setCommission} master={master} agreement={agreement.data ?? null} reference={o.reference} clientName={clientName} disabled={!open}
                 canPrefill={!!onboarding.data} onPrefill={fillFromOnboarding} onExclusions={addExclusions} /> : <p role="alert" className="text-sm text-destructive">{errors["commission"] ?? "The fee schedule is missing. Reload the page."}</p>}
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <SelectField id="prop-vat" label="VAT treatment" value={form.vat} onChange={(v) => set("vat")(v as VatMode)} hint="Printed on the document in full, so it is never left to be assumed.">
+              <SelectField id="prop-vat" label="VAT Treatment" value={form.vat} onChange={(v) => set("vat")(v as VatMode)} hint="Printed on the document in full, so it is never left to be assumed.">
                 {(Object.keys(VAT_LABEL) as VatMode[]).map((k) => <option key={k} value={k}>{VAT_LABEL[k]}</option>)}
               </SelectField>
-              {form.vat === "add_20" ? <TextField id="prop-vat-rate" label="VAT rate (%)" value={form.vat_rate} onChange={set("vat_rate")} inputMode="decimal" maxLength={6} error={errors["vat_rate"]} hint="20% unless a different rate applies to this client." /> : null}
-              {form.vat === "none" ? <TextField id="prop-vat-note" label="Why no VAT is charged" value={form.vat_note} onChange={set("vat_note")} maxLength={TEXT_LIMITS.vat_note} error={errors["vat_note"]} /> : null}
+              {form.vat === "add_20" ? <TextField id="prop-vat-rate" label="VAT Rate (%)" value={form.vat_rate} onChange={set("vat_rate")} inputMode="decimal" maxLength={6} error={errors["vat_rate"]} hint="20% unless a different rate applies to this client." /> : null}
+              {form.vat === "none" ? <TextField id="prop-vat-note" label="Why No VAT Is Charged" value={form.vat_note} onChange={set("vat_note")} maxLength={TEXT_LIMITS.vat_note} error={errors["vat_note"]} /> : null}
             </div>
             <dl className="mt-4 space-y-1 rounded-md border border-border bg-muted/50 p-3 text-sm" aria-label="Totals">
               {totals && live ? (
                 <>
-                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Subtotal excluding VAT</dt><dd className="font-mono text-foreground">{formatPence(totals.subtotal)}</dd></div>
-                  {totals.vat !== null ? <div className="flex justify-between gap-3"><dt className="text-muted-foreground">VAT at {vatPercent(live)}%</dt><dd className="font-mono text-foreground">{formatPence(totals.vat)}</dd></div> : null}
+                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Subtotal Excluding VAT</dt><dd className="font-mono text-foreground">{formatPence(totals.subtotal)}</dd></div>
+                  {totals.vat !== null ? <div className="flex justify-between gap-3"><dt className="text-muted-foreground">VAT At {vatPercent(live)}%</dt><dd className="font-mono text-foreground">{formatPence(totals.vat)}</dd></div> : null}
                   <div className="flex justify-between gap-3 border-t border-border pt-1 font-semibold"><dt className="text-foreground">{totalLabel(live.vat)}</dt><dd className="font-mono text-foreground">{formatPence(totals.total)}</dd></div>
                   <p className="pt-1 text-xs text-muted-foreground">{vatStatement(live)}</p>
                 </>
@@ -234,7 +234,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
           </section>
 
           <section className={CARD} aria-label="Lists">
-            <h2 className={H2}>Assumptions and exclusions</h2>
+            <h2 className={H2}>Assumptions And Exclusions</h2>
             <p className="mt-1 text-sm text-muted-foreground">Printed for the client. Put one item on each line.</p>
             <div className="mt-3 space-y-4">
               <AreaField id="prop-assumptions" label="Assumptions" value={form.assumptions} onChange={set("assumptions")} maxLength={TEXT_LIMITS.assumptions} error={errors["assumptions"]} rows={4} />
@@ -247,7 +247,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
           <section className={CARD} aria-label="Terms">
             <h2 className={H2}>Terms</h2>
             <p className="mt-1 text-sm text-muted-foreground">Optional extra terms. The commercial terms, validity period and any consultancy agreement chosen in the schedule are printed automatically.</p>
-            <div className="mt-3"><AreaField id="prop-terms" label="Terms (optional)" value={form.terms} onChange={set("terms")} maxLength={TEXT_LIMITS.terms} error={errors["terms"]} rows={8} /></div>
+            <div className="mt-3"><AreaField id="prop-terms" label="Terms (Optional)" value={form.terms} onChange={set("terms")} maxLength={TEXT_LIMITS.terms} error={errors["terms"]} rows={8} /></div>
           </section>
         </fieldset>
 
@@ -258,21 +258,21 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
               {behind && dirty ? "Changed by someone else. Load the latest draft to carry on." : draft === null ? "Not saved yet." : dirty ? "You have changes that aren't saved." : `Saved ${formatTimestamp(draft.updated_at, tenant.timezone)}.`}
             </p>
             <div className="mt-3 grid gap-2">
-              <Button onClick={() => save.mutate()} disabled={!open || !dirty || behind || save.isPending}>{save.isPending ? "Saving…" : "Save draft"}</Button>
-              <Button variant="outline" onClick={() => makePreview.mutate()} disabled={makePreview.isPending}><FileText className="size-4" aria-hidden />{makePreview.isPending ? "Building preview…" : "Preview draft PDF"}</Button>
+              <Button onClick={() => save.mutate()} disabled={!open || !dirty || behind || save.isPending}>{save.isPending ? "Saving…" : "Save Draft"}</Button>
+              <Button variant="outline" onClick={() => makePreview.mutate()} disabled={makePreview.isPending}><FileText className="size-4" aria-hidden />{makePreview.isPending ? "Building Preview…" : "Preview Draft PDF"}</Button>
             </div>
-            <h3 className="mt-5 font-display text-base font-bold text-foreground">Final copy</h3>
+            <h3 className="mt-5 font-display text-base font-bold text-foreground">Final Copy</h3>
             {block ? <p className="mt-2 text-sm font-medium text-destructive" role="alert">Blocked: {block.kind === "unconfirmed" ? "agreement numbering is unconfirmed" : "agreement text needs review"}. <Link to="/t/$tenantId/settings/commission" params={{ tenantId }} className="underline">Director resolution in Commission settings</Link></p> : null}
             {!saved ? <p className="mt-1 text-sm text-muted-foreground">Save the draft to see whether it can be made final.</p>
               : problems.length ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground" aria-label="Before this can be final">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
               ) : unchanged ? <p className="mt-1 text-sm text-muted-foreground">Nothing has changed since Rev {revisions[0]?.revision_code}, so there is nothing new to finalise.</p>
                 : <p className="mt-1 text-sm text-muted-foreground">Ready. A final copy is stored as Rev {nextCode} and can never be changed. It is not sent to anyone.</p>}
-            <Button className="mt-3 w-full" variant="outline" disabled={!open || !saved || problems.length > 0 || unchanged} onClick={() => setFinalising(true)}>Finalise as Rev {nextCode}</Button>
+            <Button className="mt-3 w-full" variant="outline" disabled={!open || !saved || problems.length > 0 || unchanged} onClick={() => setFinalising(true)}>Finalise As Rev {nextCode}</Button>
           </section>
 
           <section className={CARD} aria-label="Final copies">
-            <h2 className={H2}>Final copies</h2>
+            <h2 className={H2}>Final Copies</h2>
             {revisions.length ? (
               <ul className="mt-3 divide-y divide-border">
                 {revisions.map((r) => (
@@ -296,15 +296,15 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
         <Dialog open onOpenChange={(v) => { if (!v) closePreview(); }}>
           <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-4xl">
             <DialogHeader>
-              <DialogTitle>Draft preview</DialogTitle>
+              <DialogTitle>Draft Preview</DialogTitle>
               <DialogDescription>{preview.pages} A4 {preview.pages === 1 ? "page" : "pages"}, marked "Draft – not for issue" on every page. It includes changes you haven't saved. Only a final copy is clean.</DialogDescription>
             </DialogHeader>
             <div className="flex justify-start"><StatusBadge tone="paused">Draft only · not for issue</StatusBadge></div>
             <iframe title="Draft PDF preview" src={preview.url} className="hidden h-[62dvh] w-full rounded-md border border-border sm:block" />
             <p className="text-sm text-muted-foreground sm:hidden">On a phone, open the draft in a new tab or download it to read every page.</p>
             <DialogFooter className="gap-2">
-              <Button asChild variant="outline"><a href={preview.url} target="_blank" rel="noopener"><ExternalLink className="size-4" aria-hidden />Open in a new tab</a></Button>
-              <Button asChild><a href={preview.url} download={preview.fileName}><Download className="size-4" aria-hidden />Download draft PDF</a></Button>
+              <Button asChild variant="outline"><a href={preview.url} target="_blank" rel="noopener"><ExternalLink className="size-4" aria-hidden />Open In A New Tab</a></Button>
+              <Button asChild><a href={preview.url} download={preview.fileName}><Download className="size-4" aria-hidden />Download Draft PDF</a></Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -335,13 +335,13 @@ function FinaliseDialog({ tenantId, opportunityId, draft, snapshot, tenant, onCl
     onError: (e) => { if (!(e instanceof Error && e.message === CHECK_FORM)) { toast.error(friendlyError(e)); if (alive.current) onDone(); } },
   });
   return (
-    <FormDialog title={`Finalise as Rev ${snapshot.revision}`} description="This stores a clean PDF of the saved draft as a final copy. A final copy can never be changed or deleted; a later change becomes the next revision. Nothing is sent, signed or issued to the client."
+    <FormDialog title={`Finalise As Rev ${snapshot.revision}`} description="This stores a clean PDF of the saved draft as a final copy. A final copy can never be changed or deleted; a later change becomes the next revision. Nothing is sent, signed or issued to the client."
       submit={`Store Rev ${snapshot.revision}`} pending={run.isPending} onClose={onClose} onSubmit={() => run.mutate()}>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
         <dt className="text-muted-foreground">Reference</dt><dd className="break-all font-mono text-foreground">{snapshot.reference ?? "None (not used at proposal stage in this business)"}</dd>
         <dt className="text-muted-foreground">Client</dt><dd className="break-words text-foreground">{snapshot.client_name}</dd>
         <dt className="text-muted-foreground">{totalLabel(snapshot.content.vat)}</dt><dd className="font-mono text-foreground">{formatPence(snapshot.totals.total)}</dd>
-        <dt className="text-muted-foreground">Valid until</dt><dd className="text-foreground">{formatDateGB(snapshot.valid_until)}</dd>
+        <dt className="text-muted-foreground">Valid Until</dt><dd className="text-foreground">{formatDateGB(snapshot.valid_until)}</dd>
       </dl>
       <div className="space-y-1.5">
         <div className="flex items-start gap-2">

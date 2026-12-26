@@ -87,7 +87,7 @@ function AuthPage() {
   if (mode === "forgot") {
     return (
       <CenteredPanel
-        title="Reset your password"
+        title="Reset Your Password"
         description="Enter the email address you were invited with. We'll send a link to set a new password."
       >
         {resetSent ? (
@@ -104,12 +104,12 @@ function AuthPage() {
             </div>
             {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
             <Button type="submit" className="h-12 w-full text-base" disabled={busy || !email.trim()}>
-              {busy ? "Sending…" : "Send reset link"}
+              {busy ? "Sending…" : "Send Reset Link"}
             </Button>
           </form>
         )}
         <Button variant="link" className="mt-4 px-0" onClick={() => { setMode("sign-in"); setResetSent(false); setError(null); }}>
-          Back to sign in
+          Back To Sign In
         </Button>
       </CenteredPanel>
     );
@@ -117,12 +117,12 @@ function AuthPage() {
 
   return (
     <CenteredPanel
-      title="Welcome back"
+      title="Welcome Back"
       description="Sign in to Emerald Rock OS. Access is by invitation only."
     >
       <form onSubmit={signIn} className="space-y-4" noValidate>
         <div className="space-y-1.5">
-          <Label htmlFor="email">Work email</Label>
+          <Label htmlFor="email">Work Email</Label>
           <Input id="email" className="h-12" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="space-y-1.5">
@@ -136,7 +136,7 @@ function AuthPage() {
         </div>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <Button type="submit" className="h-12 w-full text-base" disabled={busy || !email.trim() || !password}>
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? "Signing In…" : "Sign In"}
         </Button>
       </form>
     </CenteredPanel>

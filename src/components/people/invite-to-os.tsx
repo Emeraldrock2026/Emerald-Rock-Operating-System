@@ -93,10 +93,10 @@ export function InviteToOs({ tenantId, person, members, people }: { tenantId: st
 
   return (
     <Dialog open={open} onOpenChange={start}>
-      {canInvite(person) ? <DialogTrigger asChild><Button size="sm" variant="outline">Invite to OS</Button></DialogTrigger> : null}
+      {canInvite(person) ? <DialogTrigger asChild><Button size="sm" variant="outline">Invite To OS</Button></DialogTrigger> : null}
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Invite {person.full_name} to OS</DialogTitle>
+          <DialogTitle>Invite {person.full_name} To OS</DialogTitle>
           <DialogDescription>Gives this person their own login. Their profile, history and hours stay exactly as they are.</DialogDescription>
         </DialogHeader>
         {done ? (
@@ -107,7 +107,7 @@ export function InviteToOs({ tenantId, person, members, people }: { tenantId: st
         ) : (
           <form onSubmit={submit} className="space-y-4" noValidate>
             <div className="space-y-1.5">
-              <Label htmlFor={`inv-${person.id}`}>Work email</Label>
+              <Label htmlFor={`inv-${person.id}`}>Work Email</Label>
               <Input id={`inv-${person.id}`} type="email" inputMode="email" autoComplete="off" value={email} disabled={run.isPending} onChange={(e) => changeEmail(e.target.value)} />
               <p className="text-xs text-muted-foreground">{person.email ? "Taken from their profile. Changing it here also changes it on the profile." : "Their profile has no email yet. The one you enter is saved to the profile."}</p>
             </div>
@@ -125,7 +125,7 @@ export function InviteToOs({ tenantId, person, members, people }: { tenantId: st
             {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={run.isPending || !email.trim()}>{run.isPending ? "Working…" : confirm ? "Link existing login" : "Send invitation"}</Button>
+              <Button type="submit" disabled={run.isPending || !email.trim()}>{run.isPending ? "Working…" : confirm ? "Link Existing Login" : "Send Invitation"}</Button>
             </DialogFooter>
           </form>
         )}

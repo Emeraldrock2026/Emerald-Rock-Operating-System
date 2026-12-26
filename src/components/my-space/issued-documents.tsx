@@ -35,10 +35,10 @@ export function DocumentActionsCard({ v, onSelect }: { v: Viewer; onSelect: (s: 
   return (
     <section aria-label="Documents to acknowledge" className={`${CARD} grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-primary/60`}>
       <div className="min-w-0">
-        <h3 className="font-display text-lg font-bold text-foreground">{actions.length} {actions.length === 1 ? "document" : "documents"} to acknowledge{late ? ` · ${late} overdue` : ""}</h3>
+        <h3 className="font-display text-lg font-bold text-foreground">{actions.length} {actions.length === 1 ? "Document" : "Documents"} To Acknowledge{late ? ` · ${late} Overdue` : ""}</h3>
         <p className="truncate text-sm text-muted-foreground">{actions.map((a) => `${a.item.title} (${a.item.version_label})`).join(", ")}</p>
       </div>
-      <Button type="button" onClick={() => onSelect("documents")}><FileText className="size-4" aria-hidden /> Open documents</Button>
+      <Button type="button" onClick={() => onSelect("documents")}><FileText className="size-4" aria-hidden /> Open Documents</Button>
     </section>
   );
 }
@@ -87,7 +87,7 @@ export function IssuedDocumentsSection({ v }: { v: Viewer }) {
                           <Checkbox id={cb} className="mt-0.5" checked={ticked === d.assignment_id} onCheckedChange={(c) => setTicked(c === true ? d.assignment_id : null)} />
                           <Label htmlFor={cb} className="text-sm font-normal leading-snug">I have received {d.title}, version {d.version_label}</Label>
                         </span>
-                        <Button type="button" size="sm" disabled={ticked !== d.assignment_id || ack.isPending} onClick={() => ack.mutate(d)}>{ack.isPending && ticked === d.assignment_id ? "Saving…" : "Acknowledge receipt"}</Button>
+                        <Button type="button" size="sm" disabled={ticked !== d.assignment_id || ack.isPending} onClick={() => ack.mutate(d)}>{ack.isPending && ticked === d.assignment_id ? "Saving…" : "Acknowledge Receipt"}</Button>
                       </>
                     ) : null}
                   </div>

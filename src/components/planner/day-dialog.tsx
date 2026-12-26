@@ -133,12 +133,12 @@ export function DayDialog(props: {
         )}
         {manage && !editing ? (
           block ? null : employee.active
-            ? <Button onClick={() => start("new")}>{entries.length ? "Add more work to this day" : "Add work"}</Button>
+            ? <Button onClick={() => start("new")}>{entries.length ? "Add More Work To This Day" : "Add Work"}</Button>
             : <p className="text-sm text-muted-foreground">This person is inactive and can't be given new work.</p>
         ) : null}
         {manage && editing ? (
           <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-            <div className="grid gap-1.5"><Label htmlFor="ap">Project or internal activity</Label>
+            <div className="grid gap-1.5"><Label htmlFor="ap">Project Or Internal Activity</Label>
               <select id="ap" required className="h-9 rounded-md border bg-background px-2 text-sm" value={target} onChange={(e) => setTarget(e.target.value)}>
                 <option value="">Choose what the time is for</option>
                 {!existing || existing.kind === "project" ? (
@@ -158,14 +158,14 @@ export function DayDialog(props: {
             <div className="grid gap-1.5"><Label htmlFor="ah">Hours</Label>
               <div className="flex flex-wrap items-center gap-2">
                 <Input id="ah" inputMode="decimal" required className="w-28" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="e.g. 3.5" />
-                {room ? <Button type="button" variant="outline" size="sm" onClick={() => setHours(String(room))}>Fill remaining {formatPlanHours(room)}</Button>
+                {room ? <Button type="button" variant="outline" size="sm" onClick={() => setHours(String(room))}>Fill Remaining {formatPlanHours(room)}</Button>
                   : <span className="text-xs text-muted-foreground">No hours are free on this day; more will over-book it.</span>}
               </div>
               <p className="text-xs text-muted-foreground">Quarter hours. To split the day, save this and add more work.</p>
             </div>
-            <div className="grid gap-1.5"><Label htmlFor="an">Note (optional)</Label><Input id="an" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+            <div className="grid gap-1.5"><Label htmlFor="an">Note (Optional)</Label><Input id="an" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></div>
             <div className="flex gap-2">
-              <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : existing ? "Save changes" : "Confirm and save"}</Button>
+              <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : existing ? "Save Changes" : "Confirm And Save"}</Button>
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
             </div>
           </form>

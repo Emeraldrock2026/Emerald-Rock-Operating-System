@@ -37,18 +37,18 @@ export function AbsenceCalendarView({ tenantId, today, monday, onMonday }: { ten
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 shadow-card">
-        <h2 className="font-display text-base font-bold text-foreground" aria-live="polite">Week of <span className="font-mono">{formatDateGB(monday)}</span> to <span className="font-mono">{formatDateGB(sunday)}</span></h2>
+        <h2 className="font-display text-base font-bold text-foreground" aria-live="polite">Week Of <span className="font-mono">{formatDateGB(monday)}</span> To <span className="font-mono">{formatDateGB(sunday)}</span></h2>
         <div className="flex flex-wrap gap-1">
-          <Button type="button" variant="outline" size="sm" onClick={() => onMonday(addDays(monday, -7))}><ChevronLeft className="size-4" aria-hidden /> Previous week</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => onMonday(addDays(monday, -7))}><ChevronLeft className="size-4" aria-hidden /> Previous Week</Button>
           <Button type="button" variant="outline" size="sm" disabled={monday === thisWeek} onClick={() => onMonday(thisWeek)}>Today</Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => onMonday(addDays(monday, 7))}>Next week <ChevronRight className="size-4" aria-hidden /></Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => onMonday(addDays(monday, 7))}>Next Week <ChevronRight className="size-4" aria-hidden /></Button>
         </div>
       </div>
 
       {q.error || closures.error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive bg-destructive/10 p-4 text-sm text-destructive">
           <span>The leave and absence calendar didn't load. Nothing has been changed.</span>
-          <Button type="button" variant="outline" size="sm" onClick={retry}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+          <Button type="button" variant="outline" size="sm" onClick={retry}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
         </div>
       ) : !q.data || !closures.data ? <p className="text-sm text-muted-foreground">Loading the calendar…</p> : (() => {
         const cal = q.data; const closed = closedDays(closures.data, monday, sunday);
@@ -68,7 +68,7 @@ export function AbsenceCalendarView({ tenantId, today, monday, onMonday }: { ten
                 <thead>
                   <tr className="border-b border-border bg-muted/50 text-left">
                     <th scope="col" className="sticky left-0 z-10 bg-muted px-3 py-2 font-display font-semibold text-foreground">Person</th>
-                    {dates.map((d) => <th key={d} scope="col" className={cn("px-2 py-2 font-mono text-xs font-semibold", d === today ? "text-primary" : "text-foreground")}>{dayLabelGB(d)}{d === today ? " · today" : ""}</th>)}
+                    {dates.map((d) => <th key={d} scope="col" className={cn("px-2 py-2 font-mono text-xs font-semibold", d === today ? "text-primary" : "text-foreground")}>{dayLabelGB(d)}{d === today ? " · Today" : ""}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -110,8 +110,8 @@ export function AbsenceCalendarView({ tenantId, today, monday, onMonday }: { ten
       })()}
 
       <p className="flex flex-wrap gap-x-5 gap-y-2">
-        <Link to="/t/$tenantId/people/me" params={{ tenantId }} search={{ section: "leave" }} className={LINK}>Your holiday and sickness <ArrowRight className="size-4" aria-hidden /></Link>
-        {approvals.data?.approver ? <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={LINK}>Leave approvals{approvals.data.leave ? ` (${approvals.data.leave} waiting)` : ""} <ArrowRight className="size-4" aria-hidden /></Link> : null}
+        <Link to="/t/$tenantId/people/me" params={{ tenantId }} search={{ section: "leave" }} className={LINK}>Your Holiday And Sickness <ArrowRight className="size-4" aria-hidden /></Link>
+        {approvals.data?.approver ? <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={LINK}>Leave Approvals{approvals.data.leave ? ` (${approvals.data.leave} Waiting)` : ""} <ArrowRight className="size-4" aria-hidden /></Link> : null}
       </p>
     </div>
   );

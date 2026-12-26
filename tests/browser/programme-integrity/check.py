@@ -25,7 +25,7 @@ def upload(name,obj):
 async def screenshot(page,name):
     await page.screenshot(path=str(OUT/f'{name}-{W}.png'))
 async def section(page,name):
-    nav=page.get_by_role('navigation',name='Programme integrity sections',exact=True)
+    nav=page.get_by_role('navigation',name='Programme Integrity Sections',exact=True)
     # Existing section tabs scroll horizontally on phones.
     await nav.get_by_role('button',name=name,exact=True).click()
 async def open_from_menu(page):
@@ -37,7 +37,7 @@ async def open_from_menu(page):
     await expect(link).to_be_visible(); await link.hover(trial=True); box=await link.bounding_box()  # the drawer has finished sliding in
     assert box and box['x']>=0 and box['x']+box['width']<=W+1,box
     await link.click()
-    await expect(page.get_by_role('button',name='Run check',exact=True)).to_be_visible()
+    await expect(page.get_by_role('button',name='Run Check',exact=True)).to_be_visible()
     if W>=1024: await expect(nav.get_by_role('link',name='Programme Integrity',exact=True)).to_have_attribute('aria-current','page')
 def read_pdf(path):
     from pypdf import PdfReader
@@ -69,22 +69,22 @@ async def journey(browser):
         await page.goto(f'{B}/t/{T}',wait_until='domcontentloaded')
         await open_from_menu(page)
         assert not [u for u in world.urls if u.startswith('projects?')], 'the menu route must not read the project register'
-        await expect(page.get_by_role('button',name='Run check',exact=True)).to_be_visible()
+        await expect(page.get_by_role('button',name='Run Check',exact=True)).to_be_visible()
         await expect(page.get_by_role('heading',name='No check has been run in this session',exact=True)).to_be_visible()
         await expect(page.get_by_text('Session only',exact=False).first).to_be_visible()
         assert page.url.split('?')[0].endswith(f'/t/{T}/integrity'), page.url
         if W==1280: await expect(page.locator('html')).to_have_class(re.compile(r'\bdark\b'))
         passed('the dedicated Programme Integrity menu item opens the standalone checker, highlighted, with an honest empty and session-only state')
         await screenshot(page,'blank')
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await page.get_by_role('button',name='Run Check',exact=True).click()
         await expect(page.get_by_role('alert').filter(has_text='Choose the current programme file first.')).to_be_visible()
-        await page.get_by_label('Current programme',exact=True).set_input_files(upload('demo.json',DEMO))
+        await page.get_by_label('Current Programme',exact=True).set_input_files(upload('demo.json',DEMO))
         await expect(page.get_by_text('5 activities · 4 relationships',exact=True)).to_be_visible()
-        await page.get_by_label('Revision (optional)',exact=True).fill('Rev B')
-        await page.get_by_label('Legitimate open starts',exact=True).fill('A100')
-        await page.get_by_label('Legitimate open finishes',exact=True).fill('A140')
+        await page.get_by_label('Revision (Optional)',exact=True).fill('Rev B')
+        await page.get_by_label('Legitimate Open Starts',exact=True).fill('A100')
+        await page.get_by_label('Legitimate Open Finishes',exact=True).fill('A140')
         await page.get_by_role('switch',name='Resource loading is required',exact=True).click()
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await page.get_by_role('button',name='Run Check',exact=True).click()
         result=page.get_by_role('region',name='Assessment result',exact=True)
         await expect(result.get_by_text('64.96',exact=True)).to_be_visible()
         await expect(result.get_by_text('90.13%',exact=True)).to_be_visible()
@@ -99,19 +99,19 @@ async def journey(browser):
         await result.get_by_role('button',name='Fail',exact=True).click()
         await expect(result.get_by_role('button',name=re.compile('^Finish-to-start relationships'))).to_have_count(0)
         assert 'status=fail' in page.url
-        await page.get_by_label('Find a check or activity',exact=True).fill('A130')
+        await page.get_by_label('Find A Check Or Activity',exact=True).fill('A130')
         await expect(result.get_by_role('button',name=re.compile('^High total float'))).to_be_visible()
         assert 'q=A130' in page.url
-        await page.get_by_label('Find a check or activity',exact=True).fill('nothingmatches')
+        await page.get_by_label('Find A Check Or Activity',exact=True).fill('nothingmatches')
         await expect(page.get_by_text('No checks match. Change the filter or the search.',exact=True)).to_be_visible()
-        await page.get_by_label('Find a check or activity',exact=True).fill('')
+        await page.get_by_label('Find A Check Or Activity',exact=True).fill('')
         await result.get_by_role('button',name='All',exact=True).click()
         passed('status filtering, activity search and no-matches state work and live in the URL')
-        j=json.loads((await download(page,'Full report (JSON)','.json')).read_text())
+        j=json.loads((await download(page,'Full Report (JSON)','.json')).read_text())
         assert j['report']['summary']['score']==64.96 and j['audit']['persisted'] is False and len(j['report']['checks'])==28
         csv=(await download(page,'Spreadsheet (CSV)','.csv')).read_text(encoding='utf-8-sig')
         assert 'Activity UID' in csv and 'notAssessed' in csv and 'A130' in csv
-        pdf_path=await download(page,'PDF report','.pdf')
+        pdf_path=await download(page,'PDF Report','.pdf')
         r,pages,text=read_pdf(pdf_path)
         assert len(pages)>=3 and len(pages)==len(r.pages), len(pages)
         for want in ['ERC Programme Integrity Assessment','Synthetic construction demonstration','demo.json','No project selected','Revision','Rev B','Source format','Data date','Run date','64.96','90.13%','Provisional','not a DCMA certification',
@@ -134,87 +134,87 @@ async def journey(browser):
         await page.emulate_media(media='screen')
         # Same component survives section changes so the assessment is available to the comparison and bounded River payload.
         await section(page,'For River')
-        await expect(page.get_by_role('heading',name='Findings for River',exact=True)).to_be_visible()
+        await expect(page.get_by_role('heading',name='Findings For River',exact=True)).to_be_visible()
         payload=json.loads(await page.get_by_role('code').inner_text()) if await page.get_by_role('code').count() else json.loads(await page.get_by_label('Findings River may read',exact=True).inner_text())
         assert payload['binding']['tenantId']==T and payload['binding']['projectId'] is None
         assert all(len(f['sample'])<=15 and f['status'] not in ('pass','notApplicable') for f in payload['payload']['findings'])
         await expect(page.get_by_text('Nothing has been sent to River or to any other service.',exact=True)).to_be_visible()
         passed('River only shows bounded tenant-bound findings; no service is called')
-        await section(page,'Revision comparison')
-        await expect(page.get_by_role('heading',name='No baseline was supplied',exact=True)).to_be_visible()
-        await section(page,'Contract review')
-        await expect(page.get_by_role('heading',name='Contract review',exact=True)).to_be_visible()
-        await page.get_by_label('Evidence you relied on',exact=True).first.fill('Synthetic NEC4 clause 31, reviewed by the planner')
+        await section(page,'Revision Comparison')
+        await expect(page.get_by_role('heading',name='No Baseline Was Supplied',exact=True)).to_be_visible()
+        await section(page,'Contract Review')
+        await expect(page.get_by_role('heading',name='Contract Review',exact=True)).to_be_visible()
+        await page.get_by_label('Evidence You Relied On',exact=True).first.fill('Synthetic NEC4 clause 31, reviewed by the planner')
         item=page.get_by_role('listitem').filter(has=page.get_by_role('heading',name='Scope and programme inclusions',exact=True))
-        await item.get_by_role('combobox',name='Your finding',exact=True).click()
+        await item.get_by_role('combobox',name='Your Finding',exact=True).click()
         await page.get_by_role('option',name='Reviewed',exact=True).click()
         await expect(item.get_by_text('Reviewed',exact=True).first).to_be_visible()
         await section(page,'Assessment')
         await expect(page.get_by_text('64.96',exact=True)).to_be_visible()
-        j=json.loads((await download(page,'Full report (JSON)','.json')).read_text())
+        j=json.loads((await download(page,'Full Report (JSON)','.json')).read_text())
         assert j['manualContractReview']['items'][0]['status']=='reviewed' and j['report']['summary']['score']==64.96
         passed('NEC4 manual review needs evidence, exports separately and never changes the score')
         baseline=json.loads(json.dumps(DEMO)); baseline['activities'][2]['finish']='2026-12-24T17:00:00'
-        await page.get_by_label('Accepted baseline (optional)',exact=True).set_input_files(upload('accepted-a.json',baseline))
+        await page.get_by_label('Accepted Baseline (Optional)',exact=True).set_input_files(upload('accepted-a.json',baseline))
         await expect(page.get_by_text('accepted-a.json ·',exact=False).first).to_be_visible()
-        await page.get_by_role('button',name='Run check again',exact=True).click()
+        await page.get_by_role('button',name='Run Check Again',exact=True).click()
         await expect(page.get_by_role('alert').filter(has_text='Confirm that the baseline file is the accepted baseline')).to_be_visible()
         await page.get_by_role('checkbox',name='I confirm this is the accepted baseline',exact=False).click()
-        await page.get_by_role('button',name='Run check again',exact=True).click()
+        await page.get_by_role('button',name='Run Check Again',exact=True).click()
         await expect(page.get_by_text(re.compile('baseline accepted-a.json'))).to_be_visible()
-        await section(page,'Revision comparison')
-        await expect(page.get_by_role('heading',name='Activities changed (1)',exact=True)).to_be_visible()
+        await section(page,'Revision Comparison')
+        await expect(page.get_by_role('heading',name='Activities Changed (1)',exact=True)).to_be_visible()
         await expect(page.get_by_text('2026-12-24T17:00:00 → 2027-02-19T17:00:00',exact=False)).to_be_visible()
         await section(page,'Assessment')
-        r,pages,text=read_pdf(await download(page,'PDF report','.pdf'))
+        r,pages,text=read_pdf(await download(page,'PDF Report','.pdf'))
         for want in ['accepted-a.json','Activities changed (1)','2026-12-24T17:00:00','Manual contract review (NEC4)','Synthetic NEC4 clause 31, reviewed by the planner','64.96']: assert want in text,want
         passed('separate baseline confirmation and stable-ID revision comparison work, with original dates, and both appear in the PDF with the recorded contract review')
         await screenshot(page,'comparison')
         await section(page,'Assessment')
         # A new source file discards the earlier score; it can never be shown for another file.
         missing=json.loads(json.dumps(DEMO)); del missing['dataDate']
-        await page.get_by_label('Current programme',exact=True).set_input_files(upload('no-date.json',missing))
-        await expect(page.get_by_label('Confirm the data date',exact=True)).to_be_visible()
+        await page.get_by_label('Current Programme',exact=True).set_input_files(upload('no-date.json',missing))
+        await expect(page.get_by_label('Confirm The Data Date',exact=True)).to_be_visible()
         await expect(page.get_by_role('region',name='Assessment result',exact=True)).to_have_count(0)
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await page.get_by_role('button',name='Run Check',exact=True).click()
         await expect(page.get_by_role('alert').filter(has_text='Confirm the data date')).to_be_visible()
-        await page.get_by_label('Confirm the data date',exact=True).fill('2026-12-26T17:00')
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await page.get_by_label('Confirm The Data Date',exact=True).fill('2026-12-26T17:00')
+        await page.get_by_role('button',name='Run Check',exact=True).click()
         await expect(page.get_by_role('region',name='Assessment result',exact=True)).to_be_visible()
         passed('missing data date stops scoring until confirmed, and changing the file clears the old score')
         # Malformed/unsupported/ambiguous cases, all through the native file picker and real reader.
-        await page.get_by_label('Current programme',exact=True).set_input_files({'name':'broken.json','mimeType':'application/json','buffer':b'{'})
+        await page.get_by_label('Current Programme',exact=True).set_input_files({'name':'broken.json','mimeType':'application/json','buffer':b'{'})
         await expect(page.get_by_role('alert').filter(has_text='not valid JSON')).to_be_visible()
-        await page.get_by_label('Current programme',exact=True).set_input_files({'name':'binary.mpp','mimeType':'application/octet-stream','buffer':b'not a schedule'})
+        await page.get_by_label('Current Programme',exact=True).set_input_files({'name':'binary.mpp','mimeType':'application/octet-stream','buffer':b'not a schedule'})
         await expect(page.get_by_role('alert').filter(has_text="can't be read here yet")).to_be_visible()
         await expect(page.get_by_role('region',name='Assessment result',exact=True)).to_have_count(0)
         passed('damaged JSON and unavailable MPP are refused, with no fake conversion or retained score')
-        await page.get_by_label('Current programme',exact=True).set_input_files(upload('demo-again.json',DEMO))
+        await page.get_by_label('Current Programme',exact=True).set_input_files(upload('demo-again.json',DEMO))
         await expect(page.get_by_text('5 activities · 4 relationships',exact=True)).to_be_visible()
-        await page.get_by_label('Accepted baseline (optional)',exact=True).set_input_files({'name':'broken-baseline.json','mimeType':'application/json','buffer':b'{'})
+        await page.get_by_label('Accepted Baseline (Optional)',exact=True).set_input_files({'name':'broken-baseline.json','mimeType':'application/json','buffer':b'{'})
         await expect(page.get_by_role('alert').filter(has_text='not valid JSON')).to_be_visible()
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await page.get_by_role('button',name='Run Check',exact=True).click()
         await expect(page.get_by_role('alert').filter(has_text="The baseline file couldn't be read.")).to_be_visible()
         await expect(page.get_by_role('region',name='Assessment result',exact=True)).to_have_count(0)
         passed('a damaged selected baseline cannot be silently ignored to produce a score')
         # Use the package synthetic XER file and add a second PROJECT row.
         xer=(FX/'synthetic.xer').read_text()
         multi=xer.replace('%T\tTASK\n','%R\t2\tOther project\t2026-12-26 17:00\n%T\tTASK\n')
-        await page.get_by_label('Current programme',exact=True).set_input_files({'name':'multi.xer','mimeType':'text/plain','buffer':multi.encode()})
+        await page.get_by_label('Current Programme',exact=True).set_input_files({'name':'multi.xer','mimeType':'text/plain','buffer':multi.encode()})
         await expect(page.get_by_text('This XER holds 2 projects. Which one should be checked?',exact=True)).to_be_visible()
         await page.get_by_role('combobox',name='This XER holds 2 projects. Which one should be checked?',exact=True).click()
         await page.get_by_role('option',name='Demo (project ID 1)',exact=True).click()
         await expect(page.get_by_text('2 activities · 1 relationships',exact=True)).to_be_visible()
-        await page.get_by_label('Accepted baseline (optional)',exact=True).set_input_files([])
-        await page.get_by_label('Legitimate open starts',exact=True).fill('A100')
-        await page.get_by_label('Legitimate open finishes',exact=True).fill('A110')
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await page.get_by_label('Accepted Baseline (Optional)',exact=True).set_input_files([])
+        await page.get_by_label('Legitimate Open Starts',exact=True).fill('A100')
+        await page.get_by_label('Legitimate Open Finishes',exact=True).fill('A110')
+        await page.get_by_role('button',name='Run Check',exact=True).click()
         await expect(page.get_by_role('region',name='Assessment result',exact=True)).to_be_visible()
-        await expect(page.get_by_role('heading',name=re.compile('^Import notes'))).to_be_visible()
+        await expect(page.get_by_role('heading',name=re.compile('^Import Notes'))).to_be_visible()
         await expect(page.get_by_role('button',name=re.compile('^Missing resources'))).to_contain_text('Not assessed')
         passed('multi-project XER asks which project, reads only the selected one and shows import warnings and unassessed coverage')
         # Mobile controls are never off-screen.
-        for name in ['Run check again','PDF report','Spreadsheet (CSV)','Full report (JSON)','Print']:
+        for name in ['Run Check Again','PDF Report','Spreadsheet (CSV)','Full Report (JSON)','Print']:
             b=page.get_by_role('button',name=name,exact=True); await b.scroll_into_view_if_needed(); box=await b.bounding_box()
             assert box and box['x']>=0 and box['x']+box['width']<=W+1,(name,box)
         assert await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'horizontal overflow'
@@ -249,13 +249,13 @@ async def branded(browser):
         try:
             # The old address still works and lands on the new one, keeping the project.
             await page.goto(f'{B}/t/{T}/projects/integrity?project={P}',wait_until='domcontentloaded')
-            await expect(page.get_by_role('button',name='Run check',exact=True)).to_be_visible()
+            await expect(page.get_by_role('button',name='Run Check',exact=True)).to_be_visible()
             assert f'/t/{T}/integrity?project={P}' in page.url, page.url
-            await page.get_by_label('Current programme',exact=True).set_input_files(upload('demo.json',DEMO))
+            await page.get_by_label('Current Programme',exact=True).set_input_files(upload('demo.json',DEMO))
             await expect(page.get_by_text('5 activities · 4 relationships',exact=True)).to_be_visible()
-            await page.get_by_role('button',name='Run check',exact=True).click()
+            await page.get_by_role('button',name='Run Check',exact=True).click()
             await expect(page.get_by_role('region',name='Assessment result',exact=True)).to_be_visible()
-            r,pages,text=read_pdf(await download(page,'PDF report','.pdf'))
+            r,pages,text=read_pdf(await download(page,'PDF Report','.pdf'))
             images=list(r.pages[0].images)
             assert all(T in u and 'logo-synthetic.png' in u for u in asked) and asked, asked
             assert 'ZZ-26-0001' in text and 'Synthetic quay works' in text and 'Not stated' in text
@@ -274,7 +274,7 @@ async def menu_gates(browser):
             w,c,p,errs=await start(browser,role=role,modules=modules)
             try:
                 await p.goto(f'{B}/t/{T}',wait_until='domcontentloaded')
-                if 'programmes' in modules: await open_from_menu(p); await expect(p.get_by_role('button',name='Run check',exact=True)).to_be_visible()
+                if 'programmes' in modules: await open_from_menu(p); await expect(p.get_by_role('button',name='Run Check',exact=True)).to_be_visible()
                 else:
                     if W<1024:
                         await p.get_by_role('button',name=MENU,exact=True).click(); nav=p.get_by_role('dialog').get_by_role('navigation',name='Main',exact=True)
@@ -292,16 +292,16 @@ async def gates(browser):
         w,c,p,errs=await start(browser,role=role,project=True)
         try:
             await p.goto(f'{B}/t/{T}/integrity?project={P}',wait_until='domcontentloaded')
-            await expect(p.get_by_role('button',name='Run check',exact=True)).to_be_visible()
+            await expect(p.get_by_role('button',name='Run Check',exact=True)).to_be_visible()
             await expect(p.get_by_role('link',name='← ZZ-26-0001 Synthetic quay works · Programmes',exact=True)).to_be_visible()
             assert not errs,errs
             reads=[u for u in w.urls if u.startswith('projects?')]
             assert reads and all('tenant_id=eq.'+T in u and 'id=eq.'+P in u and ('select=id%2Creference%2Cname' in u or 'select=id%2C+reference%2C+name' in u) for u in reads), reads
             # Another tenant / unassigned project returns nothing through the same mocked restricted read.
             await p.goto(f'{B}/t/{T}/integrity?project={U(78)}',wait_until='domcontentloaded')
-            await expect(p.get_by_role('heading',name="This project isn't available to you",exact=True)).to_be_visible()
-            await expect(p.get_by_role('button',name='Run check',exact=True)).to_have_count(0)
-            await expect(p.get_by_label('Current programme',exact=True)).to_have_count(0)
+            await expect(p.get_by_role('heading',name="This Project Isn't Available To You",exact=True)).to_be_visible()
+            await expect(p.get_by_role('button',name='Run Check',exact=True)).to_have_count(0)
+            await expect(p.get_by_label('Current Programme',exact=True)).to_have_count(0)
             assert w.report()
             passed(f'{role}: readable assigned project allowed, unavailable/cross-tenant project never labelled or checked')
         except Exception:
@@ -314,7 +314,7 @@ async def gates(browser):
             await p.goto(f'{B}/t/{T}/integrity?project={P}',wait_until='domcontentloaded')
             title="Programmes isn't switched on" if 'programmes' not in modules else "Programmes isn't switched on for this project"
             await expect(p.get_by_role('heading',name=title,exact=True)).to_be_visible()
-            await expect(p.get_by_role('button',name='Run check',exact=True)).to_have_count(0)
+            await expect(p.get_by_role('button',name='Run Check',exact=True)).to_have_count(0)
             assert w.report()
             passed(f'module gate: {title}')
         except Exception:
@@ -334,7 +334,7 @@ async def restricted(browser):
         try:
             await p.goto(f'{B}/t/{T}/integrity',wait_until='domcontentloaded')
             await expect(p.get_by_role('heading',name=re.compile("You can't use|Access|Business suspended|This business|not available",re.I)).first).to_be_visible()
-            await expect(p.get_by_label('Current programme',exact=True)).to_have_count(0)
+            await expect(p.get_by_label('Current Programme',exact=True)).to_have_count(0)
             assert w.report()
             passed(f'{state}: no programme file controls')
         except Exception:
@@ -347,8 +347,8 @@ async def restricted(browser):
     p=await c.new_page()
     try:
         await p.goto(f'{B}/t/{T}/integrity',wait_until='domcontentloaded')
-        await expect(p.get_by_role('button',name='Sign in',exact=True)).to_be_visible()
-        await expect(p.get_by_label('Current programme',exact=True)).to_have_count(0)
+        await expect(p.get_by_role('button',name='Sign In',exact=True)).to_be_visible()
+        await expect(p.get_by_label('Current Programme',exact=True)).to_have_count(0)
         assert '/auth' in p.url and w.report()
         passed('signed-out visitor/client: existing sign-in gate, no file controls or private data')
     except Exception:

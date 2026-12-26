@@ -55,8 +55,8 @@ function IntegrityPage() {
   const modules = useQuery({ ...integrityProjectModuleQuery(tenantId, search.project ?? ""), enabled: canUse && !!project });
   const keep = { ...(search.project ? { project: search.project } : {}), ...(search.q ? { q: search.q } : {}), ...(search.status ? { status: search.status } : {}) };
   useSectionNav({
-    parent: "integrity", title: "Programme integrity sections", active: view,
-    items: canUse ? [{ value: "assessment", label: "Assessment" }, { value: "comparison", label: "Revision comparison" }, { value: "contract", label: "Contract review" }, { value: "river", label: "For River" }] : [],
+    parent: "integrity", title: "Programme Integrity Sections", active: view,
+    items: canUse ? [{ value: "assessment", label: "Assessment" }, { value: "comparison", label: "Revision Comparison" }, { value: "contract", label: "Contract Review" }, { value: "river", label: "For River" }] : [],
     onSelect: (v) => void navigate({ to: ".", search: v === "assessment" ? keep : { ...keep, view: v as (typeof VIEWS)[number] } }),
   });
   // Arriving with a project in the address always asks the database again, rather than trusting an earlier answer still in memory,
@@ -84,7 +84,7 @@ function IntegrityPage() {
     <div className="max-w-lg rounded-lg border border-border bg-card p-6">
       <h1 className="text-lg font-semibold text-foreground">You can't use the programme integrity check</h1>
       <p className="mt-2 text-sm text-muted-foreground">It is for active members of a business with Projects and Programmes switched on.</p>
-      <Button asChild className="mt-4"><Link to="/t/$tenantId" params={{ tenantId }}>Back to Home</Link></Button>
+      <Button asChild className="mt-4"><Link to="/t/$tenantId" params={{ tenantId }}>Back To Home</Link></Button>
     </div>
   );
   const header = (
@@ -99,9 +99,9 @@ function IntegrityPage() {
   if (binding !== "allowed") return (
     <>{header}
       <div role="alert" className="max-w-xl rounded-lg border border-border bg-card p-5">
-        <h2 className="font-display text-base font-bold text-foreground">{binding === "module_off" ? "Programmes isn't switched on for this project" : "This project isn't available to you"}</h2>
+        <h2 className="font-display text-base font-bold text-foreground">{binding === "module_off" ? "Programmes isn't switched on for this project" : "This Project Isn't Available To You"}</h2>
         <p className="mt-1.5 text-sm text-muted-foreground">{binding === "module_off" ? "A project admin can switch Programmes on in the project's set-up. Until then a check can't be labelled with this project." : "It may not exist, or you may not be on its project team. A check can't be labelled with a project you can't open."}</p>
-        <Button asChild variant="outline" className="mt-4"><Link to="/t/$tenantId/integrity" params={{ tenantId }}>Check a programme without a project</Link></Button>
+        <Button asChild variant="outline" className="mt-4"><Link to="/t/$tenantId/integrity" params={{ tenantId }}>Check A Programme Without A Project</Link></Button>
       </div>
     </>
   );

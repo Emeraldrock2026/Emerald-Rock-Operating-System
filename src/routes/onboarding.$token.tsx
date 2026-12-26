@@ -23,7 +23,7 @@ import type { CompanyRecord } from "@/lib/companies-house.server";
 export const Route = createFileRoute("/onboarding/$token")({
   head: () => ({
     meta: [
-      { title: "Client onboarding form" },
+      { title: "Client Onboarding Form" },
       { name: "description", content: "Give a consultancy the company, contact, project and invoicing details it needs to set you up." },
       { name: "robots", content: "noindex, nofollow" },
       { name: "referrer", content: "no-referrer" },
@@ -50,12 +50,12 @@ function OnboardingPage() {
     return <CenteredPanel title="Thank you. Your form has been received."><p className="text-sm text-sidebar-foreground/85">It will be reviewed and you will be contacted if anything needs clarifying. This link has now been used and no longer works. You can close this page.</p></CenteredPanel>;
   }
   if (!valid || q.isError || v?.state === "unavailable" || done === "unavailable") {
-    return <CenteredPanel title="This link isn't available"><p className="text-sm text-sidebar-foreground/85">It may have expired, been withdrawn or been typed incorrectly. Ask the person who sent it for a new link.</p></CenteredPanel>;
+    return <CenteredPanel title="This Link Isn't Available"><p className="text-sm text-sidebar-foreground/85">It may have expired, been withdrawn or been typed incorrectly. Ask the person who sent it for a new link.</p></CenteredPanel>;
   }
   if (v?.state === "answered" || done === "answered") {
-    return <CenteredPanel title="This form has already been submitted"><p className="text-sm text-sidebar-foreground/85">Each link works once. If something needs changing, contact the person who sent it.</p></CenteredPanel>;
+    return <CenteredPanel title="This Form Has Already Been Submitted"><p className="text-sm text-sidebar-foreground/85">Each link works once. If something needs changing, contact the person who sent it.</p></CenteredPanel>;
   }
-  if (!v) return <CenteredPanel title="Opening your form…"><p className="text-sm text-sidebar-foreground/85">One moment.</p></CenteredPanel>;
+  if (!v) return <CenteredPanel title="Opening Your Form…"><p className="text-sm text-sidebar-foreground/85">One moment.</p></CenteredPanel>;
   return <OnboardingFormView token={token} view={v} onDone={setDone} />;
 }
 
@@ -125,7 +125,7 @@ function CompanyFinder({ token, number, onUse }: { token: string; number: string
   return (
     <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" size="sm" variant="outline" disabled={!number.trim() || look.isPending} onClick={() => { setNote(""); look.mutate(); }}>{look.isPending ? "Checking…" : "Look up at Companies House"}</Button>
+        <Button type="button" size="sm" variant="outline" disabled={!number.trim() || look.isPending} onClick={() => { setNote(""); look.mutate(); }}>{look.isPending ? "Checking…" : "Look Up At Companies House"}</Button>
         <span className="text-muted-foreground">Optional. Enter the registration number above first, or simply type the details yourself.</span>
       </div>
       {note ? <p role="status" className="mt-2 text-foreground">{note}</p> : null}
@@ -134,8 +134,8 @@ function CompanyFinder({ token, number, onUse }: { token: string; number: string
           <p className="font-semibold text-foreground">{found.name} <span className="font-normal text-muted-foreground">· {found.number}{found.status ? ` · ${found.status}` : ""}</span></p>
           {found.address ? <p className="whitespace-pre-line text-foreground">{found.address}</p> : <p className="text-muted-foreground">No registered address was returned.</p>}
           <p className="text-muted-foreground">Is this the company to be invoiced? Using these details replaces the registered name{found.address ? " and registered address" : ""} above.</p>
-          <div className="flex flex-wrap gap-2"><Button type="button" size="sm" onClick={() => { onUse(found); setFound(null); setNote("Details filled in from Companies House. Please check them."); }}>Use these details</Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => { setFound(null); setNote("Nothing was changed."); }}>Not this company</Button></div>
+          <div className="flex flex-wrap gap-2"><Button type="button" size="sm" onClick={() => { onUse(found); setFound(null); setNote("Details filled in from Companies House. Please check them."); }}>Use These Details</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => { setFound(null); setNote("Nothing was changed."); }}>Not This Company</Button></div>
         </div>
       ) : null}
     </div>
@@ -171,7 +171,7 @@ function OnboardingFormView({ token, view, onDone }: { token: string; view: Onbo
       <div className="mx-auto max-w-3xl space-y-5 px-4 pt-8">
         <header className="space-y-1.5">
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{view.business} · {KIND_LABEL[view.kind]}</p>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Client onboarding form</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Client Onboarding Form</h1>
           <p className="text-[15px] text-muted-foreground">Hello {view.name}. Please tell us who we will be working for and invoicing, who we should deal with, and what you need. Fill in what you can; only a few answers are essential and each is marked when missing.
             {isDateOnly(expires) ? ` This link works once and expires on ${formatDateGB(expires)}.` : ""} Your answers are not saved until you press Submit.</p>
         </header>
@@ -183,7 +183,7 @@ function OnboardingFormView({ token, view, onDone }: { token: string; view: Onbo
           </div>
         ) : null}
         <form className="space-y-5" noValidate onSubmit={(e) => { e.preventDefault(); go(); }}>
-          <Card n={1} title="Company to be invoiced" about="The legal entity our invoices will be addressed to.">
+          <Card n={1} title="Company To Be Invoiced" about="The legal entity our invoices will be addressed to.">
             <Defs section="entity" defs={ENTITY_FIELDS.slice(0, 6)} values={form.entity} errors={errors} set={set("entity")} />
             {view.companyLookup ? <CompanyFinder token={token} number={form.entity.company_number} onUse={(c) => { set("entity")("company_number", c.number); set("entity")("invoiced_name", c.name); if (c.address) set("entity")("registered_address", c.address); }} /> : null}
             <Tick id="ob-trading-same" checked={form.entity.trading_same} onChange={(v) => set("entity")("trading_same", v)}>The trading address is the same as the registered address</Tick>
@@ -195,8 +195,8 @@ function OnboardingFormView({ token, view, onDone }: { token: string; view: Onbo
             {form.contacts.map((k, i) => (
               <fieldset key={i} className="grid gap-3 rounded-lg border p-3 sm:col-span-2 sm:grid-cols-2 sm:p-4">
                 <legend className="px-1 text-sm font-semibold text-foreground">Contact {i + 1}</legend>
-                <Field id={`ob-c${i}-name`} label="Full name" error={errors[`contacts.${i}.name`]}><Input id={`ob-c${i}-name`} autoComplete="off" maxLength={200} value={k.name} onChange={(e) => setContact(i, { name: e.target.value })} /></Field>
-                <Field id={`ob-c${i}-role`} label="Job title"><Input id={`ob-c${i}-role`} maxLength={120} value={k.role} onChange={(e) => setContact(i, { role: e.target.value })} /></Field>
+                <Field id={`ob-c${i}-name`} label="Full Name" error={errors[`contacts.${i}.name`]}><Input id={`ob-c${i}-name`} autoComplete="off" maxLength={200} value={k.name} onChange={(e) => setContact(i, { name: e.target.value })} /></Field>
+                <Field id={`ob-c${i}-role`} label="Job Title"><Input id={`ob-c${i}-role`} maxLength={120} value={k.role} onChange={(e) => setContact(i, { role: e.target.value })} /></Field>
                 <Field id={`ob-c${i}-email`} label="Email" error={errors[`contacts.${i}.email`]}><Input id={`ob-c${i}-email`} type="email" inputMode="email" autoComplete="off" maxLength={254} value={k.email} onChange={(e) => setContact(i, { email: e.target.value })} /></Field>
                 <Field id={`ob-c${i}-phone`} label="Phone"><Input id={`ob-c${i}-phone`} type="tel" inputMode="tel" maxLength={60} value={k.phone} onChange={(e) => setContact(i, { phone: e.target.value })} /></Field>
                 <div className="sm:col-span-2">
@@ -210,10 +210,10 @@ function OnboardingFormView({ token, view, onDone }: { token: string; view: Onbo
                     ))}
                   </div>
                 </div>
-                {form.contacts.length > 1 ? <div className="sm:col-span-2"><Button type="button" variant="outline" size="sm" onClick={() => { setForm((f) => ({ ...f, contacts: f.contacts.filter((_, j) => j !== i) })); setErrors({}); }}><Trash2 className="size-4" aria-hidden />Remove contact {i + 1}</Button></div> : null}
+                {form.contacts.length > 1 ? <div className="sm:col-span-2"><Button type="button" variant="outline" size="sm" onClick={() => { setForm((f) => ({ ...f, contacts: f.contacts.filter((_, j) => j !== i) })); setErrors({}); }}><Trash2 className="size-4" aria-hidden />Remove Contact {i + 1}</Button></div> : null}
               </fieldset>
             ))}
-            {form.contacts.length < 12 ? <div className="sm:col-span-2"><Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, contacts: [...f.contacts, emptyContact()] }))}><Plus className="size-4" aria-hidden />Add another contact</Button></div> : null}
+            {form.contacts.length < 12 ? <div className="sm:col-span-2"><Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, contacts: [...f.contacts, emptyContact()] }))}><Plus className="size-4" aria-hidden />Add Another Contact</Button></div> : null}
           </Card>
 
           <Card n={3} title="Project" about={update ? "Only needed if these details are for a particular project." : "The work you would like us to carry out."}>
@@ -227,15 +227,15 @@ function OnboardingFormView({ token, view, onDone }: { token: string; view: Onbo
             <Defs section="project" defs={PROJECT_FIELDS.slice(7, 11)} values={p} errors={errors} set={set("project")} />
             {(["start", "finish"] as const).map((w) => (
               <div key={w} className="grid content-start gap-2">
-                <Field id={`ob-project-${w}_date`} label={w === "start" ? "Expected start date" : "Expected finish date"} error={errors[`project.${w}_date`]}>
+                <Field id={`ob-project-${w}_date`} label={w === "start" ? "Expected Start Date" : "Expected Finish Date"} error={errors[`project.${w}_date`]}>
                   <Input id={`ob-project-${w}_date`} type="date" disabled={p[`${w}_tbc`]} value={p[`${w}_tbc`] ? "" : p[`${w}_date`]} onChange={(e) => set("project")(`${w}_date`, e.target.value)} />
                 </Field>
-                <div className="flex items-center gap-2.5"><Checkbox id={`ob-project-${w}_tbc`} checked={p[`${w}_tbc`]} onCheckedChange={(on) => set("project")(`${w}_tbc`, on === true)} /><Label htmlFor={`ob-project-${w}_tbc`} className="text-sm font-normal">To be confirmed</Label></div>
+                <div className="flex items-center gap-2.5"><Checkbox id={`ob-project-${w}_tbc`} checked={p[`${w}_tbc`]} onCheckedChange={(on) => set("project")(`${w}_tbc`, on === true)} /><Label htmlFor={`ob-project-${w}_tbc`} className="text-sm font-normal">To Be Confirmed</Label></div>
               </div>
             ))}
             <Defs section="project" defs={PROJECT_FIELDS.slice(11, 13)} values={p} errors={errors} set={set("project")} />
             <fieldset className="sm:col-span-2">
-              <legend className="text-sm font-medium text-foreground">Services you are interested in</legend>
+              <legend className="text-sm font-medium text-foreground">Services You Are Interested In</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {SERVICES.filter((s) => s.code !== "REM" && s.code !== "INT").map((s) => (
                   <div key={s.code} className="flex items-center gap-2.5">
@@ -255,7 +255,7 @@ function OnboardingFormView({ token, view, onDone }: { token: string; view: Onbo
                 <SelectContent><SelectItem value="unset">Choose…</SelectItem>{PO_OPTIONS.map((o) => <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
-            {c.po_required === "yes" ? <Field id="ob-commercial-po_number" label="Purchase order number" error={errors["commercial.po_number"]}><Input id="ob-commercial-po_number" maxLength={80} value={c.po_number} onChange={(e) => set("commercial")("po_number", e.target.value)} /></Field> : null}
+            {c.po_required === "yes" ? <Field id="ob-commercial-po_number" label="Purchase Order Number" error={errors["commercial.po_number"]}><Input id="ob-commercial-po_number" maxLength={80} value={c.po_number} onChange={(e) => set("commercial")("po_number", e.target.value)} /></Field> : null}
             {c.po_required === "pending" ? <Field id="ob-commercial-po_due" label="When do you expect to raise it?" error={errors["commercial.po_due"]}><Input id="ob-commercial-po_due" type="date" value={c.po_due} onChange={(e) => set("commercial")("po_due", e.target.value)} /></Field> : null}
             {c.po_required === "yes" || c.po_required === "pending" ? <Tick id="ob-po-quote" checked={c.po_on_invoices} onChange={(v) => set("commercial")("po_on_invoices", v)}>The purchase order number must be quoted on every invoice</Tick> : null}
             <Field id="ob-commercial-payment_terms_days" label="Proposed payment terms (days from invoice date)" hint="Our standard is 14 days." error={errors["commercial.payment_terms_days"]}>
@@ -263,18 +263,18 @@ function OnboardingFormView({ token, view, onDone }: { token: string; view: Onbo
                 onChange={(e) => set("commercial")("payment_terms_days", e.target.value === "" ? Number.NaN : Number(e.target.value))} />
             </Field>
             <Defs section="commercial" defs={COMMERCIAL_FIELDS} values={c} errors={errors} set={set("commercial")} />
-            <Field id="ob-commercial-terms" label="Terms and conditions" error={errors["commercial.terms"]}>
+            <Field id="ob-commercial-terms" label="Terms And Conditions" error={errors["commercial.terms"]}>
               <Select value={c.terms || "unset"} onValueChange={(v) => set("commercial")("terms", v === "unset" ? "" : v)}>
                 <SelectTrigger id="ob-commercial-terms"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="unset">Choose…</SelectItem>{TERMS_OPTIONS.map((o) => <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
-            <Field id="ob-commercial-terms_note" label="Notes on terms" wide error={errors["commercial.terms_note"]}><Textarea id="ob-commercial-terms_note" rows={2} maxLength={1000} value={c.terms_note} onChange={(e) => set("commercial")("terms_note", e.target.value)} /></Field>
+            <Field id="ob-commercial-terms_note" label="Notes On Terms" wide error={errors["commercial.terms_note"]}><Textarea id="ob-commercial-terms_note" rows={2} maxLength={1000} value={c.terms_note} onChange={(e) => set("commercial")("terms_note", e.target.value)} /></Field>
           </Card>
 
           <Card n={5} title="Declaration">
-            <Field id="ob-declaration-name" label="Your name" error={errors["declaration.name"]}><Input id="ob-declaration-name" autoComplete="name" maxLength={120} value={d.name} onChange={(e) => set("declaration")("name", e.target.value)} /></Field>
-            <Field id="ob-declaration-role" label="Your role" error={errors["declaration.role"]}><Input id="ob-declaration-role" maxLength={120} value={d.role} onChange={(e) => set("declaration")("role", e.target.value)} /></Field>
+            <Field id="ob-declaration-name" label="Your Name" error={errors["declaration.name"]}><Input id="ob-declaration-name" autoComplete="name" maxLength={120} value={d.name} onChange={(e) => set("declaration")("name", e.target.value)} /></Field>
+            <Field id="ob-declaration-role" label="Your Role" error={errors["declaration.role"]}><Input id="ob-declaration-role" maxLength={120} value={d.role} onChange={(e) => set("declaration")("role", e.target.value)} /></Field>
             <p className="text-sm text-muted-foreground sm:col-span-2">Date: {today || "today"} (recorded when you submit).</p>
             <Tick id="ob-dec-accurate" checked={d.accurate} onChange={(v) => set("declaration")("accurate", v)} error={errors["declaration.accurate"]}>The information on this form is accurate to the best of my knowledge.</Tick>
             <Tick id="ob-dec-authorised" checked={d.authorised} onChange={(v) => set("declaration")("authorised", v)} error={errors["declaration.authorised"]}>I am authorised to provide it on behalf of the company named above.</Tick>
@@ -286,7 +286,7 @@ function OnboardingFormView({ token, view, onDone }: { token: string; view: Onbo
           </div> : null}
           {send.isError ? <p role="alert" className="text-sm text-destructive">We couldn't send your form. Check your connection and try again; your answers are still here.</p> : null}
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" size="lg" disabled={send.isPending}>{send.isPending ? "Submitting…" : "Submit form"}</Button>
+            <Button type="submit" size="lg" disabled={send.isPending}>{send.isPending ? "Submitting…" : "Submit Form"}</Button>
             <p className="text-xs text-muted-foreground">You can submit once. Nothing is created in our systems until we have reviewed it.</p>
           </div>
         </form>

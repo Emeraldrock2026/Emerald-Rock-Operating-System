@@ -58,8 +58,8 @@ export function Billing() {
   return (
     <div className="space-y-5">
       <section className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-4" aria-label="Filters">
-        <div className="grid gap-1"><Label htmlFor="bl-from">Work from</Label><Input id="bl-from" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPicked(new Set()); }} /></div>
-        <div className="grid gap-1"><Label htmlFor="bl-to">Work to</Label><Input id="bl-to" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPicked(new Set()); }} /></div>
+        <div className="grid gap-1"><Label htmlFor="bl-from">Work From</Label><Input id="bl-from" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPicked(new Set()); }} /></div>
+        <div className="grid gap-1"><Label htmlFor="bl-to">Work To</Label><Input id="bl-to" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPicked(new Set()); }} /></div>
         <div className="grid gap-1"><Label htmlFor="bl-client">Client</Label>
           <select id="bl-client" className={SELECT} value={client} onChange={(e) => { setClient(e.target.value); setProject(""); }}><option value="">All clients</option>{billingClients(all).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
         <div className="grid gap-1"><Label htmlFor="bl-project">Project</Label>
@@ -68,15 +68,15 @@ export function Billing() {
       {cand.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(cand.error)}</p> : null}
       {cand.data && !cand.data.timeEnabled ? <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">Timesheets is switched off for this business, so there is no approved time or expenses to bill.</p> : null}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Billing position">
-        <Stat label="Approved time not yet drafted" value={cand.data ? gbp(totals.timeValue) : "…"} note={cand.data ? `${hrs(totals.hours)} at the project's agreed rate, or the person's rate on the day worked, excl. VAT` : undefined} />
-        <Stat label="Rechargeable expenses not yet drafted" value={cand.data ? gbp(totals.expenses) : "…"} note={cand.data ? `${totals.expenseCount} approved ${totals.expenseCount === 1 ? "expense" : "expenses"}, excl. VAT` : undefined} />
-        <Stat label="Drafts in progress" value={drafts.data ? gbp(sumMoney(live.filter((d) => d.status === "draft").map((d) => draftMoney(d).net))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "draft").length} not yet reviewed, time, agreed fee charges and expenses, excl. VAT` : undefined} />
-        <Stat label="Reviewed drafts" value={drafts.data ? gbp(sumMoney(live.filter((d) => d.status === "reviewed").map((d) => draftMoney(d).net))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "reviewed").length} reviewed, time, agreed fee charges and expenses, excl. VAT` : undefined} />
-        <Stat label="Issued and outstanding" value={cash.data ? gbp(sum(open.map((i) => i.outstanding))) : "…"} note={cash.data ? `${open.length} invoices recorded by hand, incl. VAT` : undefined} />
+        <Stat label="Approved Time Not Yet Drafted" value={cand.data ? gbp(totals.timeValue) : "…"} note={cand.data ? `${hrs(totals.hours)} at the project's agreed rate, or the person's rate on the day worked, excl. VAT` : undefined} />
+        <Stat label="Rechargeable Expenses Not Yet Drafted" value={cand.data ? gbp(totals.expenses) : "…"} note={cand.data ? `${totals.expenseCount} approved ${totals.expenseCount === 1 ? "expense" : "expenses"}, excl. VAT` : undefined} />
+        <Stat label="Drafts In Progress" value={drafts.data ? gbp(sumMoney(live.filter((d) => d.status === "draft").map((d) => draftMoney(d).net))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "draft").length} not yet reviewed, time, agreed fee charges and expenses, excl. VAT` : undefined} />
+        <Stat label="Reviewed Drafts" value={drafts.data ? gbp(sumMoney(live.filter((d) => d.status === "reviewed").map((d) => draftMoney(d).net))) : "…"} note={drafts.data ? `${live.filter((d) => d.status === "reviewed").length} reviewed, time, agreed fee charges and expenses, excl. VAT` : undefined} />
+        <Stat label="Issued And Outstanding" value={cash.data ? gbp(sum(open.map((i) => i.outstanding))) : "…"} note={cash.data ? `${open.length} invoices recorded by hand, incl. VAT` : undefined} />
         <Stat label="Overdue" value={cash.data ? gbp(sum(overdue.map((i) => i.outstanding))) : "…"} note={cash.data ? `${overdue.length} past their due date` : undefined} />
       </section>
       <section className="space-y-2 rounded-lg border bg-card p-4" aria-labelledby="bl-blockers">
-        <h2 id="bl-blockers" className="text-sm font-semibold text-foreground">What is holding billing up</h2>
+        <h2 id="bl-blockers" className="text-sm font-semibold text-foreground">What Is Holding Billing Up</h2>
         {(() => {
           const b = blockers.data;
           const items = [
@@ -101,21 +101,21 @@ export function Billing() {
       </section>
       <section className="space-y-3" aria-labelledby="bl-bulk">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="bl-bulk" className="text-sm font-semibold text-foreground">Bulk invoice preview</h2>
-          {shown.length ? <Button variant="outline" size="sm" onClick={() => { const ids = shown.flatMap(billable); toggle(ids, !ids.every((i) => picked.has(i))); }}>Tick or untick everything billable</Button> : null}
+          <h2 id="bl-bulk" className="text-sm font-semibold text-foreground">Bulk Invoice Preview</h2>
+          {shown.length ? <Button variant="outline" size="sm" onClick={() => { const ids = shown.flatMap(billable); toggle(ids, !ids.every((i) => picked.has(i))); }}>Tick Or Untick Everything Billable</Button> : null}
         </div>
         {cand.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : !shown.length ? <p className="rounded-lg border border-dashed bg-card p-5 text-sm text-muted-foreground">No approved, undrafted time or rechargeable expenses for these filters.</p>
           : shown.map((p) => <ProjectCard key={p.project_id} p={p} picked={picked} po={po[p.project_id] ?? p.po_reference} onPo={(v) => setPo((c) => ({ ...c, [p.project_id]: v }))} onToggle={toggle} billable={billable(p)} />)}
         {shown.length ? (
           <div className="sticky bottom-2 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 shadow-md">
             <p className="text-sm text-foreground">Selected: <span className="font-semibold tabular-nums">{gbp(sum([chosen.timeValue, chosen.expenses]))}</span> excl. VAT across {chosen.projects} {chosen.projects === 1 ? "draft" : "drafts"} ({hrs(chosen.hours)}, {chosen.expenseCount} {chosen.expenseCount === 1 ? "expense" : "expenses"})</p>
-            <Button disabled={!chosen.projects} onClick={() => setConfirm(true)}>Review and create drafts</Button>
+            <Button disabled={!chosen.projects} onClick={() => setConfirm(true)}>Review And Create Drafts</Button>
           </div>
         ) : null}
         {made.length ? (
           <div role="status" className="rounded-lg border border-primary bg-card p-4 text-sm">
             <p className="font-medium text-foreground">{made.length} {made.length === 1 ? "draft" : "drafts"} created. Open each to review it, download its pack or prepare it for Xero.</p>
-            <ul className="mt-2 flex flex-wrap gap-2">{made.map((id) => { const d = (drafts.data ?? []).find((x) => x.id === id); return <li key={id}><Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "invoices", draft: id }} className="font-semibold text-primary underline-offset-2 hover:underline">{d ? `${d.reference} · ${d.project_reference}` : "Open draft"}</Link></li>; })}</ul>
+            <ul className="mt-2 flex flex-wrap gap-2">{made.map((id) => { const d = (drafts.data ?? []).find((x) => x.id === id); return <li key={id}><Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "invoices", draft: id }} className="font-semibold text-primary underline-offset-2 hover:underline">{d ? `${d.reference} · ${d.project_reference}` : "Open Draft"}</Link></li>; })}</ul>
           </div>
         ) : null}
       </section>
@@ -136,7 +136,7 @@ function ProjectCard({ p, picked, po, onPo, onToggle, billable }: { p: BillProje
           {p.time_rule && p.time_rule.mode !== "employee" ? <p className="mt-1 text-xs text-muted-foreground" data-testid={`time-rule-${p.project_id}`}>{timeRuleText(p.time_rule)}</p> : null}
           <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" disabled={!billable.length} checked={allOn} onChange={(e) => onToggle(billable, e.target.checked)} />All billable items on this project ({billable.length})</label>
         </div>
-        <div className="grid gap-1"><Label htmlFor={`po-${p.project_id}`}>PO or client reference</Label><Input id={`po-${p.project_id}`} maxLength={120} value={po} onChange={(e) => onPo(e.target.value)} /></div>
+        <div className="grid gap-1"><Label htmlFor={`po-${p.project_id}`}>PO Or Client Reference</Label><Input id={`po-${p.project_id}`} maxLength={120} value={po} onChange={(e) => onPo(e.target.value)} /></div>
       </header>
       <ul className="divide-y text-sm">
         {p.time.map((l) => { const block = timeBlock(l, p); return (
@@ -180,15 +180,15 @@ function ConfirmBatch({ projects, picked, po, today, onClose, onDone }: { projec
     onError: (e) => toast.error(friendlyError(e)),
   });
   return (
-    <FormDialog title={`Create ${items.length} ${items.length === 1 ? "draft" : "drafts"}`} description="Each project gets its own internal draft from the ticked items. Each hour and expense can be on one live draft only. Nothing is sent, posted or marked as paid." submit="Create drafts" pending={create.isPending} onClose={onClose} onSubmit={() => create.mutate()}>
+    <FormDialog title={`Create ${items.length} ${items.length === 1 ? "draft" : "drafts"}`} description="Each project gets its own internal draft from the ticked items. Each hour and expense can be on one live draft only. Nothing is sent, posted or marked as paid." submit="Create Drafts" pending={create.isPending} onClose={onClose} onSubmit={() => create.mutate()}>
       <ul className="max-h-48 divide-y overflow-y-auto rounded-md border text-sm">
         {items.map((i) => { const p = projects.find((x) => x.project_id === i.project_id); return <li key={i.project_id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-3 py-2"><span className="min-w-0 truncate">{p?.client_name} · {p?.reference}{i.po_reference ? ` · ${i.po_reference}` : " · no PO"}</span><span className="tabular-nums">{gbp(i.expected_value)}</span></li>; })}
       </ul>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="grid gap-1"><Label htmlFor="cb-inv">Invoice date</Label><Input id="cb-inv" type="date" value={invoiceDate} onChange={(e) => { setInvoiceDate(e.target.value); if (isDateOnly(e.target.value)) setDueDate(defaultDueDate(e.target.value)); }} /></div>
-        <div className="grid gap-1"><Label htmlFor="cb-due">Due date</Label><Input id="cb-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></div>
+        <div className="grid gap-1"><Label htmlFor="cb-inv">Invoice Date</Label><Input id="cb-inv" type="date" value={invoiceDate} onChange={(e) => { setInvoiceDate(e.target.value); if (isDateOnly(e.target.value)) setDueDate(defaultDueDate(e.target.value)); }} /></div>
+        <div className="grid gap-1"><Label htmlFor="cb-due">Due Date</Label><Input id="cb-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></div>
       </div>
-      <div className="grid gap-1"><Label htmlFor="cb-vat">VAT on these drafts</Label>
+      <div className="grid gap-1"><Label htmlFor="cb-vat">VAT On These Drafts</Label>
         <select id="cb-vat" className={SELECT} value={vat} onChange={(e) => setVat(e.target.value)}>{VAT_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
         <p className="text-xs text-muted-foreground">Your choice, shown on the pack. No VAT treatment is assumed.</p></div>
       <dl className="grid grid-cols-3 gap-3 rounded-md bg-muted p-3 text-sm">

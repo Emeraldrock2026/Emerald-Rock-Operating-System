@@ -132,14 +132,14 @@ function Planner() {
 
   return (
     <div>
-      <PageHeader title={manage ? "Resource planner" : "My work"} description="Planned project and internal time per day against each person's available hours. Closure days, approved leave and recorded sickness have no hours and can't be given new work. Planned time is not worked, approved or billable time." />
+      <PageHeader title={manage ? "Resource Planner" : "My Work"} description="Planned project and internal time per day against each person's available hours. Closure days, approved leave and recorded sickness have no hours and can't be given new work. Planned time is not worked, approved or billable time." />
       <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2">
         <RangeControls id="pfrom" monday={monday} thisMonday={thisMonday} span={span} onChange={go} />
-        <button type="button" aria-pressed={gapsOnly} onClick={() => go({ gaps: !gapsOnly })} className={GAPS_TOGGLE(gapsOnly)}>Gaps only</button>
+        <button type="button" aria-pressed={gapsOnly} onClick={() => go({ gaps: !gapsOnly })} className={GAPS_TOGGLE(gapsOnly)}>Gaps Only</button>
         {manage ? (
           <>
             <div className="grid gap-1"><Label htmlFor="ps" className="text-xs">Person</Label><Input id="ps" className="h-9 w-40" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name" /></div>
-            <div className="grid gap-1"><Label htmlFor="pf" className="text-xs">Show people booked on</Label>
+            <div className="grid gap-1"><Label htmlFor="pf" className="text-xs">Show People Booked On</Label>
               <select id="pf" className="h-9 max-w-56 rounded-md border bg-background px-2 text-sm" value={filter} onChange={(e) => setFilter(e.target.value)}>
                 <option value="">All work</option>
                 <optgroup label="Projects">{(projects.data ?? []).map((p) => <option key={p.id} value={pickKey({ kind: "project", ref: p.id })}>{p.reference} · {p.name}</option>)}</optgroup>

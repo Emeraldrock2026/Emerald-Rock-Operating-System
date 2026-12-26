@@ -77,7 +77,7 @@ function FileSlot({ id, label, hint, s }: { id: string; label: string; hint: str
             <dt className="text-muted-foreground">File</dt><dd className="break-all text-foreground">{l.meta.fileName} · {size(l.meta.sizeBytes)}</dd>
             <dt className="text-muted-foreground">Programme</dt><dd className="break-words text-foreground">{l.programme.name}{l.programme.projectId ? ` (project ID ${l.programme.projectId})` : ""}</dd>
             <dt className="text-muted-foreground">Contents</dt><dd className="text-foreground">{l.programme.activities.length} activities · {l.programme.relationships.length} relationships</dd>
-            <dt className="text-muted-foreground">Data date in file</dt><dd className="text-foreground">{isScheduleDate(l.programme.dataDate) ? l.programme.dataDate : "None readable"}</dd>
+            <dt className="text-muted-foreground">Data Date In File</dt><dd className="text-foreground">{isScheduleDate(l.programme.dataDate) ? l.programme.dataDate : "None readable"}</dd>
             <dt className="text-muted-foreground">Fingerprint</dt><dd className="break-all font-mono text-[11px] text-foreground" title="SHA-256 of the original file">{l.meta.sha256}</dd>
           </dl>
         ) : null}
@@ -167,9 +167,9 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
       {sessionNote}
       <section aria-label="Programme files and profile" className="mb-6 rounded-lg border border-border bg-card p-4 print:hidden sm:p-5">
         <fieldset disabled={running} className="grid gap-6 lg:grid-cols-2">
-          <FileSlot id="pic-current" label="Current programme" hint="The revision you want to check." s={current} />
+          <FileSlot id="pic-current" label="Current Programme" hint="The revision you want to check." s={current} />
           <div className="min-w-0 space-y-2">
-            <FileSlot id="pic-baseline" label="Accepted baseline (optional)" hint="A separate file of the accepted programme, for missed activities, the Baseline Execution Index and the revision comparison." s={baseline} />
+            <FileSlot id="pic-baseline" label="Accepted Baseline (Optional)" hint="A separate file of the accepted programme, for missed activities, the Baseline Execution Index and the revision comparison." s={baseline} />
             {base ? (
               <label className="flex items-start gap-2 text-sm text-foreground">
                 <Checkbox checked={sameProgramme} onCheckedChange={(v) => { setSameProgramme(v === true); touched(); }} className="mt-0.5" />
@@ -184,25 +184,25 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
         </div>
 
         <div className="mt-5 max-w-sm space-y-1.5">
-          <Label htmlFor="pic-revision" className="font-semibold">Revision (optional)</Label>
+          <Label htmlFor="pic-revision" className="font-semibold">Revision (Optional)</Label>
           <p className="text-xs text-muted-foreground">A label for the PDF report, such as Rev B. The file itself carries no revision, so this is printed exactly as you type it.</p>
           <Input disabled={running} id="pic-revision" className="h-11" maxLength={40} value={revision} onChange={(e) => setRevision(e.target.value)} />
         </div>
 
         {needsDate ? (
           <div className="mt-5 max-w-sm space-y-1.5">
-            <Label htmlFor="pic-data-date" className="font-semibold">Confirm the data date</Label>
+            <Label htmlFor="pic-data-date" className="font-semibold">Confirm The Data Date</Label>
             <p className="text-xs text-muted-foreground">This file has no readable data date. Enter the date and time the programme was statused to; it will be recorded as confirmed by you.</p>
             <Input disabled={running} id="pic-data-date" type="datetime-local" className="h-11" value={dataDate} onChange={(e) => { setDataDate(e.target.value); touched(); }} />
           </div>
         ) : null}
 
         <fieldset disabled={running} className="mt-6 border-t border-border pt-5">
-          <legend className="float-left mb-3 w-full font-display text-base font-bold text-foreground">Emerald Rock profile</legend>
+          <legend className="float-left mb-3 w-full font-display text-base font-bold text-foreground">Emerald Rock Profile</legend>
           <div className="clear-both grid gap-5 lg:grid-cols-2">
             <div className="space-y-4">
               <div className="max-w-[14rem] space-y-1.5">
-                <Label htmlFor="pic-hours">Working hours per day</Label>
+                <Label htmlFor="pic-hours">Working Hours Per Day</Label>
                 <Input id="pic-hours" inputMode="decimal" className="h-11" value={form.hoursPerDay} onChange={(e) => setForm({ hoursPerDay: e.target.value })} />
                 <p className="text-xs text-muted-foreground">Used only to turn day limits into hours. The file's own hours are never changed.</p>
               </div>
@@ -213,11 +213,11 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
             </div>
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="pic-open-starts">Legitimate open starts</Label>
+                <Label htmlFor="pic-open-starts">Legitimate Open Starts</Label>
                 <Input id="pic-open-starts" className="h-11" placeholder="Activity IDs, separated by commas" value={form.openStarts} onChange={(e) => setForm({ openStarts: e.target.value })} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="pic-open-finishes">Legitimate open finishes</Label>
+                <Label htmlFor="pic-open-finishes">Legitimate Open Finishes</Label>
                 <Input id="pic-open-finishes" className="h-11" placeholder="Activity IDs, separated by commas" value={form.openFinishes} onChange={(e) => setForm({ openFinishes: e.target.value })} />
               </div>
               <p className="text-xs text-muted-foreground">Only activities named here may have no predecessor or no successor, such as the start and completion milestones. Nothing is exempted automatically.</p>
@@ -240,24 +240,24 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
         </fieldset>
 
         <fieldset disabled={running} className="mt-6 border-t border-border pt-5">
-          <legend className="float-left mb-1 w-full font-display text-base font-bold text-foreground">Contract dates (optional)</legend>
+          <legend className="float-left mb-1 w-full font-display text-base font-bold text-foreground">Contract Dates (Optional)</legend>
           <p className="clear-both mb-3 text-xs text-muted-foreground">Compare milestones in the file with dates from the contract. You supply the dates; the result is a difference in calendar days, not a view on entitlement.</p>
           <ul className="space-y-2">
             {milestones.map((m, i) => (
               <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,14rem)_minmax(0,16rem)_auto]">
-                <div className="space-y-1"><Label htmlFor={`pic-m-id-${i}`} className="text-xs">Milestone activity ID</Label><Input id={`pic-m-id-${i}`} className="h-11" value={m.id} onChange={(e) => { setMilestones((ms) => ms.map((x, j) => (j === i ? { ...x, id: e.target.value } : x))); touched(); }} /></div>
-                <div className="col-start-1 space-y-1 sm:col-start-auto"><Label htmlFor={`pic-m-date-${i}`} className="text-xs">Required by</Label><Input id={`pic-m-date-${i}`} type="datetime-local" className="h-11" value={m.date} onChange={(e) => { setMilestones((ms) => ms.map((x, j) => (j === i ? { ...x, date: e.target.value } : x))); touched(); }} /></div>
+                <div className="space-y-1"><Label htmlFor={`pic-m-id-${i}`} className="text-xs">Milestone Activity ID</Label><Input id={`pic-m-id-${i}`} className="h-11" value={m.id} onChange={(e) => { setMilestones((ms) => ms.map((x, j) => (j === i ? { ...x, id: e.target.value } : x))); touched(); }} /></div>
+                <div className="col-start-1 space-y-1 sm:col-start-auto"><Label htmlFor={`pic-m-date-${i}`} className="text-xs">Required By</Label><Input id={`pic-m-date-${i}`} type="datetime-local" className="h-11" value={m.date} onChange={(e) => { setMilestones((ms) => ms.map((x, j) => (j === i ? { ...x, date: e.target.value } : x))); touched(); }} /></div>
                 <Button type="button" variant="outline" size="icon" className="row-start-1 col-start-2 size-11 sm:col-start-auto sm:row-start-auto" aria-label={`Remove contract date ${i + 1}`} onClick={() => { setMilestones((ms) => ms.filter((_, j) => j !== i)); touched(); }}><Trash2 aria-hidden /></Button>
               </li>
             ))}
           </ul>
-          {milestones.length < 20 ? <Button type="button" variant="outline" className="mt-2 h-11" onClick={() => setMilestones((ms) => [...ms, { id: "", date: "" }])}><Plus aria-hidden /> Add a contract date</Button> : null}
+          {milestones.length < 20 ? <Button type="button" variant="outline" className="mt-2 h-11" onClick={() => setMilestones((ms) => [...ms, { id: "", date: "" }])}><Plus aria-hidden /> Add A Contract Date</Button> : null}
         </fieldset>
 
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
-          <Button type="button" className="h-11 px-5" onClick={() => void run()} disabled={running || current.slot.busy || baseline.slot.busy}><Play aria-hidden /> {running ? "Checking…" : result ? "Run check again" : "Run check"}</Button>
-          {running ? <Button type="button" variant="outline" className="h-11" onClick={() => activeCheck.current?.()}>Cancel check</Button> : null}
-          {result && !running ? <Button type="button" variant="outline" className="h-11" onClick={clearResult}><X aria-hidden /> Clear result</Button> : null}
+          <Button type="button" className="h-11 px-5" onClick={() => void run()} disabled={running || current.slot.busy || baseline.slot.busy}><Play aria-hidden /> {running ? "Checking…" : result ? "Run Check Again" : "Run Check"}</Button>
+          {running ? <Button type="button" variant="outline" className="h-11" onClick={() => activeCheck.current?.()}>Cancel Check</Button> : null}
+          {result && !running ? <Button type="button" variant="outline" className="h-11" onClick={clearResult}><X aria-hidden /> Clear Result</Button> : null}
           <p className="min-w-0 flex-1 text-xs text-muted-foreground">The same file and profile always give the same result. No AI is used and the programme is not rescheduled.</p>
         </div>
         {error ? <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}

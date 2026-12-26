@@ -59,11 +59,11 @@ export function ReadinessStrip({ tenantId, appointment, commercial }: { tenantId
         ) : null}
       </div>
       <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        <div><dt className="sr-only">Ready to prepare proposal</dt><dd>{readyToPrepareProposal(input) ? "✓" : "✗"} Ready to prepare proposal</dd></div>
+        <div><dt className="sr-only">Ready To Prepare Proposal</dt><dd>{readyToPrepareProposal(input) ? "✓" : "✗"} Ready to prepare proposal</dd></div>
         {commercial ? (
           <>
-            <div><dt className="sr-only">Ready to commence</dt><dd>{readyToCommence(input) ? "✓" : "✗"} Ready to commence{input.commencementException && readyToCommence(input) && appt !== "approved" ? " (authorised exception)" : ""}</dd></div>
-            <div><dt className="sr-only">Ready to invoice</dt><dd>{readyToInvoice(input) ? "✓" : "✗"} Ready to invoice</dd></div>
+            <div><dt className="sr-only">Ready To Commence</dt><dd>{readyToCommence(input) ? "✓" : "✗"} Ready to commence{input.commencementException && readyToCommence(input) && appt !== "approved" ? " (authorised exception)" : ""}</dd></div>
+            <div><dt className="sr-only">Ready To Invoice</dt><dd>{readyToInvoice(input) ? "✓" : "✗"} Ready to invoice</dd></div>
           </>
         ) : null}
       </dl>

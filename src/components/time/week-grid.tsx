@@ -69,7 +69,7 @@ export function WeekGrid<T extends GridLine>({ lines, weekStart, selected, onSel
         </tbody>
         <tfoot>
           <tr className="border-t bg-muted/40 text-xs font-medium">
-            <th scope="row" className="px-3 py-2 text-left">Day total</th>
+            <th scope="row" className="px-3 py-2 text-left">Day Total</th>
             {days.map((d) => <td key={d} className="px-1 py-2 text-center tabular-nums">{show(dayTotal(d)) || "0"}</td>)}
             <td className="px-3 py-2 text-right tabular-nums">{show(days.reduce((s, d) => s + dayTotal(d), 0)) || "0"}</td>
           </tr>

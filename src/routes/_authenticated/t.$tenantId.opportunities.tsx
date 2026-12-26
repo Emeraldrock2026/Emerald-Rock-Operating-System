@@ -48,12 +48,12 @@ function OpportunitiesPage() {
   const search = Route.useSearch();
   // Mirrors the database gate: commercial access with Clients & Projects and Commercial on. Nothing is requested for anyone else.
   if (!canSeeOpportunities(ctx.access)) {
-    return <NotPermitted title="The pipeline is for Owner/Admins">The pipeline shows fees, so it is only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
+    return <NotPermitted title="The Pipeline Is For Owner/Admins">The pipeline shows fees, so it is only available to an Owner/Admin, while Clients &amp; Projects is switched on.</NotPermitted>;
   }
   return (
     <div className="max-w-5xl">
       <PageHeader title="Opportunities" description="Enquiries and tenders from first contact to appointment. Prospective work only: nothing here is planned, billed or counted as cash."
-        actions={<><CreateProposalButton /><Button asChild variant="outline"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}><UserPlus className="size-4" aria-hidden />Client onboarding</Link></Button><Button asChild variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }}><FileSignature className="size-4" aria-hidden />Approval and signing</Link></Button><Button asChild variant="outline"><Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }}><CalendarRange className="size-4" aria-hidden />Workload forecast</Link></Button></>} />
+        actions={<><CreateProposalButton /><Button asChild variant="outline"><Link to="/t/$tenantId/onboarding" params={{ tenantId }}><UserPlus className="size-4" aria-hidden />Client Onboarding</Link></Button><Button asChild variant="outline"><Link to="/t/$tenantId/signing" params={{ tenantId }}><FileSignature className="size-4" aria-hidden />Approval And Signing</Link></Button><Button asChild variant="outline"><Link to="/t/$tenantId/opportunities/forecast" params={{ tenantId }}><CalendarRange className="size-4" aria-hidden />Workload Forecast</Link></Button></>} />
       <Pipeline search={search} />
     </div>
   );

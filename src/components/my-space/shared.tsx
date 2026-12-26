@@ -24,7 +24,7 @@ export function Load<T>({ q, what, children }: { q: UseQueryResult<T>; what: str
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
         <span>{what} didn't load. Nothing has been changed.</span>
-        <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
       </div>
     );
   }

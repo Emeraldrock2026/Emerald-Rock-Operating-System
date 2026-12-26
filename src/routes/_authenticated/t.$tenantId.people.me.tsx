@@ -40,25 +40,25 @@ function MySpacePage() {
   const sections = spaceSections(true);
   const section: SpaceSection = isSpaceSection(search.section, true) ? search.section : "summary";
   const select = (s: string) => void navigate({ to: ".", search: s === "summary" ? {} : { section: s } });
-  useSectionNav({ parent: "people", title: "My space", items: usable ? sections : [], active: section, onSelect: select });
+  useSectionNav({ parent: "people", title: "My Space", items: usable ? sections : [], active: section, onSelect: select });
 
-  if (!allowed) return <NotPermitted title="My space isn't available">Your access to this business isn't active, so there's nothing to show here.</NotPermitted>;
+  if (!allowed) return <NotPermitted title="My Space Isn't Available">Your access to this business isn't active, so there's nothing to show here.</NotPermitted>;
   const admin = ctx.access ? can(ctx.access, "hr.admin") : false;
 
   return (
     <div className="max-w-6xl">
-      <PageHeader title="My space" description={me.data ? `${me.data.full_name} · private to you, with shared records visible to Owner/Admins only.` : "Your own records in this business."} />
+      <PageHeader title="My Space" description={me.data ? `${me.data.full_name} · private to you, with shared records visible to Owner/Admins only.` : "Your own records in this business."} />
       {me.error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
           <span>Your person record didn't load. Nothing has been changed.</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => void me.refetch()}><RotateCcw className="size-4" aria-hidden /> Try again</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => void me.refetch()}><RotateCcw className="size-4" aria-hidden /> Try Again</Button>
         </div>
       ) : me.data === undefined ? <p className="text-sm text-muted-foreground">Loading your space…</p>
         : me.data === null ? (
           <div className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
             <p>Your login isn't linked to a person record, so there's no space to show for you. Nothing is assumed about who you are.</p>
             {admin ? (
-              <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/t/$tenantId/people" params={{ tenantId }}>Link your login in People <ArrowRight className="size-4" aria-hidden /></Link></Button>
+              <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/t/$tenantId/people" params={{ tenantId }}>Link Your Login In People <ArrowRight className="size-4" aria-hidden /></Link></Button>
             ) : <p className="mt-1">Ask an Owner/Admin to link it in People.</p>}
           </div>
         ) : !me.data.active ? (

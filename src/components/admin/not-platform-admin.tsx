@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 
 export function NotPlatformAdmin() {
   return (
-    <CenteredPanel title="No access" description="Platform administration is only available to platform administrators.">
+    <CenteredPanel title="No Access" description="Platform administration is only available to platform administrators.">
       <Button asChild className="w-full">
-        <Link to="/select-business" search={{ choose: "1" }}>Go to my businesses</Link>
+        <Link to="/select-business" search={{ choose: "1" }}>Go To My Businesses</Link>
       </Button>
     </CenteredPanel>
   );
