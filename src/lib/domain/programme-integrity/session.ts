@@ -13,7 +13,7 @@ export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const PERSISTENCE_AVAILABLE = false;
 export const SUPPORTED_FORMATS = [{ ext: "xer", label: "Primavera P6 export (.xer)" }, { ext: "json", label: "Normalised programme (.json)" }] as const;
 export const UNAVAILABLE_FORMATS = [{ ext: "pp", label: "Asta Powerproject (.pp)" }, { ext: "mpp", label: "Microsoft Project (.mpp)" }, { ext: "xml", label: "Microsoft Project XML and P6 PMXML (.xml)" }] as const;
-export const UNAVAILABLE_MESSAGE = "Asta .pp, Microsoft Project .mpp and XML programme files can't be read here yet. They need a separate conversion service that has not been deployed or checked against real files. Nothing was read or converted.";
+export const UNAVAILABLE_MESSAGE = "Asta .pp, Microsoft Project .mpp and XML programme files can't be read here yet. They need a separate conversion service that has not been deployed or checked against real files. Nothing was read or converted. To check this programme now, export it from your planning tool as a Primavera P6 .xer file if it offers one, then choose that file here.";
 
 /** A problem with what was uploaded or entered, worded for the person at the screen. */
 export class IntegrityInputError extends Error {}

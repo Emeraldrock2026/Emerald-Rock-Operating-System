@@ -68,22 +68,20 @@ async def open_page(browser, world):
 async def owner(browser):
     w=World(); ctx,page=await open_page(browser,w)
     try:
-        await page.goto(f"{B}/t/{T}/people", wait_until="domcontentloaded")
-        megan=page.get_by_role("row").filter(has_text="ZZ Megan Starter")
-        await expect(megan.get_by_text("No sign-in", exact=True)).to_be_visible()
-        await expect(page.get_by_role("row").filter(has_text="ZZ Eli Employee").get_by_text("Sign-in: active", exact=True)).to_be_visible()
-        passed("People shows who has a sign-in and who does not")
-        await megan.get_by_role("button", name="Invite ZZ Megan Starter to sign in", exact=True).click()
-        dlg=page.get_by_role("dialog", name="Invite ZZ Megan Starter", exact=True)
-        await expect(dlg.get_by_label("Email", exact=True)).to_have_value("megan@fictional.test")
-        await expect(dlg.get_by_text("This sign-in will be linked to ZZ Megan Starter's profile in People.", exact=True)).to_be_visible()
+        # The People screen's own Invite to OS flow is checked in people/invite.py; this check covers Settings > Users.
+        await page.goto(f"{B}/t/{T}/settings/users", wait_until="domcontentloaded")
+        await page.get_by_role("button", name="Invite person", exact=True).click()
+        dlg=page.get_by_role("dialog", name="Invite a person", exact=True)
+        await dlg.get_by_label("Email", exact=True).fill("megan@fictional.test")
+        await dlg.get_by_label("Profile in People", exact=True).click()
+        await page.get_by_role("option", name="ZZ Megan Starter", exact=True).click()
         await expect(dlg.get_by_label(re.compile("password", re.I))).to_have_count(0)
         await page.screenshot(path=f"{OUT}/invite-{W}.png")
         w.expect="invite"; await dlg.get_by_role("button", name="Send invitation", exact=True).click()
-        await expect(megan.get_by_text("Sign-in: invitation pending", exact=True)).to_be_visible()
+        await expect(page.get_by_role("row").filter(has_text="megan@fictional.test").get_by_text("Invitation pending", exact=True)).to_be_visible()
         kind,data=w.server[-1]
         assert data=={"tenantId":T,"email":"megan@fictional.test","role":"employee","employeeId":E_MEGAN}, data
-        passed("starter invited as Employee from her profile: pending, linked, no password asked for or sent")
+        passed("starter invited as Employee from Settings > Users, linked to her profile: pending, no password asked for or sent")
 
         await page.goto(f"{B}/t/{T}/settings/users", wait_until="domcontentloaded")
         row=page.get_by_role("row").filter(has_text="megan@fictional.test")
@@ -141,7 +139,7 @@ async def not_admin(browser, role):
         await expect(page.get_by_role("button", name="Invite person", exact=True)).to_have_count(0)
         await page.goto(f"{B}/t/{T}/people", wait_until="domcontentloaded")
         await expect(page.get_by_role("link", name="ZZ Eli Employee", exact=True)).to_be_visible()
-        await expect(page.get_by_text(re.compile("No sign-in|Sign-in:"))).to_have_count(0)
+        await expect(page.get_by_text(re.compile("Profile only|Invitation pending|Login active|Login suspended"))).to_have_count(0)
         await expect(page.get_by_role("button", name=re.compile("^Invite"))).to_have_count(0)
         if role=="employee": await expect(page.get_by_text("ZZ Megan Starter")).to_have_count(0)
         assert not any("invited_at" in u for u in w.urls), "the membership list was requested"
@@ -156,5 +154,5 @@ async def main():
         browser=await p.chromium.launch(headless=True)
         await owner(browser); await not_admin(browser,"resource_manager"); await not_admin(browser,"employee")
         await browser.close()
-    print(f"{ok} of 8 checks passed at {W}"); sys.exit(0 if ok==8 else 1)
+    print(f"{ok} of 7 checks passed at {W}"); sys.exit(0 if ok==7 else 1)
 asyncio.run(main())

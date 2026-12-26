@@ -265,16 +265,23 @@ async def menu_gates(browser):
                 await fail(page,errs); raise
             finally: await c.close()
 
+async def run_demo(page):
+    await page.get_by_label('Current programme',exact=True).set_input_files({'name':'demo.json','mimeType':'application/json','buffer':json.dumps(DEMO).encode()})
+    await expect(page.get_by_text('5 activities · 4 relationships',exact=True)).to_be_visible()
+    await page.get_by_label('Legitimate open starts',exact=True).fill('A100')
+    await page.get_by_label('Legitimate open finishes',exact=True).fill('A140')
+    await page.get_by_role('switch',name='Resource loading is required',exact=True).click()
+    await page.get_by_role('button',name='Run check',exact=True).click()
+    result=page.get_by_role('region',name='Assessment result',exact=True)
+    await expect(result.get_by_text('64.96',exact=True)).to_be_visible(); await expect(result.get_by_text('90.13%',exact=True)).to_be_visible()
+
 async def handoff(browser):
     w,c,page,errs=await start(browser)
     try:
         await page.goto(f'{B}/t/{T}/integrity',wait_until='domcontentloaded')
-        await page.get_by_label('Current programme',exact=True).set_input_files({'name':'demo.json','mimeType':'application/json','buffer':json.dumps(DEMO).encode()})
-        await page.get_by_role('button',name='Run check',exact=True).click()
+        await run_demo(page)
         ask=page.get_by_role('button',name='Ask River',exact=True)
         await expect(ask).to_be_visible()
-        body=page.locator('main'); before=await body.inner_text()
-        assert '64.96' in before and '90.13' in before,'the fixture score and coverage are on screen'
         assert not w.asks and not w.contexts,'running a check never calls River'
         await in_view(page,ask); await ask.click()
         side=page.get_by_role('complementary',name='Context',exact=True)
@@ -301,7 +308,8 @@ async def handoff(browser):
         await expect(reply.get_by_text('(shared by you from this session; unverified)',exact=True)).to_be_visible()
         raw=w.asks[1]['raw']
         assert w.asks[1]['shared'] and '64.96' in raw and '90.13' in raw and '"integrityConfirmed"' in raw
-        assert len(raw)<80_000 and '"checks"' not in raw and '"profile"' not in raw and 'verified' not in raw.lower().replace('unverified',''),'only the bounded excerpt is sent'
+        assert len(raw)<80_000,len(raw)
+        for key in ['"checks"','"profile"','"importWarnings"','"audit"','"fileName"','"verifiedEvidence"','"schedulerEvidence"']: assert key not in raw,f'{key} is outside the bounded excerpt'
         passed('findings are sent only after explicit confirmation, as the bounded excerpt, and the answer cites them as session-supplied and unverified')
         await card.get_by_role('button',name='Remove programme integrity findings',exact=True).click()
         await expect(card).to_have_count(0)
@@ -310,11 +318,7 @@ async def handoff(browser):
         await no_sideways_scroll(page); await page.screenshot(path=str(OUT/f'handoff-{W}.png'))
         # The check itself is untouched: the same file gives the same score and coverage after River was used.
         nav=await main_nav(page); await nav.get_by_role('link',name='Programme Integrity',exact=True).click()
-        await page.get_by_label('Current programme',exact=True).set_input_files({'name':'demo.json','mimeType':'application/json','buffer':json.dumps(DEMO).encode()})
-        await page.get_by_role('button',name='Run check',exact=True).click()
-        await expect(page.get_by_role('button',name='Ask River',exact=True)).to_be_visible()
-        after=await page.locator('main').inner_text()
-        assert '64.96' in after and '90.13' in after
+        await run_demo(page)
         for name in ['PDF report','Spreadsheet (CSV)','Full report (JSON)','Ask River']: await in_view(page,page.get_by_role('button',name=name,exact=True))
         assert not errs,errs
         clean(w)

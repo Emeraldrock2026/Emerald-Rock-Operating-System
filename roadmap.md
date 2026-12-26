@@ -290,3 +290,8 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] Server-side access checks, allowlisted reads, bounded request, replaceable provider, stand-in model in tests; docs/river/README.md
 - [ ] Waiting on Dan: approve turning on the built-in AI for River (uses workspace AI credits), then one supervised real question; no real model call has been made
 - [ ] Later phases, not built: per-business River switch, usage allowances, permission tiers and approved actions
+
+## Release verification (26/12/2026, requested 19:18)
+- [x] Programme Integrity: fictional good/bad P6 XER pair (7 rule tests), multi-project, missing data date, unusable files, PDF inspection, clearer unsupported-format wording; release.py 7 checks at 1280 and 390
+- [x] Build clean, 1,073 rule tests; River 25, Integrity 33, release 7, People invite 9, Settings invitations 7, core 12 at both widths; River provider left off
+- [ ] Open: people/add_and_invite.py and people/detail_sign_in.py still describe the People controls replaced by commit ef0b3b4 and fail; invite.py covers the current ones. Retire or rewrite on Dan's say.

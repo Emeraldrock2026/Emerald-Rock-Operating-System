@@ -168,7 +168,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
         </fieldset>
         <div className="mt-4 grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">
           <p><span className="font-semibold text-foreground">Can be read:</span> {SUPPORTED_FORMATS.map((f) => f.label).join("; ")}. Up to 50 MB.</p>
-          <p><span className="font-semibold text-foreground">Not available yet:</span> {UNAVAILABLE_FORMATS.map((f) => f.label).join("; ")}. These need a separate conversion service that has not been deployed or validated, so they are refused rather than converted.</p>
+          <p><span className="font-semibold text-foreground">Not available yet:</span> {UNAVAILABLE_FORMATS.map((f) => f.label).join("; ")}. These need a separate conversion service that has not been deployed or validated, so they are refused rather than converted. For an Asta or Microsoft Project programme, export a Primavera P6 .xer file from your planning tool if it offers one, and choose that file.</p>
         </div>
 
         <div className="mt-5 max-w-sm space-y-1.5">
