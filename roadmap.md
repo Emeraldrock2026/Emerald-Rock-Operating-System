@@ -271,3 +271,8 @@ Revised scope: timesheets and approval are now in scope for Emerald Rock Consult
 - [x] Checks, made-up people only, no email sent: database 49 rolled back (roles, other business, pending and withdrawn invitations, signed-out visitor, pay rates and private details), rule tests 11, page journey 8 at 1280 and 390, regression sweep 12 at 1280 and 390, independent review clean.
 - [ ] Waiting on Dan: the live workspace holds a second active person and one approved timesheet added on 23/12/2026 (not owner-only); the five project number register entries remain only in the pre-launch archive (the next number 562 and reserved range to 561 were carried). Decide whether to keep, and approve the copy plan in docs/invitations-access-report.md before anything is changed.
 - [ ] Open: no real invitation or reset email has been sent as a test; older page checks (planner, diary, people, fees, finance, invoices, signing, onboarding tracker) still use a real sign-in and were not run; no admin "force sign-out"; a withdrawn invitation leaves the unused sign-in in place with no access.
+
+## Programme integrity checker (26/12/2026)
+- [x] Native engine, XER/JSON import, session assessment UI, project entry points, comparison, contract review and safe exports
+- [x] Synthetic desktop/phone checks (24 each), original 16 engine regressions, 1,001 rule tests and existing People/core regressions; clean build; docs/programme-integrity/verification.md
+- [ ] Immutable history design/source only — waits for Dan’s approval to apply; binary formats and scheduler evidence remain unavailable

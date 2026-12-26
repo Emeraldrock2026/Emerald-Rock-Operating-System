@@ -1,7 +1,7 @@
 -- PROPOSED, NOT APPLIED. Versioned, immutable programme integrity assessment history.
 -- This file is deliberately kept outside drizzle/migrations so that no migration run can pick it up. Preview and the published app
 -- share one database, so it must be reviewed and approved by Dan before it is applied through the normal migration route.
--- Additive only: one new table, three functions, one private bucket policy set. Nothing existing is altered or dropped.
+-- Additive only: one new table and two functions; no bucket or storage policy changes. Nothing existing is altered or dropped.
 --
 -- Design: an assessment is computed by trusted server code from the stored original file, never accepted from the browser.
 --   1. The person uploads the original file to the existing private project-files bucket through record_project_file_version()
@@ -77,11 +77,20 @@ declare v_id uuid; v_uploader uuid;
 begin
   if not exists (select 1 from public.project_records r where r.tenant_id = _tenant and r.project_id = _project and r.id = _record and r.module_id = 'programmes') then
     raise exception 'ASSESSMENT_RECORD: the programme revision is not in this project' using errcode = 'P0001'; end if;
+  if not coalesce(public.project_module_active(_tenant, _project, 'programmes'), false)
+     or not exists (select 1 from public.tenant_memberships m where m.tenant_id = _tenant and m.user_id = _user and m.status = 'active')
+     or not (exists (select 1 from public.tenant_memberships m where m.tenant_id = _tenant and m.user_id = _user and m.status = 'active' and m.role = 'owner_admin')
+       or exists (select 1 from public.project_team pt join public.employees e on e.tenant_id=pt.tenant_id and e.id=pt.employee_id where pt.tenant_id=_tenant and pt.project_id=_project and e.user_id=_user and e.active and pt.project_role in ('project_admin','member'))) then
+    raise exception 'ASSESSMENT_ACCESS: the person no longer has contributor access to this programme' using errcode='P0001'; end if;
   select v.uploaded_by into v_uploader from public.project_file_versions v join public.project_files f on f.tenant_id = v.tenant_id and f.id = v.file_id
-    where v.tenant_id = _tenant and v.id = _source_version and f.project_id = _project;
+    where v.tenant_id = _tenant and v.id = _source_version and f.project_id = _project and f.module_id = 'programmes'
+      and exists (select 1 from public.project_records r where r.tenant_id=_tenant and r.project_id=_project and r.id=_record
+        and r.fields->>'file_id'=f.id::text and r.fields->>'file_version'=v.version_no::text);
   if not found then raise exception 'ASSESSMENT_FILE: the programme file is not stored in this project' using errcode = 'P0001'; end if;
   if _baseline_version is not null and not exists (select 1 from public.project_file_versions v join public.project_files f on f.tenant_id = v.tenant_id and f.id = v.file_id
-    where v.tenant_id = _tenant and v.id = _baseline_version and f.project_id = _project) then
+    where v.tenant_id = _tenant and v.id = _baseline_version and f.project_id = _project and f.module_id = 'programmes'
+      and exists (select 1 from public.project_records r where r.tenant_id=_tenant and r.project_id=_project and r.module_id='programmes'
+        and r.fields->>'file_id'=f.id::text and r.fields->>'file_version'=v.version_no::text and r.fields->>'kind'='accepted')) then
     raise exception 'ASSESSMENT_BASELINE: the baseline file is not stored in this project' using errcode = 'P0001'; end if;
   insert into public.programme_assessments (tenant_id, project_id, record_id, source_file_version_id, baseline_file_version_id, source_sha256, baseline_sha256, source_file_name, source_format,
     source_bytes, parser_version, engine_version, profile_id, profile, report, comparison, score, coverage, provisional, data_date_source, uploaded_by, assessed_by)
@@ -94,5 +103,7 @@ end $$;
 revoke all on function public.save_programme_assessment(uuid, uuid, uuid, uuid, uuid, uuid, jsonb, text, text, text, jsonb, jsonb, jsonb, text) from public, anon, authenticated;
 grant execute on function public.save_programme_assessment(uuid, uuid, uuid, uuid, uuid, uuid, jsonb, text, text, text, jsonb, jsonb, jsonb, text) to service_role;
 
--- Before applying: confirm the column names of project_file_versions / project_files against the live schema (uploaded_by, file_id,
+-- Before applying: add/validate tenant-composite foreign keys to project_file_versions (which currently has no tenant/id unique key),
+-- validate the source version against the frozen register revision, and independently verify baseline identity/acceptance and bytes.
+-- Confirm the column names of project_file_versions / project_files against the live schema (uploaded_by, file_id,
 -- project_id) and adjust this file, then run docs/programme-integrity/proposed/programme_assessments_acceptance.sql (rolled back).

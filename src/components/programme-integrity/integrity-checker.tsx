@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, Play, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -9,8 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_PROFILE, isScheduleDate } from "@/lib/domain/programme-integrity/integrity";
 import { buildProfile, emptyProfileForm, THRESHOLD_FIELDS, type ProfileForm } from "@/lib/domain/programme-integrity/presentation";
-import { IntegrityInputError, loadProgrammeSource, MAX_FILE_BYTES, PERSISTENCE_AVAILABLE, runSessionAssessment, SUPPORTED_FORMATS, UNAVAILABLE_FORMATS, type LoadedSource, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
-import type { ContractMilestone } from "@/lib/domain/programme-integrity/types";
+import { IntegrityInputError, MAX_FILE_BYTES, PERSISTENCE_AVAILABLE, SUPPORTED_FORMATS, UNAVAILABLE_FORMATS, type LoadedSource, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
+import { integrityJob } from "@/lib/programme-integrity-jobs";
+import type { CheckStatus, ContractMilestone } from "@/lib/domain/programme-integrity/types";
 import type { ReviewEntry } from "@/lib/domain/programme-integrity/contract-review";
 import { ContractReviewPanel, RevisionComparisonPanel, RiverPanel } from "./integrity-extras";
 import { IntegrityResults } from "./integrity-results";
@@ -25,19 +26,24 @@ const message = (e: unknown) => (e instanceof IntegrityInputError ? e.message : 
 function useSlot(onChange: () => void) {
   const [slot, setSlot] = useState<Slot>(EMPTY);
   const run = useRef(0);
+  const active = useRef<(() => void) | null>(null);
+  useEffect(() => () => { run.current++; active.current?.(); }, []);
   const load = async (name: string, bytes: Uint8Array, projectId?: string) => {
+    active.current?.();
     const mine = ++run.current;
     setSlot({ loaded: null, error: null, busy: true, bytes, name }); onChange();
-    try { const loaded = await loadProgrammeSource(name, bytes, projectId); if (mine === run.current) setSlot({ loaded, error: null, busy: false, bytes, name }); }
+    try { const job = integrityJob<LoadedSource>({ type: "load", fileName: name, bytes, ...(projectId ? { projectId } : {}) }); active.current = job.cancel; const loaded = await job.result; if (mine === run.current) setSlot({ loaded, error: null, busy: false, bytes, name }); }
     catch (e) { if (mine === run.current) setSlot({ ...EMPTY, error: message(e) }); }
   };
   return {
     slot,
     pick: async (file: File | undefined) => {
-      if (!file) { run.current++; setSlot(EMPTY); onChange(); return; }
+      if (!file) { run.current++; active.current?.(); setSlot(EMPTY); onChange(); return; }
       // Size is checked before the file is read into memory.
-      if (file.size > MAX_FILE_BYTES) { run.current++; setSlot({ ...EMPTY, error: "This file is larger than 50 MB, which is the limit for a programme check." }); onChange(); return; }
-      await load(file.name, new Uint8Array(await file.arrayBuffer()));
+      if (file.size > MAX_FILE_BYTES) { run.current++; active.current?.(); setSlot({ ...EMPTY, error: "This file is larger than 50 MB, which is the limit for a programme check." }); onChange(); return; }
+      const mine = ++run.current; active.current?.();
+      try { const bytes = new Uint8Array(await file.arrayBuffer()); if (mine === run.current) await load(file.name, bytes); }
+      catch { if (mine === run.current) { setSlot({ ...EMPTY, error: "This file could not be opened. Choose it again." }); onChange(); } }
     },
     choose: (projectId: string) => { if (slot.bytes) void load(slot.name, slot.bytes, projectId); },
   };
@@ -77,7 +83,7 @@ function FileSlot({ id, label, hint, s }: { id: string; label: string; hint: str
   );
 }
 
-export function IntegrityChecker({ view, tenantId, userId, reviewer, businessName, project }: { view: View; tenantId: string; userId: string; reviewer: string; businessName: string; project: { id: string; reference: string; name: string } | null }) {
+export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenantId, userId, reviewer, businessName, project }: { view: View; query: string; filter: CheckStatus | "all"; onQuery: (q: string) => void; onFilter: (s: CheckStatus | "all") => void; tenantId: string; userId: string; reviewer: string; businessName: string; project: { id: string; reference: string; name: string } | null }) {
   const [result, setResult] = useState<SessionAssessment | null>(null);
   const [stale, setStale] = useState(false);
   const touched = () => setStale(true);
@@ -88,6 +94,9 @@ export function IntegrityChecker({ view, tenantId, userId, reviewer, businessNam
   const [dataDate, setDataDate] = useState("");
   const [milestones, setMilestones] = useState<{ id: string; date: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const activeCheck = useRef<(() => void) | null>(null);
+  useEffect(() => () => activeCheck.current?.(), []);
   const [contractForm, setContractForm] = useState("NEC4");
   const [review, setReview] = useState<Record<string, ReviewEntry>>({});
   const ready = current.slot.loaded?.state === "ready" ? current.slot.loaded : null;
@@ -95,9 +104,11 @@ export function IntegrityChecker({ view, tenantId, userId, reviewer, businessNam
   const needsDate = !!ready && !isScheduleDate(ready.programme.dataDate);
   const labels = useMemo(() => new Map((ready?.programme.activities ?? []).map((a) => [a.uid, { code: a.code ?? a.uid, name: a.name ?? "" }])), [ready]);
 
-  const run = () => {
+  const run = async () => {
+    if (running) return;
     setError(null);
     if (!ready) return setError("Choose the current programme file first.");
+    if (baseline.slot.error) return setError("The baseline file couldn't be read. Choose a valid baseline or clear that file before running the check.");
     if (baseline.slot.loaded && !base) return setError("Choose which project in the baseline file to use, or remove the baseline.");
     if (base && !sameProgramme) return setError("Confirm that the baseline file is the accepted baseline for this same programme, or remove it.");
     const profile = buildProfile(form, ready.programme);
@@ -111,9 +122,12 @@ export function IntegrityChecker({ view, tenantId, userId, reviewer, businessNam
       contractMilestones.push({ uid: a[0].uid, requiredFinish: m.date });
     }
     try {
-      setResult(runSessionAssessment({ current: ready, baseline: base, confirmedDataDate: needsDate ? dataDate : undefined, profile: profile.profile, contractMilestones, context: { tenantId, projectId: project?.id ?? null, userId }, now: new Date() }));
-      setStale(false);
+      setRunning(true);
+      const job = integrityJob<SessionAssessment>({ type: "run", input: { current: ready, baseline: base, confirmedDataDate: needsDate ? dataDate : undefined, profile: profile.profile, contractMilestones, context: { tenantId, projectId: project?.id ?? null, userId }, now: new Date() } });
+      activeCheck.current = job.cancel;
+      setResult(await job.result); setStale(false);
     } catch (e) { setError(e instanceof IntegrityInputError ? e.message : "The check couldn't run."); }
+    finally { setRunning(false); activeCheck.current = null; }
   };
 
   const sessionNote = (
@@ -130,7 +144,7 @@ export function IntegrityChecker({ view, tenantId, userId, reviewer, businessNam
     <>
       {sessionNote}
       <section aria-label="Programme files and profile" className="mb-6 rounded-lg border border-border bg-card p-4 print:hidden sm:p-5">
-        <div className="grid gap-6 lg:grid-cols-2">
+        <fieldset disabled={running} className="grid gap-6 lg:grid-cols-2">
           <FileSlot id="pic-current" label="Current programme" hint="The revision you want to check." s={current} />
           <div className="min-w-0 space-y-2">
             <FileSlot id="pic-baseline" label="Accepted baseline (optional)" hint="A separate file of the accepted programme, for missed activities, the Baseline Execution Index and the revision comparison." s={baseline} />
@@ -141,7 +155,7 @@ export function IntegrityChecker({ view, tenantId, userId, reviewer, businessNam
               </label>
             ) : null}
           </div>
-        </div>
+        </fieldset>
         <div className="mt-4 grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">
           <p><span className="font-semibold text-foreground">Can be read:</span> {SUPPORTED_FORMATS.map((f) => f.label).join("; ")}. Up to 50 MB.</p>
           <p><span className="font-semibold text-foreground">Not available yet:</span> {UNAVAILABLE_FORMATS.map((f) => f.label).join("; ")}. These need a separate conversion service that has not been deployed or validated, so they are refused rather than converted.</p>
@@ -151,11 +165,11 @@ export function IntegrityChecker({ view, tenantId, userId, reviewer, businessNam
           <div className="mt-5 max-w-sm space-y-1.5">
             <Label htmlFor="pic-data-date" className="font-semibold">Confirm the data date</Label>
             <p className="text-xs text-muted-foreground">This file has no readable data date. Enter the date and time the programme was statused to; it will be recorded as confirmed by you.</p>
-            <Input id="pic-data-date" type="datetime-local" className="h-11" value={dataDate} onChange={(e) => { setDataDate(e.target.value); touched(); }} />
+            <Input disabled={running} id="pic-data-date" type="datetime-local" className="h-11" value={dataDate} onChange={(e) => { setDataDate(e.target.value); touched(); }} />
           </div>
         ) : null}
 
-        <fieldset className="mt-6 border-t border-border pt-5">
+        <fieldset disabled={running} className="mt-6 border-t border-border pt-5">
           <legend className="float-left mb-3 w-full font-display text-base font-bold text-foreground">Emerald Rock profile</legend>
           <div className="clear-both grid gap-5 lg:grid-cols-2">
             <div className="space-y-4">
@@ -197,7 +211,7 @@ export function IntegrityChecker({ view, tenantId, userId, reviewer, businessNam
           </Collapsible>
         </fieldset>
 
-        <fieldset className="mt-6 border-t border-border pt-5">
+        <fieldset disabled={running} className="mt-6 border-t border-border pt-5">
           <legend className="float-left mb-1 w-full font-display text-base font-bold text-foreground">Contract dates (optional)</legend>
           <p className="clear-both mb-3 text-xs text-muted-foreground">Compare milestones in the file with dates from the contract. You supply the dates; the result is a difference in calendar days, not a view on entitlement.</p>
           <ul className="space-y-2">
@@ -213,13 +227,14 @@ export function IntegrityChecker({ view, tenantId, userId, reviewer, businessNam
         </fieldset>
 
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
-          <Button type="button" className="h-11 px-5" onClick={run} disabled={current.slot.busy || baseline.slot.busy}><Play aria-hidden /> {result ? "Run check again" : "Run check"}</Button>
+          <Button type="button" className="h-11 px-5" onClick={() => void run()} disabled={running || current.slot.busy || baseline.slot.busy}><Play aria-hidden /> {running ? "Checking…" : result ? "Run check again" : "Run check"}</Button>
+          {running ? <Button type="button" variant="outline" className="h-11" onClick={() => activeCheck.current?.()}>Cancel check</Button> : null}
           <p className="min-w-0 flex-1 text-xs text-muted-foreground">The same file and profile always give the same result. No AI is used and the programme is not rescheduled.</p>
         </div>
         {error ? <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
       </section>
 
-      {result ? <IntegrityResults result={result} stale={stale} labels={labels} businessName={businessName} project={project} contractForm={contractForm} review={review} /> : (
+      {result ? <IntegrityResults result={result} query={query} filter={filter} onQuery={onQuery} onFilter={onFilter} stale={stale} labels={labels} businessName={businessName} project={project} contractForm={contractForm} review={review} /> : (
         <div className="rounded-lg border border-dashed border-border p-6 text-center print:hidden">
           <FileUp className="mx-auto size-8 text-muted-foreground" aria-hidden />
           <h2 className="mt-2 font-display text-base font-bold text-foreground">No check has been run in this session</h2>

@@ -1,0 +1,62 @@
+# Programme Integrity Checker v0.1 — OS integration and verification
+
+## What Dan can review
+
+On current main, preserving People commit `ffcde2e`. Open **Projects > More > Programme integrity check**, or a project's **Programmes > Check a programme file**.
+
+Route: `/t/$tenantId/projects/integrity`, optionally `?project=<permitted project UUID>`. Sections are Assessment, Revision comparison, Contract review, For River; URL fields `view`, `q` and `status` keep section/find/filter state. No new register, global visual redesign, permission grant or backend setting.
+
+The real package engine is native TypeScript, not AI scoring or a mock screen. It reads `.xer` and strict normalised `.json`, computes deterministic results, and shows score, weighted coverage, provisional state and all 28 checks grouped with evidence. The synthetic package fixture gives **64.96/100, 90.13% coverage, provisional**, 16 passes, 9 failures, 2 not assessed and 1 not applicable. Critical-path continuity is a separate zero-weight diagnostic and does not substitute for the critical path test.
+
+The screen supports 50 MB limits, original-byte SHA-256, explicit selection for multi-project XER, missing data-date confirmation, adjustable ERC thresholds/hours, explicit legitimate open ends, optional resource loading, accepted-baseline confirmation, original source dates/hours, warnings, activity find/filter, CSV and JSON downloads, and browser Print. A local browser worker runs imports and checks off the UI thread; it can be cancelled and has a 30-second limit. A damaged selected baseline cannot be silently ignored. Embedded baseline dates carry an explicit unverified-identity/completeness warning.
+
+Separate revision comparison uses unique stable activity IDs; manual NEC3/NEC4/JCT review notes never change the deterministic score. River has no connection here: a separate section exposes only bounded findings labelled with the business/project/file hash, without calling anything. No automatic AI call occurs on upload or run.
+
+## Exact source locations
+
+| Files | Purpose |
+| --- | --- |
+| `src/lib/domain/programme-integrity/{types,integrity,xer,revisions,reports,contract-review,session,access,presentation,index}.ts` | Canonical model, native engine, parser, comparison, safe exports, manual prompts, session boundary, permission mirror and wording |
+| `src/lib/domain/programme-integrity/{integrity,session}.test.ts` and `fixtures/` | 43 tests, including all 16 original regressions; demo/profile, synthetic XER and exact original-package output |
+| `src/lib/programme-integrity.worker.ts`, `programme-integrity-jobs.ts` | Local browser execution, cancellation/time limit; no network/storage |
+| `src/lib/programme-integrity-data.ts` and `.test.ts` | Exact permitted project's display fields and Programmes switch only; 2 mocked read-scope tests |
+| `src/components/programme-integrity/{integrity-checker,integrity-results,integrity-extras}.tsx` | Native forms, summary, grouped evidence, exports, comparison, manual review and River payload |
+| `src/routes/_authenticated/t.$tenantId.projects.integrity.tsx` | Existing authenticated business/module gates, optional permitted project label, sections and URL state |
+| `src/routes/_authenticated/t.$tenantId.projects.$projectId.tsx` | Programme check link within the existing Programmes section |
+| `src/lib/domain/navigation.ts` and `.test.ts` | Role/module-aware Projects More menu entry; existing menu tests extended |
+| `src/components/app/app-shell.tsx` | Print-only suppression of rail/mobile bar and right rail space; screen appearance unchanged |
+| `tests/browser/programme-integrity/check.py` | Repeatable fully mocked native UI journey, imports, outputs and access checks |
+| `tools/programme-integrity-worker/{mpxj_normalise.py,requirements.txt,README.md}` | Original optional MPXJ worker retained; not deployed |
+| `docs/programme-integrity/` | Original package README, feature notes, unapplied history proposal, evidence and limits |
+| `docs/architecture.md`, `AGENTS.md`, `roadmap.md` | Current architecture and outstanding gated work |
+
+## Verification
+
+All browser contexts install request interception **before first navigation**. Auth and stored data are synthetic, every outside host/server call is stopped, and all backend requests are fulfilled locally. Only local app code is allowed through. No real data, invitations, resets, email, files or storage uploads were used.
+
+| Check | Result |
+| --- | --- |
+| Unmodified source package `node --test` in `/tmp` | 16/16 passed |
+| Native engine and session tests | 43/43 passed; full reports/parser output/CSV/comparison/payload match the unmodified package's captured outputs |
+| Narrow exact-project data tests | 2/2 passed |
+| Existing navigation tests | 18/18 passed |
+| Full rule suite | 1,001/1,001 passed across 91 files |
+| Native checker browser journey, desktop 1280×1800 / phone 390×844 | 24 checks per width; desktop dark mode, phone light mode |
+| Existing People detail sign-in / Add person / invitation checks | 6 / 10 / 8 per width, all passed |
+| Existing register/planner/time/expenses/My space/navigation sweep | 12 per width, all passed |
+| Build/typecheck | Latest platform check clean; no manual `tsc` |
+| Independent review | Clean: 0 critical, 0 high; subsequent changes narrowed project reads and blocked damaged baselines |
+| Print report | Browser-generated A4 PDF opened/extracted, 7 pages, includes score, all check names and evidence; browser Print action exercised |
+
+The browser journey exercises: blank state, JSON fixture score/coverage/states, real evidence, filters/find, actual CSV/JSON downloads, Print action, bounded River payload, evidence-only contract review export, optional baseline confirmation and comparison, missing data date, replacement clearing the old score, damaged JSON/baseline, unavailable MPP, ambiguous XER selection, warnings, phone control fit, refresh clearing history, all staff roles, unassigned/unavailable project, business/project module-off, suspended/invited/removed memberships, suspended business, signed-out visitor/client. Mocked refusal demonstrates UI behaviour; it is not a fresh live database policy audit.
+
+Commands: `bun run test --maxWorkers=2`; `python3 tests/browser/programme-integrity/check.py 1280` and `390`; the three `tests/browser/people/` checks and `tests/browser/regression/core.py` at both widths. No older real-session test scripts were run.
+
+## Explicitly gated / unverified
+
+- **Persistence unavailable.** Results exist only in memory in the browser and disappear on leaving/reloading. Nothing is uploaded or added to the register. `PERSISTENCE_AVAILABLE=false`. `docs/programme-integrity/proposed/programme_assessments.sql` is an additive, unapplied draft outside migration history, covering immutable project/revision/file bindings, uploader, source hashes, versions, profile, report, coverage, access policy and server-only saving. Its SQL acceptance file is an explicitly unfinished scaffold, **not executed or a claim of passing database tests**. Before approval, finish synthetic SQL fixtures/assertions, verify source/baseline bindings and add validated file-version foreign keys. No new schema was applied.
+- **PP, MPP, MSPDI XML and PMXML unavailable.** Worker source is retained but not deployed; no binary/XML parser or hidden conversion exists. Needs isolated worker deployment and real-file validation. No paid service or secret was requested.
+- **Critical path test and CPLI Not assessed.** No calendar-aware reschedule or trusted external scheduler evidence is available. The browser-facing runner has no evidence-verification input; JSON cannot smuggle one in.
+- **No River call.** The permitted bounded JSON is available to review/download; an authenticated project-scoped integration would need separate implementation/approval.
+- **Synthetic validation only.** No real P6 files, large real schedules, iOS Safari downloads, external scheduler, real clients or published deployment checked. XER mapping still requires validation against known-good/defective native exports before relying on it professionally. Baseline identity is a human confirmation, not proof of contractual acceptance.
+- **Shared backend unchanged.** No migration execution, deletion, live record write, role change, email, publishing, seed data, purchases or external activation. Live/archive separation and prior People code remain intact. The feature reaches the published app only after Dan's release review and publication.

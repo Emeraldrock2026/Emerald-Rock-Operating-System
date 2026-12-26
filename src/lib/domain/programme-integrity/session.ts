@@ -166,6 +166,9 @@ export function runSessionAssessment(i: SessionInput): SessionAssessment {
     if (!isScheduleDate(i.confirmedDataDate)) throw new IntegrityInputError("This programme has no readable data date. Confirm the data date, including the time of day, before running the check.");
     programme = { ...programme, dataDate: i.confirmedDataDate, warnings: [...(programme.warnings ?? []), `The file carried no readable data date. ${i.confirmedDataDate} was confirmed by the person running the check.`] };
   }
+  if (!i.baseline && programme.activities.some((a) => typeof a.baselineFinish === "string" && a.baselineFinish.trim())) {
+    programme = { ...programme, warnings: [...(programme.warnings ?? []), "Baseline figures use embedded baseline finish dates from this file. Their identity and completeness have not been verified. Supply a separate accepted baseline where possible; missing embedded dates can understate the baseline scope."] };
+  }
   let report: Report;
   try { report = assessProgramme(programme, { profile: i.profile, baseline: i.baseline?.programme ?? null, contractMilestones: i.contractMilestones ?? [] }); }
   catch (e) { throw new IntegrityInputError(e instanceof Error ? `The check couldn't run: ${e.message}` : "The check couldn't run."); }

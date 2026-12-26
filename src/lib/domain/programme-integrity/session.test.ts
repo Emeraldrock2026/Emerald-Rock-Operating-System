@@ -77,6 +77,7 @@ describe("Programme integrity: one session assessment", () => {
     expect(a.audit).toMatchObject({ storage: "session-only", persisted: false, tenantId: context.tenantId, projectId: null, createdBy: context.userId, createdAt: "2026-12-26T13:00:00.000Z", engineVersion: "0.1.0", profileId: "erc-uk-construction-v1", dataDateSource: "file", baseline: null });
     expect(a.audit.source.sha256).toBe(await sha256Hex(bytes(demoText)));
     expect(PERSISTENCE_AVAILABLE).toBe(false);
+    expect(a.report.importWarnings.join(" ")).toMatch(/embedded baseline finish dates.*not been verified/);
   });
   it("leaves the critical path test and CPLI not assessed, with no input that could change that", async () => {
     const current = await ready("demo.json", demoText);

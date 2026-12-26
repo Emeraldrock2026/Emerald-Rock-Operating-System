@@ -10,21 +10,21 @@ Emerald Rock Programme Integrity Checker v0.1 built into Emerald Rock OS as nati
 | Deterministic engine (checks, weights, thresholds, coverage) | `src/lib/domain/programme-integrity/integrity.ts` |
 | P6 XER reader | `…/xer.ts` |
 | Revision comparison, CSV and assistant payload, contract review prompts | `…/revisions.ts`, `…/reports.ts`, `…/contract-review.ts` |
-| OS layer: file limits, strict JSON reading, fingerprint, session assessment, bounded River context | `…/session.ts` |
+| OS layer: file limits, strict JSON reading, fingerprint, session assessment, bounded River context | `…/session.ts`, `src/lib/programme-integrity.worker.ts` (local browser worker with a 30-second limit and cancellation) |
 | Who may use it | `…/access.ts` |
 | Wording and profile form | `…/presentation.ts` |
 | Page | `/t/$tenantId/projects/integrity` (`src/routes/_authenticated/t.$tenantId.projects.integrity.tsx`), sections `?view=comparison|contract|river`, project label `?project=<id>` |
 | Screen | `src/components/programme-integrity/` |
 | Entry points | Project Register > More > Programme integrity check; a project's Programmes section > Check a programme file |
 
-The engine is a line-for-line TypeScript port. `fixtures/reference-v0.1.json` holds the output of the unmodified JavaScript package for the
+The engine is a typed port preserving the package’s calculations. `fixtures/reference-v0.1.json` holds the output of the unmodified JavaScript package for the
 synthetic fixture and a synthetic XER; `integrity.test.ts` requires the native engine to reproduce it exactly, alongside the package's own 16 regression tests.
 One deliberate hardening: XER status, activity type and link codes are looked up in Maps, so a value such as `constructor` in a file is "not recognised" rather than something else.
 
 ## Rules
 
 - **Session only.** The file is read in the browser. It is not uploaded, stored or sent anywhere, and no database row is written. `PERSISTENCE_AVAILABLE` in `session.ts` is `false`; the screen says so and shows no history.
-- **Access.** Active members of an active business with Clients & Projects and Programmes switched on (`canUseProgrammeIntegrity`), enforced by `RequireModule` and the page. A project label is allowed only when the existing project reads (already limited by the database to the person's own projects) return the project and Programmes is on for it (`projectBinding`). The checker reads no other stored data.
+- **Access.** Active members of an active business with Clients & Projects and Programmes switched on (`canUseProgrammeIntegrity`), enforced by `RequireModule` and the page. A project label is allowed only when the exact-project reads through the existing client (limited by the database to the person's own projects) return the project and Programmes is on for it (`projectBinding`). The checker reads no other stored data.
 - **Formats.** `.xer` and normalised `.json`, up to 50 MB. `.pp`, `.mpp` and `.xml` are refused with a plain message: the MPXJ worker (`tools/programme-integrity-worker/`) is preserved but not deployed or validated. No conversion of any kind happens.
 - **Damaged or ambiguous input is refused.** Truncated or malformed XER, unknown activity types, wrong JSON types and oversized files stop before any assessment. A multi-project XER asks which project; projects are never merged.
 - **Critical path test and CPLI are always "Not assessed".** `runSessionAssessment` has no input for scheduler evidence, and normalised JSON is copied field by field so a file cannot smuggle it in. There is no native rescheduling.

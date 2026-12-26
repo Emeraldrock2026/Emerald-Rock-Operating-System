@@ -79,3 +79,5 @@ use the editor.
 - Fees: function-only; approved variations; guard_invoice_draft_fee(); fee_time_rule().
 - WIP: project_financials(); director.ts arranges.
 - Commission: commission_advance() only; content.commission is the only fee source; per-tenant rates/terms.
+
+- Programme integrity calculations stay in `src/lib/domain/programme-integrity/`, with source-package regression fixtures; the local browser worker only dispatches these pure rules. This keeps the deterministic score independent of UI and AI. Persistence proposals stay outside migration history until approved, because preview and published share the backend.

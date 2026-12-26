@@ -76,10 +76,8 @@ function CheckRow({ c, labels, perDay, find }: { c: CheckResult; labels: Activit
   );
 }
 
-export function IntegrityResults({ result, stale, labels, businessName, project, contractForm, review }: { result: SessionAssessment; stale: boolean; labels: ActivityLabels; businessName: string; project: { reference: string; name: string } | null; contractForm: string; review: Record<string, ReviewEntry> }) {
+export function IntegrityResults({ result, query, filter, onQuery, onFilter, stale, labels, businessName, project, contractForm, review }: { result: SessionAssessment; query: string; filter: CheckStatus | "all"; onQuery: (q: string) => void; onFilter: (s: CheckStatus | "all") => void; stale: boolean; labels: ActivityLabels; businessName: string; project: { reference: string; name: string } | null; contractForm: string; review: Record<string, ReviewEntry> }) {
   const { report, audit } = result, s = report.summary, perDay = report.profile.hoursPerDay;
-  const [filter, setFilter] = useState<CheckStatus | "all">("all");
-  const [query, setQuery] = useState("");
   const find = query.trim().toLowerCase();
   const byId = useMemo(() => new Map(report.checks.map((c) => [c.id, c])), [report]);
   const visible = (c: CheckResult) => (filter === "all" || c.status === filter) && (!find || c.label.toLowerCase().includes(find) || c.findings.some((f) => [f.code, f.uid, f.name, f.from, f.to].some((v) => typeof v === "string" && v.toLowerCase().includes(find))));
@@ -92,6 +90,7 @@ export function IntegrityResults({ result, stale, labels, businessName, project,
       {stale ? <p role="status" className="mb-3 rounded-md border border-border bg-warning-surface p-3 text-sm text-warning-foreground print:hidden">The files or profile have changed since this result. Run the check again to update it.</p> : null}
       <div className="mb-4 hidden print:block">
         <p className="font-display text-lg font-bold">{businessName} — Programme integrity check</p>
+        {filter !== "all" || query ? <p className="text-xs">Printed view is filtered: {filter === "all" ? "all states" : STATUS_LABEL[filter]}{query ? `; search ${query}` : ""}. JSON and CSV downloads contain every check.</p> : null}
         {project ? <p className="text-sm">{project.reference} {project.name}</p> : null}
       </div>
       <div className="rounded-lg border border-border bg-card p-4 sm:p-5">
@@ -146,11 +145,11 @@ export function IntegrityResults({ result, stale, labels, businessName, project,
 
       <div className="mt-5 grid gap-3 print:hidden sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] sm:items-end">
         <div role="group" aria-label="Show checks" className="flex flex-wrap gap-1.5">
-          {FILTERS.map((f) => <Button key={f.value} type="button" variant={filter === f.value ? "default" : "outline"} aria-pressed={filter === f.value} className="h-11" onClick={() => setFilter(f.value)}>{f.label}</Button>)}
+          {FILTERS.map((f) => <Button key={f.value} type="button" variant={filter === f.value ? "default" : "outline"} aria-pressed={filter === f.value} className="h-11" onClick={() => onFilter(f.value)}>{f.label}</Button>)}
         </div>
         <div className="space-y-1">
           <Label htmlFor="pic-find" className="text-xs">Find a check or activity</Label>
-          <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden /><Input id="pic-find" type="search" className="h-11 pl-9" placeholder="Check name, activity ID or name" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+          <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden /><Input id="pic-find" type="search" className="h-11 pl-9" placeholder="Check name, activity ID or name" value={query} onChange={(e) => onQuery(e.target.value)} /></div>
         </div>
       </div>
 
