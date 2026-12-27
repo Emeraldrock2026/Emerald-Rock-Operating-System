@@ -45,7 +45,7 @@ invoices and cash; client contacts, enquiries, proposals and pipeline; stored fi
 - A project must pass both the row read under row-level security and `can_view_project()`. Anything else is "not available to you", without saying whether it exists.
 - Findings must match the strict schema, be within size limits, be bound to the same business and (if labelled) the selected project, and Programmes must be on for the business and that project. Unknown fields are dropped, so nothing can claim to be verified.
 - A refusal at any step returns before the provider is called.
-- The reads are an interface of nine named functions (`RiverReads`). There is no general query, write, storage read, privileged client or outbound fetch in River's server code; a test fails if one appears.
+- The reads are an allowlisted interface (`RiverReads`). There is no general query, write, storage read, privileged client or outbound fetch in River's server code; a test fails if one appears.
 
 ## Prompt safety
 

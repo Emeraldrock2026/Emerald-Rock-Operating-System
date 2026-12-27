@@ -6,7 +6,7 @@ import { parseRiverGate, RIVER_CLOSED } from "./domain/river/controls";
 import { riverMessagesSchema } from "./domain/river/context";
 import { answerRiver, gatewayProvider, RIVER_PROVIDER, riverContextView, type RiverReads } from "./river.server";
 
-/** The signed-in person's own restricted client. Only `from().select()` and four named access checks are ever used on it. */
+/** The signed-in person's own restricted client. Only `from().select()` and named capability and access checks are ever used on it. */
 interface CallerClient {
   rpc(fn: never, args: never): PromiseLike<{ data: unknown; error: { message: string } | null }>;
   from(table: never): { select(columns: string): Filter };

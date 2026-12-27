@@ -90,6 +90,17 @@ async def standalone(browser):
 
 async def with_project(browser):
     w,c,page,errs=await start(browser)
+    # The usual fixture always supplies a synthetic session. For this test, logout must actually remove it until an explicit mocked sign-in.
+    await c.add_init_script('''(() => { const get=Storage.prototype.getItem; Storage.prototype.getItem=function(k){return window.zzSignedOut && k.startsWith('sb-') && k.endsWith('-auth-token') ? null : get.call(this,k);}; })();''')
+    async def logout(route):
+        await page.evaluate('window.zzSignedOut=true')
+        await route.fulfill(status=204)
+    async def signin(route):
+        from strict import fake_session
+        await page.evaluate('window.zzSignedOut=false')
+        await route.fulfill(content_type='application/json',body=json.dumps(fake_session()))
+    await c.route('**/auth/v1/logout**',logout)
+    await c.route('**/auth/v1/token**',signin)
     project={'id':MINE,'reference':'ZZ-26-0001','name':'ZZ Hawthorn Quay MSCP'}; state={'team':True,'module':True}
     w.tables['projects']=lambda q,u: [project] if state['team'] and q.get('id',[''])[0]==f'eq.{MINE}' else []
     w.tables['project_modules']=lambda q,u: [{'module_id':'programmes','enabled':state['module']}]
@@ -141,9 +152,12 @@ async def with_project(browser):
         await page.get_by_role('button',name=re.compile('^Account menu')).filter(visible=True).click()
         await page.get_by_role('menuitem',name='Sign Out',exact=True).click()
         await expect(page).to_have_url(re.compile('/auth'))
-        # Back in the same tab without a reload (the made-up sign-in is still accepted): River holds no way back and no findings.
+        # Explicitly sign in again through the mocked form (same document, no reload), then history returns to River.
+        await page.get_by_label('Work Email',exact=True).fill('owner@fictional.test')
+        await page.get_by_label('Password',exact=True).fill('fictional-only-password')
+        await page.get_by_role('button',name='Sign In',exact=True).click()
+        await expect(page.get_by_role('heading',name='No Business Access Yet',exact=True)).to_be_visible()
         await page.go_back()
-        if W<1024: await page.get_by_role('dialog').get_by_role('button',name='Close',exact=True).click()   # the phone menu is still open over the page
         await expect(page.get_by_role('complementary',name='Context',exact=True)).to_be_visible()
         await expect(back(page)).to_have_count(0); await expect(page.get_by_text('Programme integrity findings',exact=False)).to_have_count(0)
         await nothing_stored(page,c)

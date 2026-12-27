@@ -3,6 +3,7 @@
 -- The final error message reports: RESULT passes=<n> fails={...}. Expect fails={}. Run through the privileged database query tool; sandbox psql cannot execute these helpers.
 do $$
 declare
+  v_river boolean;
   tA uuid := '00000000-0000-0000-0000-00000000000a';
   tB uuid := '00000000-0000-0000-0000-00000000000b';
   uAdmA uuid := '10000000-0000-0000-0000-000000000001';
@@ -387,5 +388,17 @@ begin
   execute 'set local role authenticated';
   select count(*) into n from project_appointments where tenant_id=tA;if n=0 then passes:=passes+1;else fails:=fails||'cross tenant appointments';end if;
   execute 'reset role';perform set_config('request.jwt.claims','',true);
+  -- Prepared owner-only River schema: no protected owner is inferred from these fixture admins.
+  -- Skipped on the earlier schema; only read-only capability checks, no real grants or owner changes.
+  if to_regprocedure('public.river_access(uuid)') is not null then
+    execute 'reset role';
+    perform set_config('request.jwt.claims', json_build_object('sub',uAdmA,'role','authenticated')::text,true);
+    execute 'set local role authenticated';
+    execute 'select (public.river_access($1)->>''allowed'')::boolean' into v_river using tA;
+    if v_river is false then passes:=passes+1; else fails:=array_append(fails,'River inferred fixture admin as owner'); end if;
+    execute 'select (public.river_access($1)->>''allowed'')::boolean' into v_river using tB;
+    if v_river is false then passes:=passes+1; else fails:=array_append(fails,'River cross tenant capability'); end if;
+    execute 'reset role'; perform set_config('request.jwt.claims','',true);
+  end if;
   raise exception 'RESULT passes=% fails=%', passes, fails;
 end $$;

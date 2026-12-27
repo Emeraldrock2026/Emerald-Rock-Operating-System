@@ -17,7 +17,7 @@ for f in checks:
  injection="   perform set_config('request.jwt.claims','',true);\n   insert into public.tenant_calendar_settings(tenant_id,holiday_region,holidays_from,holidays_to) select id,'england-and-wales','2020-01-01','2030-12-31' from public.tenants on conflict(tenant_id) do nothing;\n"
  for db in [base,new]:
   tmp=pathlib.Path('/tmp/pgt')/f
-  tmp.write_text(text.replace(needle,injection+needle) if db==new else text)
+  tmp.write_text((text.replace(needle,injection+needle) if needle in text else text.replace("   if spec[2] = '' then null;",injection+"   if spec[2] = '' then null;")) if db==new else text)
   r=psql(db,file=str(tmp),one=True);m=re.search(r'RESULT passes=(\d+) fails=(.*)',r.stderr)
   if not m:print(f,db,'HARNESS ERROR',r.stderr[-300:]);fail=True
   else:
