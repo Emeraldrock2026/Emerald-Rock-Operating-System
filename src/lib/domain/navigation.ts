@@ -76,7 +76,7 @@ export function areaOf(path: string, access: MembershipContext | null): Area {
   }
 }
 
-export type TabPath = NavPath | SettingsPath | "/t/$tenantId/onboarding" | "/t/$tenantId/signing" | "/t/$tenantId/opportunities/forecast" | "/t/$tenantId/benchmark"
+export type TabPath = NavPath | SettingsPath | "/t/$tenantId/forums" | "/t/$tenantId/onboarding" | "/t/$tenantId/signing" | "/t/$tenantId/opportunities/forecast" | "/t/$tenantId/benchmark"
   | "/t/$tenantId/people/absence" | "/t/$tenantId/people/training" | "/t/$tenantId/people/onboarding" | "/t/$tenantId/people/performance" | "/t/$tenantId/people/documents";
 export interface TabEntry { label: string; to: TabPath }
 /** What only the database knows about this person: line-manager duties and which team pages have anything for them. */
@@ -141,6 +141,9 @@ export interface BackEntry extends TabEntry { /** Set when "back" is the enquiry
 /** Where "back" goes from a page opened out of the register or a list. Null on the register and other landing pages. */
 export function backLink(path: string): BackEntry | null {
   const [first, second, third] = path.split("/").filter(Boolean);
+  // Our Space pages lead back to Home; a discussion leads back to the forums.
+  if (first === "forums") return second ? { label: "Knowledge Forums", to: "/t/$tenantId/forums" } : { label: "Our Space", to: "/t/$tenantId" };
+  if (first === "day" || first === "news" || first === "events") return { label: "Our Space", to: "/t/$tenantId" };
   const register: BackEntry = { label: "Project Register", to: "/t/$tenantId/projects" };
   if (first === "projects" && second) return register;
   if (first === "clients") return second ? { label: "Clients", to: "/t/$tenantId/clients" } : register;

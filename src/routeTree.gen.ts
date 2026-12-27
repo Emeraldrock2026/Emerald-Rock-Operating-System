@@ -25,9 +25,12 @@ import { Route as AuthenticatedTTenantIdIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedTTenantIdApprovalsRouteImport } from './routes/_authenticated/t.$tenantId.approvals'
 import { Route as AuthenticatedTTenantIdBenchmarkRouteImport } from './routes/_authenticated/t.$tenantId.benchmark'
 import { Route as AuthenticatedTTenantIdControlCentreRouteImport } from './routes/_authenticated/t.$tenantId.control-centre'
+import { Route as AuthenticatedTTenantIdDayRouteImport } from './routes/_authenticated/t.$tenantId.day'
+import { Route as AuthenticatedTTenantIdEventsRouteImport } from './routes/_authenticated/t.$tenantId.events'
 import { Route as AuthenticatedTTenantIdExportsRouteImport } from './routes/_authenticated/t.$tenantId.exports'
 import { Route as AuthenticatedTTenantIdFinanceRouteImport } from './routes/_authenticated/t.$tenantId.finance'
 import { Route as AuthenticatedTTenantIdIntegrityRouteImport } from './routes/_authenticated/t.$tenantId.integrity'
+import { Route as AuthenticatedTTenantIdNewsRouteImport } from './routes/_authenticated/t.$tenantId.news'
 import { Route as AuthenticatedTTenantIdOnboardingRouteImport } from './routes/_authenticated/t.$tenantId.onboarding'
 import { Route as AuthenticatedTTenantIdOpportunitiesRouteImport } from './routes/_authenticated/t.$tenantId.opportunities'
 import { Route as AuthenticatedTTenantIdOverviewRouteImport } from './routes/_authenticated/t.$tenantId.overview'
@@ -39,6 +42,8 @@ import { Route as AuthenticatedTTenantIdTimeRouteImport } from './routes/_authen
 import { Route as HandoverTokenFileIndexRouteImport } from './routes/handover/$token_.file.$index'
 import { Route as AuthenticatedTTenantIdClientsIndexRouteImport } from './routes/_authenticated/t.$tenantId.clients.index'
 import { Route as AuthenticatedTTenantIdClientsClientIdRouteImport } from './routes/_authenticated/t.$tenantId.clients.$clientId'
+import { Route as AuthenticatedTTenantIdForumsIndexRouteImport } from './routes/_authenticated/t.$tenantId.forums.index'
+import { Route as AuthenticatedTTenantIdForumsTopicIdRouteImport } from './routes/_authenticated/t.$tenantId.forums.$topicId'
 import { Route as AuthenticatedTTenantIdOpportunitiesForecastRouteImport } from './routes/_authenticated/t.$tenantId.opportunities_.forecast'
 import { Route as AuthenticatedTTenantIdPeopleIndexRouteImport } from './routes/_authenticated/t.$tenantId.people.index'
 import { Route as AuthenticatedTTenantIdPeopleEmployeeIdRouteImport } from './routes/_authenticated/t.$tenantId.people.$employeeId'
@@ -152,6 +157,18 @@ const AuthenticatedTTenantIdControlCentreRoute =
     path: '/control-centre',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
+const AuthenticatedTTenantIdDayRoute =
+  AuthenticatedTTenantIdDayRouteImport.update({
+    id: '/day',
+    path: '/day',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
+const AuthenticatedTTenantIdEventsRoute =
+  AuthenticatedTTenantIdEventsRouteImport.update({
+    id: '/events',
+    path: '/events',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
 const AuthenticatedTTenantIdExportsRoute =
   AuthenticatedTTenantIdExportsRouteImport.update({
     id: '/exports',
@@ -168,6 +185,12 @@ const AuthenticatedTTenantIdIntegrityRoute =
   AuthenticatedTTenantIdIntegrityRouteImport.update({
     id: '/integrity',
     path: '/integrity',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
+const AuthenticatedTTenantIdNewsRoute =
+  AuthenticatedTTenantIdNewsRouteImport.update({
+    id: '/news',
+    path: '/news',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
 const AuthenticatedTTenantIdOnboardingRoute =
@@ -233,6 +256,18 @@ const AuthenticatedTTenantIdClientsClientIdRoute =
   AuthenticatedTTenantIdClientsClientIdRouteImport.update({
     id: '/clients/$clientId',
     path: '/clients/$clientId',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
+const AuthenticatedTTenantIdForumsIndexRoute =
+  AuthenticatedTTenantIdForumsIndexRouteImport.update({
+    id: '/forums/',
+    path: '/forums/',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
+const AuthenticatedTTenantIdForumsTopicIdRoute =
+  AuthenticatedTTenantIdForumsTopicIdRouteImport.update({
+    id: '/forums/$topicId',
+    path: '/forums/$topicId',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
 const AuthenticatedTTenantIdOpportunitiesForecastRoute =
@@ -407,9 +442,12 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
   '/t/$tenantId/benchmark': typeof AuthenticatedTTenantIdBenchmarkRoute
   '/t/$tenantId/control-centre': typeof AuthenticatedTTenantIdControlCentreRoute
+  '/t/$tenantId/day': typeof AuthenticatedTTenantIdDayRoute
+  '/t/$tenantId/events': typeof AuthenticatedTTenantIdEventsRoute
   '/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/t/$tenantId/finance': typeof AuthenticatedTTenantIdFinanceRoute
   '/t/$tenantId/integrity': typeof AuthenticatedTTenantIdIntegrityRoute
+  '/t/$tenantId/news': typeof AuthenticatedTTenantIdNewsRoute
   '/t/$tenantId/onboarding': typeof AuthenticatedTTenantIdOnboardingRoute
   '/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
   '/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
@@ -421,6 +459,7 @@ export interface FileRoutesByFullPath {
   '/handover/$token/file/$index': typeof HandoverTokenFileIndexRoute
   '/t/$tenantId/': typeof AuthenticatedTTenantIdIndexRoute
   '/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
+  '/t/$tenantId/forums/$topicId': typeof AuthenticatedTTenantIdForumsTopicIdRoute
   '/t/$tenantId/opportunities/forecast': typeof AuthenticatedTTenantIdOpportunitiesForecastRoute
   '/t/$tenantId/people/$employeeId': typeof AuthenticatedTTenantIdPeopleEmployeeIdRoute
   '/t/$tenantId/people/absence': typeof AuthenticatedTTenantIdPeopleAbsenceRoute
@@ -443,6 +482,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
   '/t/$tenantId/clients/': typeof AuthenticatedTTenantIdClientsIndexRoute
+  '/t/$tenantId/forums/': typeof AuthenticatedTTenantIdForumsIndexRoute
   '/t/$tenantId/people/': typeof AuthenticatedTTenantIdPeopleIndexRoute
   '/t/$tenantId/projects/': typeof AuthenticatedTTenantIdProjectsIndexRoute
   '/t/$tenantId/settings/': typeof AuthenticatedTTenantIdSettingsIndexRoute
@@ -463,9 +503,12 @@ export interface FileRoutesByTo {
   '/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
   '/t/$tenantId/benchmark': typeof AuthenticatedTTenantIdBenchmarkRoute
   '/t/$tenantId/control-centre': typeof AuthenticatedTTenantIdControlCentreRoute
+  '/t/$tenantId/day': typeof AuthenticatedTTenantIdDayRoute
+  '/t/$tenantId/events': typeof AuthenticatedTTenantIdEventsRoute
   '/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/t/$tenantId/finance': typeof AuthenticatedTTenantIdFinanceRoute
   '/t/$tenantId/integrity': typeof AuthenticatedTTenantIdIntegrityRoute
+  '/t/$tenantId/news': typeof AuthenticatedTTenantIdNewsRoute
   '/t/$tenantId/onboarding': typeof AuthenticatedTTenantIdOnboardingRoute
   '/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
   '/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
@@ -477,6 +520,7 @@ export interface FileRoutesByTo {
   '/handover/$token/file/$index': typeof HandoverTokenFileIndexRoute
   '/t/$tenantId': typeof AuthenticatedTTenantIdIndexRoute
   '/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
+  '/t/$tenantId/forums/$topicId': typeof AuthenticatedTTenantIdForumsTopicIdRoute
   '/t/$tenantId/opportunities/forecast': typeof AuthenticatedTTenantIdOpportunitiesForecastRoute
   '/t/$tenantId/people/$employeeId': typeof AuthenticatedTTenantIdPeopleEmployeeIdRoute
   '/t/$tenantId/people/absence': typeof AuthenticatedTTenantIdPeopleAbsenceRoute
@@ -499,6 +543,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
   '/t/$tenantId/clients': typeof AuthenticatedTTenantIdClientsIndexRoute
+  '/t/$tenantId/forums': typeof AuthenticatedTTenantIdForumsIndexRoute
   '/t/$tenantId/people': typeof AuthenticatedTTenantIdPeopleIndexRoute
   '/t/$tenantId/projects': typeof AuthenticatedTTenantIdProjectsIndexRoute
   '/t/$tenantId/settings': typeof AuthenticatedTTenantIdSettingsIndexRoute
@@ -522,9 +567,12 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/approvals': typeof AuthenticatedTTenantIdApprovalsRoute
   '/_authenticated/t/$tenantId/benchmark': typeof AuthenticatedTTenantIdBenchmarkRoute
   '/_authenticated/t/$tenantId/control-centre': typeof AuthenticatedTTenantIdControlCentreRoute
+  '/_authenticated/t/$tenantId/day': typeof AuthenticatedTTenantIdDayRoute
+  '/_authenticated/t/$tenantId/events': typeof AuthenticatedTTenantIdEventsRoute
   '/_authenticated/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/_authenticated/t/$tenantId/finance': typeof AuthenticatedTTenantIdFinanceRoute
   '/_authenticated/t/$tenantId/integrity': typeof AuthenticatedTTenantIdIntegrityRoute
+  '/_authenticated/t/$tenantId/news': typeof AuthenticatedTTenantIdNewsRoute
   '/_authenticated/t/$tenantId/onboarding': typeof AuthenticatedTTenantIdOnboardingRoute
   '/_authenticated/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
   '/_authenticated/t/$tenantId/overview': typeof AuthenticatedTTenantIdOverviewRoute
@@ -536,6 +584,7 @@ export interface FileRoutesById {
   '/handover/$token_/file/$index': typeof HandoverTokenFileIndexRoute
   '/_authenticated/t/$tenantId/': typeof AuthenticatedTTenantIdIndexRoute
   '/_authenticated/t/$tenantId/clients/$clientId': typeof AuthenticatedTTenantIdClientsClientIdRoute
+  '/_authenticated/t/$tenantId/forums/$topicId': typeof AuthenticatedTTenantIdForumsTopicIdRoute
   '/_authenticated/t/$tenantId/opportunities_/forecast': typeof AuthenticatedTTenantIdOpportunitiesForecastRoute
   '/_authenticated/t/$tenantId/people/$employeeId': typeof AuthenticatedTTenantIdPeopleEmployeeIdRoute
   '/_authenticated/t/$tenantId/people/absence': typeof AuthenticatedTTenantIdPeopleAbsenceRoute
@@ -558,6 +607,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/_authenticated/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
   '/_authenticated/t/$tenantId/clients/': typeof AuthenticatedTTenantIdClientsIndexRoute
+  '/_authenticated/t/$tenantId/forums/': typeof AuthenticatedTTenantIdForumsIndexRoute
   '/_authenticated/t/$tenantId/people/': typeof AuthenticatedTTenantIdPeopleIndexRoute
   '/_authenticated/t/$tenantId/projects/': typeof AuthenticatedTTenantIdProjectsIndexRoute
   '/_authenticated/t/$tenantId/settings/': typeof AuthenticatedTTenantIdSettingsIndexRoute
@@ -581,9 +631,12 @@ export interface FileRouteTypes {
     | '/t/$tenantId/approvals'
     | '/t/$tenantId/benchmark'
     | '/t/$tenantId/control-centre'
+    | '/t/$tenantId/day'
+    | '/t/$tenantId/events'
     | '/t/$tenantId/exports'
     | '/t/$tenantId/finance'
     | '/t/$tenantId/integrity'
+    | '/t/$tenantId/news'
     | '/t/$tenantId/onboarding'
     | '/t/$tenantId/opportunities'
     | '/t/$tenantId/overview'
@@ -595,6 +648,7 @@ export interface FileRouteTypes {
     | '/handover/$token/file/$index'
     | '/t/$tenantId/'
     | '/t/$tenantId/clients/$clientId'
+    | '/t/$tenantId/forums/$topicId'
     | '/t/$tenantId/opportunities/forecast'
     | '/t/$tenantId/people/$employeeId'
     | '/t/$tenantId/people/absence'
@@ -617,6 +671,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/settings/users'
     | '/t/$tenantId/settings/xero'
     | '/t/$tenantId/clients/'
+    | '/t/$tenantId/forums/'
     | '/t/$tenantId/people/'
     | '/t/$tenantId/projects/'
     | '/t/$tenantId/settings/'
@@ -637,9 +692,12 @@ export interface FileRouteTypes {
     | '/t/$tenantId/approvals'
     | '/t/$tenantId/benchmark'
     | '/t/$tenantId/control-centre'
+    | '/t/$tenantId/day'
+    | '/t/$tenantId/events'
     | '/t/$tenantId/exports'
     | '/t/$tenantId/finance'
     | '/t/$tenantId/integrity'
+    | '/t/$tenantId/news'
     | '/t/$tenantId/onboarding'
     | '/t/$tenantId/opportunities'
     | '/t/$tenantId/overview'
@@ -651,6 +709,7 @@ export interface FileRouteTypes {
     | '/handover/$token/file/$index'
     | '/t/$tenantId'
     | '/t/$tenantId/clients/$clientId'
+    | '/t/$tenantId/forums/$topicId'
     | '/t/$tenantId/opportunities/forecast'
     | '/t/$tenantId/people/$employeeId'
     | '/t/$tenantId/people/absence'
@@ -673,6 +732,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/settings/users'
     | '/t/$tenantId/settings/xero'
     | '/t/$tenantId/clients'
+    | '/t/$tenantId/forums'
     | '/t/$tenantId/people'
     | '/t/$tenantId/projects'
     | '/t/$tenantId/settings'
@@ -695,9 +755,12 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/approvals'
     | '/_authenticated/t/$tenantId/benchmark'
     | '/_authenticated/t/$tenantId/control-centre'
+    | '/_authenticated/t/$tenantId/day'
+    | '/_authenticated/t/$tenantId/events'
     | '/_authenticated/t/$tenantId/exports'
     | '/_authenticated/t/$tenantId/finance'
     | '/_authenticated/t/$tenantId/integrity'
+    | '/_authenticated/t/$tenantId/news'
     | '/_authenticated/t/$tenantId/onboarding'
     | '/_authenticated/t/$tenantId/opportunities'
     | '/_authenticated/t/$tenantId/overview'
@@ -709,6 +772,7 @@ export interface FileRouteTypes {
     | '/handover/$token_/file/$index'
     | '/_authenticated/t/$tenantId/'
     | '/_authenticated/t/$tenantId/clients/$clientId'
+    | '/_authenticated/t/$tenantId/forums/$topicId'
     | '/_authenticated/t/$tenantId/opportunities_/forecast'
     | '/_authenticated/t/$tenantId/people/$employeeId'
     | '/_authenticated/t/$tenantId/people/absence'
@@ -731,6 +795,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/settings/users'
     | '/_authenticated/t/$tenantId/settings/xero'
     | '/_authenticated/t/$tenantId/clients/'
+    | '/_authenticated/t/$tenantId/forums/'
     | '/_authenticated/t/$tenantId/people/'
     | '/_authenticated/t/$tenantId/projects/'
     | '/_authenticated/t/$tenantId/settings/'
@@ -863,6 +928,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTTenantIdControlCentreRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
+    '/_authenticated/t/$tenantId/day': {
+      id: '/_authenticated/t/$tenantId/day'
+      path: '/day'
+      fullPath: '/t/$tenantId/day'
+      preLoaderRoute: typeof AuthenticatedTTenantIdDayRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
+    '/_authenticated/t/$tenantId/events': {
+      id: '/_authenticated/t/$tenantId/events'
+      path: '/events'
+      fullPath: '/t/$tenantId/events'
+      preLoaderRoute: typeof AuthenticatedTTenantIdEventsRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
     '/_authenticated/t/$tenantId/exports': {
       id: '/_authenticated/t/$tenantId/exports'
       path: '/exports'
@@ -882,6 +961,13 @@ declare module '@tanstack/react-router' {
       path: '/integrity'
       fullPath: '/t/$tenantId/integrity'
       preLoaderRoute: typeof AuthenticatedTTenantIdIntegrityRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
+    '/_authenticated/t/$tenantId/news': {
+      id: '/_authenticated/t/$tenantId/news'
+      path: '/news'
+      fullPath: '/t/$tenantId/news'
+      preLoaderRoute: typeof AuthenticatedTTenantIdNewsRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
     '/_authenticated/t/$tenantId/onboarding': {
@@ -959,6 +1045,20 @@ declare module '@tanstack/react-router' {
       path: '/clients/$clientId'
       fullPath: '/t/$tenantId/clients/$clientId'
       preLoaderRoute: typeof AuthenticatedTTenantIdClientsClientIdRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
+    '/_authenticated/t/$tenantId/forums/': {
+      id: '/_authenticated/t/$tenantId/forums/'
+      path: '/forums'
+      fullPath: '/t/$tenantId/forums/'
+      preLoaderRoute: typeof AuthenticatedTTenantIdForumsIndexRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
+    '/_authenticated/t/$tenantId/forums/$topicId': {
+      id: '/_authenticated/t/$tenantId/forums/$topicId'
+      path: '/forums/$topicId'
+      fullPath: '/t/$tenantId/forums/$topicId'
+      preLoaderRoute: typeof AuthenticatedTTenantIdForumsTopicIdRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
     '/_authenticated/t/$tenantId/opportunities_/forecast': {
@@ -1150,9 +1250,12 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdApprovalsRoute: typeof AuthenticatedTTenantIdApprovalsRoute
   AuthenticatedTTenantIdBenchmarkRoute: typeof AuthenticatedTTenantIdBenchmarkRoute
   AuthenticatedTTenantIdControlCentreRoute: typeof AuthenticatedTTenantIdControlCentreRoute
+  AuthenticatedTTenantIdDayRoute: typeof AuthenticatedTTenantIdDayRoute
+  AuthenticatedTTenantIdEventsRoute: typeof AuthenticatedTTenantIdEventsRoute
   AuthenticatedTTenantIdExportsRoute: typeof AuthenticatedTTenantIdExportsRoute
   AuthenticatedTTenantIdFinanceRoute: typeof AuthenticatedTTenantIdFinanceRoute
   AuthenticatedTTenantIdIntegrityRoute: typeof AuthenticatedTTenantIdIntegrityRoute
+  AuthenticatedTTenantIdNewsRoute: typeof AuthenticatedTTenantIdNewsRoute
   AuthenticatedTTenantIdOnboardingRoute: typeof AuthenticatedTTenantIdOnboardingRoute
   AuthenticatedTTenantIdOpportunitiesRoute: typeof AuthenticatedTTenantIdOpportunitiesRoute
   AuthenticatedTTenantIdOverviewRoute: typeof AuthenticatedTTenantIdOverviewRoute
@@ -1163,6 +1266,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdTimeRoute: typeof AuthenticatedTTenantIdTimeRoute
   AuthenticatedTTenantIdIndexRoute: typeof AuthenticatedTTenantIdIndexRoute
   AuthenticatedTTenantIdClientsClientIdRoute: typeof AuthenticatedTTenantIdClientsClientIdRoute
+  AuthenticatedTTenantIdForumsTopicIdRoute: typeof AuthenticatedTTenantIdForumsTopicIdRoute
   AuthenticatedTTenantIdOpportunitiesForecastRoute: typeof AuthenticatedTTenantIdOpportunitiesForecastRoute
   AuthenticatedTTenantIdPeopleEmployeeIdRoute: typeof AuthenticatedTTenantIdPeopleEmployeeIdRoute
   AuthenticatedTTenantIdPeopleAbsenceRoute: typeof AuthenticatedTTenantIdPeopleAbsenceRoute
@@ -1185,6 +1289,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdSettingsUsersRoute: typeof AuthenticatedTTenantIdSettingsUsersRoute
   AuthenticatedTTenantIdSettingsXeroRoute: typeof AuthenticatedTTenantIdSettingsXeroRoute
   AuthenticatedTTenantIdClientsIndexRoute: typeof AuthenticatedTTenantIdClientsIndexRoute
+  AuthenticatedTTenantIdForumsIndexRoute: typeof AuthenticatedTTenantIdForumsIndexRoute
   AuthenticatedTTenantIdPeopleIndexRoute: typeof AuthenticatedTTenantIdPeopleIndexRoute
   AuthenticatedTTenantIdProjectsIndexRoute: typeof AuthenticatedTTenantIdProjectsIndexRoute
   AuthenticatedTTenantIdSettingsIndexRoute: typeof AuthenticatedTTenantIdSettingsIndexRoute
@@ -1198,9 +1303,12 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
     AuthenticatedTTenantIdBenchmarkRoute: AuthenticatedTTenantIdBenchmarkRoute,
     AuthenticatedTTenantIdControlCentreRoute:
       AuthenticatedTTenantIdControlCentreRoute,
+    AuthenticatedTTenantIdDayRoute: AuthenticatedTTenantIdDayRoute,
+    AuthenticatedTTenantIdEventsRoute: AuthenticatedTTenantIdEventsRoute,
     AuthenticatedTTenantIdExportsRoute: AuthenticatedTTenantIdExportsRoute,
     AuthenticatedTTenantIdFinanceRoute: AuthenticatedTTenantIdFinanceRoute,
     AuthenticatedTTenantIdIntegrityRoute: AuthenticatedTTenantIdIntegrityRoute,
+    AuthenticatedTTenantIdNewsRoute: AuthenticatedTTenantIdNewsRoute,
     AuthenticatedTTenantIdOnboardingRoute:
       AuthenticatedTTenantIdOnboardingRoute,
     AuthenticatedTTenantIdOpportunitiesRoute:
@@ -1214,6 +1322,8 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
     AuthenticatedTTenantIdIndexRoute: AuthenticatedTTenantIdIndexRoute,
     AuthenticatedTTenantIdClientsClientIdRoute:
       AuthenticatedTTenantIdClientsClientIdRoute,
+    AuthenticatedTTenantIdForumsTopicIdRoute:
+      AuthenticatedTTenantIdForumsTopicIdRoute,
     AuthenticatedTTenantIdOpportunitiesForecastRoute:
       AuthenticatedTTenantIdOpportunitiesForecastRoute,
     AuthenticatedTTenantIdPeopleEmployeeIdRoute:
@@ -1257,6 +1367,8 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
       AuthenticatedTTenantIdSettingsXeroRoute,
     AuthenticatedTTenantIdClientsIndexRoute:
       AuthenticatedTTenantIdClientsIndexRoute,
+    AuthenticatedTTenantIdForumsIndexRoute:
+      AuthenticatedTTenantIdForumsIndexRoute,
     AuthenticatedTTenantIdPeopleIndexRoute:
       AuthenticatedTTenantIdPeopleIndexRoute,
     AuthenticatedTTenantIdProjectsIndexRoute:

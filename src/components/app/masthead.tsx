@@ -33,7 +33,9 @@ export function mastheadFor(path: string, section: string | undefined, labels: P
   const first = path.split("/").filter(Boolean)[0] ?? "";
   const money = section === "commercial" || section === "reports" || section === "hours";
   switch (first) {
-    case "": return { title: "My Day", art: "city" };
+    case "": case "news": case "events": return { title: "Our Space", art: "city" };
+    case "day": return { title: "My Day", art: "city" };
+    case "forums": return { title: "Knowledge Forums", art: "city" };
     case "approvals": return { title: labels["approvals"] ?? "Notifications", art: "team" };
     case "team": return { title: "My Team", art: "team" };
     case "overview": return { title: "My Business", art: "business" };

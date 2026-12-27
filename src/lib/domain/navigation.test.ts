@@ -164,3 +164,15 @@ describe("notifications and approvals", () => {
     expect(canSeeApprovals(null, true)).toBe(false);
   });
 });
+
+describe("Our Space pages", () => {
+  it("lead back to Home, and a discussion leads back to the forums", async () => {
+    const { backLink } = await import("./navigation");
+    expect(backLink("/day")).toEqual({ label: "Our Space", to: "/t/$tenantId" });
+    expect(backLink("/news")?.label).toBe("Our Space");
+    expect(backLink("/events")?.label).toBe("Our Space");
+    expect(backLink("/forums")?.label).toBe("Our Space");
+    expect(backLink("/forums/abc")).toEqual({ label: "Knowledge Forums", to: "/t/$tenantId/forums" });
+    expect(backLink("")).toBeNull();
+  });
+});

@@ -56,12 +56,12 @@ async def main():
      await expect(pg.get_by_role('link',name='Platform Administration')).to_be_visible()
      if tenants:
       await pg.get_by_role('link',name=re.compile('^'+NAMES[tenants[-1]])).click()
-      await expect(pg.get_by_role('heading',name='My Day',exact=True)).to_be_visible();await expect(pg).to_have_url(B+'/t/'+tenants[-1])
-      await pg.reload(wait_until='domcontentloaded');await expect(pg.get_by_role('heading',name='My Day',exact=True)).to_be_visible();await expect(pg).to_have_url(B+'/t/'+tenants[-1])
+      await expect(pg.get_by_role('heading',level=1,name=__import__('re').compile('^Welcome'))).to_be_visible();await expect(pg).to_have_url(B+'/t/'+tenants[-1])
+      await pg.reload(wait_until='domcontentloaded');await expect(pg.get_by_role('heading',level=1,name=__import__('re').compile('^Welcome'))).to_be_visible();await expect(pg).to_have_url(B+'/t/'+tenants[-1])
       await open_account(pg,w);await pg.get_by_role('menuitem',name='Platform Administration').click()
       await expect(admin_heading(pg)).to_be_visible();await expect(pg).to_have_url(B+'/admin')
       # a deep link asked for before sign-in is still honoured
-      await pg.goto(B+'/auth?redirect=%2Ft%2F'+tenants[0],wait_until='domcontentloaded');await expect(pg.get_by_role('heading',name='My Day',exact=True)).to_be_visible()
+      await pg.goto(B+'/auth?redirect=%2Ft%2F'+tenants[0],wait_until='domcontentloaded');await expect(pg.get_by_role('heading',level=1,name=__import__('re').compile('^Welcome'))).to_be_visible()
      ok(f'{w} platform admin, {label}: lands on /admin from /, /auth and /select-business; reload stays; chooser, business and return to admin without bouncing')
     except Exception: print(await pg.locator('body').aria_snapshot());raise
     finally: await c.close()
@@ -71,7 +71,7 @@ async def main():
     try:
      for start in ('/','/auth','/select-business'):
       await pg.goto(B+start,wait_until='domcontentloaded')
-      if want: await expect(pg.get_by_role('heading',name='My Day',exact=True)).to_be_visible();await expect(pg).to_have_url(B+'/t/'+want)
+      if want: await expect(pg.get_by_role('heading',level=1,name=__import__('re').compile('^Welcome'))).to_be_visible();await expect(pg).to_have_url(B+'/t/'+want)
       else:
        await expect(pg.get_by_role('heading',name='Choose A Business' if tenants else 'No Business Access Yet')).to_be_visible()
        await expect(pg.get_by_role('link',name='Platform Administration')).to_have_count(0)
