@@ -176,7 +176,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
   const ready = current.slot.loaded?.state === "ready" ? current.slot.loaded : null;
   const base = baseline.slot.loaded?.state === "ready" ? baseline.slot.loaded : null;
   const needsDate = !!ready && !isScheduleDate(ready.programme.dataDate);
-  const fileLabels = useMemo(() => new Map((ready?.programme.activities ?? []).map((a) => [a.uid, { code: a.code ?? a.uid, name: a.name ?? "" }])), [ready]);
+  const fileLabels = useMemo(() => new Map((ready?.programme.activities ?? []).map((a) => [a.uid, { code: a.code ?? a.uid, name: a.name ?? "", comparisonEligible: !["wbs", "summary", "loe", "hammock", "external"].includes(a.kind) }])), [ready]);
   const labels = restored && kept ? kept.labels : fileLabels;
   // Memory only, and only the result and what the report prints: never the chosen file. Cleared when there is no result.
   useEffect(() => {
@@ -227,7 +227,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
       {project ? <> It will be labelled {project.reference} {project.name}, but it is not added to that project's Programmes register.</> : null}
     </p>
   );
-  if (view === "comparison") return <>{sessionNote}<RevisionComparisonPanel result={result} hoursPerDay={result?.report.profile.hoursPerDay ?? DEFAULT_PROFILE.hoursPerDay} /></>;
+  if (view === "comparison") return <>{sessionNote}<RevisionComparisonPanel result={result} labels={labels} hoursPerDay={result?.report.profile.hoursPerDay ?? DEFAULT_PROFILE.hoursPerDay} /></>;
   if (view === "contract") return <>{sessionNote}<ContractReviewPanel form={contractForm} onForm={setContractForm} entries={review} onEntries={setReview} reviewer={reviewer} /></>;
   if (view === "river") return <>{sessionNote}<RiverPanel result={result} {...(result && riverAllowed ? { onAskRiver: askRiver } : {})} /></>;
 

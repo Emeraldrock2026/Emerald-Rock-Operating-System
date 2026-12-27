@@ -104,7 +104,7 @@ export function buildProfile(form: ProfileForm, programme: Programme): { ok: tru
   return { ok: true, profile };
 }
 
-export type ActivityLabels = Map<string, { code: string; name: string }>;
+export type ActivityLabels = Map<string, { code: string; name: string; comparisonEligible?: boolean }>;
 const HOUR_KEYS = new Set(["durationHours", "totalFloatHours", "lagHours"]);
 const HIDDEN = new Set(["uid", "code", "name", "reason", "from", "to", "cycleMembers"]);
 const KEY_LABEL: Record<string, string> = { durationHours: "Duration", totalFloatHours: "Total float", lagHours: "Lag", constraint: "Constraint", type: "Link type", field: "Field", observed: "Value in file", cycleGroup: "Loop", baselineFinish: "Baseline finish", actualFinish: "Actual finish", requiredFinish: "Required by", finish: "Finish in file", calendarDaysLate: "Calendar days late" };

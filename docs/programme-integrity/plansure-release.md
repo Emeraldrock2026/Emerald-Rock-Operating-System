@@ -223,3 +223,31 @@ Asta-shaped answer over synthetic bytes, not a genuine `.pp` file (the sample ha
 again; no new external call was made). Full rule suite 1,176 passed; mocked journeys at 1280 and 390: integrity 33, XER release 7,
 PlanSure 13, River return 7 per width; build clean. Not run: the signed-in preview with these changes, the hosted reader, the
 published site.
+
+## Revision Comparison Presentation (27/12/2026)
+
+Dan's authenticated preview UAT report is **user-reported**: PlanSure works, the PDF is very detailed, and he particularly likes
+revision comparison. It is not an automated authenticated check or approval to publish/enable native formats for the published site.
+
+Presentation only:
+- Changed activity fields: red status with icon and explicit Changed label, pale red row tint and red left accent.
+- Added and removed activities/relationships: red change treatment with distinct Added / Deleted labels, never Unchanged.
+- Relationship-only changed activities: labelled Changed separately, using the existing relationship differences; activity-field
+  counts remain untouched. Both ends of a changed relationship are excluded from the green unchanged list.
+- Unchanged activities: green icon/status/label, pale green row tint and green left accent. Means no differences in the fields and
+  relationships the existing comparison covers; not a claim that calendars or every source property were compared.
+- Excluded activity kinds remain excluded. The current file's existing activity labels carry their eligibility in tab memory; no
+  new persistence, source bytes or extra programme fields are retained.
+- PDF adds an explicit status column and the same print-legible tints/accents, including unchanged and relationship-only rows.
+  Existing comparison detail, branding, pagination, fingerprints and UK date correction remain intact. CSV/JSON remain unchanged
+  machine exports; no colour formatting can be represented in CSV and no presentation classifications are added to JSON.
+- Dark comparison labels use a scoped brighter red: the first browser check found 4.46:1 contrast; the scoped correction passes
+  4.5:1 in both themes at both tested widths. No other status label is restyled.
+
+Verification: 1,180/1,180 tests across 107 files, including four added comparison tests (two display classifications, one UI test,
+one PDF drawing test) and all 16 UK date cases. Mixed-status mocked browser: 6/6 checks at 1280 and 6/6 at 390, each covering light
+and dark, actual computed tint/accent and badge contrast, wrapping/no page overflow, and downloaded PDF text. Comparison pages 8
+and 9 of the synthetic nine-page PDF rendered and visually inspected: no clipping/overlap or print-legibility defect found.
+
+No real signed-in UI check by the agent, hosted reader call, real client file transfer, publication, migration, setting change or
+paid activation was performed for this presentation request. Native release lock remains unchanged.

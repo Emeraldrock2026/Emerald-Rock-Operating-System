@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/components/app/status-badge";
 import { CONTRACT_FORMS, contractReviewChecklist, type ReviewEntry } from "@/lib/domain/programme-integrity/contract-review";
 import { riverContext, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
-import { COMPARED_FIELD_LABEL, comparedValue } from "@/lib/domain/programme-integrity/presentation";
+import { COMPARISON_ROW_CLASS, comparisonActivityRows, type ComparisonStatus } from "@/lib/domain/programme-integrity/comparison-presentation";
+import { COMPARED_FIELD_LABEL, comparedValue, type ActivityLabels } from "@/lib/domain/programme-integrity/presentation";
 import { downloadText, fileStamp, safeName } from "./integrity-results";
 
 const Empty = ({ title, children }: { title: string; children: string }) => (
@@ -16,20 +17,22 @@ const Empty = ({ title, children }: { title: string; children: string }) => (
     <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{children}</p>
   </div>
 );
+const ComparisonBadge = ({ status }: { status: ComparisonStatus }) => <span className="plansure-comparison-status"><StatusBadge tone={status === "Unchanged" ? "ok" : "danger"}>{status}</StatusBadge></span>;
 const SHOWN = 200;
 const more = (n: number) => (n > SHOWN ? <p className="mt-2 text-xs text-muted-foreground">Showing the first {SHOWN} of {n}. The full report download has them all.</p> : null);
 
 /** What changed between the accepted baseline file and the current file, matched only by unique activity ID. Kept apart from the score. */
-export function RevisionComparisonPanel({ result, hoursPerDay }: { result: SessionAssessment | null; hoursPerDay: number }) {
+export function RevisionComparisonPanel({ result, hoursPerDay, labels }: { result: SessionAssessment | null; hoursPerDay: number; labels: ActivityLabels }) {
   if (!result) return <Empty title="No Comparison Yet">Run a check with an accepted baseline file on the Assessment section, then come back here to see what changed between the two.</Empty>;
   if (!result.audit.baseline) return <Empty title="No Baseline Was Supplied">The last check was run without a baseline file. Add the accepted baseline on the Assessment section and run the check again to compare the two revisions.</Empty>;
   if (!result.comparison) return <div role="alert" className="rounded-lg border border-border bg-card p-5"><h2 className="font-display text-base font-bold text-foreground">These Two Files Can't Be Compared</h2><p className="mt-1 text-sm text-muted-foreground">{result.comparisonIssue}</p></div>;
   const c = result.comparison, val = (f: string, v: unknown) => comparedValue(f, v, hoursPerDay);
   const link = (l: readonly [string, string, string | null, number | null]) => `${l[0]} → ${l[1]} · ${l[2] ?? "type unknown"} · lag ${l[3] === null ? "unknown" : `${l[3]} h`}`;
-  const list = (title: string, items: string[]) => (
+  const additional = comparisonActivityRows(c, labels);
+  const list = (title: string, items: string[], status: ComparisonStatus) => (
     <section aria-label={title} className="rounded-lg border border-border bg-card p-4">
       <h3 className="font-display text-base font-bold text-foreground">{title} ({items.length})</h3>
-      {items.length ? <ul className="mt-2 space-y-1 text-sm text-foreground">{items.slice(0, SHOWN).map((t, i) => <li key={i} className="break-words">{t}</li>)}</ul> : <p className="mt-1 text-sm text-muted-foreground">None.</p>}
+      {items.length ? <ul className="mt-2 space-y-1 text-sm text-foreground">{items.slice(0, SHOWN).map((t, i) => <li key={i} className={`rounded-md border border-border p-3 ${COMPARISON_ROW_CLASS[status]}`}><ComparisonBadge status={status} /><p className="mt-1 break-words">{t}</p></li>)}</ul> : <p className="mt-1 text-sm text-muted-foreground">None.</p>}
       {more(items.length)}
     </section>
   );
@@ -41,17 +44,17 @@ export function RevisionComparisonPanel({ result, hoursPerDay }: { result: Sessi
         <p className="mt-2 text-sm text-foreground">A list of differences between the two files, matched by exact activity ID. It is separate from the integrity score and does not judge whether a change is acceptable. Links to activities outside either file are left out, and calendars are not compared.</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        {list("Activities added", c.added.map((a) => `${a.code}${a.name ? ` · ${a.name}` : ""}`))}
-        {list("Activities removed", c.removed.map((a) => `${a.code}${a.name ? ` · ${a.name}` : ""}`))}
-        {list("Relationships added", c.addedRelationships.map(link))}
-        {list("Relationships removed", c.removedRelationships.map(link))}
+        {list("Activities added", c.added.map((a) => `${a.code}${a.name ? ` · ${a.name}` : ""}`), "Added")}
+        {list("Activities removed", c.removed.map((a) => `${a.code}${a.name ? ` · ${a.name}` : ""}`), "Deleted")}
+        {list("Relationships added", c.addedRelationships.map(link), "Added")}
+        {list("Relationships removed", c.removedRelationships.map(link), "Deleted")}
       </div>
       <section aria-label="Activities changed" className="rounded-lg border border-border bg-card p-4">
         <h3 className="font-display text-base font-bold text-foreground">Activities Changed ({c.changed.length})</h3>
         {c.changed.length ? (
           <ul className="mt-2 space-y-2">
             {c.changed.slice(0, SHOWN).map((a) => (
-              <li key={a.code} className="rounded-md border border-border p-3 text-sm">
+              <li key={a.code} className={`rounded-md border border-border p-3 text-sm ${COMPARISON_ROW_CLASS.Changed}`}><ComparisonBadge status="Changed" />
                 <p className="break-words font-semibold text-foreground">{a.code}{a.name ? ` · ${a.name}` : ""}</p>
                 <ul className="mt-1 space-y-0.5 text-muted-foreground">{a.changes.map((ch) => <li key={ch.field} className="break-words"><span className="text-foreground">{COMPARED_FIELD_LABEL[ch.field] ?? ch.field}:</span> {val(ch.field, ch.previous)} → {val(ch.field, ch.current)}</li>)}</ul>
               </li>
@@ -60,6 +63,17 @@ export function RevisionComparisonPanel({ result, hoursPerDay }: { result: Sessi
         ) : <p className="mt-1 text-sm text-muted-foreground">None.</p>}
         {more(c.changed.length)}
       </section>
+      {(["Changed", "Unchanged"] as const).map((status) => {
+        const items = additional.filter((a) => a.status === status);
+        const title = status === "Changed" ? "Activities With Relationship Changes Only" : "Activities Unchanged";
+        return <section key={status} aria-label={title} className="rounded-lg border border-border bg-card p-4">
+          <h3 className="font-display text-base font-bold text-foreground">{title} ({items.length})</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{status === "Changed" ? "These activities have added or deleted relationships, but no compared activity fields changed. Relationship counts above are unchanged." : "No differences in the compared activity fields or relationships. Calendars and fields outside the comparison are not assessed here."}</p>
+          {items.length ? <ul className="mt-2 space-y-2">{items.slice(0, SHOWN).map((a) => <li key={a.code} className={`rounded-md border border-border p-3 text-sm ${COMPARISON_ROW_CLASS[status]}`}>
+            <ComparisonBadge status={status} /><p className="mt-1 break-words font-semibold text-foreground">{a.code}{a.name ? ` · ${a.name}` : ""}</p>
+          </li>)}</ul> : <p className="mt-1 text-sm text-muted-foreground">None.</p>}{more(items.length)}
+        </section>;
+      })}
     </div>
   );
 }

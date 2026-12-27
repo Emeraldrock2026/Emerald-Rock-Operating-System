@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import { comparisonActivityRows, type ComparisonStatus } from "./domain/programme-integrity/comparison-presentation";
 import { sourceFormatLabel } from "./domain/programme-integrity/native";
 import { pdfSafe, wrapText } from "@/lib/domain/reports";
 import type { ContractReview } from "@/lib/domain/programme-integrity/contract-review";
@@ -31,6 +32,8 @@ const W = 595.28, H = 841.89, M = 42, TOP = H - 84, BOTTOM = 54, CW = W - 2 * M;
 const INK = rgb(0.09, 0.11, 0.1), MUTED = rgb(0.36, 0.39, 0.38), RULE = rgb(0.82, 0.85, 0.83), BLACK = rgb(0.03, 0.05, 0.04), WHITE = rgb(1, 1, 1), TINT = rgb(0.955, 0.97, 0.962);
 const EMERALD = rgb(0.06, 0.33, 0.25);
 const STATUS_COLOUR: Record<CheckStatus, RGB> = { pass: rgb(0.05, 0.42, 0.25), fail: rgb(0.7, 0.12, 0.12), notAssessed: rgb(0.6, 0.38, 0.02), notApplicable: MUTED };
+const COMPARISON_INK = { Changed: STATUS_COLOUR.fail, Added: STATUS_COLOUR.fail, Deleted: STATUS_COLOUR.fail, Unchanged: STATUS_COLOUR.pass };
+const COMPARISON_TINT = { Changed: rgb(0.99, 0.95, 0.95), Added: rgb(0.99, 0.95, 0.95), Deleted: rgb(0.99, 0.95, 0.95), Unchanged: rgb(0.94, 0.98, 0.95) };
 const REVIEW_LABEL = { pending: "Not reviewed yet", reviewed: "Reviewed", issue: "Issue found" } as const;
 
 function accent(hex: string): RGB {
@@ -93,7 +96,7 @@ export async function buildIntegrityPdf(i: IntegrityPdfInput): Promise<Integrity
   const subheading = (t: string, colour: RGB = INK) => { ensure(104); y -= 6; page.drawText(fit(clean(t), bold, 10.5, CW), { x: M, y: y - 10.5, size: 10.5, font: bold, color: colour }); y -= 16; text.push(clean(t)); };
 
   interface Cell { t: string; bold?: boolean; colour?: RGB }
-  const row = (cells: (string | Cell)[], widths: number[], o: { head?: boolean; shade?: boolean; size?: number } = {}) => {
+  const row = (cells: (string | Cell)[], widths: number[], o: { head?: boolean; shade?: boolean; size?: number; comparisonStatus?: ComparisonStatus } = {}) => {
     const size = o.size ?? 8, lh = size + 3, pad = 4;
     const cs = cells.map((c) => (typeof c === "string" ? { t: c } : c));
     const wrapped = cs.map((c, k) => wrap(c.t, o.head || c.bold ? bold : font, size, (widths[k] ?? 60) - 2 * pad));
@@ -105,6 +108,10 @@ export async function buildIntegrityPdf(i: IntegrityPdfInput): Promise<Integrity
       if (room < 1 || (done === 0 && n <= whole && room < n)) { newPage(); continue; }
       const take = Math.min(room, n - done), h = take * lh + 2 * pad;
       if (o.head) page.drawRectangle({ x: M, y: y - h, width: CW, height: h, color: brand });
+      else if (o.comparisonStatus) {
+        page.drawRectangle({ x: M, y: y - h, width: CW, height: h, color: COMPARISON_TINT[o.comparisonStatus] });
+        page.drawRectangle({ x: M, y: y - h, width: 2, height: h, color: COMPARISON_INK[o.comparisonStatus] });
+      }
       else if (o.shade) page.drawRectangle({ x: M, y: y - h, width: CW, height: h, color: TINT });
       let x = M;
       cs.forEach((c, k) => {
@@ -117,12 +124,12 @@ export async function buildIntegrityPdf(i: IntegrityPdfInput): Promise<Integrity
     }
     text.push(cs.map((c) => clean(c.t)).join(" | "));
   };
-  const table = (head: string[], widths: number[], rows: (string | Cell)[][]) => {
+  const table = (head: string[], widths: number[], rows: (string | Cell)[][], comparisonStatus?: ComparisonStatus) => {
     // Never leave a table head alone at the foot of a page.
     ensure(80);
     const h = () => row(head, widths, { head: true });
     h(); tableHead = h;
-    rows.forEach((r, k) => row(r, widths, { shade: k % 2 === 1 }));
+    rows.forEach((r, k) => row(r, widths, { shade: k % 2 === 1, ...(comparisonStatus ? { comparisonStatus } : {}) }));
     tableHead = null; y -= 8;
   };
   const status = (c: CheckStatus): Cell => ({ t: STATUS_LABEL[c], bold: true, colour: STATUS_COLOUR[c] });
@@ -239,15 +246,24 @@ export async function buildIntegrityPdf(i: IntegrityPdfInput): Promise<Integrity
     para(`Baseline fingerprint: SHA-256 ${audit.baseline.sha256}`, { size: 8, colour: MUTED, after: 6 });
     table(["Difference", "Count"], [CW * 0.7, CW * 0.3], [["Activities added", `${comparison.added.length}`], ["Activities removed", `${comparison.removed.length}`], ["Activities changed", `${comparison.changed.length}`], ["Relationships added", `${comparison.addedRelationships.length}`], ["Relationships removed", `${comparison.removedRelationships.length}`]]);
     const capped = (n: number) => { if (n > PDF_EVIDENCE_LIMIT) para(`Showing the first ${PDF_EVIDENCE_LIMIT} of ${n}. The full report (JSON) download has them all.`, { size: 8, colour: MUTED }); };
-    const acts = (title: string, items: { code: string; name: string | null | undefined }[]) => { if (!items.length) return; subheading(`${title} (${items.length})`); table(["Activity ID", "Name"], [CW * 0.3, CW * 0.7], items.slice(0, PDF_EVIDENCE_LIMIT).map((a) => [{ t: a.code, bold: true }, a.name || "No name"])); capped(items.length); };
-    const links = (title: string, items: readonly (readonly [string, string, string | null, number | null])[]) => { if (!items.length) return; subheading(`${title} (${items.length})`); table(["From", "To", "Type", "Lag"], [CW * 0.33, CW * 0.33, CW * 0.14, CW * 0.2], items.slice(0, PDF_EVIDENCE_LIMIT).map((l) => [l[0], l[1], l[2] ?? "Unknown", l[3] === null ? "Unknown" : `${l[3]} h`])); capped(items.length); };
+    const comparisonCell = (st: ComparisonStatus): Cell => ({ t: st, bold: true, colour: COMPARISON_INK[st] });
+    const acts = (title: string, items: { code: string; name: string | null | undefined }[], st: ComparisonStatus) => {
+      if (!items.length) return;
+      subheading(`${title} (${items.length})`);
+      table(["Status", "Activity ID", "Name"], [CW * 0.16, CW * 0.24, CW * 0.6], items.slice(0, PDF_EVIDENCE_LIMIT).map((a) => [comparisonCell(st), { t: a.code, bold: true }, a.name || "No name"]), st); capped(items.length);
+    };
+    const links = (title: string, items: readonly (readonly [string, string, string | null, number | null])[], st: ComparisonStatus) => { if (!items.length) return; subheading(`${title} (${items.length})`); table(["Status", "From", "To", "Type", "Lag"], [CW * 0.16, CW * 0.25, CW * 0.25, CW * 0.14, CW * 0.2], items.slice(0, PDF_EVIDENCE_LIMIT).map((l) => [comparisonCell(st), l[0], l[1], l[2] ?? "Unknown", l[3] === null ? "Unknown" : `${l[3]} h`]), st); capped(items.length); };
     if (comparison.changed.length) {
       subheading(`Activities changed (${comparison.changed.length})`);
-      table(["Activity", "Field", "Baseline", "Current"], [CW * 0.3, CW * 0.16, CW * 0.27, CW * 0.27], comparison.changed.slice(0, PDF_EVIDENCE_LIMIT).flatMap((a) => a.changes.map((ch, k): (string | Cell)[] => [k === 0 ? { t: `${a.code}${a.name ? ` - ${a.name}` : ""}`, bold: true } : "", COMPARED_FIELD_LABEL[ch.field] ?? ch.field, comparedValue(ch.field, ch.previous, perDay), comparedValue(ch.field, ch.current, perDay)])));
+      table(["Status", "Activity", "Field", "Baseline", "Current"], [CW * 0.12, CW * 0.22, CW * 0.16, CW * 0.25, CW * 0.25], comparison.changed.slice(0, PDF_EVIDENCE_LIMIT).flatMap((a) => a.changes.map((ch, k): (string | Cell)[] => [comparisonCell("Changed"), k === 0 ? { t: `${a.code}${a.name ? ` - ${a.name}` : ""}`, bold: true } : "", COMPARED_FIELD_LABEL[ch.field] ?? ch.field, comparedValue(ch.field, ch.previous, perDay), comparedValue(ch.field, ch.current, perDay)])), "Changed");
       capped(comparison.changed.length);
     }
-    acts("Activities added", comparison.added); acts("Activities removed", comparison.removed);
-    links("Relationships added", comparison.addedRelationships); links("Relationships removed", comparison.removedRelationships);
+    acts("Activities added", comparison.added, "Added"); acts("Activities removed", comparison.removed, "Deleted");
+    links("Relationships added", comparison.addedRelationships, "Added"); links("Relationships removed", comparison.removedRelationships, "Deleted");
+    const additional = comparisonActivityRows(comparison, i.labels);
+    acts("Activities with relationship changes only", additional.filter((a) => a.status === "Changed"), "Changed");
+    acts("Activities unchanged", additional.filter((a) => a.status === "Unchanged"), "Unchanged");
+    para("Unchanged means no differences in the compared activity fields or relationships. Calendars and other fields are not compared. Activities with relationship changes only are labelled Changed separately; the activity-field and relationship counts above are not altered.", { size: 8, colour: MUTED });
     if (comparison.note) para(comparison.note, { size: 8, colour: MUTED });
   }
 

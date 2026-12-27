@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { PDFDocument } from "pdf-lib";
+import { describe, expect, it, vi } from "vitest";
+import { PDFDocument, PDFPage } from "pdf-lib";
 import demo from "./domain/programme-integrity/fixtures/demo.json";
 import { contractReviewChecklist } from "./domain/programme-integrity/contract-review";
 import { loadProgrammeSource, runSessionAssessment, type LoadedSource, type SessionAssessment } from "./domain/programme-integrity/session";
 import type { ActivityLabels } from "./domain/programme-integrity/presentation";
 import { buildIntegrityPdf, INTEGRITY_PDF_TITLE, PDF_EVIDENCE_LIMIT, type IntegrityPdfInput } from "./programme-integrity-pdf";
+
+import { mixedComparison } from "./domain/programme-integrity/comparison-presentation.fixture";
 
 type Ready = Extract<LoadedSource, { state: "ready" }>;
 const context = { tenantId: "00000000-0000-4000-8000-00000000f900", projectId: null, userId: "00000000-0000-4000-8000-00000000f991" };
@@ -93,4 +95,23 @@ it("prints PlanSure branding and exact native-file evidence without claiming a b
   expect(text).not.toContain("programme file was not uploaded");
   expect(text).toContain("Critical Path Length Index");
   expect(result.report.checks.find((c) => c.id === "cpli")?.status).toBe("notAssessed");
+});
+
+it("prints mixed comparison statuses with red/green row accents, pale tints and unchanged UK dates, without mutating the result", async () => {
+  const { old, current, labels } = mixedComparison();
+  const result = runSessionAssessment({ current: await load("mixed-b.json", current), baseline: await load("mixed-a.json", old), profile: {}, context, now });
+  const before = JSON.stringify(result), rectangles = vi.spyOn(PDFPage.prototype, "drawRectangle"), written = vi.spyOn(PDFPage.prototype, "drawText");
+  try {
+    const pdf = await buildIntegrityPdf(input({ result, labels }));
+    const t = pdf.text.join("\n");
+    for (const want of ["Changed | DATE", "Changed | DURATION", "Changed | LOGIC", "Unchanged | STEADY", "Added | ADDED", "Deleted | DELETED", "29/02/2028 | 01/03/2028", "Activities changed | 2", "Activities unchanged (1)"]) expect(t).toContain(want);
+    expect(JSON.stringify(result)).toBe(before);
+    // Actual PDF drawing calls, not a styling snapshot: both row strips, tints and coloured status text must be drawn.
+    for (const red of [true, false]) {
+      expect(rectangles.mock.calls.some(([o]) => o?.width === 2 && o.color?.type === "RGB" && (red ? o.color.red > o.color.green : o.color.green > o.color.red))).toBe(true);
+      expect(rectangles.mock.calls.some(([o]) => o?.width && o.width > 500 && o.color?.type === "RGB" && (red ? o.color.red === 0.99 && o.color.green === 0.95 : o.color.red === 0.94 && o.color.green === 0.98))).toBe(true);
+      expect(written.mock.calls.some(([text, o]) => text === (red ? "Changed" : "Unchanged") && o?.color?.type === "RGB" && (red ? o.color.red > o.color.green : o.color.green > o.color.red))).toBe(true);
+    }
+    expect((await PDFDocument.load(pdf.bytes)).getPageCount()).toBe(pdf.pages);
+  } finally { rectangles.mockRestore(); written.mockRestore(); }
 });

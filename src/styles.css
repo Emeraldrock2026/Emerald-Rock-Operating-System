@@ -294,3 +294,8 @@
 @utility plan-closed {
   background-image: repeating-linear-gradient(135deg, var(--plan-closed) 0 3px, transparent 3px 7px);
 }
+
+/* PlanSure comparison labels: brighter fixed red keeps small status text readable over the tinted dark row. */
+.dark .plansure-comparison-status {
+  --destructive: oklch(0.72 0.18 25);
+}
