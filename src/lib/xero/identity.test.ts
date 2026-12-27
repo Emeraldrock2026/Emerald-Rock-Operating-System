@@ -35,18 +35,23 @@ describe("verified identity for the ordinary Xero connection", () => {
     expect(identityReadiness({}, P, B)).toEqual({ saved: false, namedPerson: false, namedBusiness: false });
     expect(JSON.stringify(identityReadiness(env(), P, B))).not.toMatch(/[0-9a-f]{8}-/);
   });
-  it("every gated entry point checks the release gate, then the role, then the verified identity, then acceptance; disconnect checks only the role", () => {
+  it("every gated entry point checks the release gate, then the verified identity, then the role, then acceptance; disconnect checks only the role", () => {
     const f = src("src/lib/xero.functions.ts");
     const body = (name: string) => f.slice(f.indexOf(`export const ${name} =`)).split("\nexport const ")[0] ?? "";
     for (const name of ["startXero", "chooseXeroOrganisation", "refreshXero"]) {
       const b = body(name);
-      const at = ["requireRelease();", "await guard(context.supabase, data.tenantId);", "requireNamed(data.tenantId, context.userId);", "await requireAssent(context.supabase, data.tenantId);"].map((x) => b.indexOf(x));
+      const at = ["requireRelease();", "requireNamed(data.tenantId, context.userId);", "await guard(context.supabase, data.tenantId);", "await requireAssent(context.supabase, data.tenantId);"].map((x) => b.indexOf(x));
       expect([name, at.every((x) => x > 0), [...at].sort((a, c) => a - c)]).toEqual([name, true, at]);
     }
     const done = body("completeXero");
     expect(done.indexOf("requireNamed(tenantId, context.userId);")).toBeGreaterThan(done.indexOf("await guard(context.supabase, tenantId);"));
     expect(done.indexOf("await completeAuthorisation(")).toBeGreaterThan(done.indexOf("requireNamed(tenantId, context.userId);"));
-    expect(body("acceptXeroPolicy")).toContain("requireNamed(data.tenantId, context.userId);");
+    const accept = body("acceptXeroPolicy");
+    expect(accept.indexOf("requireNamed(data.tenantId, context.userId);")).toBeGreaterThan(0);
+    expect(accept.indexOf("requireNamed(data.tenantId, context.userId);")).toBeLessThan(accept.indexOf("await guard(context.supabase, data.tenantId);"));
+    // The callback: the server step refuses a missing identity or another person before it reads or marks the stored state.
+    const consume = src("src/lib/xero.server.ts"); const c = consume.slice(consume.indexOf("export async function consumeState"));
+    expect(c.indexOf('throw new XeroError("XERO_NOT_NAMED")')).toBeLessThan(c.indexOf('admin.from("xero_oauth_states")'));
     expect(body("disconnectXero")).not.toContain("requireNamed");
     expect(body("disconnectXero")).not.toContain("requireRelease");
   });

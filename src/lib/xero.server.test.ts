@@ -192,7 +192,8 @@ describe("Xero server path with no network", () => {
     expect(url).not.toContain("client-secret-value");
     expect(JSON.stringify(db.tables["xero_oauth_states"])).not.toContain(state);
     const other = new URL(await startAuthorisation(db.admin, TENANT, USER)).searchParams.get("state") ?? "";
-    expect(await code(consumeState(db.admin, other, "u-someone-else"))).toBe("XERO_STATE_INVALID");
+    expect(await code(consumeState(db.admin, other, "u-someone-else"))).toBe("XERO_NOT_NAMED");
+    expect(db.tables["xero_oauth_states"]?.every((r) => r["used_at"] == null)).toBe(true);
     expect(await consumeState(db.admin, state, USER)).toBe(TENANT);
     expect(await code(consumeState(db.admin, state, USER))).toBe("XERO_STATE_INVALID");
     expect(await code(completeAuthorisation(db.admin, TENANT, USER, "bad-code", x.fetcher))).toBe("XERO_REAUTHORISE");
@@ -518,7 +519,8 @@ describe("Xero verified identity on the ordinary connection", () => {
   it.each([["missing", undefined], ["blank", ""], ["not an id", "emerald-rock"], ["upper case", ORG_A.toUpperCase()], ["padded", ` ${ORG_A}`], ["nil", "00000000-0000-0000-0000-000000000000"], ["the business id again", TENANT]])("fails closed when the organisation setting is %s: no step runs, nothing is sent or stored", async (_l, value) => {
     if (value === undefined) delete process.env["XERO_PILOT_ORGANISATION_ID"]; else process.env["XERO_PILOT_ORGANISATION_ID"] = value;
     const db = fakeDb(); const x = fakeXero();
-    for (const [step, run] of GATED(db, x)) if (step !== "callback state") expect([step, await code(run())]).toEqual([step, "XERO_IDENTITY_MISSING"]);
+    for (const [step, run] of GATED(db, x)) expect([step, await code(run())]).toEqual([step, "XERO_IDENTITY_MISSING"]);
+    expect(db.touched()).toBe(0);
     nothingDone(db, x);
   });
 
@@ -530,6 +532,7 @@ describe("Xero verified identity on the ordinary connection", () => {
     expect(await code(chooseOrganisation(db.admin, TENANT, ORG_A, x.fetcher, OTHER_USER))).toBe("XERO_NOT_NAMED");
     expect(await code(refresh(db.admin, OTHER_TENANT, USER, x.fetcher))).toBe("XERO_NOT_NAMED");
     expect(await code(refresh(db.admin, TENANT, OTHER_USER, x.fetcher))).toBe("XERO_NOT_NAMED");
+    expect(await code(consumeState(db.admin, "s".repeat(43), OTHER_USER))).toBe("XERO_NOT_NAMED");
     nothingDone(db, x);
     expect(db.touched()).toBe(0);
   });

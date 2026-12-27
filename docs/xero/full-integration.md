@@ -111,10 +111,12 @@ To stop at any point: Disconnect (always available), and remove `XERO_RELEASE`.
 
 ## 5. Proposed, Unapplied Database Change
 
-`proposed/xero_named_owner_reads.sql` (rollback in `rollback/`). Additive: one function and five restrictive read
-policies, so that only the verified owner (who must still be an active Owner/Admin with Commercial on) can read the
-connection, refresh runs, invoice copies, payment copies and chosen balances directly. It changes no role, table, row,
-existing policy or function. 81 private-database checks pass (`tests/db/local/xero_named_owner_reads.py`), including
+`proposed/xero_named_owner_reads.sql` (rollback in `rollback/`). Additive: two functions, five restrictive read
+policies and one trigger, so that only the verified owner (who must still be an active Owner/Admin with Commercial on) can read the
+connection, refresh runs, invoice copies, payment copies and chosen balances directly, and so that the database itself
+records acceptance of the ordinary notice only for the verified owner (today the app's server refuses anyone else, but
+the database function alone would accept any Owner/Admin with Commercial on once a version is published). It changes no role, table, row,
+existing policy or function. 92 private-database checks pass (`tests/db/local/xero_named_owner_reads.py`), including
 that undoing it restores the previous state exactly.
 
 Today this changes nothing in practice, because the verified owner is the only Owner/Admin in ERC. It matters only if
@@ -122,7 +124,9 @@ another Owner/Admin is added.
 
 ## 6. Limitations And Outstanding Points
 
-1. **Reads are not yet limited to the named owner in the database.** Server steps are; direct reads follow the
+1. **Reads and acceptance are not yet limited to the named owner in the database.** Until the proposed change is
+   applied, another Owner/Admin could record their own acceptance by calling the database directly; it would open
+   nothing, but the row could not be removed. Server steps are; direct reads follow the
    Finance rule until the proposed change is applied. Even then, the cash forecast function and the three
    chosen-balance functions run with their own rights and check the Finance rule, so a second Owner/Admin would still
    see and manage chosen Xero balances in Cash. Closing that means replacing those functions and is not attempted.
@@ -155,7 +159,7 @@ another Owner/Admin is added.
 | Suite | Result |
 |---|---|
 | Rule and server tests (`bunx vitest run`) | see the commit message for the full count; new: `xero-receivables.test.ts` (20), `identity.test.ts` (6), 9 verified-identity server tests, rewritten notice tests |
-| Private database: named-owner reads | 81 |
+| Private database: named-owner reads and owner-only acceptance | 92 |
 | Private database: existing Xero controls / pilot storage / pilot notice | 124 / 44 / 70 (unchanged) |
 | Screens: Xero Reconciliation (`tests/browser/xero/reconciliation.py`) | 15 at 1280 and 15 at 390 |
 | Screens: Settings > Xero (`check.py`) | 11 at 1280 and 390 |

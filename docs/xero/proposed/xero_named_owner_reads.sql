@@ -1,6 +1,6 @@
 -- PROPOSED, NOT APPLIED. Outside migration history until Dan approves it (preview and published share one database).
--- Narrows who may READ what was imported from Xero to the business's verified owner. Additive only: one function and
--- five restrictive policies. It changes no table, column, row, existing policy, existing function or grant.
+-- Narrows who may READ what was imported from Xero to the business's verified owner. Additive only: two functions, five
+-- restrictive policies and one trigger. It changes no table, column, row, existing policy, existing function or grant.
 --
 -- Today the stored Xero copy can be read by any active Owner/Admin of the business with Commercial on
 -- (finance_admin). The server already limits signing in, confirming the organisation and refreshing to one named
@@ -35,3 +35,19 @@ create policy "Only the verified owner reads Xero payment copies" on public.xero
   as restrictive for select to authenticated using ((select public.xero_named_reader(tenant_id)));
 create policy "Only the verified owner reads Xero balances chosen for the forecast" on public.xero_cash_selections
   as restrictive for select to authenticated using ((select public.xero_named_reader(tenant_id)));
+
+-- Acceptance of the ordinary notice can be recorded only for the verified owner of the business. The app's server
+-- already refuses anyone else before it asks; this makes the database refuse too, however record_xero_assent() is
+-- reached. Additive: one trigger function and one trigger. record_xero_assent(), xero_gate() and the pilot's separate
+-- store are untouched. With no verified owner recorded, nobody's acceptance can be recorded (fail closed).
+create function public.xero_assent_owner_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not coalesce(exists (select 1 from public.tenants t where t.id = new.tenant_id and t.owner_user_id = new.user_id), false) then
+    raise exception 'XERO_NOT_NAMED: acceptance is recorded only for the verified owner of this business' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.xero_assent_owner_guard() from public, anon, authenticated;
+create trigger xero_assents_owner_guard before insert on public.xero_assents
+  for each row execute function public.xero_assent_owner_guard();

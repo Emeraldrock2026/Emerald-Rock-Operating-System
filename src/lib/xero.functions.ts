@@ -13,9 +13,11 @@ import { XERO_POLICY, xeroAssentProblem, xeroPolicySha256, type XeroPolicyStatus
 /**
  * Every Xero entry point. Order of checks for sign-in, the callback, choosing an organisation and refreshing:
  *  1. the release gate (server setting XERO_RELEASE; off unless set) - nothing else is read if it is off;
- *  2. the database, as the signed-in person: an active Owner/Admin of that business with Commercial on (`finance_admin`);
- *  3. the verified identity (xero/identity.ts): this business is the one verified business and this person the one named
- *     owner; anything missing or different refuses, with one answer that names neither;
+ *  2. the verified identity (xero/identity.ts), from server settings alone, before the database is asked anything: this
+ *     business is the one verified business and this person the one named owner; anything missing or different refuses,
+ *     with one answer that names neither. In the callback the person is checked before the stored state is read and
+ *     the business straight after, because the business is only known from that state;
+ *  3. the database, as the signed-in person: an active Owner/Admin of that business with Commercial on (`finance_admin`);
  *  4. the database again: this person has accepted the current, published privacy notice and terms for this business.
  * Only then are tokens touched. Disconnect needs only check 2, so a connection can always be removed.
  * Results carry a short code for a failure, never a token, a secret or Xero's raw reply. Nothing the caller sent is logged.
@@ -50,7 +52,7 @@ async function readGate(supabase: Caller, tenantId: string): Promise<Gate | null
   if (r.error || !d || typeof d !== "object") return null;
   return { policyVersion: typeof d["policyVersion"] === "string" ? d["policyVersion"] : null, contentSha256: typeof d["contentSha256"] === "string" ? d["contentSha256"] : null, assented: d["assented"] === true };
 }
-/** The verified business and the named owner, from server settings. Checked after the database has confirmed the role. */
+/** The verified business and the named owner, from server settings. Checked before the database is asked anything. */
 function requireNamed(tenantId: string, userId: string): void {
   const refusal = identityRefusal(process.env as Record<string, string | undefined>, userId, tenantId);
   if (refusal) throw new XeroError(refusal);
@@ -92,8 +94,8 @@ export const acceptXeroPolicy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: z.input<typeof tenant>) => tenant.parse(d))
   .handler(({ data, context }): Promise<XeroOutcome> => outcome(async () => {
-    await guard(context.supabase, data.tenantId);
     requireNamed(data.tenantId, context.userId);
+    await guard(context.supabase, data.tenantId);
     if (XERO_POLICY.status !== "published") throw new XeroError("XERO_POLICY_DRAFT");
     const r = await (context.supabase as unknown as { rpc(f: string, a: Record<string, string>): PromiseLike<{ error: { message: string } | null }> })
       .rpc("record_xero_assent", { _tenant: data.tenantId, _version: XERO_POLICY.version, _content_sha256: await xeroPolicySha256() });
@@ -106,8 +108,8 @@ export const startXero = createServerFn({ method: "POST" })
   .inputValidator((d: z.input<typeof tenant>) => tenant.parse(d))
   .handler(({ data, context }): Promise<XeroOutcome<{ url: string }>> => outcome(async () => {
     requireRelease();
-    await guard(context.supabase, data.tenantId);
     requireNamed(data.tenantId, context.userId);
+    await guard(context.supabase, data.tenantId);
     await requireAssent(context.supabase, data.tenantId);
     return { url: await startAuthorisation(await admin(), data.tenantId, context.userId) };
   }));
@@ -136,8 +138,8 @@ export const chooseXeroOrganisation = createServerFn({ method: "POST" })
   .inputValidator((d: z.input<typeof choice>) => choice.parse(d))
   .handler(({ data, context }): Promise<XeroOutcome<{ leftLinked: number }>> => outcome(async () => {
     requireRelease();
-    await guard(context.supabase, data.tenantId);
     requireNamed(data.tenantId, context.userId);
+    await guard(context.supabase, data.tenantId);
     await requireAssent(context.supabase, data.tenantId);
     return chooseOrganisation(await admin(), data.tenantId, data.xeroTenantId, undefined, context.userId);
   }));
@@ -156,8 +158,8 @@ export const refreshXero = createServerFn({ method: "POST" })
   .inputValidator((d: z.input<typeof tenant>) => tenant.parse(d))
   .handler(({ data, context }): Promise<XeroOutcome<SyncResult>> => outcome(async () => {
     requireRelease();
-    await guard(context.supabase, data.tenantId);
     requireNamed(data.tenantId, context.userId);
+    await guard(context.supabase, data.tenantId);
     await requireAssent(context.supabase, data.tenantId);
     return refresh(await admin(), data.tenantId, context.userId);
   }));

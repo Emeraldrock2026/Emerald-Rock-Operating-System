@@ -6,3 +6,5 @@ drop policy if exists "Only the verified owner reads Xero invoice copies" on pub
 drop policy if exists "Only the verified owner reads Xero payment copies" on public.xero_payment_snapshots;
 drop policy if exists "Only the verified owner reads Xero balances chosen for the forecast" on public.xero_cash_selections;
 drop function if exists public.xero_named_reader(uuid);
+drop trigger if exists xero_assents_owner_guard on public.xero_assents;
+drop function if exists public.xero_assent_owner_guard();

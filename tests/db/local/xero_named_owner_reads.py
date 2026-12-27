@@ -32,7 +32,7 @@ ROWS={'xero_connections':1,'xero_sync_runs':1,'xero_invoice_snapshots':2,'xero_p
 count=lambda t,tenant=T:f"select count(*) from {t} where tenant_id='{tenant}'"
 COUNT="select (select count(*) from information_schema.tables where table_schema='public')||'|'||(select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public')||'|'||(select count(*) from pg_policies where schemaname='public')"
 SHAPE="select md5(string_agg(table_name||'.'||column_name||':'||data_type,',' order by table_name,ordinal_position)) from information_schema.columns where table_schema='public'"
-FUNCS="select md5(string_agg(p.proname||':'||md5(p.prosrc)||':'||coalesce(p.proacl::text,''),',' order by p.proname,p.oid)) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname<>'xero_named_reader'"
+FUNCS="select md5(string_agg(p.proname||':'||md5(p.prosrc)||':'||coalesce(p.proacl::text,''),',' order by p.proname,p.oid)) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname not in('xero_named_reader','xero_assent_owner_guard')"
 OLD="select md5(string_agg(policyname||':'||coalesce(qual,'')||':'||permissive,',' order by tablename,policyname)) from pg_policies where schemaname='public' and policyname not like 'Only the verified owner reads%'"
 DATA="select "+"||'|'||".join(f"(select count(*) from {t})" for t in TABLES)
 CASH=lambda t=T:f"select jsonb_array_length(cash_position('{t}')->'xero'->'items')"
@@ -47,7 +47,7 @@ for t in TABLES:
 
 must(db,file=str(ROOT/PROPOSED),one=True)
 b=[int(x) for x in before.split('|')]
-c.check('additive: no new table, one new function, five new policies',"",COUNT,f"{b[0]}|{b[1]+1}|{b[2]+5}")
+c.check('additive: no new table, two new functions, five new policies',"",COUNT,f"{b[0]}|{b[1]+2}|{b[2]+5}")
 c.check('no table or column changed',"",SHAPE,shape)
 c.check('no existing function or its grants changed',"",FUNCS,funcs)
 c.check('no existing policy changed or removed',"",OLD,old)
@@ -81,6 +81,23 @@ must(db,f"update tenants set owner_user_id='{O}' where id='{T}'")
 c.check('an Owner/Admin cannot make themselves the verified owner',O2,f"update tenants set owner_user_id='{O2}' where id='{T}'",'err:')
 c.check('with the owner restored, the owner reads the copy again',O,count('xero_invoice_snapshots'),'2')
 
+# Acceptance: only the verified owner's can be recorded, however the function is reached.
+V,SHA='2027-01-10','a'*64
+must(db,f"insert into xero_policy_versions(version,content_sha256) values('{V}','{SHA}')")
+ASSENT=lambda t=T:f"select (record_xero_assent('{t}','{V}','{SHA}') is not null)::text"
+c.check('a second Owner/Admin with Commercial on cannot record acceptance by calling the database directly',O2,ASSENT(),'err:XERO_NOT_NAMED')
+c.check('a Resource Manager cannot record acceptance',RM,ASSENT(),'err:')
+c.check('the verified owner of another business cannot record acceptance for this one',OT,ASSENT(),'err:')
+c.check('nothing was recorded by those attempts',"","select (select count(*) from xero_assents)||'|'||(select count(*) from xero_audit_events)",'0|0')
+c.check('the verified owner records their own acceptance',O,ASSENT(),'true')
+c.check('and the gate then shows it as accepted for the owner only',O,f"select xero_gate('{T}')->>'assented'",'true')
+c.check('the second Owner/Admin is still shown as not accepted',O2,f"select xero_gate('{T}')->>'assented'",'false')
+c.check('exactly one acceptance and one audit line exist',"","select (select count(*) from xero_assents)||'|'||(select count(*) from xero_audit_events)",'1|1')
+must(db,f"update tenants set owner_user_id=null where id='{T2}'")
+c.check('with no verified owner recorded for a business, nobody can record acceptance for it',OT,ASSENT(T2),'err:XERO_NOT_NAMED')
+must(db,f"update tenants set owner_user_id='{OT}' where id='{T2}'")
+c.check('the guard cannot be called directly by a signed-in person',O,"select has_function_privilege('authenticated','public.xero_assent_owner_guard()','execute')::text",'false')
+
 # Stated limitation: the cash forecast function runs with its owner's rights, so a second Owner/Admin still sees chosen balances there.
 c.check('limitation kept visible: the verified owner sees the chosen balance in the cash forecast',O,CASH(),'1')
 c.check('limitation kept visible: a second Owner/Admin with Commercial on still sees it there (not closed by this file)',O2,CASH(),'1')
@@ -91,4 +108,5 @@ c.check('undo: counts are back to where they started',"",COUNT,before)
 c.check('undo: every function and grant is as before',"",ALLF,allf)
 c.check('undo: the second Owner/Admin reads the copy again, as before',O2,count('xero_invoice_snapshots'),'2')
 c.check('undo: no row was lost',"",DATA,data)
+c.check('undo: the acceptance already recorded is kept',"","select count(*) from xero_assents",'1')
 c.done('xero named-owner reads')

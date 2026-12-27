@@ -129,6 +129,10 @@ export async function startAuthorisation(admin: Admin, tenantId: string, userId:
 /** Marks the state used in the same statement that reads it, so it can never work twice. */
 export async function consumeState(admin: Admin, state: string, userId: string): Promise<string> {
   requireRelease();
+  // The person is checked before the stored state is read or marked used; the business is only known from that state.
+  const named = verifiedIdentity(env());
+  if (!named) throw new XeroError("XERO_IDENTITY_MISSING");
+  if (!sameId(userId, named.personId)) throw new XeroError("XERO_NOT_NAMED");
   const cfg = xeroConfig(env());
   const now = new Date();
   const used = await admin.from("xero_oauth_states").update({ used_at: now.toISOString() }).eq("state_hash", await hashState(state)).is("used_at", null)
