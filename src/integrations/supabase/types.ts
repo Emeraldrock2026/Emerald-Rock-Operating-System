@@ -81,6 +81,45 @@ export type Database = {
           },
         ]
       }
+      app_user_connections: {
+        Row: {
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at: string
+          id: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at?: string
+          id?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connection_key_ciphertext?: string
+          connector_id?: string
+          created_at?: string
+          id?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_user_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointment_commercials: {
         Row: {
           agreed_fee: number | null
@@ -2351,6 +2390,134 @@ export type Database = {
           },
           {
             foreignKeyName: "development_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      diary_blocks: {
+        Row: {
+          author_id: string
+          created_at: string
+          created_by: string | null
+          day: string
+          employee_id: string
+          end_min: number
+          id: string
+          note: string
+          start_min: number
+          tenant_id: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string
+          created_at?: string
+          created_by?: string | null
+          day: string
+          employee_id: string
+          end_min: number
+          id?: string
+          note?: string
+          start_min: number
+          tenant_id: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          created_by?: string | null
+          day?: string
+          employee_id?: string
+          end_min?: number
+          id?: string
+          note?: string
+          start_min?: number
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diary_blocks_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "diary_blocks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      diary_day_plans: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day: string
+          employee_id: string
+          lunch_minutes: number | null
+          lunch_start_min: number | null
+          start_min: number | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          working: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day: string
+          employee_id: string
+          lunch_minutes?: number | null
+          lunch_start_min?: number | null
+          start_min?: number | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          working?: boolean
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day?: string
+          employee_id?: string
+          lunch_minutes?: number | null
+          lunch_start_min?: number | null
+          start_min?: number | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          working?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diary_day_plans_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "diary_day_plans_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -5841,6 +6008,46 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "opportunities"
             referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      os_sign_ins: {
+        Row: {
+          day: string
+          employee_id: string
+          first_at: string
+          recorded_at: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          employee_id: string
+          first_at: string
+          recorded_at?: string
+          tenant_id: string
+        }
+        Update: {
+          day?: string
+          employee_id?: string
+          first_at?: string
+          recorded_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "os_sign_ins_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "os_sign_ins_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -10359,6 +10566,10 @@ export type Database = {
         }
         Returns: number
       }
+      diary_team_days: {
+        Args: { _from: string; _tenant: string; _to: string }
+        Returns: Json
+      }
       drawing_revision_rank: {
         Args: { _code: string; _digits: number; _series: string[] }
         Returns: number
@@ -11070,6 +11281,7 @@ export type Database = {
         }
         Returns: string
       }
+      record_os_sign_in: { Args: Record<PropertyKey, never>; Returns: number }
       record_probation_decision: {
         Args: {
           _decided_on: string
