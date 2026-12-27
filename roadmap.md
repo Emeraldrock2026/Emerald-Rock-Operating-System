@@ -67,3 +67,8 @@
 - [ ] Waits on Dan: approval to apply docs/career/proposed/career_profile.sql (adds only) and create the private employee-photos file store. Until then nothing can be saved there.
 - [ ] After approval: apply unchanged, create the store, verify live, then Dan tries it with his real sign-in.
 
+
+## Our Space and Knowledge Forums (27/12/2026)
+- [x] Home becomes Our Space; the earlier dashboard stays at My Day Overview
+- [x] Company updates, founder's note, recognition, events and Knowledge Forums built and tested privately
+- [ ] Waiting on Dan: approve the prepared database change (docs/our-space/proposed/our_space.sql); nothing saves until then

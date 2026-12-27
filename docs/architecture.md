@@ -579,3 +579,8 @@ See docs/leave/half-days-migration.md and docs/river/activation.md. Shared schem
 ## SharePoint Folder link (proposed column, not yet applied)
 A project may hold one optional SharePoint folder address (`projects.sharepoint_folder_url`, proposed in `docs/sharepoint/proposed`). It is an address only: no Microsoft credentials, calls or copies. Rules live in `src/lib/domain/sharepoint-link.ts` and the `sharepoint_folder_url_ok()` constraint; reading follows `can_view_project`, changing follows `can_manage_project`; changes are audited. The column is read on its own (never in project lists), so a database without it only hides the feature. See `docs/sharepoint/README.md`.
 
+## Our Space and Knowledge Forums
+
+Home is a company communications page; the earlier dashboard lives at `/t/$tenantId/day`. Posts, events, forum discussions and
+replies are staff-only by row rules (active membership), with the founder's note limited to the business's recorded owner.
+Authors and counts are set by the database. Prepared, not applied: see `docs/our-space/README.md`.

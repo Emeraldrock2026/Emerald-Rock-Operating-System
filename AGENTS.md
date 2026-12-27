@@ -90,4 +90,4 @@ use the editor.
 
 - Businesses: delete only via platform_delete_business(); see docs/platform.
 - SharePoint links: address only; see docs/sharepoint.
-- Career profile: docs/career.
+- Career profile: docs/career. Our Space: docs/our-space.
