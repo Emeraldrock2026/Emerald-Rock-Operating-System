@@ -84,6 +84,14 @@ const XERO_PROBLEM: Record<string, string> = {
   XERO_POLICY_UNPUBLISHED: "There is no published privacy notice and terms to accept yet.",
   XERO_ASSENT_REQUIRED: "Accept the privacy notice and terms in Settings > Xero first.",
   XERO_COOLDOWN: "It is too soon to ask Xero again. Wait a few minutes; nothing was sent.",
+  XERO_PILOT_PREVIEW_ONLY: "The restricted pilot works only at the preview address registered with Xero. Nothing was sent to Xero.",
+  XERO_PILOT_CONFLICT: "The restricted pilot is closed while the ordinary Xero connection is switched on or in use. Nothing was sent to Xero.",
+  XERO_PILOT_NOT_CONFIGURED: "The named person, business and Xero organisation for the pilot are not all saved yet, so nothing was sent to Xero.",
+  XERO_PILOT_NOT_ALLOWED: "The restricted pilot is limited to one named person in one named business. Nothing was sent to Xero.",
+  XERO_PILOT_STORE_MISSING: "The pilot's server-only storage is not in the database yet, so nothing was sent to Xero.",
+  XERO_PILOT_ORGANISATION_MISMATCH: "The Xero organisation was not the one named for this pilot, so nothing was kept and the sign-in was handed back to Xero.",
+  XERO_PILOT_OTHER_ORGANISATION: "This Xero user has already linked another organisation to this app, so nothing was kept. Remove this app under Connected apps in Xero for that organisation, then start again.",
+  XERO_UNCONFIRMED: "Xero didn't confirm the removal.",
   XERO_DAILY_BUDGET: "Today's allowance of requests to Xero for this business is used up. Try again tomorrow; nothing was sent.",
 };
 export const xeroProblem = (code: string | null | undefined): string => (code && XERO_PROBLEM[code]) || "Xero couldn't complete that. Nothing was changed; try again shortly.";

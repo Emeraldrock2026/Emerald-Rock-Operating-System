@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
+import { XeroPilot } from "@/components/finance/xero-pilot";
 import { NotPermitted } from "@/components/app/not-permitted";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
@@ -156,6 +157,8 @@ function XeroSettings() {
             </div>
           )}
       </section>
+
+      <XeroPilot tenantId={tenantId} timeZone={timeZone} enabled={setup.isFetched} />
 
       <section className={CARD} aria-label="Release and safeguards">
         <h2 className={H2}>Release And Safeguards</h2>

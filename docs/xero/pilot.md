@@ -1,0 +1,63 @@
+# Restricted Xero Pilot (Preview Only)
+
+**Built 27/12/2026 on Dan's instruction. Real access is OFF.** Building this is not approval to connect real data. No Xero call, sign-in, financial-record read, live database change, role or secret change, policy publication, acceptance, release setting, deployment or external message was made.
+
+## Scope
+
+One named person (Dan Thorpe), as an active Owner/Admin with Commercial on, in one named business (EMERALD ROCK CONSULTANCY LIMITED), reading one named Xero organisation's sales invoices and payments, read-only, by hand, from the dedicated preview only. No River or other AI, no background reading, nothing visible on the published site.
+
+## How It Is Kept Apart
+
+- **Own switch.** `XERO_PILOT_RELEASE=preview-uat` opens it. It refuses while `XERO_RELEASE` is anything but off, and the ordinary connection never looks at the pilot, so the two cannot hold a sign-in together. `XERO_RELEASE` stays unset.
+- **Nothing financial is stored.** A read returns invoices and payments to the person who asked and to nowhere else: not the database, not a cache, not a log, not the audit trail. The screen keeps them in memory; leaving, reloading or **Clear From Screen** removes them.
+- **Own server-only sign-in storage** (`xero_pilot_connections`, `xero_pilot_states`; proposed, not applied). Signed-in users have no access of any kind. It never writes `xero_connections`, `xero_tokens`, stored copies, cash selections or exports, so Finance, Xero Reconciliation, cash, history, exports and the published site show nothing from the pilot.
+- **AI.** The tables match the existing AI block (`AI_FORBIDDEN_SOURCE`), River's allowlists name nothing from Xero, and a test fails if AI code references the pilot.
+
+## Server Settings Required (Names Only; Values Are Not Guessed)
+
+| Setting | Value |
+|---|---|
+| `XERO_PILOT_USER_ID` | Dan's account id in this app, exact lower-case id |
+| `XERO_PILOT_BUSINESS_ID` | ERC's business id in this app (the id in the page address after `/t/`), exact lower-case id |
+| `XERO_PILOT_ORGANISATION_ID` | ERC's Xero organisation (tenant) id, exact lower-case id |
+| `XERO_PILOT_RELEASE` | `preview-uat` — last, and only on separate approval |
+
+A missing, malformed, upper-case, padded, all-zero or repeated id closes the pilot. Names are never matched: an organisation with the right name and another id is refused. The four existing Xero app settings and the registered callback are unchanged.
+
+## Checks On Every Pilot Step (Connect, Callback, Read)
+
+1. The request is to the exact preview host saved as the Xero callback (not the published site, a custom domain, a published-build preview or another preview); a browser `Origin`, when sent, must match.
+2. Pilot switch on, ordinary release off, three ids saved.
+3. The signed-in person and the business are exactly the allowlisted ids (one refusal that names neither).
+4. The database, as that person: active Owner/Admin with Commercial on (`finance_admin`).
+5. The database: current published notice and terms accepted by that person.
+6. Server code repeats 2–3 on its first line, and requires its storage, the request limits/audit (0118) and an unused ordinary connection.
+
+Callback: the state is pilot-marked, stored as a hash, single-use, and must have been started by the same person for the allowlisted business. Sign-in: only the allowlisted organisation is kept; any other ticked organisation is unlinked first; if the named one is missing, or the same Xero user had already linked another organisation to this app, everything granted is removed at Xero, the token revoked and nothing stored. Read: the stored sign-in must be this person's and for the organisation named now, or nothing is sent; every request carries only that organisation's id. Existing scopes, request metering, cooldown, daily budget, sealed tokens (pilot-only binding) and metadata-only audit are reused. **Disconnect** needs only check 4 and works with the pilot closed.
+
+## In The App
+
+**Settings → Xero → Restricted Pilot (Preview Only)**: Locked/Ready/Signed In, the list of what is still needed, **Connect Pilot To Xero**, **Read Invoices And Payments Now**, **Clear From Screen**, **Disconnect Pilot**. Away from a preview address the panel is absent.
+
+## Proposed Database Change (Not Applied)
+
+`docs/xero/proposed/xero_pilot_store.sql` (two additive tables, at most one sign-in, no grants or policies for users); undo: `docs/xero/rollback/xero_pilot_store_rollback.sql`. Needed because tokens must stay on the server between sign-in and a read, and must not use the tables the published site reads. Until approved and applied the pilot reports its storage as missing and refuses.
+
+## Coverage (Fixtures Only)
+
+- `src/lib/xero/pilot.test.ts`, `src/lib/xero-pilot.server.test.ts`: allowlist, switches, address, organisation pinning, callback, read, disconnect, isolation and AI exclusion, against a stand-in database and stand-in Xero.
+- `python3 tests/db/local/xero_pilot.py`: the proposed storage and its undo on a private throwaway database.
+- `python3 tests/browser/xero/pilot.py 1280` and `390`: the panel with every server answer mocked.
+
+Not covered: a real Xero sign-in or read; the real preview's own answer about its address (the check is fail-closed, so a mismatch leaves the pilot locked); the pilot storage on the live database (not applied).
+
+## Remaining Steps, In Order (Each Needs Dan's Own Decision)
+
+1. Hosting and Xero replies received and filed; terms, lawful basis, retention and incident decisions settled with qualified review.
+2. Decide that the real ERC organisation may be the first connection (the earlier plan said it must not be).
+3. Approve and apply the proposed storage change.
+4. Publish the notice and terms through the approved process; Dan accepts them in Settings → Xero.
+5. Save the three ids as server settings; confirm Dan is the person and ERC the business on the panel.
+6. Confirm in Xero that the app's callback is the preview address and no other organisation is linked to it.
+7. Separately approve and save `XERO_PILOT_RELEASE=preview-uat`.
+8. Dan connects, ticking only ERC; reads once; checks the audit and request counters; disconnects. Then remove the switch and review.

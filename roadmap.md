@@ -32,6 +32,11 @@
 - [ ] Waits on the hosting provider and Xero: written answers in docs/xero/hosting-evidence.md; whether a Demo Company test is allowed.
 - [ ] Not to be done without separate approval: adding `XERO_RELEASE`, any real Xero sign-in, publication.
 
+## Restricted Xero Pilot (Current Request)
+
+- [x] Dan-only, ERC-only, one pinned organisation, preview-only, nothing-stored pilot path built and switched off; panel in Settings > Xero; fixture, private-database and desktop/phone browser checks (docs/xero/pilot.md).
+- [ ] Waits on Dan: approve docs/xero/proposed/xero_pilot_store.sql; supply the three ids as server settings; hosting/Xero replies, final terms, policy publication and acceptance; separate decision to set `XERO_PILOT_RELEASE`.
+
 ## Emerald Rock Interior Artwork
 
 - [x] Exact supplied construction WebP in Home/My Day greeting only, identity- and palette-scoped; login, masthead and data panels unchanged.

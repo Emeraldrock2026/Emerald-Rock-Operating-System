@@ -4,3 +4,4 @@
 - Every call to Xero goes through `metered()` in `xero.server.ts`, so it is counted before it is sent; missing database controls refuse rather than run unmetered.
 - AI code never names Xero, cash or invoice sources (`riverSourceAllowed` in `domain/river/access.ts`), because Xero's terms forbid giving API data to models.
 - Audit lines carry codes and counts only; never log or store what Xero or the caller sent.
+- The restricted pilot lives only in `xero-pilot.*` and `xero/pilot.ts` (own switch, exact-id allowlist, own server-only tables); it stores no financial data and never touches the ordinary Xero tables, because preview and published share one backend.

@@ -20,7 +20,7 @@ import {
  */
 type Admin = SupabaseClient<Database>;
 const API = "https://api.xero.com/api.xro/2.0";
-const realFetch: Fetch = (url, init) => fetch(url, init);
+export const realFetch: Fetch = (url, init) => fetch(url, init);
 const env = () => process.env as Record<string, string | undefined>;
 const dbFail = (error: { message: string } | null) => { if (error) throw new XeroError("XERO_STORE_FAILED"); };
 
@@ -42,7 +42,7 @@ type Reply = { data: unknown; error: { message: string } | null };
 const CONTROL_CODES = ["XERO_BUSY", "XERO_COOLDOWN", "XERO_DAILY_BUDGET"] as const;
 
 /** Calls one control function. A refusal keeps its code; anything else (including a missing function) means the controls can't be relied on. */
-async function control(admin: Admin, fn: string, args: Record<string, unknown>): Promise<unknown> {
+export async function control(admin: Admin, fn: string, args: Record<string, unknown>): Promise<unknown> {
   let r: Reply;
   try { r = await (admin as unknown as { rpc(f: string, a: Record<string, unknown>): PromiseLike<Reply> }).rpc(fn, args); } catch { throw new XeroError("XERO_CONTROLS_MISSING"); }
   if (!r.error) return r.data;
@@ -52,7 +52,7 @@ async function control(admin: Admin, fn: string, args: Record<string, unknown>):
 
 export type XeroAuditAction = "connect_start" | "connect_complete" | "choose" | "refresh" | "disconnect";
 /** One audit line: who, which step, a short outcome code and how many calls were made. Never a name, id from Xero, amount or token. */
-async function audit(admin: Admin, tenantId: string, userId: string | null, action: XeroAuditAction, outcome: string, requests: number | null, strict: boolean): Promise<void> {
+export async function audit(admin: Admin, tenantId: string, userId: string | null, action: XeroAuditAction, outcome: string, requests: number | null, strict: boolean): Promise<void> {
   try { await control(admin, "xero_audit_write", { _tenant: tenantId, _actor: userId, _action: action, _outcome: /^[A-Z][A-Z0-9_]{1,39}$/.test(outcome) ? outcome : "XERO_FAILED", _requests: requests }); }
   catch (e) { if (strict) throw e; }
 }
@@ -63,7 +63,7 @@ interface Meter { fetcher: Fetch; used: () => number }
  * budget, a rate-limit pause or a lost lease does not allow is never sent. Without it (disconnect only) the call is
  * still counted when the controls exist, but never held back.
  */
-function metered(admin: Admin, tenantId: string, fetcher: Fetch, o: { lease: string | null; enforce: boolean; cap: number }): Meter {
+export function metered(admin: Admin, tenantId: string, fetcher: Fetch, o: { lease: string | null; enforce: boolean; cap: number }): Meter {
   let used = 0;
   const pace = fetcher === realFetch ? XERO_PACE_MS : 0;
   return {
@@ -81,7 +81,7 @@ function metered(admin: Admin, tenantId: string, fetcher: Fetch, o: { lease: str
 }
 
 /** After Xero says "too many requests", nothing more is sent for this business until the time it gave has passed. */
-async function noteRateLimit(admin: Admin, tenantId: string, e: unknown): Promise<void> {
+export async function noteRateLimit(admin: Admin, tenantId: string, e: unknown): Promise<void> {
   if (!(e instanceof XeroError) || e.code !== "XERO_RATE_LIMIT") return;
   try { await control(admin, "xero_note_rate_limit", { _tenant: tenantId, _retry_after: e.retryAfter }); } catch { /* the refusal itself is still returned */ }
 }
@@ -276,7 +276,7 @@ export async function disconnect(admin: Admin, tenantId: string, fetcher: Fetch 
 }
 
 /** One read-only page from Xero's accounting API. */
-async function getPage(fetcher: Fetch, token: string, xeroTenantId: string, path: string, key: string, page: number, modifiedSince: Date | null): Promise<unknown[]> {
+export async function getPage(fetcher: Fetch, token: string, xeroTenantId: string, path: string, key: string, page: number, modifiedSince: Date | null): Promise<unknown[]> {
   let res: Awaited<ReturnType<Fetch>>;
   try {
     res = await fetcher(`${API}/${path}${path.includes("?") ? "&" : "?"}page=${page}&pageSize=${XERO_PAGE_SIZE}`, { method: "GET", headers: {

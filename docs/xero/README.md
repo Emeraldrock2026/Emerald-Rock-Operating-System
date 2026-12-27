@@ -1,5 +1,7 @@
 # Xero Connection: Compliance Remediation (27/12/2026)
 
+> **Restricted pilot (27/12/2026):** a separate, Dan-only, preview-only, nothing-stored pilot path is built and switched off; see [pilot.md](pilot.md). It does not change or open the connection described below.
+
 Status: **code in preview; database controls applied to the shared database on 27/12/2026 as migration
 `0118_xero_compliance_controls` with Dan's approval (see "Applied" below).** No call was made to Xero, no release
 setting was added, nothing was published, and no client or financial data was read. The connection remains switched

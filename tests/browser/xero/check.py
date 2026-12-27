@@ -2,8 +2,9 @@
 Nothing reaches the app server, the database or Xero: server calls are answered here and any request to another host is stopped."""
 import asyncio,base64,json,re,sys
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]));sys.path.insert(0,str(Path(__file__).resolve().parent))
 from strict import Strict,T,isolated_context
+from ids import server_ids
 from playwright.async_api import async_playwright,expect
 W=int(sys.argv[1]) if len(sys.argv)>1 else 1280
 OUT=Path('/tmp/browser/xero');OUT.mkdir(parents=True,exist_ok=True)
@@ -17,8 +18,11 @@ def readiness(released=False,controls=False,published=False,accepted=False):
   'policy':{'version':'2026-12-27','status':'published' if published else 'draft','publishedInDatabase':published,'accepted':accepted}}
 # Server actions are addressed by an opaque id. The page's first call is always the readiness question; the callback's call
 # carries a code; any other id is the one action the scenario performs (named by the scenario).
+# The restricted pilot's own actions are recognised by address; here they are never answered, so its panel stays hidden.
+PILOT=server_ids('src/lib/xero-pilot.functions.ts')
 def fn_name(url,body,first,action):
  ident=url.split('/_serverFn/')[1].split('?')[0]
+ if ident in PILOT: return PILOT[ident]
  if '"code"' in body: return 'completeXero'
  if first.setdefault('id',ident)==ident: return 'xeroSetupState'
  return action or 'other'
@@ -57,13 +61,13 @@ async def main():
    await expect(terms.get_by_role('checkbox')).to_have_count(0)
    await expect(page.get_by_role('button',name='Record My Acceptance')).to_have_count(0)
    await terms.get_by_text('Read The Draft (Version 2026-12-27)').click()
-   await expect(terms.get_by_text('operated by Emerald Rock Consultancy Ltd',exact=False)).to_be_visible()
+   await expect(terms.get_by_text('operated by EMERALD ROCK CONSULTANCY LIMITED',exact=False)).to_be_visible()
    await expect(terms.get_by_text('never given to River',exact=False)).to_be_visible()
-   await expect(terms.get_by_text('[Operational contact email to be confirmed.]',exact=False)).to_be_visible()
+   await expect(terms.get_by_text('[Lawful basis, controller/processor allocation',exact=False)).to_be_visible()
    passed('the draft wording is readable under a Not In Force banner, with no way to accept it')
    await no_overflow(page)
-   assert [c[0] for c in calls]==['xeroSetupState'] and not outside,(calls,outside)
-   passed('only the readiness question was asked of the server; nothing went to Xero; no sideways scroll')
+   assert [c[0] for c in calls]==['xeroSetupState','xeroPilotState'] and not outside,(calls,outside)
+   passed('only the two readiness questions were asked of the server; nothing went to Xero; no sideways scroll')
    await page.screenshot(path=str(OUT/f'default-{W}.png'))
   except Exception:
    print(await page.locator('body').aria_snapshot());raise
