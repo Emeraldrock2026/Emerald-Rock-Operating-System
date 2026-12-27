@@ -72,7 +72,7 @@ async def in_view(page,loc):
 async def no_sideways_scroll(page):
     wide=await page.evaluate('document.documentElement.scrollWidth - window.innerWidth'); assert wide<=1,f'page is {wide}px wider than the screen'
 def clean(world):
-    writes=[c for c in world.calls if c[0] not in ('serverfn','river_access')]
+    writes=[c for c in world.calls if c[0] not in ('serverfn','river_access','plansure_status')]
     assert world.report() and not writes,(world.refused,world.forwarded,writes)
 async def fail(page,errs):
     print('FAILED at',page.url,errs); print(await page.locator('body').aria_snapshot()); await page.screenshot(path=str(OUT/f'failure-{W}.png'))

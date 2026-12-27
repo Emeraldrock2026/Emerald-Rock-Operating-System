@@ -74,7 +74,7 @@ async def pair(browser):
         link=nav.get_by_role('link',name='PlanSure',exact=True); await expect(link).to_be_visible(); await link.hover(trial=True); await link.click()
         await expect(page.get_by_role('heading',name='No check has been run in this session',exact=True)).to_be_visible()
         await expect(page.get_by_text('Earlier checks are not kept, so there is no history to show here.',exact=False)).to_be_visible()
-        await expect(page.get_by_text('For an Asta or Microsoft Project programme, export a Primavera P6 .xer file from your planning tool if it offers one, and choose that file.',exact=False)).to_be_visible()
+        await expect(page.get_by_text('The PlanSure reader for Asta and Microsoft Project files is built and checked against sample files, but it is not available here yet, so those files are refused rather than sent or converted.',exact=False)).to_be_visible()
         passed('menu opens the standalone checker; it says plainly that no history is kept and what to do with an Asta or Microsoft Project file')
         # The defective programme.
         result=await run(page,'badXer','zz-bad.xer','16 activities · 21 relationships')
@@ -151,14 +151,14 @@ async def intake(browser):
         await expect(result.get_by_text('confirmed by you',exact=False)).to_be_visible()
         passed('an XER with no data date is not scored until one is confirmed, and the result says who supplied it')
         # Unusable files: each is refused in plain words and the earlier result is removed, never left to look current.
-        for name,body,words in [('cut.xer',FX['goodXer'][:900].encode(),'Nothing was assessed'),('renamed.xer',b'PK\x03\x04 not a programme','Nothing was assessed'),('empty.xer',b'','This file is empty.'),('notes.pdf',b'%PDF-1.4','Choose a Primavera P6 .xer export or a normalised .json programme'),
+        for name,body,words in [('cut.xer',FX['goodXer'][:900].encode(),'Nothing was assessed'),('renamed.xer',b'PK\x03\x04 not a programme','Nothing was assessed'),('empty.xer',b'','This file is empty.'),('notes.pdf',b'%PDF-1.4','Choose a Primavera P6 .xer export, an Asta .pp file, a Microsoft Project .mpp file or a normalised .json programme'),
                                 ('zz-programme.pp',b'ASTA','export it from your planning tool as a Primavera P6 .xer file'),('zz-programme.mpp',b'MSP',"can't be read here yet"),('zz-programme.xml',b'<Project/>','Nothing was read or converted')]:
             await current.set_input_files({'name':name,'mimeType':'application/octet-stream','buffer':body})
             await expect(page.get_by_role('alert').filter(has_text=words)).to_be_visible()
             await expect(result).to_have_count(0)
             await page.get_by_role('button',name='Run Check',exact=True).click()
             await expect(result).to_have_count(0)
-        alert=page.get_by_role('alert').filter(has_text="can't be read here yet"); box=await alert.bounding_box()
+        alert=page.get_by_role('alert').filter(has_text="XML programme files"); box=await alert.bounding_box()
         assert box and box['x']>=0 and box['x']+box['width']<=W+1,box
         await page.screenshot(path=str(OUT/f'unsupported-{W}.png'))
         assert not errs,errs; assert w.report()

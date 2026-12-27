@@ -19,7 +19,7 @@ export function readerConfig(env: Env): ReaderConfig | null {
 }
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
-const MAX_ANSWER_BYTES = 32 * 1024 * 1024;
+const MAX_ANSWER_BYTES = 8 * 1024 * 1024;
 const both = (a: AbortSignal, b?: AbortSignal): AbortSignal => (b ? AbortSignal.any([a, b]) : a);
 
 /** Asks the reader what it is. Anything but the validated versions with isolation in place leaves native files refused. */
@@ -48,8 +48,19 @@ export async function readNativeFile(cfg: ReaderConfig, format: NativeFormat, by
     if (r.status >= 300 && r.status < 400) return { ok: false, code: "unreachable" };
     const declared = Number(r.headers.get("content-length") ?? "0");
     if (declared > MAX_ANSWER_BYTES) return { ok: false, code: "too_many" };
-    const text = await r.text();
-    if (text.length > MAX_ANSWER_BYTES) return { ok: false, code: "too_many" };
+    if (!r.body) return { ok: false, code: "bad_answer" };
+    const stream = r.body.getReader(), decoder = new TextDecoder();
+    let received = 0, text = "";
+    try {
+      for (;;) {
+        const chunk = await stream.read();
+        if (chunk.done) break;
+        received += chunk.value.byteLength;
+        if (received > MAX_ANSWER_BYTES) { await stream.cancel(); return { ok: false, code: "too_many" }; }
+        text += decoder.decode(chunk.value, { stream: true });
+      }
+      text += decoder.decode();
+    } finally { stream.releaseLock(); }
     const j: unknown = JSON.parse(text);
     if (typeof j !== "object" || j === null) return { ok: false, code: "bad_answer" };
     const o = j as Record<string, unknown>;

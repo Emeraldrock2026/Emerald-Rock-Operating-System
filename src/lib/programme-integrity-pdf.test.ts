@@ -74,3 +74,23 @@ describe("PlanSure programme integrity PDF report", () => {
     expect(t).toContain("Synthetic -> programme");
   }, 60_000);
 });
+
+it("prints PlanSure branding and exact native-file evidence without claiming a browser-only read", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { resolve } = await import("node:path");
+  const { default: native } = await import("./domain/programme-integrity/fixtures/reader-mpp14duration.json");
+  const { loadNativeSource } = await import("./domain/programme-integrity/session");
+  const bytes = new Uint8Array(readFileSync(resolve(process.cwd(), "tools/programme-integrity-worker/fixtures/mpp14duration.mpp")));
+  const loaded = await loadNativeSource("Duration Evidence.mpp", bytes, JSON.stringify(native));
+  if (loaded.state !== "ready") throw Error("not ready");
+  const result = runSessionAssessment({ current: loaded, confirmedDataDate: "2009-03-25T08:00", profile: {}, context, now });
+  const pdf = await buildIntegrityPdf(input({ result, labels: labelsOf(loaded) }));
+  const text = pdf.text.join("\n");
+  expect(text).toContain("PlanSure — Programme Integrity Assessment");
+  expect(text).toContain("Microsoft Project .mpp, read by the PlanSure reader");
+  expect(text).toContain(native.source.sha256);
+  expect(text).toContain("5 activity durations are in elapsed or percentage units");
+  expect(text).not.toContain("programme file was not uploaded");
+  expect(text).toContain("Critical Path Length Index");
+  expect(result.report.checks.find((c) => c.id === "cpli")?.status).toBe("notAssessed");
+});

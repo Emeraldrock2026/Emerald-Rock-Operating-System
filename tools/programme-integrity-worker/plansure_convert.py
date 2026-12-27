@@ -107,6 +107,8 @@ def convert(path: pathlib.Path, declared: str, tmp: pathlib.Path) -> dict:
     if len(projects) > 1:
         raise Refused("multiple_projects")
     project = projects[0]
+    if list(project.getIgnoredErrors()):
+        raise Refused("damaged")  # MPXJ recovered from an error: never quietly assess incomplete data.
     props = project.getProjectProperties()
     file_type = str(props.getFileType()) if props.getFileType() is not None else ""
     if file_type.lower() != actual:
@@ -182,8 +184,8 @@ def convert(path: pathlib.Path, declared: str, tmp: pathlib.Path) -> dict:
         cs = [v for v in (en(t.getConstraintType()), en(t.getSecondaryConstraintType())) if v is not None]
         if any(v in HARD for v in cs):
             hard = True
-        elif all(v in SOFT for v in cs):
-            hard = False  # includes "no constraint recorded"
+        elif cs and all(v in SOFT for v in cs):
+            hard = False  # an explicitly mapped soft constraint
         else:
             hard = None
             note("constraintTypes", {"activity": code, "type": " / ".join(cs)})
@@ -215,7 +217,7 @@ def convert(path: pathlib.Path, declared: str, tmp: pathlib.Path) -> dict:
             if rt is None:
                 note("relationshipTypes", {"from": pred, "to": key})
             relationships.append({"from": pred or "UNRESOLVED", "to": key, "type": rt,
-                                  "lagHours": 0.0 if lag is None or float(lag.getDuration()) == 0 else hours(lag, props, "lags", code)})
+                                  "lagHours": None if lag is None else 0.0 if float(lag.getDuration()) == 0 else hours(lag, props, "lags", code)})
     if not activities:
         raise Refused("no_activities")
     if len(activities) > MAX_ACTIVITIES or len(relationships) > MAX_RELATIONSHIPS:
@@ -248,6 +250,7 @@ def convert(path: pathlib.Path, declared: str, tmp: pathlib.Path) -> dict:
         if held != work or file_counts["links"] != len(relationships):
             warnings.append(f"Not everything in this file was read. The file holds {held} tasks and milestones and {file_counts['links']} links across all its charts; {work} tasks and milestones and {len(relationships)} links were read from the main programme chart. The rest (other charts, libraries or displaced items) is not part of this check.")
         warnings.append("Asta-specific features are not distinguished: buffer and critical chain tasks, separate start and end lags on one link, and link categories.")
+        warnings.append("Relationship-dependent checks are Not assessed: the complete chart scope and Asta-specific link semantics have not been validated. This assessment is provisional, not a complete programme assessment.")
 
     title = s(props.getProjectTitle(), 300) or s(props.getName(), 300)
     cal_ids = [str(c.getUniqueID()) for c in project.getCalendars() if c is not None and c.getUniqueID() is not None][:10000]
@@ -259,7 +262,7 @@ def convert(path: pathlib.Path, declared: str, tmp: pathlib.Path) -> dict:
                       "unsupported": {k: v["count"] for k, v in unsupported.items()}},
         "programme": {"name": title.strip() if title and title.strip() else None, "sourceFormat": actual, "dataDate": s(props.getStatusDate()),
                       "activities": activities, "relationships": relationships, "calendarIds": cal_ids,
-                      "capabilities": {"relationships": True, "actualDates": True, "calendar": True, "wbs": has_wbs, "resources": True},
+                      "capabilities": {"relationships": actual != "pp" and "insertedProjects" not in unsupported, "actualDates": True, "calendar": True, "wbs": has_wbs, "resources": True},
                       "warnings": warnings},
     }
 

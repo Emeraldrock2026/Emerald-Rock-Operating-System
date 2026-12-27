@@ -71,5 +71,8 @@ export const readNativeProgramme = createServerFn({ method: "POST" })
     let raw: unknown;
     try { raw = JSON.parse(r.json); } catch { return { ok: false, code: "bad_answer" }; }
     if (!checkNativeAnswer(raw, { format: data.format, sha256: await sha256Hex(bytes), sizeBytes: bytes.length })) return { ok: false, code: "bad_answer" };
+    // Permission can be revoked while a file is being read. Discard the answer if access changed in the meantime.
+    if (signal?.aborted) return { ok: false, code: "cancelled" };
+    if (!(await mayReadNative(reads(context.supabase as unknown as CallerClient, context.userId), data.tenantId, data.projectId))) return { ok: false, code: "no_access" };
     return { ok: true, answer: r.json };
   });

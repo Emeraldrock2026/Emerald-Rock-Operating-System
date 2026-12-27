@@ -6,5 +6,13 @@
 - [x] Leave and River owner-control migrations applied (0116, 0117) and Dan recorded as verified owner of Emerald Rock Consultancy, 27/12/2026.
 - [x] GOV.UK England/Wales holidays 2026–2029 imported and 25-day January policy saved for Emerald Rock Consultancy; no allowances or grants written.
 - [ ] Dan to confirm the signed-in checks in preview (holidays listed, Part Of Day offered, River/Control Centre owner-only).
-- [ ] River AI: waiting on Dan's numeric monthly credit budget, his review of docs/river/proposed/river_call_ledger.sql, and a project AI usage limit he creates in Workspace settings; provider OFF until then.
+- [ ] River AI (outside PlanSure): Dan separately approves £20/month only with a verified enforceable cap; ledger approval, genuine cost-ceiling verification and usage-limit setup remain outstanding. Do not convert pounds to assumed credits; provider OFF during PlanSure work.
 - [ ] Publish to the existing audience once Dan confirms the signed-in checks (approved in principle 27/12/2026; no audience change).
+
+## PlanSure (Current Request)
+
+- [x] Rename visible checker and reports without changing URLs or identifiers.
+- [x] Implement isolated MPXJ reader with genuine PP/MPP local checks and fail-closed authenticated adapter.
+- [x] Finish native browser/error/cancellation journeys, regression suite and production build (234 browser checks, 1,158 rules).
+- [x] Record verification, licences, deployment prerequisites and known coverage limits (66 native reader checks; 15 format/engine/PDF checks).
+- [ ] Dan confirmed no approved host; native upload activation awaits a hosting proposal and separate hosting/deployment approval and connected runtime verification; no live files or deployment in this request.

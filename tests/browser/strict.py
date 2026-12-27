@@ -1,7 +1,7 @@
 """Fully mocked page checks: every data request the browser makes is answered here from made-up records.
 The handler is installed before the first navigation. Nothing is forwarded to the database: an unmocked read is answered
 empty and listed, an unmocked save is refused and listed, and server functions are stopped. Sign-in is synthetic too. Only the app's own pages and code from the local dev server go through. Uses a made-up business id."""
-import json, re, uuid, base64, time
+import json, re, uuid, base64, time, inspect
 from urllib.parse import urlparse, parse_qs
 B="http://localhost:8080"
 DRAFT="/_port_8001"
@@ -81,7 +81,9 @@ class Strict:
                     done=lambda v: route.fulfill(status=200, content_type="application/json", body=json.dumps({"result":v,"error":None,"context":{}}))
                     if 'name="file"' in raw:
                         s.calls.append(("plansure_read",raw))
-                        return await done(s.plansure_read(raw) if s.plansure_read else {"ok":False,"code":"not_configured"})
+                        value=s.plansure_read(raw) if s.plansure_read else {"ok":False,"code":"not_configured"}
+                        if inspect.isawaitable(value): value=await value
+                        return await done(value)
                     if '"tenantId"' in raw and '"messages"' not in raw:
                         s.calls.append(("plansure_status",raw)); return await done({"state":s.plansure_state})
                 # A check may supply a stand-in for the server side; otherwise the call is stopped. Either way nothing reaches the server.

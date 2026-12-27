@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_PROFILE, isScheduleDate } from "@/lib/domain/programme-integrity/integrity";
 import { buildProfile, emptyProfileForm, THRESHOLD_FIELDS, type ProfileForm } from "@/lib/domain/programme-integrity/presentation";
-import { fileFormat, IntegrityInputError, MAX_FILE_BYTES, riverContext, PERSISTENCE_AVAILABLE, SUPPORTED_FORMATS, UNAVAILABLE_FORMATS, type LoadedSource, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
+import { fileFormat, IntegrityInputError, MAX_NATIVE_BYTES, MAX_FILE_BYTES, riverContext, PERSISTENCE_AVAILABLE, SUPPORTED_FORMATS, UNAVAILABLE_FORMATS, type LoadedSource, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
 import { integrityJob } from "@/lib/programme-integrity-jobs";
 import type { CheckStatus, ContractMilestone } from "@/lib/domain/programme-integrity/types";
 import type { ReviewEntry } from "@/lib/domain/programme-integrity/contract-review";
@@ -73,10 +73,12 @@ function useSlot(onChange: () => void, reader: NativeReader) {
   };
   return {
     slot,
+    nativeReady: reader.state === "ready",
     pick: async (file: File | undefined) => {
       if (!file) { run.current++; active.current?.(); setSlot(EMPTY); onChange(); return; }
       // Size is checked before the file is read into memory.
       if (file.size > MAX_FILE_BYTES) { run.current++; active.current?.(); setSlot({ ...EMPTY, error: "This file is larger than 50 MB, which is the limit for a programme check." }); onChange(); return; }
+      if (isNativeFormat(fileFormat(file.name)) && file.size > MAX_NATIVE_BYTES) { run.current++; active.current?.(); fail("This file is larger than 20 MB, which is the limit for Asta and Microsoft Project files. Nothing was sent or read."); return; }
       const mine = ++run.current; active.current?.();
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
@@ -98,7 +100,7 @@ function FileSlot({ id, label, hint, s }: { id: string; label: string; hint: str
     <div className="min-w-0 space-y-2">
       <Label htmlFor={id} className="font-semibold">{label}</Label>
       <p className="text-xs text-muted-foreground">{hint}</p>
-      <Input id={id} type="file" accept=".xer,.json,.pp,.mpp" className="h-11 cursor-pointer" aria-describedby={`${id}-state`} onChange={(e) => void s.pick(e.target.files?.[0])} />
+      <Input id={id} type="file" accept={s.nativeReady ? ".xer,.json,.pp,.mpp" : ".xer,.json"} className="h-11 cursor-pointer" aria-describedby={`${id}-state`} onChange={(e) => void s.pick(e.target.files?.[0])} />
       <div id={`${id}-state`} aria-live="polite" className="space-y-2 text-sm">
         {slot.busy ? <p className="text-muted-foreground">Reading the file…</p> : null}
         {slot.pending ? (
@@ -186,6 +188,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
     if (running) return;
     setError(null);
     if (!ready) return setError(restored ? "Choose the current programme file again to run a new check. The file itself is not kept, only the result below." : "Choose the current programme file first.");
+    if (baseline.slot.pending) return setError("Read the chosen baseline or select Don't Send and clear it before running the check.");
     if (baseline.slot.error) return setError("The baseline file couldn't be read. Choose a valid baseline or clear that file before running the check.");
     if (baseline.slot.loaded && !base) return setError("Choose which project in the baseline file to use, or remove the baseline.");
     if (base && !sameProgramme) return setError("Confirm that the baseline file is the accepted baseline for this same programme, or remove it.");

@@ -1,0 +1,104 @@
+# PlanSure focused release — 27/12/2026
+
+## Scope and compatibility
+
+PlanSure is the existing native Programme Integrity Checker in Emerald Rock OS, not a new project or renamed database module.
+Menu/masthead/mobile navigation, checker page/sections, project programme action, report/PDF heading and downloaded PDF/CSV/JSON names
+now use exact **PlanSure** casing. Report title: **PlanSure — Programme Integrity Assessment**. URLs remain `/t/$tenantId/integrity`,
+old `/t/$tenantId/projects/integrity` redirects and `?project=<id>` links. Internal engine/module/permission names stay unchanged.
+
+The deterministic engine/source-package regression fixtures, revision comparison, tab-only session privacy, existing project/module gates
+and explicit bounded Ask River handoff remain. No leave/River schema or live settings were changed. River remains off. Dan's separately
+approved £20/month is not a credit conversion or permission to activate it in this work.
+
+## Native files: factual outcome
+
+Genuine `.pp` and `.mpp` bytes were successfully read by MPXJ 16.10.0 in a **local isolated Linux process**, then passed through strict
+normalisation, the existing deterministic engine and PlanSure PDF/CSV evidence. This is real parsing, not filename sniffing alone, an
+XER-export workaround, simulated output or AI inference. Content identification is followed by format-specific MPXJ `AstaFileReader`
+and `MPPReader`; UniversalProjectReader was deliberately not used because it accepts other formats (including XML) by content.
+
+**Not connected or enabled:** Java cannot run inside the app's Cloudflare workerd host. A separate authenticated Linux parser service,
+reproducible image recipe and authenticated app adapter are built. No Docker runtime was available here, so the image recipe is not
+validated. Dan confirmed no approved private Linux host; no host was provisioned/deployed, secrets set or customer files transferred. The app refuses native formats while
+unavailable; the file picker enables them only after the validated reader's authenticated health response. This release does not claim
+live native-format support until the chosen host and full connection are verified.
+
+## Coverage, supported versions and limitations
+
+| Evidence | Actual result | Limits |
+| --- | --- | --- |
+| Genuine MPP layout 9, 12, 14 test files from MPXJ LGPL test suite | Each read: 6 activities (1 summary, 5 tasks), 4 links FS/SS/FF/SF; SS + 1 day becomes 8 working hours; source dates, calendars, float preserved | These are saved layouts, not proof of every Microsoft Project version. Docs list Project 98–2019; 98 and actual latest 2016/2019/2021/365 saves not tested |
+| MPP duration test | minute/hour/day/week/month → 1/60, 1, 8, 40, 160 working hours; five elapsed-unit tasks remain unknown | Duration/float checks needing those values are Not assessed, not zero |
+| MPP task test | source milestone flag retained despite 40-hour duration; Must Start On hard constraint, 45% in progress with actual start | No invented actual finish or corrected milestone flag |
+| MPP null task test | 3 blank rows excluded and counted; 3 summaries, 3 tasks; 7.5-hour day gives 75 hours for 10 days | Microsoft Unique IDs, not movable row IDs, drive comparison |
+| MPP inserted projects | two external project references flagged; no paths followed | Relationship-dependent checks withheld/provisional; no fetching/merging external project files |
+| Genuine Asta PP SQLite application version 170101 sample | Main chart: 8 activities (2 summaries, 6 tasks), 3 FS links, 16 calendars; data date 17/06/2026; duration, status, mandatory constraint preserved | File's independent inventory: 26 tasks + 2 milestones, 10 summaries, 18 links. Other charts/displaced items are not assessed. Exact omitted counts printed; relationship-dependent checks Not assessed and report provisional |
+| Asta float/critical chain | no float delivered by reader → unknown, no critical flag invented | Asta buffer/critical-chain types, two-ended/max lags, categories not fully mapped or assessed |
+| Critical path test and CPLI | Not assessed for every format | No scheduler/reschedule evidence exists; a file cannot inject it |
+| MSPDI XML and P6 PMXML | not added (optional scope) | No secure schema identification/equivalence fixtures; rejected unopened |
+
+Older Asta text-layout PP and encrypted PP are not validated and are refused. MPXJ docs say encrypted/password-protected PP unsupported.
+Older PP may not be reliably distinguishable from encrypted/corrupt PP; the message explicitly names all three possibilities.
+The public PP sample has no redistribution licence and was not committed. Public MPP files and their hashes/provenance/licence are in
+`tools/programme-integrity-worker/fixtures/`. No live/client files were used.
+
+## Security and privacy
+
+- Request authenticated by the existing server middleware. Current active member, active business, Projects+Programmes and named
+  project assignment/module are checked using the caller's restricted database client before file bytes are read and before an answer
+  is returned. Another tenant's/project's ID is not sufficient. Errors refuse, never widen access; no grants or privileged reads.
+- Native transfer requires a separate explicit Send And Read action. XER/JSON remain browser-only. Filename stays in browser; parser
+  sees generated name, format and bytes only. Consent is checked server-side. No raw programme ever goes to River.
+- Service authenticated with long server-only token; fixed configured HTTPS destination, no redirects or caller-supplied URL/path.
+- Parser child runs in an empty network namespace locally; production needs verified namespace isolation or enforced platform egress
+  denial. Operator `platform` attestation is not itself a firewall. Prove the host before activation; never trust a health flag as a security audit.
+- 20 MiB native input (XER/JSON 50 MiB); 100k activities/500k links; two parsing slots per service; 60s wall/90s CPU; 512 MiB JVM heap;
+  8 MiB streamed app response. Production host memory/CPU/process limits mandatory. Oversize/refused/malformed/encrypted inputs get no score.
+- Separate generated private temporary folder per request, deleted after completion/failure/timeout; killed process group on timeout.
+  Cancellation discards the app answer immediately; remote process may finish within 60s then cleans up. No immediate remote cancellation claim.
+- No XML reader, arbitrary path, archive extraction or URL input; XXE/SSRF/zip-bomb payloads cannot reach such paths. Malformed/truncated
+  file refusals checked. MPXJ recovered/ignored errors reject the import rather than silently losing rows.
+- No file-content/name logging; Java output discarded, operational logs only numeric request/size/time, format and outcome. No persistence,
+  storage rows, background retention, new migrations or database writes. Both app and browser verify original byte SHA-256/size/format and
+  exact pinned parser versions. Normalized values copied field by field; unsupported values null/absent, never fabricated zeros.
+
+## Verification
+
+Detailed counts are recorded after the final runs below. Tests use synthetic public files or intercepted requests only.
+
+- Full rules: 1,158 passed across 104 test files (including native source/gate/format/refusal/unit/coverage and PDF evidence checks).
+- Private parser HTTP/format/security/limits tests: 66 passed, 0 failed, with genuine PP and MPP. Without PP supplied: 52 passed, 14 NOT RUN.
+- Real format → strict normalization → deterministic engine → branded PDF/CSV: 15 passed, 0 failed (genuine PP/MPP, no network).
+- Production Vite build passed. Latest platform build/typecheck entries are clean.
+- Independent read-only review: clean, 0 critical/high.
+- Desktop 1280×1800 / mobile 390×1800: **234 passed, 0 failed** (117 per width): native consent/read/error/cancel/PDF 9; existing integrity
+  33; XER good/bad release/PDF 7; River return/privacy 7; River mocked flow 25; prior leave/River release controls 15; People invitations 7;
+  Project Register 14. Every request intercepted; no live database, parser host or AI call. Stale help-text/button assertions were corrected
+  to the actual renamed source and all affected journeys rerun; no known failed check remains.
+- Native screenshots and real downloaded PDF text checked; source hash, exact imported evidence, PlanSure title and filenames retained.
+- Raw unsigned endpoint requests were blocked with HTTP 403 by the server's origin policy; this is not claimed as exercising authenticated
+  handler/RLS integration. Server gate rules were tested with synthetic reads. Real signed-in deployment and RLS integration remain gated.
+- The image build, deployed runtime/TLS/egress/memory bounds and actual current-authoring-version files have not been verified. The app
+  connection is deliberately not activated. Local parser runs and mocked browser tests are not production hosting verification.
+
+## Deployment approval and rollback
+
+Read `tools/programme-integrity-worker/README.md` for the complete build/deployment contract. Separate approval must name a dedicated Linux
+host/destination and any hosting cost; establish TLS/token, no-outbound sandbox and resource limits, build/test the pinned image and prove
+full authenticated native-read/cleanup/access-loss journeys there. Only then set the two server secrets and consider separately approved
+publication to the unchanged audience/domain. No deployment, spend or publication occurred in this build.
+
+Disable by removing the reader connection/secrets and stopping the service. XER/JSON continue working; no data/schema rollback needed.
+A normal code rollback preserves old URLs. Do not roll back prior leave/River migrations.
+
+## Changed areas
+
+- Existing app: navigation/masthead/integrity route/project action; checker/result/export/PDF wording and filenames; browser-only worker
+  dispatch for hash-validated native answers. No route/identifier changes.
+- `src/lib/domain/programme-integrity/native.ts` and tests; `session.ts` strict native copy path; original scoring unchanged.
+- `src/lib/plansure-reader.server.ts` / `.functions.ts` and tests: access, consent, fixed HTTPS adapter, limits/hash checks, revocation.
+- `tools/programme-integrity-worker/`: reader/wrapper, pinned container/wheels, notices/provenance/public MPP fixtures, isolated tests.
+- Relevant browser mock/journey tests; format/PDF equivalence checks; docs/memory/architecture notes. Generated files and migration history untouched.
+
+Final code is saved on main; the closing reply records the exact commit. Starting release was `4bede56`; `895c4fa` is the intermediate PlanSure checkpoint.
