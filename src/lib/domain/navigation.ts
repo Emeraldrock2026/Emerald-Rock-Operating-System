@@ -80,7 +80,7 @@ export type TabPath = NavPath | SettingsPath | "/t/$tenantId/forums" | "/t/$tena
   | "/t/$tenantId/people/absence" | "/t/$tenantId/people/training" | "/t/$tenantId/people/onboarding" | "/t/$tenantId/people/performance" | "/t/$tenantId/people/documents";
 export interface TabEntry { label: string; to: TabPath }
 /** What only the database knows about this person: line-manager duties and which team pages have anything for them. */
-export interface TabFlags { hasExports?: boolean; approver?: boolean; training?: boolean; starters?: boolean }
+export interface TabFlags { teamReports?: boolean; hasExports?: boolean; approver?: boolean; training?: boolean; starters?: boolean }
 
 /** The tabs of an area: only pages that exist, are switched on and are permitted. Never a placeholder. */
 export function areaTabs(area: Area, access: MembershipContext | null, flags: TabFlags = {}): TabEntry[] {
@@ -94,7 +94,7 @@ export function areaTabs(area: Area, access: MembershipContext | null, flags: Ta
     if (can(access, "allocations.view_own")) out.push({ label: can(access, "allocations.view_all") ? "Planner" : "My Plan", to: "/t/$tenantId/planner" });
     if (canSeeTeam(access)) out.push({ label: "Team Workload", to: "/t/$tenantId/team" });
     // A line manager who does not manage the plan gets the read-only view of their own reports only.
-    else if (flags.approver && active) out.push({ label: "My Team", to: "/t/$tenantId/team" });
+    else if (flags.teamReports && active) out.push({ label: "My Team", to: "/t/$tenantId/team" });
     if (can(access, "time.own")) out.push({ label: "Timesheets", to: "/t/$tenantId/time" });
     if (flags.hasExports && !canSeeBusiness(access)) out.push({ label: "Exports", to: "/t/$tenantId/exports" });
   } else if (area === "people" && active) {

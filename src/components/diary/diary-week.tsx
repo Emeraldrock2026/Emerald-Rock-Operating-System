@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useWide } from "@/hooks/use-wide";
 import { friendlyError } from "@/lib/db-errors";
 import { clearWhereabouts, setWhereabouts } from "@/lib/diary-data";
-import { clearDayHours, diaryPlanKey, diaryPlanQuery, readDayHours, removeBlock, saveBlock, saveDayHours, type BlockDraft } from "@/lib/diary-plan-data";
+import { clearDayHours, copyDayHours, diaryPlanKey, diaryPlanQuery, readDayHours, removeBlock, saveBlock, saveDayHours, type BlockDraft } from "@/lib/diary-plan-data";
 import { addDays, formatDateGB, startOfWeek, weekDates, type DateOnly } from "@/lib/domain/dates";
 import {
   carryForward, DAY_END, DAY_START, hoursLabel, lunchLabel, SIGN_IN_NOTE, signInTime, SLOT, SLOT_WORDS, slotRange, slotState, SLOTS, timeLabel,
@@ -95,8 +95,8 @@ export function DiaryWeek(props: {
   const copyLast = useMutation({
     mutationFn: async () => {
       const r = carryForward(await readDayHours(tenantId, employeeId, addDays(monday, -7), addDays(monday, -1)), days, (d) => hoursBy.has(d));
-      await saveDayHours(tenantId, employeeId, r.fill);
-      return { copied: r.fill.length, kept: r.kept };
+      const copied = await copyDayHours(tenantId, employeeId, r.fill);
+      return { copied, kept: r.kept + r.fill.length - copied };
     },
     onSuccess: (r) => {
       const kept = r.kept ? ` ${r.kept} ${r.kept === 1 ? "day already had hours and was" : "days already had hours and were"} left as ${r.kept === 1 ? "it is" : "they are"}.` : "";

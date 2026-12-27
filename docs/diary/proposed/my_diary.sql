@@ -119,7 +119,8 @@ create table public.os_sign_ins (
   primary key (tenant_id, employee_id, day),
   foreign key (tenant_id, employee_id) references public.employees(tenant_id, id) on delete cascade
 );
-comment on table public.os_sign_ins is 'The first time a person signed in to the OS on a day (business local date). Taken from the sign-in time inside the verified session, never typed or guessed. Not attendance.';
+create index os_sign_ins_tenant_day_idx on public.os_sign_ins (tenant_id, day);
+comment on table public.os_sign_ins is 'The first time a person signed in to the OS on a day (UK date). Taken from the sign-in time inside the verified session, never typed or guessed. Not attendance.';
 
 revoke all on public.os_sign_ins from anon, public, authenticated;
 grant select on public.os_sign_ins to authenticated;
@@ -131,7 +132,7 @@ create policy "People read their own first sign-ins" on public.os_sign_ins for s
 -- Records the caller's sign-in time for every business where they are an active member linked to an active person.
 -- The time is the moment of authentication carried inside the verified session (its "amr" entry), which does not move when
 -- the page is reloaded or the session is refreshed, so calling this again changes nothing. No sign-in time, or one older
--- than a day, records nothing: there is no backfill and the current time is never used as a stand-in.
+-- than two minutes, records nothing: there is no backfill and the current time is never used as a stand-in.
 create or replace function public.record_os_sign_in() returns integer
 language plpgsql security definer set search_path to 'public' as $function$
 declare v_claims jsonb; v_epoch numeric; v_at timestamptz; v_count integer := 0;
@@ -141,17 +142,17 @@ begin
     v_claims := nullif(current_setting('request.jwt.claims', true), '')::jsonb;
     select min((a->>'timestamp')::numeric) into v_epoch
     from jsonb_array_elements(case when jsonb_typeof(v_claims->'amr') = 'array' then v_claims->'amr' else '[]'::jsonb end) a
-    where jsonb_typeof(a) = 'object' and coalesce(a->>'method', '') <> 'token_refresh' and (a->>'timestamp') ~ '^[0-9]{9,11}$';
+    where jsonb_typeof(a) = 'object' and coalesce(a->>'method', '') in ('password','oauth','otp','magiclink','sso/saml','sso') and (a->>'timestamp') ~ '^[0-9]{9,11}$';
   exception when others then
     return 0;
   end;
   if v_epoch is null then return 0; end if;
   v_at := to_timestamp(v_epoch);
-  if v_at > now() + interval '2 minutes' or v_at < now() - interval '24 hours' then return 0; end if;
+  if v_at > now() + interval '2 minutes' or v_at < now() - interval '2 minutes' then return 0; end if;
 
   insert into public.os_sign_ins (tenant_id, employee_id, day, first_at)
   select m.tenant_id, e.id,
-    (v_at at time zone case when exists (select 1 from pg_timezone_names z where z.name = t.timezone) then t.timezone else 'Europe/London' end)::date,
+    (v_at at time zone 'Europe/London')::date,
     v_at
   from public.tenant_memberships m
   join public.tenants t on t.id = m.tenant_id and t.status = 'active'

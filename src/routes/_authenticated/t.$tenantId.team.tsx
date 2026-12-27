@@ -18,6 +18,7 @@ import { isDateOnly, startOfWeek, todayIn, type DateOnly } from "@/lib/domain/da
 import { canSeeTeam } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
 import { dayLabelGB } from "@/lib/domain/home";
+import { teamDaysQuery } from "@/lib/diary-plan-data";
 import { teamWeek, type TeamRow } from "@/lib/domain/team";
 import { dayBlock, dayPart } from "@/lib/domain/calendar";
 import { capacityOn } from "@/lib/domain/capacity";
@@ -64,9 +65,10 @@ function TeamGate() {
   const { ctx, tenantId } = useTenant();
   const everyone = canSeeTeam(ctx.access);
   // Being a line manager is not a role: the database says whether this person currently has anyone reporting to them.
-  const mine = useQuery({ ...approvalSummaryQuery(tenantId), retry: false, enabled: !everyone });
+  const day = todayIn("Europe/London");
+  const mine = useQuery({ ...teamDaysQuery(tenantId, day, day), enabled: !everyone });
   if (everyone) return <TeamPage />;
-  if (mine.data?.approver) return <ReportsPage />;
+  if (mine.data?.scope === "reports") return <ReportsPage />;
   if (mine.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
   return <NotPermitted title="My Team isn't part of your role">This page shows everyone's planned hours, so it is only for Owner/Admins and Resource Managers, and for line managers to see their own reports. Your own plan is on My Day and in your Diary.</NotPermitted>;
 }
@@ -79,7 +81,7 @@ function ReportsPage() {
   const today = todayIn(ctx.tenant?.timezone ?? "Europe/London");
   const thisMonday = startOfWeek(today);
   const monday = sp.from ?? thisMonday;
-  const span: Lookahead = sp.weeks ?? 1;
+  const span: Lookahead = sp.weeks ?? DEFAULT_SPAN;
   const weeks = useMemo(() => lookaheadWeeks(monday, span), [monday, span]);
   const go = (next: { from?: DateOnly; weeks?: Lookahead }) => {
     const from = next.from ?? monday, w = next.weeks ?? span;

@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 const asked = new Set<string>();
 export async function recordSignIn(userId: string, signedInAt: string | null | undefined): Promise<void> {
   const key = `${userId}|${signedInAt ?? ""}`;
-  if (asked.has(key)) return;
+  if (!signedInAt || Date.now() - Date.parse(signedInAt) > 120_000 || asked.has(key)) return;
   asked.add(key);
   try { await (supabase as unknown as { rpc(fn: string): PromiseLike<unknown> }).rpc("record_os_sign_in"); } catch { /* not switched on, or offline */ }
 }

@@ -73,3 +73,11 @@
 - [x] Company updates, founder's note, recognition, events and Knowledge Forums built and tested privately
 - [x] Database change approved and applied as 0121_our_space (27/12/2026), verified live with rollback-only checks
 - [ ] Waiting on Dan: try Our Space with his own sign-in in preview
+
+## My Diary And My Team Refinements (27/12/2026)
+
+- [x] Prepare additive private storage and rollback; rehearse hours, blocks, team scope and first sign-in rules in a disposable database.
+- [x] Build the personal week grid, forms, read-only shared days and mocked Outlook overlay without changing existing notes, flags or operational pages.
+- [ ] Finish desktop/mobile screen checks, rule tests and code review; document what needs approval.
+- [ ] Prepare the supported per-person Outlook connection (Dan selected this instead of custom MSAL sign-in); check whether an OAuth client is already linked.
+- [ ] Wait for Dan's specific approval before applying My Diary storage; no live writes or publishing.

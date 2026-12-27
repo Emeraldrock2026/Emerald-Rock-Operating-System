@@ -83,6 +83,10 @@ describe("Area tabs", () => {
     expect(tabs("resources", ctx("employee"))).toEqual(["My Plan", "Timesheets"]);
     expect(tabs("resources", ctx("employee"), { hasExports: true })).toEqual(["My Plan", "Timesheets", "Exports"]);
   });
+  it("gives a current line manager the scoped My Team link without changing approval permissions", () => {
+    expect(tabs("resources", ctx("employee"), { teamReports: true })).toEqual(["My Plan", "My Team", "Timesheets"]);
+    expect(tabs("resources", ctx("employee"), { approver: true })).toEqual(["My Plan", "Timesheets"]);
+  });
   it("shows team pages only when the database has something for this person", () => {
     expect(tabs("people", ctx("owner_admin"), { training: true, starters: true })).toEqual(["Directory", "Leave & Absence", "Training", "Onboarding", "Performance", "Documents"]);
     expect(tabs("people", ctx("resource_manager"))).toEqual(["Directory", "Leave & Absence"]);

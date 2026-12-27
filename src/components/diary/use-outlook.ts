@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import type { DateOnly } from "@/lib/domain/dates";
 import { parseMeetings, type Overlay } from "@/lib/domain/outlook";
 import { outlookClient, OutlookCancelled, OutlookReconnect } from "@/lib/outlook";
@@ -15,9 +15,12 @@ const NONE: Overlay = { timed: [], allDay: [], skipped: 0 };
  * dropped on disconnect or sign-out.
  */
 export function useOutlook(tenantId: string, userId: string, days: readonly DateOnly[]) {
-  const client = useMemo(() => outlookClient(), []);
+  const [client, setClient] = useState(() => outlookClient());
+  useEffect(() => setClient(outlookClient()), []);
   const qc = useQueryClient();
   const owner = `${userId}|${tenantId}`;
+  const generation = useRef(owner);
+  generation.current = owner;
   const monday = days[0]!;
   const [status, setStatus] = useState<OutlookStatus>(client.configured ? "checking" : "not_set_up");
   const [account, setAccount] = useState<string | null>(null);
@@ -26,6 +29,8 @@ export function useOutlook(tenantId: string, userId: string, days: readonly Date
   const key = useMemo(() => ["tenant", tenantId, "outlook", userId] as const, [tenantId, userId]);
 
   useEffect(() => {
+    setAccount(null);
+    setProblem(null);
     if (!client.configured) { setStatus("not_set_up"); return; }
     let live = true;
     client.account(owner).then((a) => { if (live) { setAccount(a); setStatus(a ? "connected" : "off"); } }, () => { if (live) setStatus("off"); });
@@ -44,8 +49,9 @@ export function useOutlook(tenantId: string, userId: string, days: readonly Date
   });
 
   const connect = useCallback(async () => {
+    const connectionOwner = owner;
     setBusy(true); setProblem(null);
-    try { const a = await client.connect(owner); setAccount(a); setStatus("connected"); await qc.invalidateQueries({ queryKey: key }); }
+    try { const a = await client.connect(owner); if (generation.current !== connectionOwner) { await client.disconnect(); return; } setAccount(a); setStatus("connected"); await qc.invalidateQueries({ queryKey: key }); }
     catch (e) { setStatus("off"); setProblem(e instanceof OutlookCancelled ? "The Microsoft sign-in was closed before it finished. Nothing was connected." : "Outlook couldn't be connected. Nothing was changed; try again."); }
     finally { setBusy(false); }
   }, [client, owner, qc, key]);

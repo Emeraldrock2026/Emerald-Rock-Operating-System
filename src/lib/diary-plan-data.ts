@@ -54,6 +54,12 @@ export async function saveDayHours(tenantId: string, employeeId: string, rows: r
   if (!rows.length) return;
   ok(await db.from("diary_day_plans").upsert(rows.map((r) => ({ tenant_id: tenantId, employee_id: employeeId, day: r.day, ...hoursToRow(r.hours) })), { onConflict: "tenant_id,employee_id,day" }).select("day"));
 }
+/** Copying never replaces existing rows, including a day saved by another tab since the preview. */
+export async function copyDayHours(tenantId: string, employeeId: string, rows: readonly { day: DateOnly; hours: DayHours }[]): Promise<number> {
+  if (!rows.length) return 0;
+  const done = ok(await db.from("diary_day_plans").upsert(rows.map((r) => ({ tenant_id: tenantId, employee_id: employeeId, day: r.day, ...hoursToRow(r.hours) })), { onConflict: "tenant_id,employee_id,day", ignoreDuplicates: true }).select("day"));
+  return Array.isArray(done) ? done.length : 0;
+}
 export async function clearDayHours(tenantId: string, employeeId: string, day: DateOnly) {
   ok(await db.from("diary_day_plans").delete().eq("tenant_id", tenantId).eq("employee_id", employeeId).eq("day", day).select("day"));
 }
