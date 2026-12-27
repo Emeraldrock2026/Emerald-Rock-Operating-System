@@ -37,12 +37,13 @@ reader output for synthetic test files. No client files are used. `fixtures/PROV
 1. Approve a dedicated Linux host/container platform, its audience (only the app server), destination and any cost. Java cannot be added
    to the existing OS server. Keep the reader private behind TLS and an unguessable service token; no browser calls it directly.
 2. Build `Dockerfile`. Python 3.13 and JRE 21 base images are digest-pinned; package wheels are hash-pinned. Check image dependencies and
-   licensing again before deploying. No Docker runtime was available here, so the container recipe has not been exercised.
+   licensing again before deploying. No Docker runtime was available here, so the container recipe has not been exercised here. After deploying, run `PLANSURE_HOSTED=1 PLANSURE_PP_FIXTURE=... python3 tests/run.py` and `bun tests/format/plansure-hosted.ts <pp sample>` from the app's environment.
 3. Set `PLANSURE_PARSER_TOKEN` (>=32 random characters, secret). The service refuses to start without it. Default `PLANSURE_NETWORK=namespace`
    refuses reads if an empty user/network namespace cannot be made. Some container platforms prohibit this: use `platform` **only after**
    the operator verifies an enforced host outbound firewall (deny all, including DNS, HTTP, metadata and private networks). This flag is
    an operator attestation, not a firewall. The deployment must prove it; a health response alone does not prove host security.
-4. Read-only filesystem, private `/tmp` tmpfs (at least 256 MB), 1 GiB container memory, CPU and process limit, no root, no extra
+4. Read-only filesystem, private `/tmp` tmpfs (at least 256 MB; it may be no-execute, since from adapter 1.0.1 the image carries the
+   SQLite driver's native library at `/app/native` and Asta reading no longer loads anything from `/tmp`), 1 GiB container memory, CPU and process limit, no root, no extra
    capabilities, no-new-privileges. The example Docker run command in the Dockerfile is guidance, not deployment permission. Default
    namespace isolation may require host configuration; never relax it silently.
 5. Put the reader URL and the same token in the app's server-only secrets `PLANSURE_READER_URL` and `PLANSURE_READER_TOKEN`, never VITE

@@ -10,9 +10,14 @@ WORKDIR /app
 COPY requirements.lock .
 RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock
 COPY plansure_convert.py plansure_service.py NOTICE.md ./
+# The SQLite driver's native library (needed for Asta files), unpacked once at build time from the pinned jar into a read-only path,
+# so the reader never has to execute anything from /tmp and /tmp can stay no-execute.
+RUN python -c "import glob,platform,zipfile,os;j=glob.glob('/usr/local/lib/python3.13/site-packages/mpxj/lib/sqlite-jdbc-*.jar');assert len(j)==1;a={'x86_64':'x86_64','aarch64':'aarch64'}[platform.machine()];os.makedirs('/app/native');open('/app/native/libsqlitejdbc.so','wb').write(zipfile.ZipFile(j[0]).read('org/sqlite/native/Linux/'+a+'/libsqlitejdbc.so'));os.chmod('/app/native/libsqlitejdbc.so',0o555)"
+ENV PLANSURE_SQLITE_LIB_DIR=/app/native
 RUN useradd --system --no-create-home --uid 10001 plansure
 USER 10001
 EXPOSE 8080
+# /tmp may be (and by Docker's default for --tmpfs is) no-execute.
 # Run with a read-only root filesystem, a small tmpfs at /tmp, no added capabilities and outbound traffic blocked:
 #   docker run --read-only --tmpfs /tmp:rw,size=256m,mode=1777 --cap-drop ALL --security-opt no-new-privileges \
 #     --memory 1g --cpus 1 --pids-limit 256 -e PLANSURE_PARSER_TOKEN=... -p 8080:8080 plansure-reader

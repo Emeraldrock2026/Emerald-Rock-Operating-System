@@ -22,7 +22,7 @@ for (const [name, path, answerPath] of sources) {
   const loaded = await loadNativeSource(name, bytes, readFileSync(answerPath, "utf8"));
   if (loaded.state !== "ready") throw Error("not ready");
   const pp = name.endsWith(".pp");
-  check(`${name}: native format preserved, with actual file fingerprint and parser version`, loaded.programme.sourceFormat === (pp ? "pp" : "mpp") && loaded.meta.sizeBytes === bytes.length && loaded.meta.parserVersion === "mpxj-16.10.0+plansure-mpxj-adapter-1.0.0");
+  check(`${name}: native format preserved, with actual file fingerprint and parser version`, loaded.programme.sourceFormat === (pp ? "pp" : "mpp") && loaded.meta.sizeBytes === bytes.length && loaded.meta.parserVersion === "mpxj-16.10.0+plansure-mpxj-adapter-1.0.1");
   const result = runSessionAssessment({ current: loaded, profile: {}, context, now: new Date("2026-12-27T11:00:00Z"), confirmedDataDate: "2006-09-21T08:00" });
   const status = (id: string) => result.report.checks.find(c => c.id === id)?.status;
   check(`${name}: genuine counts reach the unchanged engine`, result.report.summary.activities === (pp ? 8 : 6) && result.report.summary.relationships === (pp ? 3 : 4));

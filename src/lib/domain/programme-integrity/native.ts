@@ -10,7 +10,7 @@ export const NATIVE_FORMATS = [{ ext: "pp", label: "Asta Powerproject (.pp)" }, 
 export const MAX_NATIVE_BYTES = 20 * 1024 * 1024;
 export const NATIVE_SCHEMA = "plansure-native-1";
 /** The only reader versions whose output has been checked against genuine files (tools/programme-integrity-worker/tests/run.py). */
-export const VALIDATED_READER = { adapter: "plansure-mpxj-adapter-1.0.0", mpxj: "16.10.0" } as const;
+export const VALIDATED_READER = { adapter: "plansure-mpxj-adapter-1.0.1", mpxj: "16.10.0" } as const;
 export const nativeParserVersion = `mpxj-${VALIDATED_READER.mpxj}+${VALIDATED_READER.adapter}`;
 /** How a source format is named in reports. */
 export const sourceFormatLabel = (f: string): string => (f === "pp" ? "Asta Powerproject .pp, read by the PlanSure reader" : f === "mpp" ? "Microsoft Project .mpp, read by the PlanSure reader" : f);

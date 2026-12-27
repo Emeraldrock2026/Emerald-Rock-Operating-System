@@ -67,6 +67,8 @@ def read_file(data: bytes, fmt: str) -> dict:
         src, out = job / f"input.{fmt}", job / "result.json"
         src.write_bytes(data)
         env = {"PATH": os.environ.get("PATH", ""), "JAVA_HOME": os.environ.get("JAVA_HOME", ""), "HOME": str(job), "TMPDIR": str(job), "LANG": "C.UTF-8"}
+        if os.environ.get("PLANSURE_SQLITE_LIB_DIR"):
+            env["PLANSURE_SQLITE_LIB_DIR"] = os.environ["PLANSURE_SQLITE_LIB_DIR"]
         if os.environ.get("LD_LIBRARY_PATH"):
             env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
         try:

@@ -1,7 +1,7 @@
 {
  "schema": "plansure-native-1",
  "parser": {
-  "adapter": "plansure-mpxj-adapter-1.0.0",
+  "adapter": "plansure-mpxj-adapter-1.0.1",
   "mpxj": "16.10.0"
  },
  "source": {

@@ -14,7 +14,7 @@ import pathlib
 import sqlite3
 import sys
 
-ADAPTER_VERSION = "plansure-mpxj-adapter-1.0.0"
+ADAPTER_VERSION = "plansure-mpxj-adapter-1.0.1"
 SCHEMA = "plansure-native-1"
 MAX_BYTES = 20 * 1024 * 1024
 MAX_ACTIVITIES, MAX_RELATIONSHIPS, MAX_TEXT = 100_000, 500_000, 1000
@@ -87,7 +87,12 @@ def convert(path: pathlib.Path, declared: str, tmp: pathlib.Path) -> dict:
     import jpype
     import mpxj  # noqa: F401  (adds the pinned jars to the class path)
     if not jpype.isJVMStarted():
-        jpype.startJVM("-Xmx512m", "-Xss2m", "-XX:+ExitOnOutOfMemoryError", "-Djava.awt.headless=true", f"-Djava.io.tmpdir={tmp}", f"-Dorg.sqlite.tmpdir={tmp}",
+        # Asta files are SQLite databases. The SQLite driver normally unpacks its native library into the temporary folder and loads it
+        # from there, which a no-execute temporary folder (the hardened container's /tmp) refuses. The image therefore ships the
+        # library at a fixed read-only path named by PLANSURE_SQLITE_LIB_DIR, so nothing is ever executed from the temporary folder.
+        lib = os.environ.get("PLANSURE_SQLITE_LIB_DIR")
+        native = [f"-Dorg.sqlite.lib.path={lib}", "-Dorg.sqlite.lib.name=libsqlitejdbc.so"] if lib and (pathlib.Path(lib) / "libsqlitejdbc.so").is_file() else []
+        jpype.startJVM("-Xmx512m", "-Xss2m", "-XX:+ExitOnOutOfMemoryError", "-Djava.awt.headless=true", f"-Djava.io.tmpdir={tmp}", f"-Dorg.sqlite.tmpdir={tmp}", *native,
                        "-Djavax.xml.accessExternalDTD=", "-Djavax.xml.accessExternalSchema=", "-Djdk.xml.entityExpansionLimit=1", "-Djava.net.useSystemProxies=false")
     from org.mpxj import TimeUnit
     from java.io import File

@@ -18,7 +18,7 @@ def file(name='Native Rev A.mpp',body=MPP):return {'name':name,'mimeType':'appli
 async def main():
  async with async_playwright() as p:
   browser=await p.chromium.launch(headless=True)
-  for state in ['not_configured','ready']:
+  for state in ['not_configured','not_released','unverified','unreachable','ready']:
    ctx=await isolated_context(browser,viewport={'width':W,'height':1800});page=await ctx.new_page()
    w=Strict(modules=('clients_projects','programmes'));w.plansure_state=state
    w.plansure_read=lambda raw:{'ok':True,'answer':json.dumps(ANSWER)}
@@ -34,6 +34,14 @@ async def main():
      assert not w.called('plansure_read')
      passed('without a deployed reader native formats are not enabled or sent; genuine MPP is refused honestly')
      await page.screenshot(path=str(OUT/f'unavailable-{W}.png'))
+     continue
+    if state!='ready':
+     await current.set_input_files(file())
+     words={'not_released':'still being checked before release','unverified':'is not the validated version','unreachable':"isn't responding"}[state]
+     await expect(page.get_by_role('alert').filter(has_text=words)).to_be_visible()
+     await expect(page.get_by_role('alert').filter(has_text='Nothing was sent or read')).to_be_visible()
+     assert not w.called('plansure_read')
+     passed({'not_released':'release lock: where native files are not released they are not offered and nothing is sent','unverified':'a reader that is not the validated version is not offered and nothing is sent','unreachable':'an unreachable reader is not offered and nothing is sent'}[state])
      continue
     await current.set_input_files(file())
     consent=page.get_by_role('group',name='Send Native Rev A.mpp To The PlanSure Reader',exact=True)

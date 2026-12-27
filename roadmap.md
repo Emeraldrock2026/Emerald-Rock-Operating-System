@@ -15,4 +15,7 @@
 - [x] Implement isolated MPXJ reader with genuine PP/MPP local checks and fail-closed authenticated adapter.
 - [x] Finish native browser/error/cancellation journeys, regression suite and production build (234 browser checks, 1,158 rules).
 - [x] Record verification, licences, deployment prerequisites and known coverage limits (66 native reader checks; 15 format/engine/PDF checks).
-- [ ] Dan confirmed no approved host; native upload activation awaits a hosting proposal and separate hosting/deployment approval and connected runtime verification; no live files or deployment in this request.
+- [x] Dan approved and provisioned the reader host (DigitalOcean London); address and token saved as server-only secrets; release lock added (native files preview-only until `PLANSURE_NATIVE_RELEASE=approved`).
+- [x] Hosted validation: Microsoft Project passes end to end through the reader and the app's server client; Asta refused by the host (no-execute /tmp); fixed in adapter 1.0.1.
+- [ ] Waits on Dan: rebuild and restart the reader image from the current commit (health must show adapter 1.0.1), then re-run the two hosted checks including Asta.
+- [ ] Waits on Dan: a signed-in UAT in the preview with synthetic files, then explicit release approval before `PLANSURE_NATIVE_RELEASE` or publication. No real client files until then.

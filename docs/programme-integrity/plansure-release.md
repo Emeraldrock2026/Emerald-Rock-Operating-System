@@ -115,3 +115,45 @@ site. The server offers native files only when the request arrived on a preview 
 - Release step, only after authenticated end-to-end checks, synthetic PP and MPP results and Dan's explicit UAT approval: add
   `PLANSURE_NATIVE_RELEASE=approved`, then publish. Rollback: delete that setting (native files stop at once on the published site),
   or delete the token to stop them everywhere.
+
+## Hosted reader validation (27/12/2026, from c3d3daa)
+
+Target: `https://plansure-reader.emeraldrockgroup.com` (DigitalOcean, London), reader image at adapter 1.0.0. Only the synthetic fixtures
+in `tools/programme-integrity-worker/fixtures/PROVENANCE.md` were sent. The token was read from the environment and never printed.
+
+Run and passed
+- Trusted certificate; https only; 401 for no token, a wrong token, another auth scheme and a token in the query string; TLS 1.1 refused;
+  port 8080 not reachable from outside; no cross-origin headers (a browser cannot call the reader).
+- Authenticated health: MPXJ 16.10.0, formats pp and mpp, 20 MiB, storesFiles false, isolation `platform` (the host's own statement).
+- `PLANSURE_HOSTED=1 python3 tests/run.py`: 49 passed, 1 failed. All Microsoft Project content checks (layouts 9, 12, 14: counts, four
+  link types, lag, dates, durations, units, elapsed left unknown, milestone, hard constraint, 45% progress, blank rows, inserted
+  projects), all refusals (password-protected, mismatch, truncated, XML entity, zip, random bytes, non-Asta database, unknown format,
+  empty, genuinely oversized body 413, other paths 404) and the busy answer (429) passed.
+- `bun tests/format/plansure-hosted.ts` (the app's own server client): 43 passed, 1 failed. Hosted answers for mpp14relations and
+  mpp14duration are identical to the pinned local answers; every answer passed the strict fingerprint and size check; engine and PDF
+  from a hosted read; wrong token and wrong address read as unreachable; oversized refused before contact; cancel.
+- App server: a cross-site request is 403; a same-site request with no sign-in or a forged sign-in token is refused as Unauthorized.
+- Built browser files contain no reader address, setting name or token; the token is in no repository or log file.
+- Release lock with the project's real preview and published addresses; mocked browser journeys at 1280 and 390 (12 each), including
+  not released, unverified and unreachable.
+
+Failed: Asta on the host
+- The one failure in both runs: the genuine Asta sample is refused as `damaged` by the host, though the same bytes read locally.
+- Cause reproduced locally: Asta files are SQLite; the SQLite driver unpacks its native library into the temporary folder and loads it,
+  and a no-execute `/tmp` (Docker's default for `--tmpfs`) refuses that. Microsoft Project files do not use it.
+- Fix (adapter 1.0.1): the image now carries the library at `/app/native` (`PLANSURE_SQLITE_LIB_DIR`), so `/tmp` stays no-execute.
+  Local reader checks: 68 passed, including an Asta read from a no-execute temporary folder. The image build itself was not run here.
+- The app now accepts only adapter 1.0.1, so the host as deployed reads as `unverified` and native files are refused everywhere until
+  the host is rebuilt from this commit and restarted. The new health answer (adapter 1.0.1) is the evidence that it was.
+
+Not run
+- Asta content checks against the host (11 in the reader run, 4 in the app run): blocked by the failure above.
+- A real signed-in person reading a file through the preview against the live reader, including membership, suspended business,
+  project and module refusals and loss of access during a read: no test sign-in exists, and none was created. Those rules are covered
+  by unit tests with stand-ins only.
+- On the host itself: no temporary files left, log holds outcome codes only, outbound traffic blocked, forced time limit.
+- The published site: it does not yet contain this code, so the lock was checked as a rule, not on the live site.
+- Workerd (the published runtime) calling the reader; the app client was run under Bun.
+
+Token rotation: the reader takes a single token at start, so once restarted with the new one the old cannot be accepted. The container's
+start time (`docker inspect -f '{{.State.StartedAt}}' <container>`) being later than the rotation is non-secret evidence of that.
