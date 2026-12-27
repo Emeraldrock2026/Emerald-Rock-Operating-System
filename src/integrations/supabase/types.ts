@@ -10627,6 +10627,10 @@ export type Database = {
         Args: { _confirm: string; _tenant: string }
         Returns: Json
       }
+      platform_delete_business_run: {
+        Args: { _confirm: string; _tenant: string }
+        Returns: Json
+      }
       platform_deleted_business_files: {
         Args: { _tenant: string }
         Returns: {

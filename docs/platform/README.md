@@ -2,6 +2,7 @@
 
 Applied 27/12/2026 as `drizzle/migrations/0119_platform_business_deletion.sql` (adds one table and two functions; changed no existing row).
 Rollback: `rollback/business_deletion_rollback.sql` (removes the feature; cannot restore a deleted business).
+Hardened 27/12/2026 by `drizzle/migrations/0120_platform_business_deletion_hardening.sql`: `platform_delete_business()` is now a short fixed check that hands over to `platform_delete_business_run()`, which holds the original body and cannot be run by any API role. Rollback of that step alone: `rollback/business_deletion_hardening_rollback.sql`.
 
 - Who: database-verified platform administrators only (`is_platform_admin()`); refused for everyone else at the database.
 - When: the business must already be suspended and its display name typed exactly.
