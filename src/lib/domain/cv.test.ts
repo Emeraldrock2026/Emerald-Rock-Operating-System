@@ -101,3 +101,53 @@ describe("CV PDF", () => {
     expect(p.every((pg) => Math.round(pg.getWidth()) === 595 && Math.round(pg.getHeight()) === 842)).toBe(true);
   });
 });
+
+describe("CV from the saved Professional Profile", () => {
+  const career = {
+    profile: { professional_title: "Senior Planner", summary: "Saved summary.", years_experience: 12, photo_path: "t/e/photo.jpg", version: 1 },
+    history: [{ id: "h1", employer: "Builder Ltd", role: "Planner", started_on: "2015-09-01", ended_on: "2019-03-31", version: 1 }],
+    memberships: [{ id: "m1", body: "Institute Of Planning", grade: "Member", postnominals: "MIOP", renewal_on: "2027-06-30", version: 1 }],
+    skills: [{ id: "k1", category: "software" as const, name: "Primavera P6", level: 4, rated_by: "self" as const, version: 1 }, { id: "k2", category: "professional" as const, name: "Delay analysis", level: null, rated_by: "self" as const, version: 1 }],
+    experience: [
+      { id: "x1", project_id: "p1", name: "", client: "", value_gbp: null, sector: "", contract_type: "NEC4 ECC Option B", role: "Lead Planner", started_on: null, ended_on: null, responsibilities: "Built the baseline\n- Ran monthly updates", version: 1 },
+      { id: "x2", project_id: null, name: "Old Hospital", client: "Trust", value_gbp: 25000000, sector: "Healthcare", contract_type: "JCT Design and Build", role: "Planner", started_on: "2016-01-04", ended_on: "2018-11-30", responsibilities: "", version: 1 },
+      { id: "x3", project_id: "hidden", name: "", client: "", value_gbp: null, sector: "", contract_type: "", role: "", started_on: null, ended_on: null, responsibilities: "Secret work", version: 1 },
+    ],
+    linked: [{ project_id: "p1", reference: "ERC-0001", name: "Quay Street fit-out", client: "Harbour Estates", sector: "Commercial", contract_form: "NEC4 ECC Option A", first_on: "2026-03-02", last_on: "2026-12-18", ongoing: true }],
+  };
+  const cv = cvDocument(source, defaultChoices(source, career), TODAY, career);
+  it("starts from the saved title, summary, years and postnominals", () => {
+    expect(cv).toMatchObject({ role: "Senior Planner", summary: "Saved summary.", years: "12 years' experience", postnominals: "MIOP", photo: true });
+  });
+  it("shows each project once with its contract type, and typed historic projects with theirs", () => {
+    expect(cv.experience.map((e) => [e.title, e.period, e.meta])).toEqual([
+      ["Quay Street fit-out", "Mar 2026 - Present", "Lead Planner · Commercial · Contract: NEC4 ECC Option B"],
+      ["Mill Lane programme", "May 2026", ""],
+      ["Old Hospital", "Jan 2016 - Nov 2018", "Planner · Healthcare · Contract: JCT Design and Build · Value £25,000,000"]]);
+    expect(cv.experience[0]!.bullets).toEqual(["Built the baseline", "Ran monthly updates"]);
+    expect(JSON.stringify(cv)).not.toMatch(/Secret work/);
+  });
+  it("lists skills with their level, and unrated ones without one", () => {
+    expect(cv.skills).toEqual([{ group: "Software", items: ["Primavera P6 (4 Advanced)"] }, { group: "Professional", items: ["Delay analysis"] }]);
+  });
+  it("includes history and memberships but never the renewal date", () => {
+    expect(cv.employment).toEqual([{ title: "Builder Ltd", detail: "Planner", period: "Sep 2015 - Mar 2019" }]);
+    expect(cv.memberships).toEqual([{ title: "Institute Of Planning", detail: "Member · MIOP" }]);
+    expect(JSON.stringify(cv)).not.toMatch(/2027/);
+  });
+  it("leaves out whatever is unticked, including the photo", () => {
+    const c = defaultChoices(source, career);
+    c.photo = false; c.skills["k1"] = false; c.history["h1"] = false; c.memberships["m1"] = false; c.projects["x:x2"] = { include: false, bullets: [] };
+    const d = cvDocument(source, c, TODAY, career);
+    expect(d).toMatchObject({ photo: false, postnominals: "", employment: [], memberships: [] });
+    expect(d.skills).toEqual([{ group: "Professional", items: ["Delay analysis"] }]);
+    expect(d.experience.map((e) => e.title)).toEqual(["Quay Street fit-out", "Mill Lane programme"]);
+  });
+  it("is unchanged for a business without the saved profile", () => {
+    expect(cvDocument(source, defaultChoices(source), TODAY)).toMatchObject({ photo: false, postnominals: "", years: "", skills: [], employment: [], memberships: [] });
+  });
+  it("prints the extra sections in the PDF", async () => {
+    const bytes = await buildCvPdf(cv, { businessName: "Harness Business Ltd", colour: "#0F6B4F", logo: null }, "19/12/2026", null);
+    expect((await PDFDocument.load(bytes)).getPages().length).toBeGreaterThanOrEqual(1);
+  });
+});

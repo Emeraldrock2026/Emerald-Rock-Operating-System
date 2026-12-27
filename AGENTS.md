@@ -43,12 +43,12 @@ use the editor.
 - Light/dark: personal choice in user_preferences, business default on tenants; localStorage mirrors both for the no-flash head script in __root.tsx (src/lib/appearance.ts).
 - Project-level modules live in the same `modules` catalogue (kind='project'); a project module is usable only when on for the business (platform admin) AND chosen for the project (`project_module_active()`), so one switch path enforces both. Project access goes through `can_view_project` / `can_contribute_project` / `can_manage_project` helpers.
 - Register-style items in every project module share `project_records` (auto references PROJECT-MOD-0001, links, comments, audit); add module-specific columns via `fields` or a side table rather than a new parallel record system.
-- Project files are stored once in the private project-files bucket and registered only via record_project_file_version(); storage policies parse the path, so access follows project roles and module switches without copying files.
+- Project files: one copy in the private project-files bucket, registered only via record_project_file_version(); storage policies parse the path, so access follows project roles and module switches.
 - Database permission helpers return true/false, never null (coalesce): plpgsql 'if not helper()' passes on null.
 - AI comparison findings are saved only by the server via save_drawing_comparison() (service role) after can_compare_drawing() passes as the user, so users cannot insert fabricated findings directly.
 - Issued reports are built in the browser (src/lib/report-pdf.ts) only from a frozen snapshot, stored as a project file version and registered via issue_project_report(), which checks project admin, module, stale version and duplicate content hash; report_issues has no write policies, so issued copies never change.
 - Register status rules for every register-style project module are enforced by guard_register_record() and mirrored in REGISTERS in src/lib/domain/registers.ts (add a module to both); record reference codes come from record_reference_code() so modules with similar names never share a code.
-- Project dashboard figures come from src/lib/domain/dashboard.ts (periodRange, moduleKpis, consolidatedActions) and only count modules active for the project; reads rely on project_records RLS, so no extra permission logic lives in the UI.
+- Project dashboard figures: domain/dashboard.ts, active modules only; reads rely on project_records RLS, so the UI adds no permission logic.
 - Milestone baselines change only through set_milestone_baseline(); milestone_baselines is append-only; variance/stale rules live in domain/milestones.ts. Milestones follow the Programmes project module switch.
 - Change estimates live in change_estimates (commercial-access policies), never in project_records fields, so project viewers never receive money values; forecast/variance/exposure rules live in src/lib/domain/commercial.ts and missing values display as 'Forecast not entered'/'Not estimated', never zero.
 - Budget basis (revenue/expenditure/cost) and original budget sit on project_commercials; budget_adjustments is append-only (guard trigger refuses update/delete) and audited, and current budget = original + adjustments via basisForecast in src/lib/domain/commercial.ts, so every comparison uses the same basis rules.
@@ -88,5 +88,6 @@ use the editor.
 
 - PlanSure binaries use isolated MPXJ, never OS-hosted Java; consent, server tenant/project gates and hash-bound output are mandatory. Enable formats only after connected-host verification.
 
-- Businesses are deleted only via platform_delete_business() + deleteBusinessFlow (platform.server.ts); see docs/platform.
+- Businesses: delete only via platform_delete_business(); see docs/platform.
 - SharePoint links: address only; see docs/sharepoint.
+- Career profile: see docs/career.

@@ -58,3 +58,12 @@
 - [x] Optional SharePoint Folder address per project (Details: add/change/remove/open; Documents: open). Address only; strict safety rules; degrades cleanly before the database update. 55 rule tests, 105 private database checks, 16 screen scenarios. See docs/sharepoint/README.md.
 - [ ] Waits on Dan: approval to apply docs/sharepoint/proposed/project_sharepoint_link.sql (additive). Until then saving is not possible.
 - [ ] After approval: apply unchanged, verify live, move the file reference, try one real folder link with Dan's Microsoft sign-in.
+
+## Professional Profile, Skills, Experience And Development Pathway (Preview Only)
+
+- [x] My Space/People → Professional Profile: collapsible profile (summary, years, title, private black-and-white photo), employment history, memberships, skills rated 1–5, project experience (linked ERC projects once each plus historic entries, with contract type), read-only Development Pathway, completion indicator.
+- [x] Training & Competence shows proficiencies from the same ratings, apart from expiry states; CV preview and PDF use the saved sections with per-item selection; Settings → Development Pathway for Owner/Admins.
+- [x] 124 private database checks, rule tests, 42 mocked screen scenarios at 1280 and 390. See docs/career/README.md.
+- [ ] Waits on Dan: approval to apply docs/career/proposed/career_profile.sql (adds only) and create the private employee-photos file store. Until then nothing can be saved there.
+- [ ] After approval: apply unchanged, create the store, verify live, then Dan tries it with his real sign-in.
+

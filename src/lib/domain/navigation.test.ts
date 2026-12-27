@@ -141,8 +141,8 @@ describe("Settings hub", () => {
 
 describe("Settings and Time submenus", () => {
   it("gives admins every settings page and everyone else only their appearance", () => {
-    expect(settingsNav(ctx("owner_admin")).map((s) => s.label)).toEqual(["Users", "Business Branding", "Project Templates", "Dashboard", "Project Numbering", "Working Calendar", "Modules", "Commission Settings", "Xero", "My Appearance"]);
-    expect(settingsNav(ctx("owner_admin", [])).map((s) => s.label)).toEqual(["Users", "Business Branding", "Working Calendar", "Modules", "My Appearance"]);
+    expect(settingsNav(ctx("owner_admin")).map((s) => s.label)).toEqual(["Users", "Business Branding", "Project Templates", "Dashboard", "Project Numbering", "Working Calendar", "Development Pathway", "Modules", "Commission Settings", "Xero", "My Appearance"]);
+    expect(settingsNav(ctx("owner_admin", [])).map((s) => s.label)).toEqual(["Users", "Business Branding", "Working Calendar", "Development Pathway", "Modules", "My Appearance"]);
     expect(settingsNav(ctx("resource_manager")).map((s) => s.label)).toEqual(["My Appearance"]);
     expect(settingsNav(ctx("employee")).map((s) => s.label)).toEqual(["My Appearance"]);
   });
