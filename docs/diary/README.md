@@ -6,7 +6,7 @@ Prepared in main code on 27/12/2026. **No database migration applied; no publica
 
 - My Space → My Diary (the existing `people/me?section=diary` page).
 - Resources → Team Workload → **Where And When**. A current line manager without team-wide access can open the same `/team` address for their direct reports only, or its My Team local link once the database confirms reports exist.
-- Pre-migration the diary shows Monday–Sunday with a view-only grid and a clear notice; whereabouts, notes and flags continue to work. New hours/private blocks and shared hours cannot save or display until the My Diary migration is approved.
+- Pre-migration the diary shows Monday–Sunday with a view-only grid and a clear notice; whereabouts, notes and flags continue to work. New hours/private blocks and shared hours cannot save or display until the My Diary storage exists (applied 27/12/2026).
 - Outlook says its private connection storage is not switched on until the separately proposed Outlook storage is approved. It does not contact Microsoft in that state.
 
 ## Implemented Behaviour
@@ -20,23 +20,16 @@ Prepared in main code on 27/12/2026. **No database migration applied; no publica
 - The first OS sign-in is derived from trusted authentication data, not a browser time, and accepted only on a fresh sign-in within two minutes. No reload/refresh/backfill and no attendance interpretation. A missing claim or offline/delayed capture gives no record, never a guessed time. Real account capture is not yet verified because the storage is unapplied.
 - Outlook uses the supported per-person connector, as Dan selected, **not custom MSAL/SPA auth**. GET-only personal calendarView with delegated Calendars.ReadBasic; window-driven connection/reconnection, explicit disconnect, refresh, automatic week/load/focus and five-minute refresh while open. Recurring occurrences, cancellations, overlapping lanes, all-day events and UK DST are handled. Private/confidential titles are reduced to Busy on the server. Meeting data is not persisted, appears only in the person's diary and is cleared on sign-out. The encrypted connection handle persists until explicit Disconnect, so this supported alternative is not a wholly ephemeral browser-token flow.
 
-## Exact Approvals Needed
+## Applied To Live (27/12/2026)
 
-Approve separately, or explicitly name both:
+Dan approved both storage changes by name on 27/12/2026. Each was applied byte-for-byte through the migration workflow, with nothing else:
 
-1. **“Approve the My Diary storage change in docs/diary/proposed/my_diary.sql.”**
-   - Three tables: diary_day_plans, diary_blocks, os_sign_ins.
-   - Three functions: diary_block_guard, record_os_sign_in, diary_team_days.
-   - Nine policies, seven triggers; composite tenant/employee foreign keys, indexes, self-only writes and narrow shared projection.
-   - No changes to existing tables, functions, policies or rows. No seeds or backfill. The future migration workflow must apply this file byte-for-byte and record its history.
-   - Rollback: docs/diary/rollback/my_diary_rollback.sql. It removes only these additions, irreversibly deleting any subsequently saved hours, blocks and sign-in records; existing whereabouts, notes and flags stay.
+- `drizzle/migrations/0122_my_diary.sql` — diary_day_plans, diary_blocks, os_sign_ins; diary_block_guard, record_os_sign_in, diary_team_days. Rollback: docs/diary/rollback/my_diary_rollback.sql (irreversibly deletes saved hours, blocks and sign-in records).
+- `drizzle/migrations/0123_outlook_connections.sql` — server-only app_user_connections. Rollback: docs/diary/rollback/outlook_connections_rollback.sql (people must reconnect).
 
-2. **“Approve the Outlook connection storage change in docs/diary/proposed/outlook_connections.sql.”**
-   - One server-only table: app_user_connections; encrypted credential handles bound to authenticated user/connector and the business where connection completed. No browser privileges or RLS policies; service role only after verified staff checks.
-   - No events, mailbox data or access tokens stored. One Outlook grant per user; connecting in another business replaces it and the old business cannot reuse it.
-   - Rollback: docs/diary/rollback/outlook_connections_rollback.sql; removes stored handles and requires reconnection, without changing Microsoft records.
+Live verification: `tests/db/my_diary_acceptance.sql` — 120 checks with made-up businesses and people in one statement that always ends by raising, so nothing is kept (run through the privileged query tool; expect `RESULT passes=120 fails={}`). Afterwards: no test businesses, members or people, audit log count unchanged (83), history 124 entries, Outlook storage empty. Professional Profile and SharePoint storage remain unapplied and separate.
 
-Professional Profile and SharePoint storage approvals remain separate and untouched. Preview and published app share the database: these approvals would activate storage for both versions that use it, not an isolated preview database.
+Preview and the published app share this database, so the storage is live for both; only the preview code uses it until Dan chooses to publish.
 
 ## Microsoft Activation Steps
 
@@ -47,7 +40,7 @@ The workspace client **Emerald Rock OS – Outlook** is now linked to this proje
 - The supported alternative requires **no Entra SPA redirect URI** and no public MSAL configuration in OS code. The OS popup returns at `/api/public/oauth/outlook/return`; the Microsoft provider sees only the connector callback above.
 - Grant delegated `Calendars.ReadBasic` (no write or application-wide calendar permission). Consent also requests openid, profile, email and offline_access so the connector can maintain the user's grant. No Mail scopes are requested.
 - If the Entra registration is single-tenant, its workspace connector Directory (tenant) ID must be that tenant's GUID rather than `common`. Personal Microsoft accounts need an Entra registration whose supported account types include them. These registration settings have not been independently verified here.
-- Approve the separate encrypted storage first. Then a linked active employee manually chooses Connect Outlook in their own diary. Do not do real consent or calendar reads as part of development without Dan's separate permission.
+- The encrypted storage is live. A linked active employee manually chooses Connect Outlook in their own diary. Do not do real consent or calendar reads as part of development without Dan's separate permission.
 - Per-person connector credentials are provisioned and stored server-side by Lovable; none are printed or browser-configured. The app is prepared but has not exercised actual Microsoft OAuth or calendar responses.
 
 Sources: [Microsoft calendarView and least-privileged Calendars.ReadBasic](https://learn.microsoft.com/en-us/graph/api/user-list-calendarview?view=graph-rest-1.0); [authentication AMR claims](https://supabase.com/docs/guides/auth/jwt-fields); Lovable's delivered App User Connector guides.
@@ -60,6 +53,4 @@ Sources: [Microsoft calendarView and least-privileged Calendars.ReadBasic](https
 - Full rule/server suite: 1,392 tests passed across 122 files; current platform build/typecheck reports clean.
 - Existing admin landing browser regression: 28 synthetic scenarios, desktop/mobile. Our Space regression: 21 synthetic scenarios at 1280.
 - Independent privacy review returned no critical or high-severity findings. Later small cancellation, time-selector and scroll-boundary fixes were tested locally.
-- No actual save/reload against live database, real first login capture, real Outlook consent, Microsoft account permissions, or published runtime verified. All wait on the specific approvals above.
-a19d84f8472da79819fef001bc27a0059fdc4f7f42500ac2be2866e7d2222b56  docs/diary/proposed/my_diary.sql
-30c9ff1370017a4c3e161e6bee355ca35d21e79cb8c26144a8dd5656697df7dc  docs/diary/proposed/outlook_connections.sql
+- Not yet verified with a real account: first OS sign-in capture on a real fresh sign-in, real Outlook consent and calendar reads, the Entra registration's callback/permission/account-type settings, and the published runtime.

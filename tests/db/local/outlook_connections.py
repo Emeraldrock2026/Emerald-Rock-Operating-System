@@ -1,12 +1,14 @@
-"""Proposed Outlook encrypted handle storage, private database only; no Microsoft calls."""
+"""Outlook encrypted handle storage, private database only; no Microsoft calls."""
 import pathlib,sys
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from pg import Checks,fresh,must,ROOT
-MIG=[str(f.relative_to(ROOT)) for f in sorted((ROOT/'drizzle/migrations').glob('*.sql')) if int(f.name[:4])>115]
+MIG=[str(f.relative_to(ROOT)) for f in sorted((ROOT/'drizzle/migrations').glob('*.sql')) if int(f.name[:4])>115 and 'outlook_connections' not in f.name]
+applied=sorted((ROOT/'drizzle/migrations').glob('*outlook_connections*.sql'))
+FEATURE=str(applied[0].relative_to(ROOT)) if applied else 'docs/diary/proposed/outlook_connections.sql'
 db=fresh('erc_outlook_connections',*MIG); c=Checks(db)
 T=must(db,"insert into tenants(business_name,display_name,project_prefix) values('ZZ Outlook','ZZ Outlook','ZOL') returning id")
 U='10000000-0000-0000-0000-0000008f0001'
-must(db,file=str(ROOT/'docs/diary/proposed/outlook_connections.sql'),one=True)
+must(db,file=str(ROOT/FEATURE),one=True)
 c.check('server-only table enables RLS with no browser policy','',"select relrowsecurity::text||'|'||(select count(*) from pg_policy where polrelid='app_user_connections'::regclass) from pg_class where oid='app_user_connections'::regclass",'true|0')
 for who in ('anon',U):
  for action in ('select * from app_user_connections',f"insert into app_user_connections(user_id,tenant_id,connector_id,connection_key_ciphertext) values('{U}','{T}','microsoft_outlook','synthetic ciphertext')","update app_user_connections set connection_key_ciphertext='bad'","delete from app_user_connections"):

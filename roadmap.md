@@ -80,5 +80,6 @@
 - [x] Build the personal week grid, forms, read-only shared days and mocked Outlook overlay without changing existing notes, flags or operational pages.
 - [x] 51 diary/team browser checks (desktop/mobile/dark), 28 admin-landing and 21 Our Space regressions, 1,392 unit/server tests, 134 isolated database checks; clean typecheck/build and privacy review. Exact approvals and limitations: docs/diary/README.md.
 - [x] Supported per-person Outlook connector client linked; authenticated/minimised read-only overlay prepared, separate encrypted-storage proposal rehearsed. No real Microsoft account action.
-- [ ] Wait for Dan's separate approval of Outlook connection storage; then verify actual consent/calendar and first-login capture only with his permission.
-- [ ] Wait for Dan's specific approval before applying My Diary storage; no live writes or publishing.
+- [x] Outlook connection storage approved and applied 27/12/2026 (0123); 120 rolled-back live checks, no test data left.
+- [ ] Dan: confirm the Entra registration (callback, delegated Calendars.ReadBasic, account type), then try Connect Outlook and a fresh sign-in in preview himself.
+- [x] My Diary storage approved and applied 27/12/2026 (0122), byte-for-byte; nothing else applied, not published.
