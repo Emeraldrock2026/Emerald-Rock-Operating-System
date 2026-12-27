@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, CircleDashed, Ci
 import { NotPermitted } from "@/components/app/not-permitted";
 import { PageHeader } from "@/components/app/page-header";
 import { RequireModule } from "@/components/app/require-module";
+import { TeamDays } from "@/components/diary/team-days";
 import { TeamTrainingExpiry } from "@/components/people/training-expiry";
 import { AbsenceCalendarLink } from "@/components/people/absence-calendar";
 import { DayView } from "@/components/planner/day-view";
@@ -60,11 +61,37 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/team")({
 });
 
 function TeamGate() {
-  const { ctx } = useTenant();
-  if (!canSeeTeam(ctx.access)) {
-    return <NotPermitted title="My Team isn't part of your role">This page shows everyone's planned hours, so it is only for Owner/Admins and Resource Managers. Your own plan is on My Day and in your Diary.</NotPermitted>;
-  }
-  return <TeamPage />;
+  const { ctx, tenantId } = useTenant();
+  const everyone = canSeeTeam(ctx.access);
+  // Being a line manager is not a role: the database says whether this person currently has anyone reporting to them.
+  const mine = useQuery({ ...approvalSummaryQuery(tenantId), retry: false, enabled: !everyone });
+  if (everyone) return <TeamPage />;
+  if (mine.data?.approver) return <ReportsPage />;
+  if (mine.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  return <NotPermitted title="My Team isn't part of your role">This page shows everyone's planned hours, so it is only for Owner/Admins and Resource Managers, and for line managers to see their own reports. Your own plan is on My Day and in your Diary.</NotPermitted>;
+}
+
+/** A line manager who does not manage the plan: only where and when their direct reports are working, never the workload. */
+function ReportsPage() {
+  const { ctx, tenantId } = useTenant();
+  const navigate = Route.useNavigate();
+  const sp = Route.useSearch();
+  const today = todayIn(ctx.tenant?.timezone ?? "Europe/London");
+  const thisMonday = startOfWeek(today);
+  const monday = sp.from ?? thisMonday;
+  const span: Lookahead = sp.weeks ?? 1;
+  const weeks = useMemo(() => lookaheadWeeks(monday, span), [monday, span]);
+  const go = (next: { from?: DateOnly; weeks?: Lookahead }) => {
+    const from = next.from ?? monday, w = next.weeks ?? span;
+    void navigate({ to: ".", replace: true, search: { ...(from !== thisMonday ? { from } : {}), ...(w !== DEFAULT_SPAN ? { weeks: w } : {}) } });
+  };
+  return (
+    <div>
+      <PageHeader title="My Team" description="A read-only view of where your direct reports are working and the hours they have planned. It shows nothing else about their work." />
+      <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2"><RangeControls id="tfrom" monday={monday} thisMonday={thisMonday} span={span} onChange={go} /></div>
+      <TeamDays tenantId={tenantId} weeks={weeks} today={today} timeZone={ctx.tenant?.timezone ?? "Europe/London"} />
+    </div>
+  );
 }
 
 const NONE: PlanEntry[] = [];
@@ -177,6 +204,7 @@ function TeamPage() {
                 {...(where.error ? {} : { placeOf })}
                 onOpen={(employeeId, date) => setCell({ employeeId, date })} onOpenWeek={(m) => go({ from: m, weeks: 1 })} />
             )}
+            <TeamDays tenantId={tenantId} weeks={weeks} today={today} timeZone={ctx.tenant?.timezone ?? "Europe/London"} filter={search} />
             <div className="grid gap-4 lg:grid-cols-2">
               <section aria-labelledby="team-attention" className="rounded-lg border border-border bg-card p-5 shadow-card">
                 <h2 id="team-attention" className="font-display text-lg font-bold text-foreground">Needs Attention</h2>

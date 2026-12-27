@@ -5,12 +5,12 @@ import { addDays, type DateOnly } from "./dates";
  * person. It is never a booking and uses up no hours. Mirrors the check constraint on diary_whereabouts.
  */
 export const PLACES = [
-  { code: "on_site", label: "On site" },
-  { code: "remote", label: "Remote" },
-  { code: "office", label: "Office" },
-  { code: "client_office", label: "Client's office" },
-  { code: "training_centre", label: "Training centre" },
-  { code: "other", label: "Other" },
+  { code: "on_site", label: "On site", short: "Site" },
+  { code: "remote", label: "Remote", short: "Rem" },
+  { code: "office", label: "Office", short: "Off" },
+  { code: "client_office", label: "Client's office", short: "Cli" },
+  { code: "training_centre", label: "Training centre", short: "Trn" },
+  { code: "other", label: "Other", short: "Oth" },
 ] as const;
 export type PlaceCode = (typeof PLACES)[number]["code"];
 export const isPlaceCode = (v: unknown): v is PlaceCode => PLACES.some((p) => p.code === v);

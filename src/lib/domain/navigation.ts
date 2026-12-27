@@ -93,6 +93,8 @@ export function areaTabs(area: Area, access: MembershipContext | null, flags: Ta
   } else if (area === "resources") {
     if (can(access, "allocations.view_own")) out.push({ label: can(access, "allocations.view_all") ? "Planner" : "My Plan", to: "/t/$tenantId/planner" });
     if (canSeeTeam(access)) out.push({ label: "Team Workload", to: "/t/$tenantId/team" });
+    // A line manager who does not manage the plan gets the read-only view of their own reports only.
+    else if (flags.approver && active) out.push({ label: "My Team", to: "/t/$tenantId/team" });
     if (can(access, "time.own")) out.push({ label: "Timesheets", to: "/t/$tenantId/time" });
     if (flags.hasExports && !canSeeBusiness(access)) out.push({ label: "Exports", to: "/t/$tenantId/exports" });
   } else if (area === "people" && active) {

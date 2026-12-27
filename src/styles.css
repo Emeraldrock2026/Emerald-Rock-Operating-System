@@ -97,6 +97,14 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-place-site: var(--place-site);
+  --color-place-remote: var(--place-remote);
+  --color-place-office: var(--place-office);
+  --color-place-client: var(--place-client);
+  --color-place-training: var(--place-training);
+  --color-place-other: var(--place-other);
+  --color-diary-lunch: var(--diary-lunch);
+  --color-diary-meeting: var(--diary-meeting);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-surface: var(--warning-surface);
@@ -163,6 +171,15 @@
   --chart-3: oklch(0.72 0.02 150);
   --chart-4: oklch(0.72 0.15 70);
   --chart-5: oklch(0.6 0.02 160);
+  /* Whereabouts colours (My Diary and My Team). Always paired with a text label, never colour alone. */
+  --place-site: oklch(0.58 0.15 45);
+  --place-remote: oklch(0.55 0.13 255);
+  --place-office: oklch(0.52 0.11 163);
+  --place-client: oklch(0.52 0.15 310);
+  --place-training: oklch(0.62 0.13 85);
+  --place-other: oklch(0.5 0.02 250);
+  --diary-lunch: oklch(0.93 0.05 85);
+  --diary-meeting: oklch(0.55 0.13 255);
   --sidebar: oklch(0.27 0.04 168);
   --sidebar-foreground: oklch(0.9 0.008 110);
   --sidebar-primary: oklch(0.72 0.11 163);
@@ -232,6 +249,14 @@
   --chart-3: oklch(0.55 0.02 150);
   --chart-4: oklch(0.78 0.14 75);
   --chart-5: oklch(0.7 0.02 160);
+  --place-site: oklch(0.74 0.14 50);
+  --place-remote: oklch(0.74 0.11 250);
+  --place-office: oklch(0.74 0.12 163);
+  --place-client: oklch(0.76 0.12 310);
+  --place-training: oklch(0.82 0.13 90);
+  --place-other: oklch(0.74 0.02 250);
+  --diary-lunch: oklch(0.34 0.05 85);
+  --diary-meeting: oklch(0.74 0.11 250);
   --sidebar: oklch(0.13 0.01 168);
   --sidebar-border: oklch(1 0 0 / 8%);
   --chip-blue: oklch(0.32 0.05 250);
@@ -333,4 +358,10 @@
 /* PlanSure comparison labels: brighter fixed red keeps small status text readable over the tinted dark row. */
 .dark .plansure-comparison-status {
   --destructive: oklch(0.72 0.18 25);
+}
+
+/* My Diary: time outside the working day. A fine hatch over the muted surface, so it reads without relying on colour. */
+.diary-off {
+  background-color: var(--muted);
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in oklab, var(--border) 80%, transparent) 6px 7px);
 }

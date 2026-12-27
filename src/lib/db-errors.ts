@@ -268,6 +268,8 @@ const FRIENDLY: Record<string, string> = {
   FLAG_NOT_FOUND: "That flag is no longer available to you. Refresh the page.",
   HR_NOT_LINKED: "Your login isn't linked to an active person record, so this isn't available to you yet.",
   HR_IMMUTABLE: "That record belongs to one person and can't be moved.",
+  DIARY_OVERLAP: "That time already holds one of your blocks. Choose a free time or change the other block first.",
+  DIARY_RANGE: "Choose up to eight weeks.",
   SPACE_NO_PERSON: "Your login isn't linked to an active person record, so nothing can be posted in your name yet. Ask an Owner/Admin to link it in People.",
   SPACE_NO_COLLEAGUE: "That colleague is no longer listed. Choose someone else.",
   SPACE_SELF_RECOGNITION: "Recognition is for colleagues, so you can't recognise yourself.",
@@ -361,6 +363,8 @@ export function friendlyError(error: unknown): string {
   if (/training_records_check/.test(message)) return "A completed item needs its completion date, and an expiry date can't be before it.";
   if (/check_ins_check/.test(message)) return "Record the date the check-in was held.";
   if (/project_records_drawing_number_idx/.test(message)) return "That drawing number is already in the register.";
+  if (/diary_day_plans_hours/.test(message)) return "Those hours don't fit the rules: start between 07:00 and 09:00, 8 working hours, one lunch of at least an hour inside the day, and a finish by 18:00.";
+  if (/diary_blocks_slots/.test(message)) return "Blocks sit on the half hour between 07:00 and 18:00.";
   if (/employee_skills_one_per_name/.test(message)) return "That skill is already listed. Change its rating instead.";
   if (/pathway_levels_one_per_name/.test(message)) return "A level with that name already exists.";
   if (/employee_project_experience_one_per_project/.test(message)) return "That project is already in the list. Edit it instead.";

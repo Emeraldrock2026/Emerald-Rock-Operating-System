@@ -1,5 +1,7 @@
 import { riverSession } from "@/lib/river-session";
 import { integritySession } from "@/lib/integrity-session";
+import { clearOutlook } from "@/lib/outlook";
+import { recordSignIn } from "@/lib/sign-in-record";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -139,6 +141,8 @@ function RootComponent() {
     void supabase.auth.getSession().then(({ data: s }) => { if (s.session) void syncPersonalAppearance(s.session.user.id); });
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") clearPersonalAppearance();
+      if (event === "SIGNED_OUT") clearOutlook();
+      if (event === "SIGNED_IN" && session) void recordSignIn(session.user.id, session.user.last_sign_in_at);
       if (event === "SIGNED_IN" && session) void syncPersonalAppearance(session.user.id);
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       if (event === "SIGNED_OUT") { queryClient.clear(); riverSession.reset(); integritySession.reset(); }
