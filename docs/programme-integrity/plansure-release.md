@@ -251,3 +251,8 @@ and 9 of the synthetic nine-page PDF rendered and visually inspected: no clippin
 
 No real signed-in UI check by the agent, hosted reader call, real client file transfer, publication, migration, setting change or
 paid activation was performed for this presentation request. Native release lock remains unchanged.
+
+Wider browser regression completed successfully after the comparison commit: 120/120 mocked checks (60 per width at 1280 and
+390: integrity 33, XER release/PDF 7, native PlanSure 13, River return 7). Together with the new mixed-comparison journeys this is
+132/132 mocked browser checks. Every intercepted run reported no forwarded database requests or unexpected saves. These do not
+constitute real authenticated UAT or hosted-reader verification. No app code changed after the clean build and 1,180-test run.
