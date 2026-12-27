@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/app/page-header";
 import { NotPermitted } from "@/components/app/not-permitted";
 import { TrainingMatrix, type MatrixSearch } from "@/components/people/training-matrix";
+import { SkillsMatrix } from "@/components/people/skills-matrix";
 import { todayIn } from "@/lib/domain/dates";
 import { can } from "@/lib/domain/permissions";
 import { isCellState } from "@/lib/domain/training-matrix";
@@ -43,6 +44,7 @@ function TrainingMatrixPage() {
       />
       <TrainingMatrix tenantId={tenantId} today={todayIn(ctx.tenant?.timezone ?? "Europe/London")} search={current}
         onSearch={(next) => void navigate({ to: ".", search: { ...(next.person ? { person: next.person } : {}), ...(next.qualification ? { qualification: next.qualification } : {}), ...(next.status ? { status: next.status } : {}) }, replace: true })} />
+      <div className="mt-8"><SkillsMatrix tenantId={tenantId} person={current.person} skill={current.qualification} /></div>
     </div>
   );
 }

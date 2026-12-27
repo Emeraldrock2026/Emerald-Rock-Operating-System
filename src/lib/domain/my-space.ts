@@ -6,7 +6,7 @@ import { leaveParts, PART_PROBLEM_TEXT, partsClash, requestEnds, requestParts, t
  * My space: the eight personal sections. These rules mirror the database, which is the source of truth
  * (row rules, guards and the leave functions in migration 0041). Nothing here assumes an allowance or working hours.
  */
-export type SpaceSection = "summary" | "diary" | "check-ins" | "reviews" | "training" | "development" | "leave" | "profile" | "payslips" | "contracts" | "documents" | "cv";
+export type SpaceSection = "summary" | "diary" | "check-ins" | "reviews" | "training" | "development" | "leave" | "profile" | "payslips" | "contracts" | "documents" | "cv" | "career";
 
 /** `group` clusters the tabs: everyday things first, then development, then records. */
 const SECTIONS: { value: SpaceSection; label: string; group: string }[] = [
@@ -16,6 +16,7 @@ const SECTIONS: { value: SpaceSection; label: string; group: string }[] = [
   { value: "reviews", label: "Quarterly Reviews", group: "Development" },
   { value: "training", label: "Training & Development", group: "Development" },
   { value: "development", label: "Development Plan", group: "Development" },
+  { value: "career", label: "Professional Profile", group: "Development" },
   { value: "leave", label: "Annual Leave", group: "Day To Day" },
   { value: "profile", label: "Personal Profile", group: "Records" },
   { value: "payslips", label: "Payslips", group: "Records" },

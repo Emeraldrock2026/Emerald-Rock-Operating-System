@@ -9,7 +9,8 @@ const W = 595.28, H = 841.89, M = 54, FOOT = 46;
 const INK = rgb(0.12, 0.12, 0.12), GREY = rgb(0.38, 0.38, 0.38);
 
 /** Builds the A4 CV in the browser from the previewed document only. Nothing is uploaded or stored. */
-export async function buildCvPdf(cv: CvDocument, brand: CvBrand, generatedOn: string): Promise<Uint8Array> {
+/** `photo` is the person's greyscale JPEG; it is drawn only when the previewed CV has the photo switched on. */
+export async function buildCvPdf(cv: CvDocument, brand: CvBrand, generatedOn: string, photo?: ArrayBuffer | Uint8Array | null): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(pdfSafe(`CV - ${cv.name}`)); doc.setAuthor(pdfSafe(brand.businessName)); doc.setCreator("Emerald Rock OS");
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -20,6 +21,8 @@ export async function buildCvPdf(cv: CvDocument, brand: CvBrand, generatedOn: st
     if (brand.logo?.mime === "image/png") logo = await doc.embedPng(brand.logo.bytes);
     else if (brand.logo && /jpe?g/.test(brand.logo.mime)) logo = await doc.embedJpg(brand.logo.bytes);
   } catch { logo = null; }
+  let face: PDFImage | null = null;
+  try { if (cv.photo && photo) face = await doc.embedJpg(photo); } catch { face = null; }
 
   let page!: PDFPage; let y = 0;
   const newPage = (first: boolean) => {
@@ -52,12 +55,29 @@ export async function buildCvPdf(cv: CvDocument, brand: CvBrand, generatedOn: st
   };
 
   newPage(true);
-  const nameWidth = W - 2 * M - 150;
-  for (const l of lines(cv.name || "Name not set", bold, 24, nameWidth)) { page.drawText(l, { x: M, y: y - 24, size: 24, font: bold, color: INK }); y -= 29; }
-  if (cv.role) for (const l of lines(cv.role, font, 13, nameWidth)) { page.drawText(l, { x: M, y: y - 13, size: 13, font, color: colour }); y -= 18; }
+  const PHOTO = 64;
+  const left = face ? M + PHOTO + 14 : M;
+  const top = y;
+  if (face) page.drawImage(face, { x: M, y: top - PHOTO, width: PHOTO, height: PHOTO });
+  const nameWidth = W - M - left - 150;
+  const fullName = [cv.name || "Name not set", cv.postnominals].filter(Boolean).join(" ");
+  for (const l of lines(fullName, bold, 24, nameWidth)) { page.drawText(l, { x: left, y: y - 24, size: 24, font: bold, color: INK }); y -= 29; }
+  if (cv.role) for (const l of lines(cv.role, font, 13, nameWidth)) { page.drawText(l, { x: left, y: y - 13, size: 13, font, color: colour }); y -= 18; }
+  if (cv.years) { page.drawText(pdfSafe(cv.years), { x: left, y: y - 10, size: 10, font, color: GREY }); y -= 15; }
+  if (face) y = Math.min(y, top - PHOTO - 4);
   y -= 6;
 
   if (cv.summary) { heading("Profile"); para(cv.summary, font, 10.5, INK, M, 4.5); }
+
+  if (cv.skills.length) {
+    heading("Skills and competencies");
+    for (const g of cv.skills) {
+      ensure(30);
+      page.drawText(pdfSafe(g.group), { x: M, y: y - 10, size: 10, font: bold, color: INK }); y -= 14;
+      para(g.items.join("  -  "), font, 10, INK, M, 4);
+      y -= 4;
+    }
+  }
 
   if (cv.experience.length) {
     heading("Project experience");
@@ -69,6 +89,7 @@ export async function buildCvPdf(cv: CvDocument, brand: CvBrand, generatedOn: st
       page.drawText(period, { x: W - M - pw, y: y - 11, size: 9.5, font, color: GREY });
       for (const l of titleLines) { ensure(15); page.drawText(l, { x: M, y: y - 11, size: 11, font: bold, color: INK }); y -= 15; }
       if (e.client) para(e.client, font, 9.5, GREY, M, 3.5);
+      if (e.meta) para(e.meta.replace(/·/g, "-"), font, 9.5, GREY, M, 3.5);
       y -= 2;
       for (const b of e.bullets) {
         const bl = lines(b, font, 10, W - 2 * M - 14);
@@ -79,6 +100,18 @@ export async function buildCvPdf(cv: CvDocument, brand: CvBrand, generatedOn: st
       y -= 8;
     }
   }
+
+  const dated = (title: string, detail: string, right: string) => {
+    ensure(30);
+    const r = pdfSafe(right);
+    const rw = r ? font.widthOfTextAtSize(r, 9.5) : 0;
+    if (r) page.drawText(r, { x: W - M - rw, y: y - 10.5, size: 9.5, font, color: GREY });
+    for (const l of lines(title, bold, 10.5, W - 2 * M - rw - 14)) { ensure(14); page.drawText(l, { x: M, y: y - 10.5, size: 10.5, font: bold, color: INK }); y -= 14; }
+    if (detail) para(detail.replace(/·/g, "-"), font, 9.5, GREY, M, 3.5);
+    y -= 6;
+  };
+  if (cv.employment.length) { heading("Employment history"); for (const e of cv.employment) dated(e.title, e.detail, e.period); }
+  if (cv.memberships.length) { heading("Professional memberships"); for (const m of cv.memberships) dated(m.title, m.detail, ""); }
 
   if (cv.training.length) {
     heading("Training and qualifications");

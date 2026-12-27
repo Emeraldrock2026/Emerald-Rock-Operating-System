@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, BarChart3, CalendarDays, ChevronRight, FileSignature, FileText, GraduationCap, NotebookPen, ScrollText, UserRound } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, BarChart3, CalendarDays, ChevronRight, FileSignature, FileText, GraduationCap, NotebookPen, ScrollText, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { formatDateGB } from "@/lib/domain/dates";
 import { leaveBalance, quarterOf, type SpaceSection } from "@/lib/domain/my-space";
 import { checkInsQuery, leaveQuery, reviewsQuery, trainingQuery } from "@/lib/my-space-data";
+import { CareerSection } from "./career";
 import { CvSection } from "./cv";
 import { DocumentsSection } from "./documents";
 import { DocumentActionsCard, IssuedDocumentsSection } from "./issued-documents";
@@ -31,6 +32,7 @@ export function EmployeeSpace({ v, section, onSelect }: { v: Viewer; section: Sp
     case "contracts": return <DocumentsSection v={v} kind="contract" />;
     case "documents": return <IssuedDocumentsSection v={v} />;
     case "cv": return <CvSection v={v} />;
+    case "career": return <CareerSection v={v} onSelect={onSelect} />;
     default: return <Summary v={v} onSelect={onSelect} />;
   }
 }
@@ -69,6 +71,7 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
     { section: "payslips", icon: FileText, label: "Payslips" },
     { section: "contracts", icon: FileSignature, label: v.isSelf ? "My Contract" : "Contracts" },
     { section: "development", icon: BarChart3, label: "Development Plan" },
+    { section: "career", icon: BadgeCheck, label: "Professional Profile" },
     { section: "documents", icon: FileText, label: "Documents & Policies" },
     { section: "profile", icon: UserRound, label: "Personal Details" },
     ...(v.isSelf ? [{ section: "diary" as const, icon: NotebookPen, label: "My Diary" }] : []),

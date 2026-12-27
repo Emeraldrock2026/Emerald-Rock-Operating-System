@@ -356,6 +356,10 @@ export function friendlyError(error: unknown): string {
   if (/training_records_check/.test(message)) return "A completed item needs its completion date, and an expiry date can't be before it.";
   if (/check_ins_check/.test(message)) return "Record the date the check-in was held.";
   if (/project_records_drawing_number_idx/.test(message)) return "That drawing number is already in the register.";
+  if (/employee_skills_one_per_name/.test(message)) return "That skill is already listed. Change its rating instead.";
+  if (/pathway_levels_one_per_name/.test(message)) return "A level with that name already exists.";
+  if (/employee_project_experience_one_per_project/.test(message)) return "That project is already in the list. Edit it instead.";
+  if (/employee_career_profiles_years_experience_check/.test(message)) return "Years of experience must be a whole number from 0 to 70.";
   if (/project_templates_name_idx/.test(message)) return "A template with that name already exists.";
   if (/project_team_project_id_employee_id_key/.test(message)) return "That person is already on the project team.";
   if (/clients_tenant_name_idx/.test(message)) return "A client with that name already exists.";

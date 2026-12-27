@@ -59,6 +59,7 @@ import { Route as AuthenticatedTTenantIdSettingsCommissionRouteImport } from './
 import { Route as AuthenticatedTTenantIdSettingsDashboardRouteImport } from './routes/_authenticated/t.$tenantId.settings.dashboard'
 import { Route as AuthenticatedTTenantIdSettingsModulesRouteImport } from './routes/_authenticated/t.$tenantId.settings.modules'
 import { Route as AuthenticatedTTenantIdSettingsNumberingRouteImport } from './routes/_authenticated/t.$tenantId.settings.numbering'
+import { Route as AuthenticatedTTenantIdSettingsPathwayRouteImport } from './routes/_authenticated/t.$tenantId.settings.pathway'
 import { Route as AuthenticatedTTenantIdSettingsTemplatesRouteImport } from './routes/_authenticated/t.$tenantId.settings.templates'
 import { Route as AuthenticatedTTenantIdSettingsUsersRouteImport } from './routes/_authenticated/t.$tenantId.settings.users'
 import { Route as AuthenticatedTTenantIdSettingsXeroRouteImport } from './routes/_authenticated/t.$tenantId.settings.xero'
@@ -354,6 +355,12 @@ const AuthenticatedTTenantIdSettingsNumberingRoute =
     path: '/settings/numbering',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
+const AuthenticatedTTenantIdSettingsPathwayRoute =
+  AuthenticatedTTenantIdSettingsPathwayRouteImport.update({
+    id: '/settings/pathway',
+    path: '/settings/pathway',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
 const AuthenticatedTTenantIdSettingsTemplatesRoute =
   AuthenticatedTTenantIdSettingsTemplatesRouteImport.update({
     id: '/settings/templates',
@@ -431,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/settings/dashboard': typeof AuthenticatedTTenantIdSettingsDashboardRoute
   '/t/$tenantId/settings/modules': typeof AuthenticatedTTenantIdSettingsModulesRoute
   '/t/$tenantId/settings/numbering': typeof AuthenticatedTTenantIdSettingsNumberingRoute
+  '/t/$tenantId/settings/pathway': typeof AuthenticatedTTenantIdSettingsPathwayRoute
   '/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
@@ -486,6 +494,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/settings/dashboard': typeof AuthenticatedTTenantIdSettingsDashboardRoute
   '/t/$tenantId/settings/modules': typeof AuthenticatedTTenantIdSettingsModulesRoute
   '/t/$tenantId/settings/numbering': typeof AuthenticatedTTenantIdSettingsNumberingRoute
+  '/t/$tenantId/settings/pathway': typeof AuthenticatedTTenantIdSettingsPathwayRoute
   '/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
@@ -544,6 +553,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/settings/dashboard': typeof AuthenticatedTTenantIdSettingsDashboardRoute
   '/_authenticated/t/$tenantId/settings/modules': typeof AuthenticatedTTenantIdSettingsModulesRoute
   '/_authenticated/t/$tenantId/settings/numbering': typeof AuthenticatedTTenantIdSettingsNumberingRoute
+  '/_authenticated/t/$tenantId/settings/pathway': typeof AuthenticatedTTenantIdSettingsPathwayRoute
   '/_authenticated/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/_authenticated/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/_authenticated/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
@@ -602,6 +612,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/settings/dashboard'
     | '/t/$tenantId/settings/modules'
     | '/t/$tenantId/settings/numbering'
+    | '/t/$tenantId/settings/pathway'
     | '/t/$tenantId/settings/templates'
     | '/t/$tenantId/settings/users'
     | '/t/$tenantId/settings/xero'
@@ -657,6 +668,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/settings/dashboard'
     | '/t/$tenantId/settings/modules'
     | '/t/$tenantId/settings/numbering'
+    | '/t/$tenantId/settings/pathway'
     | '/t/$tenantId/settings/templates'
     | '/t/$tenantId/settings/users'
     | '/t/$tenantId/settings/xero'
@@ -714,6 +726,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/settings/dashboard'
     | '/_authenticated/t/$tenantId/settings/modules'
     | '/_authenticated/t/$tenantId/settings/numbering'
+    | '/_authenticated/t/$tenantId/settings/pathway'
     | '/_authenticated/t/$tenantId/settings/templates'
     | '/_authenticated/t/$tenantId/settings/users'
     | '/_authenticated/t/$tenantId/settings/xero'
@@ -1088,6 +1101,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTTenantIdSettingsNumberingRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
+    '/_authenticated/t/$tenantId/settings/pathway': {
+      id: '/_authenticated/t/$tenantId/settings/pathway'
+      path: '/settings/pathway'
+      fullPath: '/t/$tenantId/settings/pathway'
+      preLoaderRoute: typeof AuthenticatedTTenantIdSettingsPathwayRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
     '/_authenticated/t/$tenantId/settings/templates': {
       id: '/_authenticated/t/$tenantId/settings/templates'
       path: '/settings/templates'
@@ -1160,6 +1180,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdSettingsDashboardRoute: typeof AuthenticatedTTenantIdSettingsDashboardRoute
   AuthenticatedTTenantIdSettingsModulesRoute: typeof AuthenticatedTTenantIdSettingsModulesRoute
   AuthenticatedTTenantIdSettingsNumberingRoute: typeof AuthenticatedTTenantIdSettingsNumberingRoute
+  AuthenticatedTTenantIdSettingsPathwayRoute: typeof AuthenticatedTTenantIdSettingsPathwayRoute
   AuthenticatedTTenantIdSettingsTemplatesRoute: typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   AuthenticatedTTenantIdSettingsUsersRoute: typeof AuthenticatedTTenantIdSettingsUsersRoute
   AuthenticatedTTenantIdSettingsXeroRoute: typeof AuthenticatedTTenantIdSettingsXeroRoute
@@ -1226,6 +1247,8 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
       AuthenticatedTTenantIdSettingsModulesRoute,
     AuthenticatedTTenantIdSettingsNumberingRoute:
       AuthenticatedTTenantIdSettingsNumberingRoute,
+    AuthenticatedTTenantIdSettingsPathwayRoute:
+      AuthenticatedTTenantIdSettingsPathwayRoute,
     AuthenticatedTTenantIdSettingsTemplatesRoute:
       AuthenticatedTTenantIdSettingsTemplatesRoute,
     AuthenticatedTTenantIdSettingsUsersRoute:
