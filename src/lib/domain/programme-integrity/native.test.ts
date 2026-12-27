@@ -8,6 +8,7 @@ import durationAnswer from "./fixtures/reader-mpp14duration.json";
 import type { MembershipContext, TenantRole } from "../permissions";
 import type { ModuleId } from "../modules";
 import { checkNativeAnswer, MAX_NATIVE_BYTES, nativeFileProblem, nativeParserVersion, nativeReadAllowed, readerVerified, sniffNativeFormat, sourceFormatLabel, VALIDATED_READER } from "./native";
+import * as nativeModule from "./native";
 import { fileFormat, IntegrityInputError, loadNativeSource, loadProgrammeSource, readNormalisedProgramme, runSessionAssessment, sha256Hex, UNAVAILABLE_MESSAGE, type LoadedSource } from "./session";
 
 const fixture = (name: string) => new Uint8Array(readFileSync(resolve(process.cwd(), "tools/programme-integrity-worker/fixtures", name)));
@@ -134,5 +135,21 @@ describe("PlanSure native files: when the reader may be offered and to whom", ()
   });
   it("names the source plainly in reports", () => {
     expect([sourceFormatLabel("pp"), sourceFormatLabel("mpp"), sourceFormatLabel("xer")]).toEqual(["Asta Powerproject .pp, read by the PlanSure reader", "Microsoft Project .mpp, read by the PlanSure reader", "xer"]);
+  });
+});
+
+describe("PlanSure native files: the published site stays off until release is recorded", () => {
+  const { isPreviewHost, nativeReleased } = nativeModule;
+  it("recognises this project's previews and nothing that merely looks like one", () => {
+    for (const h of ["id-preview--33227cd4-f4b1-569a-b159-ba78dade449c.lovable.app", "id-preview-6--33227cd4-f4b1-569a-b159-ba78dade449c.lovable.app", "preview--emerald-crew-compass.lovable.app", "project--33227cd4-f4b1-569a-b159-ba78dade449c-dev.lovable.app", "33227cd4-f4b1-569a-b159-ba78dade449c.lovableproject.com", "localhost"]) expect(isPreviewHost(h), h).toBe(true);
+    for (const h of ["emerald-crew-compass.lovable.app", "project--33227cd4-f4b1-569a-b159-ba78dade449c.lovable.app", "os.emeraldrockgroup.com", "id-preview--x.lovable.app.evil.com", "preview.lovable.app", "lovable.app", ""]) expect(isPreviewHost(h), h).toBe(false);
+  });
+  it("keeps the published site and custom domains off whatever else is set, until the release setting says approved", () => {
+    for (const setting of [undefined, "", "yes", "true", "Approved", "approved "]) {
+      expect(nativeReleased("emerald-crew-compass.lovable.app", setting)).toBe(false);
+      expect(nativeReleased("os.emeraldrockgroup.com", setting)).toBe(false);
+    }
+    expect(nativeReleased("emerald-crew-compass.lovable.app", "approved")).toBe(true);
+    expect(nativeReleased("id-preview--33227cd4-f4b1-569a-b159-ba78dade449c.lovable.app", undefined)).toBe(true);
   });
 });

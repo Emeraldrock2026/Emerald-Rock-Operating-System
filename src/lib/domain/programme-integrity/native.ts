@@ -38,7 +38,27 @@ export function nativeFileProblem(format: NativeFormat, bytes: Uint8Array): stri
     : "This isn't a Microsoft Project .mpp file, or the start of it is damaged. Nothing was sent or read.";
 }
 
-export type ReaderState = "ready" | "not_configured" | "unreachable" | "unverified";
+export type ReaderState = "ready" | "not_configured" | "unreachable" | "unverified" | "not_released";
+const PREVIEW_SUFFIX = [".lovable.app", ".gpt-eng.com", ".gptengineer.run"];
+/** Whether a host name is one of this project's previews (or this machine), as opposed to the published site or a custom domain. */
+export function isPreviewHost(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  if (h === "localhost" || h === "127.0.0.1") return true;
+  if (/^[a-z0-9-]+\.lovableproject(?:-dev)?\.com$/.test(h)) return true;
+  const suffix = PREVIEW_SUFFIX.find((x) => h.endsWith(x));
+  if (!suffix) return false;
+  const labels = h.slice(0, -suffix.length).split(".");
+  const first = labels[0] ?? "";
+  if (labels.length === 1 && /^project--[0-9a-f-]{36}-dev$/.test(first)) return true;
+  if (labels.length <= 2 && /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/.test(first)) return true;
+  return labels.length === 2 && /^live--[0-9a-f-]{36}(?:-thr[_-][a-z0-9]+)?$/.test(first);
+}
+/**
+ * Native files are offered on the published site only once the release has been approved and recorded in the server's own
+ * PLANSURE_NATIVE_RELEASE setting. Before that they work in previews only, so entering the reader's address and token can never
+ * switch them on for the published site by itself. This chooses behaviour; it never grants anyone access.
+ */
+export const nativeReleased = (hostname: string, releaseSetting: string | undefined): boolean => releaseSetting === "approved" || isPreviewHost(hostname);
 export interface ReaderStatus { state: ReaderState }
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 /**
@@ -56,6 +76,7 @@ export const READER_UNAVAILABLE: Record<Exclude<ReaderState, "ready">, string> =
   not_configured: "Asta .pp and Microsoft Project .mpp files can't be read here yet. The PlanSure reader for them is built and checked against sample files, but it has not been deployed. Nothing was sent or read. To check this programme now, export it from your planning tool as a Primavera P6 .xer file if it offers one.",
   unreachable: "The PlanSure reader for Asta and Microsoft Project files isn't responding at the moment. Nothing was sent or read. Try again shortly, or use a Primavera P6 .xer export.",
   unverified: "The PlanSure reader for Asta and Microsoft Project files is not the validated version, so it is not being used. Nothing was sent or read.",
+  not_released: "Asta .pp and Microsoft Project .mpp files can't be read here yet. Reading them is still being checked before release. Nothing was sent or read. To check this programme now, export it from your planning tool as a Primavera P6 .xer file if it offers one.",
 };
 
 /** Plain words for each refusal the reader or the server can give. Codes not listed fall back to a general message. */
@@ -76,7 +97,7 @@ const REFUSALS: Record<string, string> = {
   no_access: "You can't use PlanSure for this business or project, so the file was not sent.",
   consent: "The file was not sent because sending it was not confirmed.",
   cancelled: "Reading was cancelled.",
-  not_configured: READER_UNAVAILABLE.not_configured, unreachable: READER_UNAVAILABLE.unreachable, unverified: READER_UNAVAILABLE.unverified,
+  not_configured: READER_UNAVAILABLE.not_configured, unreachable: READER_UNAVAILABLE.unreachable, unverified: READER_UNAVAILABLE.unverified, not_released: READER_UNAVAILABLE.not_released,
   bad_answer: "The reader's answer did not pass PlanSure's checks, so it was discarded.",
 };
 export const nativeRefusal = (code: string): string => `${REFUSALS[code] ?? "This file couldn't be read."} Nothing was assessed.`;

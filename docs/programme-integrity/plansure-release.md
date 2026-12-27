@@ -102,3 +102,16 @@ A normal code rollback preserves old URLs. Do not roll back prior leave/River mi
 - Relevant browser mock/journey tests; format/PDF equivalence checks; docs/memory/architecture notes. Generated files and migration history untouched.
 
 Final code is saved on main; the closing reply records the exact commit. Starting release was `4bede56`; `895c4fa` is the intermediate PlanSure checkpoint.
+
+## Release lock for native files (27/12/2026)
+
+Entering `PLANSURE_READER_URL` and `PLANSURE_READER_TOKEN` does not switch Asta and Microsoft Project reading on for the published
+site. The server offers native files only when the request arrived on a preview host, or when the server-only setting
+`PLANSURE_NATIVE_RELEASE` is exactly `approved`. On the published site and any custom domain, without that setting, the status is
+`not_released` and a read is refused before the reader is contacted (`nativeReleased` in `src/lib/domain/programme-integrity/native.ts`).
+
+- Hosted reader checked from the build environment on 27/12/2026: publicly trusted certificate (Let's Encrypt) for
+  `plansure-reader.emeraldrockgroup.com`, `/v1/health` without a token answers 401, plain http redirects to https.
+- Release step, only after authenticated end-to-end checks, synthetic PP and MPP results and Dan's explicit UAT approval: add
+  `PLANSURE_NATIVE_RELEASE=approved`, then publish. Rollback: delete that setting (native files stop at once on the published site),
+  or delete the token to stop them everywhere.

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { checkNativeAnswer, isNativeFormat, MAX_NATIVE_BYTES, nativeFileProblem, type NativeFormat, type ReaderState } from "./domain/programme-integrity/native";
+import { checkNativeAnswer, isNativeFormat, MAX_NATIVE_BYTES, nativeFileProblem, nativeReleased, type NativeFormat, type ReaderState } from "./domain/programme-integrity/native";
 import { mayReadNative, readerConfig, readerState, readNativeFile, type ReaderGateReads } from "./plansure-reader.server";
 
 interface CallerClient {
@@ -27,6 +27,10 @@ function reads(sb: CallerClient, userId: string): ReaderGateReads {
     modulesOn: async (t) => { const r = await sb.from("tenant_modules" as never).select("module_id, enabled").eq("tenant_id", t); return r.error || !Array.isArray(r.data) ? [] : r.data.flatMap((x) => { const m = obj(x); return m && m["enabled"] === true ? [str(m["module_id"])] : []; }); },
   };
 }
+/** The host this request really arrived on; if it cannot be read, native files stay off. */
+function released(): boolean {
+  try { return nativeReleased(new URL(getRequest().url).hostname, process.env["PLANSURE_NATIVE_RELEASE"]); } catch { return false; }
+}
 const uuid = z.string().uuid();
 const scope = z.object({ tenantId: uuid, projectId: uuid.nullable().default(null) });
 /** Whether Asta and Microsoft Project files can be offered to this person right now. It reveals nothing about the service to anyone else. */
@@ -35,6 +39,7 @@ export const plansureReaderStatus = createServerFn({ method: "POST" })
   .inputValidator((input: z.input<typeof scope>) => scope.parse(input))
   .handler(async ({ data, context }): Promise<{ state: ReaderState | "no_access" }> => {
     if (!(await mayReadNative(reads(context.supabase as unknown as CallerClient, context.userId), data.tenantId, data.projectId))) return { state: "no_access" };
+    if (!released()) return { state: "not_released" };
     return { state: await readerState(readerConfig(process.env)) };
   });
 
@@ -60,6 +65,7 @@ export const readNativeProgramme = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<NativeReadResult> => {
     if (!(await mayReadNative(reads(context.supabase as unknown as CallerClient, context.userId), data.tenantId, data.projectId))) return { ok: false, code: "no_access" };
     if (!data.consent) return { ok: false, code: "consent" };
+    if (!released()) return { ok: false, code: "not_released" };
     const cfg = readerConfig(process.env), state = await readerState(cfg);
     if (!cfg || state !== "ready") return { ok: false, code: state === "ready" ? "not_configured" : state };
     const bytes = new Uint8Array(await data.file.arrayBuffer());
