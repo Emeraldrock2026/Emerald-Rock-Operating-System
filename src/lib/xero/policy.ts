@@ -17,39 +17,44 @@ export const XERO_POLICY: XeroPolicy = {
   title: "Xero Connection: Privacy Notice And Terms Of Use",
   sections: [
     { heading: "1. Who This Applies To", paragraphs: [
-      "This notice and these terms apply to the read-only Xero connection in Emerald Rock OS, operated by Emerald Rock Consultancy Ltd for its own internal use. [Registered office and company number to be confirmed.]",
+      "This integration-only notice and these terms cover the read-only Xero connection in Emerald Rock OS, operated by EMERALD ROCK CONSULTANCY LIMITED for its own internal use. Company number: 16985953. Registered office: C/O Cloud Accounts Co (North West) Ltd, Automation House, Unit 22 Newton Road, Lowton, Warrington, England, WA3 2AP. These details are public Companies House registry evidence checked on 27/12/2026, not independent verification of filed information.",
+      "This is not the broader Emerald Rock OS privacy policy, which requires separate review. This draft is unpublished and not in force; no acceptance is collected. Approval of the disconnect rule and migration 0118 is not verification of hosting safeguards or legal compliance.",
       "The connection can be made, used and removed only by an active Owner/Admin of the business with Commercial switched on. Accepting these terms is personal to you and to this business, and is recorded with the date and time.",
     ] },
     { heading: "2. What Is Read From Xero", paragraphs: [
       "Only two kinds of record are read, using the read-only permissions accounting.invoices.read and accounting.payments.read (with offline_access so the connection stays signed in): sales invoices in GBP that Xero shows as authorised or paid, and authorised payments against those invoices.",
       "For each invoice: Xero's invoice identifier, invoice number, contact name, status, invoice date, due date, total, amount paid, amount credited and amount due. For each payment: Xero's payment identifier, the invoice it belongs to, date, amount and reference.",
       "Also kept: the name and identifier of the Xero organisation you choose, Xero's identifier for the Xero user who authorised the connection, the permissions granted, and the dates of authorisation and of each refresh.",
-      "Nothing is created, changed, sent or deleted in Xero. Bank transactions, bills, payroll, contacts' addresses, attachments and line items are not requested.",
+      "No invoices, payments or other original financial records are created, changed, sent or deleted in Xero. Removing an app connection and revoking tokens are separate security operations. The integration does not retain bank transactions, bills, payroll, contact addresses, attachments or invoice line items; it does not request those through separate endpoints.",
     ] },
     { heading: "3. Why It Is Read", paragraphs: [
       "To let an Owner/Admin compare Xero's sales invoices with invoices recorded by hand in Emerald Rock OS, and to follow chosen outstanding balances in the 13-week cash forecast. It is used for no other purpose.",
+      "[Lawful basis, controller/processor allocation between the company, Xero and hosting providers, applicable contracts, and data-rights handling require user confirmation and qualified review. Accepting integration terms is not itself a determination of lawful basis.]",
     ] },
     { heading: "4. Who Can See It", paragraphs: [
-      "Only active Owner/Admins of this business with Commercial switched on. Resource Managers, employees, clients and other businesses on the system cannot see it; this is enforced in the database, not only on screen.",
+      "Application access is limited to active Owner/Admins of this business with Commercial switched on; database rules exclude Resource Managers, employees, clients and other businesses. [Provider staff, support, build workspace and cross-project infrastructure access remain unverified; application permissions alone do not establish provider isolation.]",
       "The sign-in tokens Xero issues are encrypted before they are stored and cannot be read by any signed-in user.",
     ] },
     { heading: "5. No AI Or Model Use", paragraphs: [
       "Data read from Xero, and any figure worked out from it, is never given to River or to any other AI feature, is never included in a prompt or sent to an AI model or model provider, and is never used to train, fine tune or improve a model.",
+      "This approved restriction includes indirect cash aggregates, tool outputs and AI-accessible logs. It is an application requirement, not an assurance about unverified provider or build-agent access. Xero's terms prohibit training and fine tuning using API Data; our no-model-access restriction is broader.",
     ] },
     { heading: "6. Where It Is Held And Who Processes It", paragraphs: [
       "The data is held in the Emerald Rock OS database on Lovable Cloud. [Hosting region, sub-processors, encryption at rest, backup retention and provider staff access to be confirmed in writing by the provider; see the hosting evidence note. This section must not be published until they are.]",
-      "It is not sold, and is not shared with any other third party.",
+      "It is not sold or intentionally disclosed through the integration to unrelated third parties. Xero and the hosting provider necessarily process connection or hosted data. [Identify their roles, sub-processors, access, transfers and safeguards before publication; no blanket claim of no third-party processing is made.]",
     ] },
     { heading: "7. How Long It Is Kept, And Deletion", paragraphs: [
-      "Each refresh replaces the previous copy in full. Paid invoices and payments are read for the last 400 days only.",
-      "When the connection is disconnected, the tokens, the copy of invoices and payments and the Xero balances chosen for the cash forecast are deleted, and Xero is asked to remove the connection. Invoices, receipts and cash figures you recorded yourself are not affected. A minimal record of who connected, refreshed and disconnected, and when, is kept without names, amounts or Xero identifiers. [Subject to Dan's approval of the deletion rule; database backups may hold deleted data until they expire, period to be confirmed by the provider.]",
+      "A successful refresh switches to a new complete copy; a failed refresh keeps the previous complete copy. Paid-invoice and payment requests use a modified-since cutoff of 400 days, not a guarantee that every returned record is dated within that period. [Retention periods for copies, metadata-only audit, acceptances, counters, logs and incident evidence require user confirmation and qualified review; the request window is not a retention schedule.]",
+      "Dan approved the disconnect purge rule and migration 0118 on 27/12/2026. Disconnect purges imported Xero invoice/payment copies, selected cash forecast balances, contact links, tokens, pending sign-ins and the connection record; Xero identifiers on export records are cleared. Independently created OS invoices, receipts, drafts, cash balances and outflows remain. Metadata-only audit, acceptances and request counters remain. Purging imported copies is irreversible locally and does not delete original Xero data. Selected Xero balances disappear from the forecast; independently recorded OS figures are preserved.",
+      "Upstream connection removal and token revocation are attempted independently. Local purge is not proof that Xero confirmed revocation; an unconfirmed result requires follow-up in Xero's Connected Apps. [Database backups may retain deleted data until expiry; exact retention, restoration handling and deletion guarantees remain outstanding with the provider.]",
     ] },
     { heading: "8. Your Responsibilities", paragraphs: [
       "Connect only the Xero organisation that belongs to this business, and only if you are authorised to do so. Do not export or pass on the Xero data seen here outside the business. Disconnect if you stop being responsible for the business's finances.",
       "Tell the person responsible for incidents straight away if you suspect that the connection or its data has been accessed by someone who should not have it.",
     ] },
     { heading: "9. Security Incidents", paragraphs: [
-      "The person responsible for incidents is the Owner, Daniel Thorpe. [Operational contact email to be confirmed.] The incident procedure requires Xero to be told immediately, and in any event within 24 hours of discovery, and sets out when affected people and regulators are told. [UK GDPR reporting steps to be verified separately.]",
+      "The person responsible for incidents is the Owner, Daniel Thorpe. [Operational contact email to be confirmed.] [Deputy to be confirmed.] Xero developer terms clause 15 requires immediate notification, in any event within 24 hours of discovery, to api@support.xero.com with incident details and a containment/mitigation plan. Xero's security guidance requires immediate notification of a breach or possible breach to api@xero.com.",
+      "Separately, ICO guidance requires notification of a notifiable personal data breach without undue delay and within 72 hours of awareness, unless it is unlikely to risk people's rights and freedoms. High-risk breaches require affected people to be notified without undue delay. All personal data breaches must be documented, including reasons for not reporting; processors must notify the controller without undue delay. The Xero deadline is separate and shorter. [Case-specific risk assessment, controller/processor responsibilities and adoption of the incident procedure require qualified review.]",
     ] },
     { heading: "10. Changes And Withdrawing", paragraphs: [
       "If this text changes, a new version is issued and the connection cannot be used again until an Owner/Admin has accepted the new version. You can withdraw at any time by disconnecting in Settings > Xero. [Support and data-rights contact to be confirmed.]",

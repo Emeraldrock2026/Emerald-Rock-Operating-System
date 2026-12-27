@@ -51,7 +51,7 @@ proved on the private local database only. The platform's advisor notes one miss
 - **Changes nothing existing**: no existing table, row, function, policy or grant is altered, and applying it deletes nothing.
 - **Effect on applying**: none visible. The gate stays off, no policy version exists, so every Xero step is still refused.
 - **The one deleting function**, `xero_disconnect_purge`, runs only when an Owner/Admin disconnects. See below.
-- **Prerequisites**: migrations 0059, 0061, 0062, 0075, 0076 (present: live history is 118 of 118).
+- **Prerequisites**: migrations 0059, 0061, 0062, 0075, 0076 (pre-application history was 118 of 118; post-application history is 119).
 - **Rollback**: `rollback/xero_compliance_controls_rollback.sql` drops the nine functions and five tables, losing recorded acceptances, audit lines and counters (export first if needed). The app then refuses every gated step again.
 - **Tests**: `tests/db/local/xero_controls.py`, 124 checks on a private local database against the applied migration file, including apply, rollback and re-apply.
 
@@ -69,7 +69,7 @@ Dan approved this rule and acknowledged that purging the imported copies is irre
 
 1. ~~The two approvals above (database change; deletion rule).~~ Given and applied 27/12/2026.
 2. The privacy notice and terms: Dan's review, the unresolved items, legal review, then publishing a version.
-3. The incident procedure: contact email, deputy, UK GDPR steps.
+3. The incident procedure: confirmed contact email/deputy, case-specific roles/risk assessment and qualified adoption. ICO reporting requirements are now sourced, not a pending factual lookup.
 4. Hosting: written answers to the provider questions in `hosting-evidence.md`, and Xero's view on the shared-host condition.
 5. Adding `XERO_RELEASE` (a separate, explicit step; `preview-uat` first).
 6. Publication (the published site receives secret changes only at a publish).
@@ -89,3 +89,11 @@ The single-organisation plan allows one connection, so the production organisati
 Verified with made-up data only: see the results in the commit message and the final report. **Not performed:** any call to
 Xero, any real sign-in, the signed-in preview, the published site, any functional (row-writing) test on the shared database, pacing
 against real response times, and Xero's or the hosting provider's confirmation of anything.
+
+## Draft Evidence Update (27/12/2026)
+
+Company registry details and ICO/Xero notification requirements now appear in the two drafts and source-of-truth policy text. Status remains draft/unpublished; no assent, policy version or release setting was written. Migration 0118 and the approved disconnect purge are resolved; backup deletion/retention, hosting assurances, actual contact emails/deputy, lawful basis, controller/processor allocation, retention schedule and qualified review remain unresolved. Public evidence is not provider/legal approval.
+
+Ready-to-send, unsent provider and Xero enquiries are in `hosting-evidence.md`; they contain no credentials or client records. Next: Dan supplies the missing operational decisions, obtains the written provider/Xero answers, and commissions qualified review. Only then separately approve policy publication/recording and an isolated synthetic Demo Company UAT. No real organisation connection is authorised.
+
+Verification for this draft-only update: `bun run test --maxWorkers=2 src/lib/xero/release.test.ts src/lib/xero/oauth.test.ts src/lib/xero.server.test.ts` **61 passed, 0 failed** (3 files); policy review text matches canonical sections exactly and its SHA-256 is current. Production `bun run build` passed; platform typecheck/build entry says build OK. A presence-only check confirmed `XERO_RELEASE` unset. No database test/query/write, authenticated browser journey, provider enquiry submission or OAuth/API call was performed in this update. The public document fetches above are evidence reads, not Xero API calls.

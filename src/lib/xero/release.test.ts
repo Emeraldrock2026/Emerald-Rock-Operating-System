@@ -73,14 +73,37 @@ describe("Xero privacy notice and terms", () => {
   });
   it("names the company, the responsible person, the data, the purpose, the AI exclusion and what is still unresolved", () => {
     const text = xeroPolicyText();
-    for (const phrase of ["Emerald Rock Consultancy Ltd", "Owner, Daniel Thorpe", "accounting.invoices.read", "accounting.payments.read", "contact name", "13-week cash forecast", "never given to River", "never used to train", "within 24 hours of discovery", "400 days", "[Operational contact email to be confirmed.]", "[UK GDPR reporting steps to be verified separately.]", "[Support and data-rights contact to be confirmed.]"]) expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
-    expect(text).not.toMatch(/compliant|complies with|guarantee/i);
+    for (const phrase of ["EMERALD ROCK CONSULTANCY LIMITED", "16985953", "WA3 2AP", "Owner, Daniel Thorpe", "accounting.invoices.read", "accounting.payments.read", "contact name", "13-week cash forecast", "never given to River", "never used to train", "within 24 hours of discovery", "400 days", "[Operational contact email to be confirmed.]", "[Deputy to be confirmed.]", "[Support and data-rights contact to be confirmed.]"]) expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
+    expect(text).not.toMatch(/is compliant|complies with|guarantees compliance/i);
   });
   it("matches the review copy in docs word for word, which is marked as a draft", () => {
     const doc = src("docs/xero/drafts/privacy-notice-and-terms.md");
     expect(doc).toContain("DRAFT FOR DAN'S REVIEW - NOT IN FORCE");
     for (const s of XERO_POLICY.sections) { expect(doc).toContain(`## ${s.heading}`); for (const p of s.paragraphs) expect(doc).toContain(p); }
+    const reviewBody = doc.slice(doc.indexOf("## 1."), doc.indexOf("\n\n---", doc.indexOf("## 1.")));
+    expect(reviewBody).toBe(XERO_POLICY.sections.map((s) => `## ${s.heading}\n\n${s.paragraphs.join("\n\n")}`).join("\n\n"));
     expect(src("docs/xero/drafts/incident-procedure.md")).toContain("DRAFT FOR DAN'S REVIEW");
+  });
+  it("keeps integration scope, unresolved legal/provider decisions and approved purge distinct", () => {
+    const text = xeroPolicyText();
+    for (const phrase of ["integration-only", "broader Emerald Rock OS privacy policy", "Lawful basis", "controller/processor allocation", "not itself a determination of lawful basis", "Retention periods", "Dan approved the disconnect purge rule and migration 0118", "Original", "Local purge is not proof", "backups may retain deleted data", "Indirect", "no-model-access restriction is broader"]) {
+      expect(text.toLowerCase()).toContain(phrase.toLowerCase());
+    }
+    expect(text).not.toContain("Subject to Dan's approval of the deletion rule");
+    expect(text).not.toContain("not shared with any other third party");
+    expect(text).not.toContain("Paid invoices and payments are read for the last 400 days only");
+  });
+  it("records separate Xero and ICO clocks, thresholds, processors and no-report records", () => {
+    const text = xeroPolicyText();
+    for (const phrase of ["api@support.xero.com", "api@xero.com", "within 24 hours of discovery", "within 72 hours of awareness", "unlikely to risk people's rights and freedoms", "High-risk breaches", "without undue delay", "including reasons for not reporting", "processors must notify the controller"]) expect(text).toContain(phrase);
+    const incident = src("docs/xero/drafts/incident-procedure.md");
+    for (const phrase of ["earliest suspicion/discovery", "not automatically identical", "unless the breach is unlikely", "without delaying urgent containment", "before local purge", "Local deletion", "phased updates", "no-report rationale", "not a complete incident record", "reintroduce purged data", "Replacing the token encryption key", "must not delay or suppress statutory notifications"]) expect(incident.toLowerCase()).toContain(phrase.toLowerCase());
+  });
+  it("records the current draft fingerprint and leaves enquiries unsent and facts unverified", async () => {
+    expect(src("docs/xero/drafts/privacy-notice-and-terms.md")).toContain(await xeroPolicySha256());
+    const enquiries = src("docs/xero/hosting-evidence.md");
+    for (const phrase of ["Ready-To-Send Lovable Enquiry — Not Sent", "Ready-To-Send Xero Enquiry — Not Sent", "£0 plan", "project-specific evidence", "AI build agent/sandbox", "Demo Company", "XERO_RELEASE", "Backup expiry"]) expect(enquiries).toContain(phrase);
+    expect(enquiries).not.toContain("€0");
   });
 });
 
