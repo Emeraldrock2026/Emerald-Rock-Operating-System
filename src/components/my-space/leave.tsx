@@ -156,9 +156,9 @@ export function LeaveSection({ v }: { v: Viewer }) {
           {v.isSelf && periods.length ? (() => {
             const sick = sicknessClash(sickness.data?.records ?? [], from, to);
             const check = from && to && closures.data ? leaveRequestCheck({ from, to, periods, requests, patterns: own, closed: closedDays(closures.data, from, to), first: firstPart, last: lastPart }) : null;
-            const cover = from && to && calendar.data !== undefined ? holidayCover(calendar.data, to) : null;
+            const cover = from && to && calendar.data !== undefined ? holidayCover(calendar.data, to, from) : null;
             return (
-              <form id="request-leave" className={`${CARD} scroll-mt-24 space-y-3`} aria-label="Request leave" onSubmit={(e) => { e.preventDefault(); if (check && !check.problem && !sick) request.mutate(); }}>
+              <form id="request-leave" className={`${CARD} scroll-mt-24 space-y-3`} aria-label="Request leave" onSubmit={(e) => { e.preventDefault(); if (check && !check.problem && !sick && (!ready || cover?.state === "covered")) request.mutate(); }}>
                 <h3 className={H3}>Request Leave</h3>
                 <div className="grid gap-3 sm:grid-cols-[11rem_11rem_minmax(0,1fr)]">
                   <Field id="lr-f" label="First Day"><Input id="lr-f" type="date" required value={from} onChange={(e) => { setFrom(e.target.value); if (!to) setTo(e.target.value); }} /></Field>
@@ -181,9 +181,9 @@ export function LeaveSection({ v }: { v: Viewer }) {
                   : check?.problem ? <p role="alert" className="text-sm text-destructive">{LEAVE_PROBLEM_TEXT[check.problem]}{check.problem === "overbooked" ? ` It needs ${check.hours} h.` : ""}</p>
                   : check ? <p role="status" className="text-sm text-foreground">This request is <span className="font-mono font-semibold">{check.hours} h</span> ({daysText(check.dayCount)}): {check.days.map((d) => `${dayLabelGB(d.date)}${d.part === "am" ? " morning" : d.part === "pm" ? " afternoon" : ""} ${d.hours} h`).join(", ")}. <span className="font-mono">{check.remainingAfter} h{check.remainingAfter === null ? "" : asDays(check.remainingAfter)}</span> would remain in the period.{check.closed.length ? ` Left out as closure days: ${check.closed.map((d) => `${dayLabelGB(d.date)} (${d.name})`).join(", ")}.` : ""}</p>
                   : <p className={HINT}>Choose dates to see how many hours the request uses.</p>}
-                {check && !check.problem && cover?.state === "beyond" ? <p role="note" className="text-xs font-medium text-warning-foreground">Bank holidays are only known up to {formatDateGB(cover.knownTo)}. Later dates are counted as ordinary working days for now. If a bank holiday is added afterwards this request is flagged for an Owner/Admin to take that day out; nothing is repriced without them.</p> : null}
-                {check && !check.problem && cover?.state === "not_imported" ? <p role="note" className="text-xs font-medium text-warning-foreground">Bank holidays haven't been added to the working calendar, so any bank holiday in these dates is counted as an ordinary working day. An Owner/Admin can add them in Settings → Working Calendar.</p> : null}
-                <Button type="submit" disabled={request.isPending || !check || !!check.problem || !!sick || !patterns.data || !closures.data}>{request.isPending ? "Sending…" : "Request Leave"}</Button>
+                {check && !check.problem && cover?.state === "beyond" ? <p role="note" className="text-xs font-medium text-warning-foreground">Bank holidays are only known up to {formatDateGB(cover.knownTo)}. {ready ? "Import the official England and Wales calendar covering these dates before requesting leave. Unknown years are never assumed." : "Later dates are counted as ordinary working days for now. The prepared leave change will refuse dates without coverage once applied."}</p> : null}
+                {check && !check.problem && cover?.state === "not_imported" ? <p role="note" className="text-xs font-medium text-warning-foreground">{ready ? "The official England and Wales bank holidays covering these dates must be imported before leave can be requested." : "Bank holidays haven't been added to the working calendar, so any bank holiday in these dates is counted as an ordinary working day."} An Owner/Admin can add them in Settings → Working Calendar.</p> : null}
+                <Button type="submit" disabled={request.isPending || (ready && cover?.state !== "covered") || !check || !!check.problem || !!sick || !patterns.data || !closures.data}>{request.isPending ? "Sending…" : "Request Leave"}</Button>
               </form>
             );
           })() : null}

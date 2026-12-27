@@ -1,16 +1,17 @@
 import { can, type MembershipContext } from "../permissions";
+import type { RiverGate } from "./controls";
 import { canUseProgrammeIntegrity } from "../programme-integrity/access";
 
 /**
- * Who may open River (Phase 1, read-only). An active member of an active business with Clients & Projects switched on.
+ * Who may open River: a verified owner, or a person explicitly granted a read-only scope by that owner. No capability means no access.
  * River grants nothing: every fact it is given is re-read on the server as the signed-in person, so it never sees more than they do.
  */
-export function canUseRiver(access: MembershipContext | null): boolean {
-  return !!access && access.status === "active" && access.tenantActive && can(access, "projects.view_allocated");
+export function canUseRiver(access: MembershipContext | null, gate?: RiverGate | null): boolean {
+  return !!gate?.ready && gate.allowed && !gate.emergencyOff && !!access && access.status === "active" && access.tenantActive && can(access, "projects.view_allocated");
 }
 /** Programme integrity findings may be attached only by someone who may use the checker itself. */
-export function canAttachIntegrity(access: MembershipContext | null): boolean {
-  return canUseRiver(access) && canUseProgrammeIntegrity(access);
+export function canAttachIntegrity(access: MembershipContext | null, gate?: RiverGate | null): boolean {
+  return canUseRiver(access, gate) && gate!.scopes.includes("integrity") && canUseProgrammeIntegrity(access);
 }
 
 /**

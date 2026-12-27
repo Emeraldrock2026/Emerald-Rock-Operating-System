@@ -4,6 +4,8 @@ import type { MembershipContext, MembershipStatus, TenantRole } from "./domain/p
 import { PROJECT_STATUS_LABEL, type ProjectStatus } from "./domain/projects";
 import { canAttachIntegrity, canUseRiver } from "./domain/river/access";
 import { ATTACHMENT_REFUSAL, clipText, readIntegrityAttachment, RIVER_LIMITS, type IntegrityAttachment, type RiverAccessFacts, type RiverMessage, type RiverProjectFacts, type RiverSource } from "./domain/river/context";
+import { RIVER_CLOSED, riverCallReady, type RiverGate, type RiverControls } from "./domain/river/controls";
+import { riverMessagesSchema } from "./domain/river/context";
 import { buildRiverPrompt } from "./domain/river/prompt";
 import { RIVER_FAILURE, type RiverFailure, type RiverProvider, type RiverProviderRequest, type RiverProviderResult } from "./domain/river/provider";
 
@@ -65,6 +67,8 @@ export function gatewayProvider(): RiverProvider {
  */
 export interface RiverReads {
   isActiveMember(tenantId: string): Promise<boolean>;
+  riverAccess(tenantId: string): Promise<RiverGate>;
+  callControls(tenantId: string): Promise<RiverControls | null>;
   tenant(tenantId: string): Promise<{ display_name: string; status: string } | null>;
   membership(tenantId: string): Promise<{ role: string; status: string; commercial_access: boolean } | null>;
   modulesOn(tenantId: string): Promise<string[]>;
@@ -78,21 +82,23 @@ export interface RiverProjectRow { id: string; reference: string; name: string; 
 
 export type RiverRefusal = "no_access" | "project_unavailable";
 export const RIVER_REFUSAL: Record<RiverRefusal, string> = {
-  no_access: "River isn't available to you in this business. It is for active members of a business with Projects switched on.",
+  no_access: "River isn't available to you in this business. Only the verified business owner or a person they explicitly grant access may use River. Access is unavailable until ownership is established.",
   project_unavailable: "That project isn't available to you. It may not exist, or you may not be on its project team.",
 };
 const ROLE_LABEL: Record<TenantRole, string> = { owner_admin: "Owner/Admin", resource_manager: "Resource Manager", employee: "Employee" };
 const isRole = (r: string): r is TenantRole => r === "owner_admin" || r === "resource_manager" || r === "employee";
 const isStatus = (s: string): s is MembershipStatus => s === "invited" || s === "active" || s === "suspended" || s === "removed";
 
-interface Scope { access: MembershipContext; business: string; role: TenantRole }
+interface Scope { access: MembershipContext; business: string; role: TenantRole; gate: RiverGate }
 /** Who is asking, decided only from the database. A suspended, invited or removed member, a stranger and a suspended business all get the same refusal. */
 async function loadScope(reads: RiverReads, tenantId: string): Promise<Scope | null> {
   if (!(await reads.isActiveMember(tenantId))) return null;
+  const gate = await reads.riverAccess(tenantId).catch(() => RIVER_CLOSED);
+  if (!gate.allowed || !gate.ready || gate.emergencyOff) return null;
   const [tenant, membership, modules] = await Promise.all([reads.tenant(tenantId), reads.membership(tenantId), reads.modulesOn(tenantId)]);
   if (!tenant || !membership || !isRole(membership.role) || !isStatus(membership.status)) return null;
   const access: MembershipContext = { role: membership.role, status: membership.status, commercialAccess: membership.commercial_access === true, tenantActive: tenant.status === "active", enabledModules: new Set<ModuleId>(modules.filter(isModuleId)) };
-  return canUseRiver(access) ? { access, business: tenant.display_name, role: membership.role } : null;
+  return canUseRiver(access, gate) ? { access, business: tenant.display_name, role: membership.role, gate } : null;
 }
 
 export interface RiverContextView {
@@ -103,11 +109,11 @@ export interface RiverContextView {
 }
 const statusLabel = (s: string) => PROJECT_STATUS_LABEL[s as ProjectStatus] ?? "Unknown";
 
-async function loadProject(reads: RiverReads, tenantId: string, projectId: string): Promise<RiverProjectFacts | null> {
+async function loadProject(reads: RiverReads, tenantId: string, projectId: string, workflowAllowed = true): Promise<RiverProjectFacts | null> {
   // Both must agree: the row is readable under the person's own access, and the project-team rule says yes.
   const [row, allowed] = await Promise.all([reads.project(tenantId, projectId), reads.canViewProject(tenantId, projectId)]);
   if (!row || !allowed || row.id !== projectId) return null;
-  const [flow, programmesOn] = await Promise.all([reads.workflow(tenantId, projectId), reads.programmesOn(tenantId, projectId)]);
+  const [flow, programmesOn] = await Promise.all([workflowAllowed ? reads.workflow(tenantId, projectId) : Promise.resolve(null), reads.programmesOn(tenantId, projectId)]);
   const stage = flow && isStage(flow.stage) ? flow.stage : null;
   return {
     id: row.id, reference: row.reference, name: row.name, status: statusLabel(row.status),
@@ -117,13 +123,13 @@ async function loadProject(reads: RiverReads, tenantId: string, projectId: strin
 }
 
 async function loadFacts(reads: RiverReads, scope: Scope, tenantId: string): Promise<{ access: RiverAccessFacts; projects: RiverProjectRow[] }> {
-  const rows = await reads.projects(tenantId, RIVER_LIMITS.projects + 1);
+  const rows = scope.gate.scopes.includes("projects") ? await reads.projects(tenantId, RIVER_LIMITS.projects + 1) : [];
   const projects = rows.slice(0, RIVER_LIMITS.projects);
   return {
     projects,
     access: {
       business: scope.business, role: ROLE_LABEL[scope.role], modulesOn: [...scope.access.enabledModules].map((m) => MODULES[m].name).sort(),
-      projectCount: projects.length, projectListCut: rows.length > RIVER_LIMITS.projects, integrityAllowed: canAttachIntegrity(scope.access),
+      projectCount: projects.length, projectListCut: rows.length > RIVER_LIMITS.projects, integrityAllowed: canAttachIntegrity(scope.access, scope.gate),
     },
   };
 }
@@ -135,7 +141,8 @@ export async function riverContextView(reads: RiverReads, input: { tenantId: str
   const facts = await loadFacts(reads, scope, input.tenantId);
   let project: RiverProjectFacts | null = null;
   if (input.projectId) {
-    project = await loadProject(reads, input.tenantId, input.projectId);
+    if (!scope.gate.scopes.includes("projects") && !scope.gate.scopes.includes("integrity")) return { ok: false, refusal: "project_unavailable", message: RIVER_REFUSAL.project_unavailable };
+    project = await loadProject(reads, input.tenantId, input.projectId, scope.gate.scopes.includes("projects"));
     if (!project) return { ok: false, refusal: "project_unavailable", message: RIVER_REFUSAL.project_unavailable };
   }
   return { ok: true, view: { provider: riverProviderState(hasKey), access: facts.access, projects: facts.projects.map((p) => ({ id: p.id, reference: p.reference, name: p.name, status: statusLabel(p.status) })), project } };
@@ -144,32 +151,46 @@ export async function riverContextView(reads: RiverReads, input: { tenantId: str
 export interface RiverAskInput { tenantId: string; projectId: string | null; messages: RiverMessage[]; integrity: unknown; integrityConfirmed: boolean }
 export type RiverAnswer =
   | { ok: true; text: string; truncated: boolean; sources: RiverSource[]; provider: string }
-  | { ok: false; reason: RiverFailure | RiverRefusal | "attachment" | "unconfirmed"; message: string };
+  | { ok: false; reason: RiverFailure | RiverRefusal | "attachment" | "unconfirmed" | "controls_unverified" | "invalid_input"; message: string };
 
 /**
  * One question, one answer. Order matters: who is asking, then the project, then the attachment, and only then the provider.
  * A refusal at any step means the provider is never called. Nothing is written anywhere.
  */
 export async function answerRiver(reads: RiverReads, provider: RiverProvider | null, input: RiverAskInput, signal?: AbortSignal): Promise<RiverAnswer> {
+  const valid = riverMessagesSchema.safeParse(input.messages);
+  if (!valid.success) return { ok: false, reason: "invalid_input", message: "That question or conversation is too long or malformed. Clear the chat and try a shorter question." };
   const scope = await loadScope(reads, input.tenantId);
   if (!scope) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
   let project: RiverProjectFacts | null = null;
   if (input.projectId) {
-    project = await loadProject(reads, input.tenantId, input.projectId);
+    if (!scope.gate.scopes.includes("projects") && !scope.gate.scopes.includes("integrity")) return { ok: false, reason: "project_unavailable", message: RIVER_REFUSAL.project_unavailable };
+    project = await loadProject(reads, input.tenantId, input.projectId, scope.gate.scopes.includes("projects"));
     if (!project) return { ok: false, reason: "project_unavailable", message: RIVER_REFUSAL.project_unavailable };
   }
   let integrity: IntegrityAttachment | null = null;
   if (input.integrity != null) {
     if (!input.integrityConfirmed) return { ok: false, reason: "unconfirmed", message: "The programme findings weren't sent because sharing them wasn't confirmed." };
-    if (!canAttachIntegrity(scope.access) || (project && !project.programmesOn)) return { ok: false, reason: "attachment", message: "Programme findings can't be shared here because Programmes isn't switched on for this business or project." };
+    if (!canAttachIntegrity(scope.access, scope.gate) || (project && !project.programmesOn)) return { ok: false, reason: "attachment", message: "Programme findings can't be shared here because Programmes isn't switched on for this business or project." };
     const read = readIntegrityAttachment(input.integrity, input.tenantId, project?.id ?? null);
     if (!read.ok) return { ok: false, reason: "attachment", message: ATTACHMENT_REFUSAL[read.reason] };
     integrity = read.value;
   }
   if (!provider) return { ok: false, reason: "not_connected", message: RIVER_FAILURE.not_connected };
+  const controls = await reads.callControls(input.tenantId);
+  if (!riverCallReady(controls)) return { ok: false, reason: "controls_unverified", message: "River cannot call AI until its approved usage controls and a genuine provider credit ceiling are verified. Nothing was sent." };
   const facts = await loadFacts(reads, scope, input.tenantId);
   const prompt = buildRiverPrompt({ access: facts.access, project, integrity, messages: input.messages });
-  const result = await provider.generate({ instructions: prompt.instructions, input: prompt.input, maxOutputTokens: RIVER_LIMITS.outputTokens }, signal);
+  const chars = prompt.input.reduce((n, m) => n + m.content.length, prompt.instructions.length);
+  if (chars > controls!.inputCharLimit!) return { ok: false, reason: "invalid_input", message: "The selected context is larger than the configured input limit. Remove the attachment or shorten the conversation." };
+  // Revalidate at the last possible point before sending, and again before returning: a revocation never releases an answer.
+  const live = await reads.riverAccess(input.tenantId);
+  if (!live.allowed || live.emergencyOff || (input.projectId && !live.scopes.includes("projects") && !live.scopes.includes("integrity")) || (integrity && !live.scopes.includes("integrity"))) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
+  let result: RiverProviderResult;
+  try { result = await provider.generate({ instructions: prompt.instructions, input: prompt.input, maxOutputTokens: Math.min(RIVER_LIMITS.outputTokens, controls!.outputTokenLimit!) }, signal); }
+  catch { return { ok: false, reason: "unavailable", message: RIVER_FAILURE.unavailable }; }
+  const after = await reads.riverAccess(input.tenantId);
+  if (!after.allowed || after.emergencyOff || (input.projectId && ((!after.scopes.includes("projects") && !after.scopes.includes("integrity")) || !(await reads.canViewProject(input.tenantId, input.projectId)))) || (integrity && !after.scopes.includes("integrity"))) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
   if (!result.ok) return { ok: false, reason: result.reason, message: RIVER_FAILURE[result.reason] };
   return { ok: true, text: clipText(result.text, RIVER_LIMITS.replyChars), truncated: result.truncated, sources: prompt.sources, provider: provider.label };
 }

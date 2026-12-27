@@ -250,6 +250,58 @@ grant execute on function public.request_leave(uuid, date, date, text) to authen
 revoke execute on function public.availability_blocks(uuid, date, date) from public, anon;
 grant execute on function public.availability_blocks(uuid, date, date) to authenticated, service_role;
 
+CREATE OR REPLACE FUNCTION public.open_timesheet(_tenant uuid, _week_start date, _generate boolean DEFAULT false)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_emp uuid;
+  v_new uuid;
+  v_sheet public.timesheets;
+  v_n integer := 0;
+  v_skipped integer := 0;
+begin
+  v_emp := public.my_timesheet_employee(_tenant);
+  if _week_start is null or extract(isodow from _week_start) <> 1 then
+    raise exception 'BAD_WEEK: a timesheet week starts on a Monday' using errcode = 'P0001';
+  end if;
+  insert into public.timesheets (tenant_id, employee_id, week_start)
+  values (_tenant, v_emp, _week_start)
+  on conflict (tenant_id, employee_id, week_start) do nothing
+  returning id into v_new;
+  if v_new is not null then
+    perform public.log_timesheet_event(_tenant, v_new, 'created', '{}'::jsonb);
+  end if;
+  select * into v_sheet from public.timesheets
+  where tenant_id = _tenant and employee_id = v_emp and week_start = _week_start for update;
+  if coalesce(_generate, false) and v_sheet.generated_at is null then
+    if v_sheet.status not in ('draft', 'returned') then
+      raise exception 'TIMESHEET_LOCKED: this timesheet has been submitted or approved' using errcode = 'P0001';
+    end if;
+    if coalesce(public.module_enabled(_tenant, 'resource_planning'), false) then
+      select count(*) into v_skipped from public.allocations a
+      where a.tenant_id = _tenant and a.employee_id = v_emp and a.allocation_date between _week_start and _week_start + 6
+        and (public.calendar_closure_name(_tenant, a.allocation_date) is not null
+             or public.employee_absent(_tenant, v_emp, a.allocation_date));
+      insert into public.timesheet_lines (tenant_id, timesheet_id, work_date, kind, project_id, planned_hours, actual_hours, source_allocation_id)
+      select a.tenant_id, v_sheet.id, a.allocation_date, 'project_chargeable', a.project_id, a.hours, a.hours, a.id
+      from public.allocations a
+      where a.tenant_id = _tenant and a.employee_id = v_emp and public.can_view_project(_tenant, a.project_id)
+        and a.allocation_date between _week_start and _week_start + 6
+        and public.calendar_closure_name(_tenant, a.allocation_date) is null
+        and not public.employee_absent(_tenant, v_emp, a.allocation_date)
+      order by a.allocation_date, a.created_at, a.id
+      on conflict (timesheet_id, source_allocation_id) do nothing;
+      get diagnostics v_n = row_count;
+    end if;
+    update public.timesheets set generated_at = now() where id = v_sheet.id;
+    perform public.log_timesheet_event(_tenant, v_sheet.id, 'generated', jsonb_build_object('planned_lines', v_n, 'skipped_unavailable', v_skipped));
+  end if;
+  return v_sheet.id;
+end $function$;
+drop function public.employee_partial_booking_clash(uuid,uuid,date);
 drop function public.guard_part_absence(uuid, uuid, date, uuid, numeric);
 drop function public.employee_part_absent_hours(uuid, uuid, date);
 alter table public.leave_requests drop constraint leave_requests_parts_check, drop column first_part, drop column last_part;

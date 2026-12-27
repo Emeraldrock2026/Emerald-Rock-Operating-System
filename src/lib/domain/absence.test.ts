@@ -92,7 +92,7 @@ describe("team calendar", () => {
   it("shows a closure as closed for everyone, never also as leave, and lets an absence win over a waiting request", () => {
     expect(absenceCell(cal, "a", "2026-12-25", closed)).toEqual({ kind: "closed", name: "Christmas Day" });
     expect(absenceCell(cal, "b", "2026-12-25", closed)).toEqual({ kind: "closed", name: "Christmas Day" });
-    expect(absenceCell(cal, "m", "2026-12-23", closed)).toEqual({ kind: "sickness" });
+    expect(absenceCell(cal, "m", "2026-12-23", closed)).toEqual({ kind: "sickness", part: "full" });
     expect(absenceCell(cal, "b", "2026-12-21", closed)).toBeNull();
   });
   it("joins consecutive days for the phone list", () => {

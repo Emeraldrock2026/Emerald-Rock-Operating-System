@@ -289,6 +289,7 @@ const FRIENDLY: Record<string, string> = {
   DATE_CLOSED: "The business is closed on that date, so new work can't be booked on it. Work already booked there has been kept.",
   PERSON_UNAVAILABLE: "That person isn't available on that date, so new work can't be booked on it.",
   PERSON_PART_UNAVAILABLE: "That person is away for part of that date, and this would be more than the hours they have left that day.",
+  LEAVE_HOLIDAY_COVERAGE: "Import the official England and Wales bank holidays covering these dates before requesting leave. Unknown years are never assumed.",
   LEAVE_BAD_PART: "One day can be a full day, a morning or an afternoon. Several days can start with an afternoon and end with a morning.",
   LEAVE_PART_NOT_WORKING: "A half day has to fall on a working day that isn't a closure day.",
   LEAVE_HALF_DAYS_OFF: "Half days aren't available in this business at the moment, so request full days.",

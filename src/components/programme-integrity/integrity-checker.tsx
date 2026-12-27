@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, Play, Plus, Trash2, X } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
+import { useRiverGate } from "@/lib/river-access-data";
 import { riverSession } from "@/lib/river-session";
 import { integritySession } from "@/lib/integrity-session";
 import { Button } from "@/components/ui/button";
@@ -146,9 +147,11 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
   };
 
   const navigate = useNavigate();
+  const riverGate = useRiverGate(tenantId, userId);
+  const riverAllowed = riverGate.data?.allowed === true && riverGate.data.scopes.includes("integrity");
   // Only at the person's request: the bounded findings are placed beside River's conversation, and shared there only once confirmed.
   const askRiver = () => {
-    if (!result) return;
+    if (!result || !riverAllowed) return;
     riverSession.attach(tenantId, userId, riverContext(result));
     void navigate({ to: "/t/$tenantId/river", params: { tenantId }, search: result.audit.projectId ? { project: result.audit.projectId } : {} });
   };
@@ -160,7 +163,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
   );
   if (view === "comparison") return <>{sessionNote}<RevisionComparisonPanel result={result} hoursPerDay={result?.report.profile.hoursPerDay ?? DEFAULT_PROFILE.hoursPerDay} /></>;
   if (view === "contract") return <>{sessionNote}<ContractReviewPanel form={contractForm} onForm={setContractForm} entries={review} onEntries={setReview} reviewer={reviewer} /></>;
-  if (view === "river") return <>{sessionNote}<RiverPanel result={result} {...(result ? { onAskRiver: askRiver } : {})} /></>;
+  if (view === "river") return <>{sessionNote}<RiverPanel result={result} {...(result && riverAllowed ? { onAskRiver: askRiver } : {})} /></>;
 
   return (
     <>
@@ -264,7 +267,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
       </section>
 
       {result && restored ? <p role="status" className="mb-3 rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground print:hidden"><strong>Result kept from earlier in this session.</strong> It is exactly the check you ran on {result.audit.source.fileName}; nothing was recalculated. The file itself is not kept, so choose it again to run a new check.</p> : null}
-      {result ? <IntegrityResults onAskRiver={askRiver} result={result} query={query} filter={filter} onQuery={onQuery} onFilter={onFilter} stale={stale} labels={labels} businessName={businessName} brand={brand} revision={revision} project={project} contractForm={contractForm} review={review} /> : (
+      {result ? <IntegrityResults {...(riverAllowed ? { onAskRiver: askRiver } : {})} result={result} query={query} filter={filter} onQuery={onQuery} onFilter={onFilter} stale={stale} labels={labels} businessName={businessName} brand={brand} revision={revision} project={project} contractForm={contractForm} review={review} /> : (
         <div className="rounded-lg border border-dashed border-border p-6 text-center print:hidden">
           <FileUp className="mx-auto size-8 text-muted-foreground" aria-hidden />
           <h2 className="mt-2 font-display text-base font-bold text-foreground">No check has been run in this session</h2>

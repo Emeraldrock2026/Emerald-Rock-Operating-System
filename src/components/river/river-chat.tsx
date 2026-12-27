@@ -37,13 +37,14 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
   const session = useRiverSession(tenantId, userId);
   const held = useHeldCheck(tenantId, userId);
   const getContext = useServerFn(getRiverContext), ask = useServerFn(askRiver);
-  const context = useQuery({ queryKey: ["tenant", tenantId, "river", "context", projectId ?? NONE], queryFn: () => getContext({ data: { tenantId, projectId } }), staleTime: 30_000, retry: false });
+  const context = useQuery({ queryKey: ["tenant", tenantId, "river", "context", projectId ?? NONE], queryFn: () => getContext({ data: { tenantId, projectId } }), staleTime: 0, refetchInterval: 5000, refetchOnWindowFocus: true, retry: false });
   const [busy, setBusy] = useState(false), [slow, setSlow] = useState(false);
   const stop = useRef<AbortController | null>(null), end = useRef<HTMLDivElement | null>(null);
   useEffect(() => () => stop.current?.abort(), []);
   useEffect(() => { end.current?.scrollIntoView?.({ block: "nearest" }); }, [session.items.length, busy]);
 
   const view = context.data?.ok ? context.data.view : null;
+  useEffect(() => { if (context.data && !context.data.ok && context.data.refusal === "no_access") { stop.current?.abort(); riverSession.reset(); } }, [context.data]);
   const attachment = session.attachment;
   const attachedElsewhere = !!attachment && attachment.context.binding.projectId !== null && attachment.context.binding.projectId !== projectId;
   const sharing = !!attachment && attachment.confirmed && !attachedElsewhere && !!view?.access.integrityAllowed && (view.project?.programmesOn ?? true);

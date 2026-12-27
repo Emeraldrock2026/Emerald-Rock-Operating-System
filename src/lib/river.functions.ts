@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { parseRiverGate, RIVER_CLOSED } from "./domain/river/controls";
 import { riverMessagesSchema } from "./domain/river/context";
 import { answerRiver, gatewayProvider, RIVER_PROVIDER, riverContextView, type RiverReads } from "./river.server";
 
@@ -26,6 +27,9 @@ const projectRow = (v: unknown) => { const r = obj(v); return r && str(r["id"]) 
 function reads(sb: CallerClient, userId: string): RiverReads {
   const flag = async (fn: string, args: Record<string, string>) => ok(await sb.rpc(fn as never, args as never)) === true;
   return {
+    riverAccess: async (t) => { const r = await sb.rpc("river_access" as never, { _tenant: t } as never); return r.error ? RIVER_CLOSED : parseRiverGate(r.data); },
+    // No provider credit ceiling or real usage feed has been established. An owner's requested budget cannot verify either.
+    callControls: async () => null,
     isActiveMember: (t) => flag("is_active_member", { _tenant: t }),
     canViewProject: (t, p) => flag("can_view_project", { _tenant: t, _project: p }),
     programmesOn: (t, p) => flag("project_module_active", { _tenant: t, _project: p, _module: "programmes" }),

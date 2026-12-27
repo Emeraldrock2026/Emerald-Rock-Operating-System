@@ -10,20 +10,21 @@ import { excerpt } from "./fixtures";
 const T = "00000000-0000-4000-8000-00000000f900", OTHER_T = "00000000-0000-4000-8000-00000000f901";
 const P = "00000000-0000-4000-8000-0000000a0001", OTHER_P = "00000000-0000-4000-8000-0000000a0002";
 const member = (o: Partial<MembershipContext> & { modules?: ModuleId[] } = {}): MembershipContext => ({ role: "employee", status: "active", commercialAccess: false, tenantActive: true, enabledModules: new Set<ModuleId>(o.modules ?? ["clients_projects", "programmes"]), ...o });
+const gate = {ready:true,owner:true,ownerEstablished:true,allowed:true,emergencyOff:false,scopes:["projects","integrity"] as ("projects"|"integrity")[]};
 describe("who may use River", () => {
-  it("is for active members of an active business with Clients & Projects on, whatever their role", () => {
-    for (const role of ["owner_admin", "resource_manager", "employee"] as const) expect(canUseRiver(member({ role }))).toBe(true);
+  it("is for a verified owner or explicitly granted active member, never an ungranted role", () => {
+    for (const role of ["owner_admin", "resource_manager", "employee"] as const) expect(canUseRiver(member({ role }), gate)).toBe(true);
     for (const status of ["invited", "suspended", "removed"] as const) expect(canUseRiver(member({ status }))).toBe(false);
     expect(canUseRiver(member({ tenantActive: false }))).toBe(false);
     expect(canUseRiver(member({ modules: ["programmes"] }))).toBe(false);
     expect(canUseRiver(null)).toBe(false);
   });
   it("lets findings be attached only where the checker itself is allowed", () => {
-    expect(canAttachIntegrity(member())).toBe(true);
+    expect(canAttachIntegrity(member(), gate)).toBe(true);
     expect(canAttachIntegrity(member({ modules: ["clients_projects"] }))).toBe(false);
   });
   it("has its own menu item and area, hidden from people who cannot use it", () => {
-    expect(mainNav(member()).find((n) => n.key === "river")).toEqual({ key: "river", label: "River", to: "/t/$tenantId/river" });
+    expect(mainNav(member(), false, gate).find((n) => n.key === "river")).toEqual({ key: "river", label: "River", to: "/t/$tenantId/river" });
     expect(mainNav(member({ status: "suspended" })).some((n) => n.key === "river")).toBe(false);
     expect(mainNav(member({ modules: [] })).some((n) => n.key === "river")).toBe(false);
     expect(areaOf("/river", member())).toBe("river");

@@ -10,6 +10,7 @@ do $$
 declare r record;
 begin
   for r in select * from (values
+    ('public.open_timesheet(uuid,date,boolean)', '66b704432d72787b63fa775957d7d686'),
     ('public.request_leave(uuid,date,date,text)',          '884759e92521594232a7819db39b8240'),
     ('public.availability_blocks(uuid,date,date)',         '865ff5102a25f4ec75dc67f848d96b36'),
     ('public.employee_absent(uuid,uuid,date)',             '6ec35a5282d04043821cae86e8d909bd'),
@@ -212,6 +213,13 @@ begin
   if not found then
     raise exception 'LEAVE_OUTSIDE_PERIOD: those dates are not inside one of your leave periods' using errcode = 'P0001';
   end if;
+  -- New requests require dated England/Wales coverage. No repeated-year assumptions or unknown bank holiday deductions.
+  if not exists(select 1 from public.tenant_calendar_settings c where c.tenant_id=_tenant and c.holiday_region='england-and-wales'
+    and c.holidays_from is not null and c.holidays_to is not null
+    and _from >= make_date(extract(year from c.holidays_from)::int,1,1)
+    and _to <= make_date(extract(year from c.holidays_to)::int,12,31)) then
+    raise exception 'LEAVE_HOLIDAY_COVERAGE: import the official England and Wales bank holidays covering these dates before requesting leave';
+  end if;
   select coalesce(sum(y.hours), 0), count(*) filter (where not y.has_pattern), count(*) filter (where y.part <> 'full' and y.day_hours <= 0),
          coalesce(jsonb_agg(jsonb_build_object('date', y.day, 'hours', y.hours, 'part', y.part) order by y.day) filter (where y.hours > 0), '[]'::jsonb)
     into v_hours, v_missing, v_bad, v_days
@@ -327,9 +335,10 @@ end $$;
 
 -- 8. Bookings on a half day: work already booked stays; new, moved or increased work is refused beyond the hours left.
 create function public.guard_part_absence(_tenant uuid, _employee uuid, _day date, _row uuid, _hours numeric) returns void
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql volatile security definer set search_path = public as $$
 declare v_part numeric; v_day numeric; v_booked numeric;
 begin
+  perform public.hr_leave_lock(_employee);
   v_part := public.employee_part_absent_hours(_tenant, _employee, _day);
   if v_part <= 0 then return; end if;
   select coalesce(sum(x.hours), 0) into v_day from public.leave_day_hours(_tenant, _employee, _day, _day) x;
@@ -367,6 +376,7 @@ begin
   -- Work already booked stays; only new work, moved work and extra hours are checked.
   if tg_op = 'INSERT' or new.employee_id <> old.employee_id or new.allocation_date <> old.allocation_date
      or new.project_id <> old.project_id or new.hours > old.hours then
+    perform public.hr_leave_lock(new.employee_id);
     v_closure := public.calendar_closure_name(new.tenant_id, new.allocation_date);
     if v_closure is not null then
       raise exception 'DATE_CLOSED: the business is closed on that date (%)', v_closure using errcode = 'P0001';
@@ -394,6 +404,7 @@ begin
   end if;
   -- Time already planned stays; only new time, moved time and extra hours are checked.
   if tg_op = 'INSERT' or new.employee_id <> old.employee_id or new.allocation_date <> old.allocation_date or new.hours > old.hours then
+    perform public.hr_leave_lock(new.employee_id);
     v_closure := public.calendar_closure_name(new.tenant_id, new.allocation_date);
     if v_closure is not null then
       raise exception 'DATE_CLOSED: the business is closed on that date (%)', v_closure using errcode = 'P0001';
@@ -429,3 +440,66 @@ $$;
 -- Unchanged on purpose: decide_leave, withdraw_leave, cancel_leave (they act on a whole request, whatever its parts),
 -- leave_calendar_conflicts and reconcile_leave_closures (they read day_hours, which now also carries each day's part),
 -- guard_leave_sickness (sickness is whole days, so a half day on a sick day is still refused), approval_inbox (it already returns day_hours).
+
+-- 10. Draft timesheets keep every existing line and never silently shrink a booking. If a day's bookings exceed the free
+-- half, none of that day's bookings are copied as worked time; the generated event reports skipped_unavailable instead.
+create function public.employee_partial_booking_clash(_tenant uuid, _employee uuid, _day date) returns boolean
+language sql stable security definer set search_path=public as $$
+ select public.employee_part_absent_hours(_tenant,_employee,_day)>0 and
+   coalesce((select sum(a.hours) from public.allocations a where a.tenant_id=_tenant and a.employee_id=_employee and a.allocation_date=_day),0)
+ + coalesce((select sum(i.hours) from public.internal_allocations i where i.tenant_id=_tenant and i.employee_id=_employee and i.allocation_date=_day),0)
+ > greatest(coalesce((select sum(x.hours) from public.leave_day_hours(_tenant,_employee,_day,_day) x),0)-public.employee_part_absent_hours(_tenant,_employee,_day),0)
+$$;
+revoke execute on function public.employee_partial_booking_clash(uuid,uuid,date) from public,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.open_timesheet(_tenant uuid, _week_start date, _generate boolean DEFAULT false)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_emp uuid;
+  v_new uuid;
+  v_sheet public.timesheets;
+  v_n integer := 0;
+  v_skipped integer := 0;
+begin
+  v_emp := public.my_timesheet_employee(_tenant);
+  if _week_start is null or extract(isodow from _week_start) <> 1 then
+    raise exception 'BAD_WEEK: a timesheet week starts on a Monday' using errcode = 'P0001';
+  end if;
+  insert into public.timesheets (tenant_id, employee_id, week_start)
+  values (_tenant, v_emp, _week_start)
+  on conflict (tenant_id, employee_id, week_start) do nothing
+  returning id into v_new;
+  if v_new is not null then
+    perform public.log_timesheet_event(_tenant, v_new, 'created', '{}'::jsonb);
+  end if;
+  select * into v_sheet from public.timesheets
+  where tenant_id = _tenant and employee_id = v_emp and week_start = _week_start for update;
+  if coalesce(_generate, false) and v_sheet.generated_at is null then
+    if v_sheet.status not in ('draft', 'returned') then
+      raise exception 'TIMESHEET_LOCKED: this timesheet has been submitted or approved' using errcode = 'P0001';
+    end if;
+    if coalesce(public.module_enabled(_tenant, 'resource_planning'), false) then
+      select count(*) into v_skipped from public.allocations a
+      where a.tenant_id = _tenant and a.employee_id = v_emp and a.allocation_date between _week_start and _week_start + 6
+        and (public.calendar_closure_name(_tenant, a.allocation_date) is not null
+             or public.employee_absent(_tenant, v_emp, a.allocation_date) or public.employee_partial_booking_clash(_tenant,v_emp,a.allocation_date));
+      insert into public.timesheet_lines (tenant_id, timesheet_id, work_date, kind, project_id, planned_hours, actual_hours, source_allocation_id)
+      select a.tenant_id, v_sheet.id, a.allocation_date, 'project_chargeable', a.project_id, a.hours, a.hours, a.id
+      from public.allocations a
+      where a.tenant_id = _tenant and a.employee_id = v_emp and public.can_view_project(_tenant, a.project_id)
+        and a.allocation_date between _week_start and _week_start + 6
+        and public.calendar_closure_name(_tenant, a.allocation_date) is null
+        and not public.employee_absent(_tenant, v_emp, a.allocation_date)
+        and not public.employee_partial_booking_clash(_tenant,v_emp,a.allocation_date)
+      order by a.allocation_date, a.created_at, a.id
+      on conflict (timesheet_id, source_allocation_id) do nothing;
+      get diagnostics v_n = row_count;
+    end if;
+    update public.timesheets set generated_at = now() where id = v_sheet.id;
+    perform public.log_timesheet_event(_tenant, v_sheet.id, 'generated', jsonb_build_object('planned_lines', v_n, 'skipped_unavailable', v_skipped));
+  end if;
+  return v_sheet.id;
+end $function$;

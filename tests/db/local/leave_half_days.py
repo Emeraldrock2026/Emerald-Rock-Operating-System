@@ -35,7 +35,9 @@ update working_patterns set mon_hours=8,tue_hours=8,wed_hours=8,thu_hours=0,fri_
 insert into line_managers(tenant_id,employee_id,manager_employee_id,approve_leave,approve_timesheets) values('{T}','{E["ew"]}','{E["em"]}',true,false);
 insert into clients(id,tenant_id,name) values('{C}','{T}','Zz Client');
 insert into projects(id,tenant_id,name,client_id,status,start_date,planned_finish_date) values('{PJ}','{T}','Zz project','{C}','active','2026-01-01','2030-01-01');
+insert into project_team(tenant_id,project_id,employee_id) values('{T}','{PJ}','{E['ew']}');
 insert into calendar_closures(tenant_id,kind,name,starts_on,ends_on,region) values {",".join(f"('{T}','bank_holiday','{esc(h['title'])}','{h['date']}','{h['date']}','england-and-wales')" for h in holidays)};
+insert into tenant_calendar_settings(tenant_id,holiday_region,holidays_from,holidays_to) values('{T}','england-and-wales','2026-01-01','2029-12-26');
 insert into leave_periods(tenant_id,employee_id,starts_on,ends_on,entitlement_hours) values('{T}','{E["ew"]}','2027-01-01','2027-12-31',187.5),('{T}','{E["ew"]}','2028-01-01','2028-12-31',187.5),
  ('{T}','{E["ew2"]}','2027-01-01','2027-12-31',8),('{T}','{E["es"]}','2027-01-01','2027-12-31',100),('{T}','{E["eu"]}','2027-01-01','2027-12-31',200);
 """)
@@ -137,6 +139,14 @@ c.check("…and can be reduced", U["u"], f"update allocations set hours=3 where 
 c.check("…but not increased past the free half", U["u"], f"update allocations set hours=4 where employee_id='{ew}' and allocation_date='2027-03-08'", "err:PERSON_PART_UNAVAILABLE")
 c.check("finance capacity leaves the other half available", "", f"select string_agg(available::text, ',' order by day) from finance_day_capacity('{t}','2027-03-03','2027-03-05') where employee_id='{ew}'", "0,3.75,0")
 
+# ---- draft timesheet imports only bookings that fit the remaining half-day capacity ----
+c.check("a remaining half-day booking is copied to a draft", U["w"], f"select open_timesheet('{t}','2027-03-01',true)", "ok")
+c.check("only Thursday's valid half-day booking is copied", U["w"], f"select string_agg(l.work_date||':'||l.actual_hours, ',' order by l.work_date) from timesheet_lines l join timesheets ts on ts.id=l.timesheet_id where ts.tenant_id='{t}' and ts.week_start='2027-03-01'", "2027-03-04:3.75")
+# The old Monday booking was 7.5 h before leave was approved. Restore it privileged for this isolated fixture: it must not be claimed as worked.
+must(db, f"alter table allocations disable trigger allocations_guard; update allocations set hours=7.5 where tenant_id='{t}' and employee_id='{ew}' and allocation_date='2027-03-08'; alter table allocations enable trigger allocations_guard;")
+c.check("the overbooked half-day is skipped when making a draft", U["w"], f"select open_timesheet('{t}','2027-03-08',true)", "ok")
+c.check("no overbooked half-day hours become actuals", U["w"], f"select count(*) from timesheet_lines l join timesheets ts on ts.id=l.timesheet_id where ts.tenant_id='{t}' and ts.week_start='2027-03-08'", "0")
+c.check("the skipped-unavailable count is recorded", "", f"select (ev.detail->>'skipped_unavailable') from timesheet_events ev join timesheets ts on ts.id=ev.timesheet_id where ts.tenant_id='{t}' and ts.week_start='2027-03-08' and ev.action='generated'", "1")
 # ---- calendar privacy ----
 cal = lambda who, day: f"select coalesce(string_agg((x->>'kind')||':'||(x->>'part'), ',' order by x->>'kind', x->>'part'), 'none') from jsonb_array_elements(absence_calendar('{t}','{day}','{day}')->'days') x where x->>'employee_id'='{ew}'"
 c.check("owner sees booked leave with its part", U["u"], cal("u", "2027-03-04"), "leave:pm,pending:am")
@@ -204,6 +214,12 @@ c.check("morning and afternoon at the same moment: both are saved", "", "select 
 r3 = race("'full','full'", "'pm','pm'", 3)
 c.check("full day and afternoon at the same moment: only one is saved", "", "select count(*) from leave_requests where note like 'race3%'", "1")
 
+# ---- unknown bank holiday coverage fails closed, never guessed ----
+must(db, f"update tenant_calendar_settings set holidays_to='2026-12-28' where tenant_id='{t}'")
+c.check("missing-year requests are refused without charging leave", U["w"], f"select request_leave('{t}','2027-10-04','2027-10-04','')", "err:LEAVE_HOLIDAY_COVERAGE")
+must(db, f"update tenant_calendar_settings set holiday_region='scotland',holidays_to='2029-12-26' where tenant_id='{t}'")
+c.check("wrong-region requests are refused", U["w"], f"select request_leave('{t}','2027-10-04','2027-10-04','')", "err:LEAVE_HOLIDAY_COVERAGE")
+must(db, f"update tenant_calendar_settings set holiday_region='england-and-wales' where tenant_id='{t}'")
 # ---- undo ----
 c.check("the undo script stops while half days are booked", "", f"\\i {ROOT / BACK}", "err:ROLLBACK_BLOCKED")
 must(db, "update leave_requests set status='cancelled' where status in ('pending','approved') and (first_part<>'full' or last_part<>'full')")

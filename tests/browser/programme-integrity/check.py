@@ -51,6 +51,7 @@ async def download(page,name,ext):
     p=OUT/f'{ext[1:]}-{W}{ext}'; await file.save_as(p); return p
 async def start(browser,role='owner_admin',modules=('clients_projects','programmes'),project=False):
     world=Strict(role=role,commercial=role=='owner_admin',modules=modules)
+    world.rpcs['river_access']=lambda b:{'ready':True,'owner':role=='owner_admin','ownerEstablished':True,'allowed':b.get('_tenant')==T and 'clients_projects' in modules,'emergencyOff':False,'scopes':['projects','integrity']} # explicit synthetic grants for the assessment handoff
     if W==1280:
         world.tables['user_preferences']=lambda q,u: {'appearance':'dark'}
     if project:

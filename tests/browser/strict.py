@@ -99,6 +99,9 @@ class Strict:
                 s.refused.append((m,"storage")); return await js({"message":"not in this check"},400)
             if tail.startswith("rpc/"):
                 name=tail[4:]
+                if name in ("leave_policy","river_access") and name in s.rpcs: return await js(s.rpcs[name](body))
+                if name=="leave_policy" and name not in s.rpcs: return await js({"code":"PGRST202","message":"Function not in old schema"},404)
+                if name=="river_access" and name not in s.rpcs: return await js({"ready":False,"owner":False,"ownerEstablished":False,"allowed":False,"emergencyOff":False,"scopes":[]})
                 if name in("is_platform_admin","claim_platform_admin"): return await js(False)
                 if name in s.rpcs:
                     s.calls.append((name,body)); return await js(s.rpcs[name](body))

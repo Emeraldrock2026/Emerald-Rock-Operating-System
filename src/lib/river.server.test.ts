@@ -14,6 +14,8 @@ function world(o: { status?: string; tenantStatus?: string; role?: string; modul
   const active = (o.status ?? "active") === "active" && (o.tenantStatus ?? "active") === "active" && o.member !== false;
   const here = (t: string) => t === T;
   const reads: RiverReads = {
+    riverAccess: async (t) => { log.push("riverAccess"); return {ready:true,owner:true,ownerEstablished:true,allowed:here(t)&&active,emergencyOff:false,scopes:["projects","integrity"]}; },
+    callControls: async () => ({requestLimit:100,inputCharLimit:150000,outputTokenLimit:2500,requestedCreditBudget:1,creditCeilingVerified:true,usageVerified:true}), // OFFLINE fixture only, not an approved production budget
     isActiveMember: async (t) => { log.push("isActiveMember"); return here(t) && active; },
     tenant: async (t) => { log.push("tenant"); return here(t) ? { display_name: "ZZ Test Business", status: o.tenantStatus ?? "active" } : null; },
     membership: async (t) => { log.push("membership"); return here(t) && o.member !== false ? { role: o.role ?? "employee", status: o.status ?? "active", commercial_access: false } : null; },
@@ -91,7 +93,7 @@ describe("asking River", () => {
   it("only makes its nine named reads", async () => {
     const w = world(), m = mockProvider();
     await answerRiver(w.reads, m.provider, ask({ projectId: MINE }));
-    expect([...new Set(w.log)].sort()).toEqual(["canViewProject", "isActiveMember", "membership", "modulesOn", "programmesOn", "project", "projects", "tenant", "workflow"]);
+    expect([...new Set(w.log)].sort()).toEqual(["canViewProject", "isActiveMember", "membership", "modulesOn", "programmesOn", "project", "projects", "riverAccess", "tenant", "workflow"]);
   });
 });
 
@@ -149,7 +151,7 @@ describe("River's server code", () => {
   });
   it("reads only four tables' display fields and four named access checks, each behind the sign-in check", () => {
     expect([...fns.matchAll(/from\("([a-z_]+)" as never\)/g)].map((m) => m[1]).sort()).toEqual(["projects", "projects", "tenant_memberships", "tenant_modules", "tenants"]);
-    expect([...fns.matchAll(/flag\("([a-z_]+)"|rpc\("([a-z_]+)" as never/g)].map((m) => m[1] ?? m[2]).sort()).toEqual(["can_view_project", "commission_overview", "is_active_member", "project_module_active"]);
+    expect([...fns.matchAll(/flag\("([a-z_]+)"|rpc\("([a-z_]+)" as never/g)].map((m) => m[1] ?? m[2]).sort()).toEqual(["can_view_project", "commission_overview", "is_active_member", "project_module_active", "river_access"]);
     expect(fns.match(/createServerFn/g)).toHaveLength(3);
     expect(fns.match(/\.middleware\(\[requireSupabaseAuth\]\)/g)).toHaveLength(2);
     expect(fns).not.toMatch(/data\.(role|userId|access|modules)/);
@@ -202,5 +204,29 @@ describe("the built-in AI connection (no network: the library is replaced by a s
       expect(calls).toHaveLength(1);
       expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("SECRET QUESTION");
     }
+  });
+});
+
+describe("owner-only readiness and immediate revocation", () => {
+  it("refuses a grant that disappeared without calling provider or reading project context",async()=>{
+    const w=world(), m=mockProvider();w.reads.riverAccess=async()=>({ready:true,owner:false,ownerEstablished:true,allowed:false,emergencyOff:false,scopes:[]});
+    expect(await answerRiver(w.reads,m.provider,ask({projectId:MINE}))).toMatchObject({ok:false,reason:"no_access"});expect(m.seen).toHaveLength(0);expect(w.log).not.toContain("project");
+  });
+  it("refuses calls if real usage or genuine credit ceilings are unverified, even when a provider is configured",async()=>{
+    const w=world(),m=mockProvider();w.reads.callControls=async()=>null;
+    expect(await answerRiver(w.reads,m.provider,ask())).toMatchObject({ok:false,reason:"controls_unverified"});expect(m.seen).toHaveLength(0);
+  });
+  it("keeps integrity-only project-bound handoff but reads no register workflow",async()=>{
+    const w=world(),m=mockProvider();w.reads.riverAccess=async()=>({ready:true,owner:false,ownerEstablished:true,allowed:true,emergencyOff:false,scopes:["integrity"]});
+    const attachment=excerpt();attachment.binding.projectId=MINE;
+    const result=await answerRiver(w.reads,m.provider,ask({projectId:MINE,integrity:attachment,integrityConfirmed:true}));
+    expect(result.ok).toBe(true);expect(w.log).not.toContain("workflow");expect(w.log).not.toContain("projects");expect(m.seen[0]?.input[0]?.content).toContain("programme_integrity_excerpt");
+  });
+  it("discards an answer if access is revoked during generation",async()=>{
+    const w=world(),m=mockProvider();let calls=0;w.reads.riverAccess=async()=>({ready:true,owner:true,ownerEstablished:true,allowed:++calls<3,emergencyOff:false,scopes:["projects","integrity"]});
+    expect(await answerRiver(w.reads,m.provider,ask())).toMatchObject({ok:false,reason:"no_access"});expect(m.seen).toHaveLength(1);
+  });
+  it("fails oversized input before provider generation",async()=>{
+    const w=world(),m=mockProvider();expect(await answerRiver(w.reads,m.provider,ask({messages:[{role:"user",content:"x".repeat(2001)}]}))).toMatchObject({ok:false,reason:"invalid_input"});expect(m.seen).toHaveLength(0);
   });
 });

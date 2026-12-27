@@ -35,6 +35,7 @@ import { friendlyError } from "@/lib/db-errors";
 import { APP_NAME, ROLE_LABEL } from "@/lib/labels";
 import { forgetOtherTenants, isUsable, myMembershipsQuery, type TenantContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { useRiverGate } from "@/lib/river-access-data";
 import { riverSession } from "@/lib/river-session";
 import { integritySession } from "@/lib/integrity-session";
 import { canUseProgrammeIntegrity } from "@/lib/domain/programme-integrity/access";
@@ -65,6 +66,8 @@ function useActivePage(tenantId: string): { path: string; search: Record<string,
 
 export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { id: string; email: string }; children: ReactNode }) {
   const tenant = ctx.tenant!;
+  const river = useRiverGate(tenant.id, user.id);
+  useEffect(() => { if (river.data && !river.data.allowed) riverSession.reset(); }, [river.data]);
   // A River conversation belongs to one person in one business: anything held for another is dropped on arrival.
   useEffect(() => { riverSession.keepOnly(tenant.id, user.id); integritySession.keepOnly(tenant.id, user.id); }, [tenant.id, user.id]);
   // A kept programme check does not outlive the checker being available to this person here.
@@ -101,7 +104,7 @@ export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { 
   // manager is not a role, so the database says whether this person has anything to approve for.
   const mine = useMyNotifications(ctx, tenantId, user.id);
   const approver = mine.summary?.approver ?? false;
-  const items = mainNav(ctx.access, approver);
+  const items = mainNav(ctx.access, approver, river.data);
   const area = areaOf(active.path, ctx.access);
   const everyone = !!ctx.access && can(ctx.access, "employees.view_all");
   // Team pages decide their own scope in the database; a tab appears only once it says there is something for this person.
@@ -343,6 +346,7 @@ const initials = (name: string) => name.split(/[\s@.]+/).filter(Boolean).slice(0
 
 /** The signed-in person at the foot of the menu: appearance, switching business and signing out. */
 function UserMenu({ ctx, email, userId, tenant, onNavigate }: { ctx: TenantContext; email: string; userId: string; tenant: Tenant; onNavigate: () => void }) {
+  const river = useRiverGate(tenant.id, userId);
   const personal = useSyncExternalStore(subscribeAppearance, getPersonalAppearance, () => null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -409,6 +413,7 @@ function UserMenu({ ctx, email, userId, tenant, onNavigate }: { ctx: TenantConte
           {ctx.access && ctx.access.status === "active" && ctx.access.tenantActive ? (
             <DropdownMenuItem onSelect={() => { onNavigate(); void navigate({ to: "/t/$tenantId/settings", params: { tenantId: tenant.id } }); }}><Settings className="size-4" aria-hidden /> Settings</DropdownMenuItem>
           ) : null}
+          {river.data?.owner ? <DropdownMenuItem onSelect={() => { onNavigate(); void navigate({ to: "/t/$tenantId/control-centre", params: { tenantId: tenant.id } }); }}><ShieldCheck className="size-4" aria-hidden /> Control Centre</DropdownMenuItem> : null}
           {ctx.access && can(ctx.access, "time.own") ? (
             <DropdownMenuItem onSelect={() => { onNavigate(); void navigate({ to: "/t/$tenantId/time", params: { tenantId: tenant.id } }); }}><Clock className="size-4" aria-hidden /> My Timesheet</DropdownMenuItem>
           ) : null}

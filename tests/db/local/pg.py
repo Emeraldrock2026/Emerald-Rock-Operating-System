@@ -39,6 +39,7 @@ def ensure_template() -> None:
             (HOME / "data").mkdir(exist_ok=True)
             subprocess.run(["chown", "-R", "nobody", str(HOME / "data"), str(HOME / "run")], check=True); os.chmod(HOME, 0o755)
             subprocess.run(as_nobody + [f"{b}/initdb", "-D", str(HOME / "data"), "-U", "postgres", "-A", "trust"], capture_output=True, env=ENV, check=True)
+        subprocess.run(["chown", "nobody", str(HOME)], check=True)
         subprocess.run(as_nobody + [f"{b}/pg_ctl", "-D", str(HOME / "data"), "-o", f"-k {HOME}/run -p {PORT} -c listen_addresses='' -c fsync=off", "-l", str(HOME / "log"), "-w", "start"], capture_output=True, env=ENV, check=True)
     if must("postgres", "select count(*) from pg_database where datname='erc_tpl'") == "1": return
     must("postgres", "drop database if exists erc_build"); must("postgres", "create database erc_build")

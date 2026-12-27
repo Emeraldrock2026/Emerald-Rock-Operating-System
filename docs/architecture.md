@@ -560,3 +560,7 @@ The primary menu (`mainNav`), the tabs of each area (`areaTabs`), the highlighte
 ## River (read-only assistant, Phase 1)
 
 River has its own menu item and page (`/t/<business>/river`). Two auth-protected server functions (`src/lib/river.functions.ts`) re-derive the person's membership, role, module switches and project access from the database on every call, read only an allowlisted set of display fields, and pass one bounded request to a replaceable provider. The AI connection is off until approved. Conversations are in memory only. Details, limits, the enabling step and the future action-approval design are in `docs/river/README.md`.
+
+## Leave Policy And Owner-Only River (Prepared, Not Activated)
+
+See docs/leave/half-days-migration.md and docs/river/activation.md. Shared schema remains unchanged. Leave uses effective pattern-hour rules, separate imported dated closure coverage, per-person locking and additive AM/PM fields; policy/overrides affect only new-period suggestions. UI falls back to honest full-day old-schema behaviour. River uses protected verified owner UUID + active membership, function-write scoped grants/settings, owner-only minimised control audit, server revalidation and no production call controls until actual usage/ceiling verification. Missing capability denies all River access; no owner is inferred. Permissions for existing HR, projects and commercial data remain unchanged. Private local SQL/RLS tests replay existing migrations against synthetic auth/storage and never use shared credentials.

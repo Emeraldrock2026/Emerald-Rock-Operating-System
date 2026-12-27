@@ -88,8 +88,8 @@ export const blockLabel = (b: DayBlock) => (b.kind === "closed" ? `Closed: ${b.n
  * its last year and nothing after: a later year is unknown, never assumed to have the same dates.
  */
 export type HolidayCover = { state: "covered" } | { state: "not_imported" } | { state: "beyond"; knownTo: DateOnly };
-export function holidayCover(settings: { holiday_region: string | null; holidays_from: string | null; holidays_to: string | null } | null | undefined, to: DateOnly): HolidayCover {
-  if (!settings || !settings.holiday_region || !settings.holidays_to || !isDateOnly(settings.holidays_to)) return { state: "not_imported" };
+export function holidayCover(settings: { holiday_region: string | null; holidays_from: string | null; holidays_to: string | null } | null | undefined, to: DateOnly, from: DateOnly = to): HolidayCover {
+  if (!settings || settings.holiday_region !== "england-and-wales" || !settings.holidays_from || !settings.holidays_to || !isDateOnly(settings.holidays_from) || !isDateOnly(settings.holidays_to) || from < `${settings.holidays_from.slice(0, 4)}-01-01`) return { state: "not_imported" };
   const knownTo = `${settings.holidays_to.slice(0, 4)}-12-31`;
   return to <= knownTo ? { state: "covered" } : { state: "beyond", knownTo };
 }

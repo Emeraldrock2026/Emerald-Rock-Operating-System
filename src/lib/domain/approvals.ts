@@ -32,7 +32,7 @@ export interface InboxTimesheet {
 }
 export interface InboxLeave {
   id: string; version: number; employee_id: string; person: string;
-  starts_on: DateOnly; ends_on: DateOnly; hours: number; days: { date: DateOnly; hours: number }[]; note: string; requested_at: string | null;
+  starts_on: DateOnly; ends_on: DateOnly; hours: number; days: { date: DateOnly; hours: number; part?: "full" | "am" | "pm" }[]; note: string; requested_at: string | null;
 }
 export interface ApprovalInbox { admin: boolean; timeOn: boolean; timesheets: InboxTimesheet[]; leave: InboxLeave[] }
 

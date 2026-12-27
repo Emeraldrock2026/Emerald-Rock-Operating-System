@@ -27,6 +27,7 @@ class River(Strict):
     def __init__(s, connected=True, projects=ROWS, fail=None, member=True, programmes_on_project=True, **kw):
         super().__init__(**kw); s.connected=connected; s.projects=projects; s.fail=fail; s.member=member; s.pop=programmes_on_project
         s.asks=[]; s.contexts=[]; s.serverfn=s.answer
+        s.rpcs["river_access"]=lambda b:{"ready":True,"owner":s.role=="owner_admin","ownerEstablished":True,"allowed":s.member and b.get("_tenant")==T and "clients_projects" in s.modules,"emergencyOff":False,"scopes":["projects","integrity"]} # explicit grant/owner in this synthetic fixture only
     def facts(s): return {'business':'ZZ Test Business','role':ROLE[s.role],'modulesOn':sorted(s.modules),'projectCount':len(s.projects),'projectListCut':False,'integrityAllowed':'programmes' in s.modules}
     def project(s,pid):
         row=next((p for p in s.projects if p['id']==pid),None)
@@ -71,7 +72,7 @@ async def in_view(page,loc):
 async def no_sideways_scroll(page):
     wide=await page.evaluate('document.documentElement.scrollWidth - window.innerWidth'); assert wide<=1,f'page is {wide}px wider than the screen'
 def clean(world):
-    writes=[c for c in world.calls if c[0]!='serverfn']
+    writes=[c for c in world.calls if c[0] not in ('serverfn','river_access')]
     assert world.report() and not writes,(world.refused,world.forwarded,writes)
 async def fail(page,errs):
     print('FAILED at',page.url,errs); print(await page.locator('body').aria_snapshot()); await page.screenshot(path=str(OUT/f'failure-{W}.png'))
@@ -195,10 +196,10 @@ async def refusals(browser):
     try:
         await page.goto(f'{B}/t/{OTHER_T}/river?project={MINE}',wait_until='domcontentloaded')
         # The made-up sign-in answers as a member of any business, so this reaches River's own server check, which refuses.
-        await expect(page.get_by_role('heading',name="River Isn't Available To You Here",exact=True)).to_be_visible()
+        await expect(page.get_by_role('heading',name="You Can't Use River Here",exact=True)).to_be_visible()
         await expect(page.get_by_label('Your Question For River',exact=True)).to_have_count(0)
         await expect(page.get_by_role('complementary',name='Context',exact=True)).to_have_count(0)
-        assert not w.asks and w.contexts and all(x['tenant']==OTHER_T for x in w.contexts),(w.asks,w.contexts)
+        assert not w.asks and not w.contexts,(w.asks,w.contexts) # owner capability fails before any project/context retrieval
         clean(w)
         passed('another business in the address: River refuses, with no chat, no project and nothing asked')
     except Exception:
@@ -208,7 +209,7 @@ async def refusals(browser):
     w,c,page,errs=await start(browser,member=False)
     try:
         await page.goto(f'{B}/t/{T}/river',wait_until='domcontentloaded')
-        await expect(page.get_by_role('heading',name="River Isn't Available To You Here",exact=True)).to_be_visible()
+        await expect(page.get_by_role('heading',name="You Can't Use River Here",exact=True)).to_be_visible()
         await expect(page.get_by_label('Your Question For River',exact=True)).to_have_count(0)
         clean(w)
         passed('a refusal from the server wins over what the browser believes')

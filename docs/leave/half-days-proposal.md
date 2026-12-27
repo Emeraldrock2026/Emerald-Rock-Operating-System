@@ -1,3 +1,7 @@
+# Implementation Update
+
+Dan authorised code and isolated tests on 26/12/2026, but not shared schema activation. The implementation and separate approval steps are in [half-days-migration.md](half-days-migration.md); the unapplied SQL is under `proposed/`. The earlier proposal below is retained as history; its unanswered questions are superseded only where Dan supplied a rule.
+
 # Annual leave: half days and a business-wide default — proposal, not applied
 
 Status: **waiting for Dan's approval.** Nothing here has been run. Preview and the published app share one database, so this

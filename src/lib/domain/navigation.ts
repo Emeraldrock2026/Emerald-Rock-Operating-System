@@ -1,5 +1,6 @@
 import { can, type MembershipContext } from "./permissions";
 import { canUseProgrammeIntegrity } from "./programme-integrity/access";
+import type { RiverGate } from "./river/controls";
 import { canUseRiver } from "./river/access";
 
 /**
@@ -35,7 +36,7 @@ export function canSeeApprovals(access: MembershipContext | null, approver: bool
  * Notifications and approvals live behind the bell, Settings in the account menu, and everything else is a tab inside its area.
  * `approver` comes from the database: being a line manager is not a role.
  */
-export function mainNav(access: MembershipContext | null, approver = false): NavEntry[] {
+export function mainNav(access: MembershipContext | null, approver = false, river?: RiverGate | null): NavEntry[] {
   const items: NavEntry[] = [{ key: "home", label: "Home", to: "/t/$tenantId" }];
   if (!access) return items;
   const everyone = can(access, "employees.view_all");
@@ -45,7 +46,7 @@ export function mainNav(access: MembershipContext | null, approver = false): Nav
   // Its own place in the menu: a standalone check of a programme file, following the Programmes module for every role.
   if (canUseProgrammeIntegrity(access)) items.push({ key: "integrity", label: "Programme Integrity", to: "/t/$tenantId/integrity" });
   // River, the read-only assistant: its own place in the menu for every active member with Projects on.
-  if (canUseRiver(access)) items.push({ key: "river", label: "River", to: "/t/$tenantId/river" });
+  if (canUseRiver(access, river)) items.push({ key: "river", label: "River", to: "/t/$tenantId/river" });
   const active = access.status === "active" && access.tenantActive;
   if (active && (everyone || approver)) items.push({ key: "people", label: everyone ? "People" : "My Team", to: "/t/$tenantId/people" });
   if (can(access, "hr.own")) items.push({ key: "space", label: "My Space", to: "/t/$tenantId/people/me" });

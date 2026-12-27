@@ -18,6 +18,7 @@ import { addDays, formatDateGB, formatTimestamp, todayIn } from "@/lib/domain/da
 import { dayLabelGB } from "@/lib/domain/home";
 import { can } from "@/lib/domain/permissions";
 import { useTenant } from "@/lib/use-tenant";
+import { LeavePolicyCard } from "@/components/people/leave-policy";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/settings/calendar")({
   head: () => ({
@@ -180,6 +181,8 @@ function CalendarPage() {
           </div>
         ) : null}
       </section>
+
+      <LeavePolicyCard tenantId={tenantId} />
 
       <section className={CARD} aria-labelledby="sd-h">
         <h2 id="sd-h" className={H2}>Company Shutdowns</h2>
