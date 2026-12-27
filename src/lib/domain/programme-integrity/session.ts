@@ -1,6 +1,7 @@
 // Emerald Rock OS layer around the v0.1 engine: reading an uploaded file safely, running one assessment in the browser session and
 // preparing downloads. Nothing here stores anything, calls a service or accepts scheduler evidence from the screen.
 import { assessProgramme, ENGINE_VERSION, isScheduleDate } from "./integrity";
+import { sourceDate } from "./dates";
 import type { ContractReview } from "./contract-review";
 import { riverPayload, type RiverPayload } from "./reports";
 import { compareRevisions, type RevisionComparison } from "./revisions";
@@ -193,7 +194,7 @@ export function runSessionAssessment(i: SessionInput): SessionAssessment {
   const fromFile = isScheduleDate(programme.dataDate);
   if (!fromFile) {
     if (!isScheduleDate(i.confirmedDataDate)) throw new IntegrityInputError("This programme has no readable data date. Confirm the data date, including the time of day, before running the check.");
-    programme = { ...programme, dataDate: i.confirmedDataDate, warnings: [...(programme.warnings ?? []), `The file carried no readable data date. ${i.confirmedDataDate} was confirmed by the person running the check.`] };
+    programme = { ...programme, dataDate: i.confirmedDataDate, warnings: [...(programme.warnings ?? []), `The file carried no readable data date. ${sourceDate(i.confirmedDataDate)} was confirmed by the person running the check.`] };
   }
   if (!i.baseline && programme.activities.some((a) => typeof a.baselineFinish === "string" && a.baselineFinish.trim())) {
     programme = { ...programme, warnings: [...(programme.warnings ?? []), "Baseline figures use embedded baseline finish dates from this file. Their identity and completeness have not been verified. Supply a separate accepted baseline where possible; missing embedded dates can understate the baseline scope."] };

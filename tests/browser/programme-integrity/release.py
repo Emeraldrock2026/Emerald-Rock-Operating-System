@@ -148,7 +148,10 @@ async def intake(browser):
         await page.get_by_label('Confirm The Data Date',exact=True).fill('2027-01-04T08:00')
         await page.get_by_role('button',name='Run Check',exact=True).click()
         assert await counts(result)==['Pass 21','Fail 0','Not assessed 5','Not applicable 2'],await counts(result)
-        await expect(result.get_by_text('confirmed by you',exact=False)).to_be_visible()
+        await expect(result.get_by_text('data date 04/01/2027 08:00 (confirmed by you)',exact=False)).to_be_visible()
+        await expect(result.get_by_text('The file carried no readable data date. 04/01/2027 08:00 was confirmed',exact=False)).to_be_visible()
+        await expect(result.get_by_text(re.compile(r'^\d{2}/\d{2}/\d{4} \d{2}:\d{2} \(UK time\)$'))).to_be_visible()
+        assert not re.search(r'\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}', await result.inner_text()), 'a year-first date is still shown on screen'
         passed('an XER with no data date is not scored until one is confirmed, and the result says who supplied it')
         # Unusable files: each is refused in plain words and the earlier result is removed, never left to look current.
         for name,body,words in [('cut.xer',FX['goodXer'][:900].encode(),'Nothing was assessed'),('renamed.xer',b'PK\x03\x04 not a programme','Nothing was assessed'),('empty.xer',b'','This file is empty.'),('notes.pdf',b'%PDF-1.4','Choose a Primavera P6 .xer export, an Asta .pp file, a Microsoft Project .mpp file or a normalised .json programme'),

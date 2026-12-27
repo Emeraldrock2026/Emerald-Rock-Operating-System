@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_PROFILE, isScheduleDate } from "@/lib/domain/programme-integrity/integrity";
+import { sourceDate } from "@/lib/domain/programme-integrity/dates";
 import { buildProfile, emptyProfileForm, THRESHOLD_FIELDS, type ProfileForm } from "@/lib/domain/programme-integrity/presentation";
 import { fileFormat, IntegrityInputError, MAX_NATIVE_BYTES, MAX_FILE_BYTES, riverContext, PERSISTENCE_AVAILABLE, SUPPORTED_FORMATS, UNAVAILABLE_FORMATS, type LoadedSource, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
 import { integrityJob } from "@/lib/programme-integrity-jobs";
@@ -129,7 +130,7 @@ function FileSlot({ id, label, hint, s }: { id: string; label: string; hint: str
             <dt className="text-muted-foreground">File</dt><dd className="break-all text-foreground">{l.meta.fileName} · {size(l.meta.sizeBytes)}</dd>
             <dt className="text-muted-foreground">Programme</dt><dd className="break-words text-foreground">{l.programme.name}{l.programme.projectId ? ` (project ID ${l.programme.projectId})` : ""}</dd>
             <dt className="text-muted-foreground">Contents</dt><dd className="text-foreground">{l.programme.activities.length} activities · {l.programme.relationships.length} relationships</dd>
-            <dt className="text-muted-foreground">Data Date In File</dt><dd className="text-foreground">{isScheduleDate(l.programme.dataDate) ? l.programme.dataDate : "None readable"}</dd>
+            <dt className="text-muted-foreground">Data Date In File</dt><dd className="text-foreground">{isScheduleDate(l.programme.dataDate) ? sourceDate(l.programme.dataDate) : "None readable"}</dd>
             <dt className="text-muted-foreground">Fingerprint</dt><dd className="break-all font-mono text-[11px] text-foreground" title="SHA-256 of the original file">{l.meta.sha256}</dd>
           </dl>
         ) : null}

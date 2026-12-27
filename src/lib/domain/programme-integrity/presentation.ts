@@ -2,6 +2,7 @@
 // shown comes from the engine's report and nothing here changes a result.
 import { DEFAULT_PROFILE, OTHER_THRESHOLDS, PERCENT_THRESHOLDS } from "./integrity";
 import type { CheckResult, Finding, ProfileOverrides, Programme } from "./types";
+import { SOURCE_DATE_FIELDS, sourceDate } from "./dates";
 
 export const CHECK_GROUPS: { title: string; ids: string[] }[] = [
   { title: "Logic and relationships", ids: ["logic", "predecessorLogic", "successorLogic", "leads", "lags", "relationshipTypes", "danglingLinks", "circularLogic", "milestoneLogic", "outOfSequence"] },
@@ -115,10 +116,10 @@ export function describeFinding(f: Finding, labels: ActivityLabels, perDay: numb
   const act = (uid: string) => { const a = labels.get(uid); return a ? `${a.code}${a.name ? ` ${a.name}` : ""}` : `${uid} (not in this file)`; };
   const link = typeof f.from === "string" && typeof f.to === "string";
   const title = link ? `${act(f.from as string)} → ${act(f.to as string)}` : `${f.code ?? f.uid ?? "Unknown activity"}${f.name ? ` · ${f.name}` : ""}`;
-  const detail = Object.entries(f).filter(([k, v]) => !HIDDEN.has(k) && v !== undefined).map(([k, v]) => `${KEY_LABEL[k] ?? k}: ${HOUR_KEYS.has(k) ? hours(v, perDay) : plain(v)}`).join(" · ");
+  const detail = Object.entries(f).filter(([k, v]) => !HIDDEN.has(k) && v !== undefined).map(([k, v]) => `${KEY_LABEL[k] ?? k}: ${HOUR_KEYS.has(k) ? hours(v, perDay) : SOURCE_DATE_FIELDS.has(k) ? sourceDate(v) : plain(v)}`).join(" · ");
   return { title, reason: typeof f.reason === "string" ? f.reason : "", detail };
 }
 export const COMPARED_FIELD_LABEL: Record<string, string> = { name: "Name", kind: "Activity type", start: "Start", finish: "Finish", durationHours: "Duration", remainingDurationHours: "Remaining duration", status: "Status", actualStart: "Actual start", actualFinish: "Actual finish", totalFloatHours: "Total float", constraint: "Constraint", calendarId: "Calendar", wbs: "WBS" };
 const COMPARED_HOURS = new Set(["durationHours", "remainingDurationHours", "totalFloatHours"]);
 /** A compared value in words. */
-export const comparedValue = (field: string, v: unknown, perDay: number) => (v === null || v === undefined || v === "" ? "None" : COMPARED_HOURS.has(field) ? hours(v, perDay) : String(v));
+export const comparedValue = (field: string, v: unknown, perDay: number) => (v === null || v === undefined || v === "" ? "None" : COMPARED_HOURS.has(field) ? hours(v, perDay) : SOURCE_DATE_FIELDS.has(field) ? sourceDate(v) : String(v));

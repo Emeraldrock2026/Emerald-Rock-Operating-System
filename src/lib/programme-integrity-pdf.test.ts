@@ -32,7 +32,7 @@ describe("PlanSure programme integrity PDF report", () => {
     const t = pdf.text.join("\n"), s = r.result.report.summary;
     expect(s.score).toBe(64.96); expect(s.coverage).toBe(90.13);
     for (const want of [INTEGRITY_PDF_TITLE, "Integrity score: 64.96 out of 100 - provisional", "Coverage: 90.13%", "Hawthorn Rev B.json", "ZZ-26-0001 - Synthetic quay works", "Revision | Rev B", "Source format |", "Data date |",
-      "26/12/2026, 13:00 (Europe/London)", "Provisional - not acceptance of the programme", `Checks by result: Pass ${s.passed}, Fail ${s.failed}, Not assessed ${s.notAssessed}, Not applicable ${s.notApplicable}`,
+      "Run date | 26/12/2026 13:00 (UK time, Europe/London)", "Provisional - not acceptance of the programme", `Checks by result: Pass ${s.passed}, Fail ${s.failed}, Not assessed ${s.notAssessed}, Not applicable ${s.notApplicable}`,
       "Working hours per day | 8 h", "High float activities, at most | 5%", "not a DCMA certification", "A130 · Drainage", "Total float: 400 h (50 days at 8 h/day)", "No separate accepted baseline file was supplied", "It was not saved", `Page ${pdf.pages} of ${pdf.pages}`]) expect(t).toContain(want);
     // Every check the engine reported is in the results table with its own outcome, result and threshold.
     expect(r.result.report.checks).toHaveLength(28);
@@ -55,7 +55,7 @@ describe("PlanSure programme integrity PDF report", () => {
     const r = await demoRun(base);
     const review = contractReviewChecklist("NEC4", { scope: { status: "reviewed", evidence: "Synthetic NEC4 clause 31, reviewed by the planner", reviewer: "planner@example.test" } });
     const t = (await buildIntegrityPdf(input(r, { contractReview: review }))).text.join("\n");
-    for (const want of ["From accepted-a.json to Hawthorn Rev B.json", "Activities changed | 1", "Activities changed (1)", "2026-12-24T17:00:00 | 2027-02-19T17:00:00", "Manual contract review (NEC4)", "Synthetic NEC4 clause 31, reviewed by the planner", "planner@example.test", "do not change it"]) expect(t).toContain(want);
+    for (const want of ["From accepted-a.json to Hawthorn Rev B.json", "Activities changed | 1", "Activities changed (1)", "24/12/2026 17:00 | 19/02/2027 17:00", "Manual contract review (NEC4)", "Synthetic NEC4 clause 31, reviewed by the planner", "planner@example.test", "do not change it"]) expect(t).toContain(want);
     expect(t).toContain(`Integrity score: ${r.result.report.summary.score}`);
   });
   it("paginates long evidence, wraps very long and unusual names, and caps each list with a plain note", async () => {

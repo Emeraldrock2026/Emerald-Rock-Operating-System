@@ -70,7 +70,14 @@ async def main():
     text='\n'.join(pg.extract_text() for pg in PdfReader(str(target)).pages)
     for want in ['PlanSure — Programme Integrity Assessment','Native Rev A.mpp',ANSWER['source']['sha256'],'Microsoft Project .mpp','Not assessed']:
      assert want in text,want
+    import re
+    assert re.search(r'Data date\s+21/09/2006 08:00 \(confirmed by the person running the check\)',text) and re.search(r'Run date\s+\d{2}/\d{2}/\d{4} \d{2}:\d{2} \(UK time, Europe/London\)',text),text[:900]
+    assert not re.search(r'\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}',text),'a year-first date is still printed'
+    region=page.get_by_role('region',name='Assessment result',exact=True)
+    await expect(region.get_by_text('data date 21/09/2006 08:00 (confirmed by you)',exact=False)).to_be_visible()
+    await expect(region.get_by_text(re.compile(r'^\d{2}/\d{2}/\d{4} \d{2}:\d{2} \(UK time\)$'))).to_be_visible()
     passed('native PDF carries PlanSure filename/title, original fingerprint and unassessed evidence')
+    passed('Microsoft Project result and PDF show the data date as DD/MM/YYYY HH:mm and the run time in UK time')
     await page.screenshot(path=str(OUT/f'assessed-{W}.png'))
     await current.set_input_files(file('wrong.pp'))
     await expect(page.get_by_role('alert').filter(has_text='named .pp but its contents')).to_be_visible()

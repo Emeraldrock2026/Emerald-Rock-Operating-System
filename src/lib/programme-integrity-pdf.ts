@@ -5,6 +5,7 @@ import type { ContractReview } from "@/lib/domain/programme-integrity/contract-r
 import { CHECK_GROUPS, CHECK_HELP, COMPARED_FIELD_LABEL, comparedValue, describeFinding, describeLimit, describeResult, describeWeight, THRESHOLD_FIELDS, type ActivityLabels } from "@/lib/domain/programme-integrity/presentation";
 import { STATUS_LABEL, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
 import type { CheckResult, CheckStatus } from "@/lib/domain/programme-integrity/types";
+import { REPORT_TIMEZONE, reportTimestamp, sourceDate } from "@/lib/domain/programme-integrity/dates";
 
 export const INTEGRITY_PDF_TITLE = "PlanSure — Programme Integrity Assessment";
 /** Evidence rows printed per check and per comparison list. The spreadsheet and JSON downloads always hold every item. */
@@ -20,7 +21,8 @@ export interface IntegrityPdfInput {
   project: { reference: string; name: string } | null;
   /** Typed by the person running the check; the file itself carries no revision label. */
   revision: string;
-  timezone: string;
+  /** No longer read: the run date is always shown in UK time (see domain/programme-integrity/dates.ts). */
+  timezone?: string;
   contractReview: ContractReview | null;
 }
 export interface IntegrityPdf { bytes: Uint8Array; pages: number; logoUsed: boolean; /** Every piece of text drawn, in order, for checking. */ text: string[] }
@@ -37,12 +39,6 @@ function accent(hex: string): RGB {
   const n = parseInt(m[1]!, 16), r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
   // Headings and table heads carry white or sit on white, so the colour has to be dark.
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.32 ? EMERALD : rgb(r, g, b);
-}
-function when(iso: string, timezone: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  try { return `${new Intl.DateTimeFormat("en-GB", { timeZone: timezone, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(d)} (${timezone})`; }
-  catch { return iso; }
 }
 const clean = (s: string) => pdfSafe(s.replace(/→/g, "->").replace(/≥/g, ">=").replace(/≤/g, "<=")).replace(/\n{3,}/g, "\n\n");
 
@@ -137,7 +133,7 @@ export async function buildIntegrityPdf(i: IntegrityPdfInput): Promise<Integrity
   para(report.programme.name, { f: bold, size: 12, after: 6 });
   const KV = [128, CW - 128];
   const kv = (rows: [string, string][]) => { rows.forEach(([k, v], n) => row([{ t: k, bold: true, colour: MUTED }, v], KV, { shade: n % 2 === 1, size: 8.5 })); y -= 8; };
-  const dataDate = report.programme.dataDate ?? "None";
+  const dataDate = sourceDate(report.programme.dataDate);
   kv([
     ["Programme", report.programme.name],
     ["Programme file", `${audit.source.fileName} (${audit.source.sizeBytes.toLocaleString("en-GB")} bytes)`],
@@ -147,7 +143,7 @@ export async function buildIntegrityPdf(i: IntegrityPdfInput): Promise<Integrity
     ["Data date", `${dataDate} (${audit.dataDateSource === "file" ? "from the file" : "confirmed by the person running the check"})`],
     ["Baseline", audit.baseline ? `${audit.baseline.fileName} (separate accepted baseline file, confirmed by the person running the check)` : "No separate baseline file supplied"],
     ["Assessment status", s.score === null ? "No score: nothing could be assessed" : s.provisional ? "Provisional - not acceptance of the programme" : "All applicable checks assessed - not acceptance of the programme"],
-    ["Run date", when(audit.createdAt, i.timezone)],
+    ["Run date", `${reportTimestamp(audit.createdAt)} (UK time, ${REPORT_TIMEZONE})`],
     ["File fingerprint", `SHA-256 ${audit.source.sha256}`],
     ["Versions", `Engine ${audit.engineVersion}; reader ${audit.source.parserVersion}; profile ${audit.profileId}`],
   ]);
@@ -182,7 +178,7 @@ export async function buildIntegrityPdf(i: IntegrityPdfInput): Promise<Integrity
   para(`${s.provisional ? `${s.notAssessed} check${s.notAssessed === 1 ? "" : "s"} could not be assessed${s.failed ? " and some findings need review" : ""}, so the score covers only part of the picture. ` : ""}It is an engineering screen of the file as exported: dates and float are not recalculated, and it says nothing about contractual acceptance, liability or entitlement.`);
   para("Score = weight of checks passed / weight of checks assessed. Checks that are not applicable are left out of both score and coverage. The Emerald Rock profile is inspired by the DCMA 14-point assessment and is not a DCMA certification. The critical path test and CPLI need verified evidence from the planning software and are never estimated here.", { colour: MUTED });
   if (report.disclaimer) para(report.disclaimer, { colour: MUTED });
-  para(`Durations, float and lags are shown in hours exactly as in the file, with days at ${perDay} h/day alongside for reading. Dates are shown as written in the file, in the programme's own local time. No AI was used to produce any part of this report.`, { colour: MUTED, after: 4 });
+  para(`Durations, float and lags are shown in hours exactly as in the file, with days at ${perDay} h/day alongside for reading. Programme dates are shown as DD/MM/YYYY, with the time where the file gives one, in the programme's own local time; they are never converted between time zones. The run date is the time this report was produced, in UK time. No AI was used to produce any part of this report.`, { colour: MUTED, after: 4 });
   if (report.importWarnings.length) {
     subheading(`Import notes (${report.importWarnings.length})`);
     for (const w of report.importWarnings) para(`- ${w}`, { size: 8.5 });

@@ -11,6 +11,7 @@ import { buildIntegrityPdf } from "@/lib/programme-integrity-pdf";
 import { contractReviewChecklist, type ReviewEntry } from "@/lib/domain/programme-integrity/contract-review";
 import { CHECK_GROUPS, CHECK_HELP, describeFinding, describeLimit, describeResult, describeWeight, type ActivityLabels } from "@/lib/domain/programme-integrity/presentation";
 import { findingsCsv } from "@/lib/domain/programme-integrity/reports";
+import { reportFileStamp, reportTimestamp, sourceDate } from "@/lib/domain/programme-integrity/dates";
 import { assessmentJson, STATUS_LABEL, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
 import type { CheckResult, CheckStatus, Finding } from "@/lib/domain/programme-integrity/types";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,7 @@ const TONE: Record<CheckStatus, "ok" | "danger" | "paused" | "off"> = { pass: "o
 const FILTERS: { value: CheckStatus | "all"; label: string }[] = [{ value: "all", label: "All" }, { value: "fail", label: "Fail" }, { value: "notAssessed", label: "Not Assessed" }, { value: "pass", label: "Pass" }, { value: "notApplicable", label: "Not Applicable" }];
 const SHOWN = 200;
 export type { ActivityLabels };
-export const fileStamp = (iso: string) => iso.slice(0, 10);
+export const fileStamp = reportFileStamp;
 export const safeName = (s: string) => s.normalize("NFKD").replace(/[^\w\-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "programme";
 export function downloadText(text: string, filename: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -103,7 +104,7 @@ export function IntegrityResults({ onAskRiver, result, query, filter, onQuery, o
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="break-words font-display text-xl font-bold text-foreground">{report.programme.name}</h2>
-            <p className="mt-0.5 break-all text-sm text-muted-foreground">{audit.source.fileName} · data date {report.programme.dataDate ?? "none"} ({audit.dataDateSource === "file" ? "from the file" : "confirmed by you"}){audit.baseline ? ` · baseline ${audit.baseline.fileName}` : ""}</p>
+            <p className="mt-0.5 break-all text-sm text-muted-foreground">{audit.source.fileName} · data date {sourceDate(report.programme.dataDate, "none")} ({audit.dataDateSource === "file" ? "from the file" : "confirmed by you"}){audit.baseline ? ` · baseline ${audit.baseline.fileName}` : ""}</p>
           </div>
           <div className="flex flex-wrap gap-2 print:hidden">
             <Button type="button" className="h-11" disabled={making} onClick={() => void pdf()}><FileText aria-hidden /> {making ? "Preparing PDF…" : "PDF Report"}</Button>
@@ -148,7 +149,7 @@ export function IntegrityResults({ onAskRiver, result, query, filter, onQuery, o
             <ul className="mt-1 list-disc space-y-0.5 pl-5">{report.importWarnings.map((w, i) => <li key={i} className="break-words">{w}</li>)}</ul>
           </div>
         ) : null}
-        <p className="mt-3 text-xs text-muted-foreground">Durations, float and lags are shown in hours exactly as in the file, with days at {perDay} h/day alongside for reading. Dates are shown as written in the file, in the programme's own local time.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Durations, float and lags are shown in hours exactly as in the file, with days at {perDay} h/day alongside for reading. Programme dates are shown as DD/MM/YYYY, with the time where the file gives one, in the programme's own local time; they are never converted between time zones.</p>
       </div>
 
       <div className="mt-5 grid gap-3 print:hidden sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] sm:items-end">
@@ -172,7 +173,7 @@ export function IntegrityResults({ onAskRiver, result, query, filter, onQuery, o
       <dl className="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-lg border border-border bg-card p-4 text-xs">
         <dt className="col-span-2 mb-1 font-display text-sm font-bold text-foreground">About This Check</dt>
         <dt className="text-muted-foreground">Kept</dt><dd className="text-foreground">Not saved. This result exists only in this browser session.</dd>
-        <dt className="text-muted-foreground">Run</dt><dd className="text-foreground">{audit.createdAt}</dd>
+        <dt className="text-muted-foreground">Run</dt><dd className="text-foreground">{reportTimestamp(audit.createdAt)} (UK time)</dd>
         <dt className="text-muted-foreground">File Fingerprint</dt><dd className="break-all font-mono text-foreground">{audit.source.sha256}</dd>
         {audit.baseline ? <><dt className="text-muted-foreground">Baseline Fingerprint</dt><dd className="break-all font-mono text-foreground">{audit.baseline.sha256}</dd></> : null}
         <dt className="text-muted-foreground">Versions</dt><dd className="text-foreground">Engine {audit.engineVersion} · reader {audit.source.parserVersion} · profile {audit.profileId}</dd>

@@ -192,3 +192,34 @@ docker exec $C sh -c 'ls -A /tmp | wc -l'                       # expect 0 betwe
 docker exec $C sh -c 'cat /sys/class/net/*/operstate; ls /sys/class/net'   # expect lo only
 docker logs --since 1h $C 2>&1 | grep -vE '^\{"(request|service)": ' | head   # expect nothing: every line is a count/size/time/outcome record
 ```
+
+## User acceptance report and date presentation (27/12/2026)
+
+**User-reported, not automated proof.** Dan reported that he tested PlanSure by hand in the signed-in preview, that it worked and
+that the PDF was very detailed. This is recorded as his report. It was not observed or repeated here, it does not say which file
+types or journeys he exercised, and it is not evidence that every workflow passes. It is not release approval:
+`PLANSURE_NATIVE_RELEASE` stays unset and nothing was published.
+
+He also reported strange date formatting. Found: programme dates were shown exactly as held (`2026-12-24T17:00:00`), the on-screen
+run time was a raw UTC value (`2026-12-27T13:41:00.000Z`) and the PDF run date carried a comma.
+
+Now, in `src/lib/domain/programme-integrity/dates.ts` (display only):
+
+| What | Shown as | Rule |
+| --- | --- | --- |
+| Programme (source) dates: data date, findings, revision differences, the confirmed-data-date note | `DD/MM/YYYY`, or `DD/MM/YYYY HH:mm` when the file gives a time (seconds only if not zero) | Re-arranged as text from the file's own local value; never a Date object, never shifted between time zones; a date-only value stays date-only |
+| Run date (screen and PDF) | `DD/MM/YYYY HH:mm (UK time)` | A real instant shown in Europe/London, whatever the device or business time zone |
+| Missing | `None` / `none` | Never a zero or a guess |
+| Not a year-first date (for example `03/04/2026`) | `Unreadable date (written in the file as "…")` | Day/month order is never guessed |
+
+Unchanged on purpose: values held in the result, scoring, comparisons, durations, fingerprints, the JSON download, the River
+payload and the CSV (its columns are identifiers, counts and an `Evidence JSON` column for re-import; it has no separate
+human-readable date column). Download file names keep a year-first day so they sort, now taken from the UK day of the run.
+A value the engine reports as malformed is still shown exactly as written. PDF document metadata keeps the true instant.
+
+Checked: `dates.test.ts` (16 tests: day/month ambiguity, leap years, UK clock changes, midnight, missing values, five device time
+zones, XER and genuine MPP display and PDF text, revision differences, machine outputs unchanged). Asta display was checked with an
+Asta-shaped answer over synthetic bytes, not a genuine `.pp` file (the sample has no redistribution licence and was not fetched
+again; no new external call was made). Full rule suite 1,176 passed; mocked journeys at 1280 and 390: integrity 33, XER release 7,
+PlanSure 13, River return 7 per width; build clean. Not run: the signed-in preview with these changes, the hosted reader, the
+published site.

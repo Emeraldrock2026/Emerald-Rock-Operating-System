@@ -165,10 +165,10 @@ async def journey(browser):
         await expect(page.get_by_text(re.compile('baseline accepted-a.json'))).to_be_visible()
         await section(page,'Revision Comparison')
         await expect(page.get_by_role('heading',name='Activities Changed (1)',exact=True)).to_be_visible()
-        await expect(page.get_by_text('2026-12-24T17:00:00 → 2027-02-19T17:00:00',exact=False)).to_be_visible()
+        await expect(page.get_by_text('24/12/2026 17:00 → 19/02/2027 17:00',exact=False)).to_be_visible()
         await section(page,'Assessment')
         r,pages,text=read_pdf(await download(page,'PDF Report','.pdf'))
-        for want in ['accepted-a.json','Activities changed (1)','2026-12-24T17:00:00','Manual contract review (NEC4)','Synthetic NEC4 clause 31, reviewed by the planner','64.96']: assert want in text,want
+        for want in ['accepted-a.json','Activities changed (1)','24/12/2026 17:00','Manual contract review (NEC4)','Synthetic NEC4 clause 31, reviewed by the planner','64.96']: assert want in text,want
         passed('separate baseline confirmation and stable-ID revision comparison work, with original dates, and both appear in the PDF with the recorded contract review')
         await screenshot(page,'comparison')
         await section(page,'Assessment')
@@ -182,6 +182,7 @@ async def journey(browser):
         await page.get_by_label('Confirm The Data Date',exact=True).fill('2026-12-26T17:00')
         await page.get_by_role('button',name='Run Check',exact=True).click()
         await expect(page.get_by_role('region',name='Assessment result',exact=True)).to_be_visible()
+        await expect(page.get_by_role('region',name='Assessment result',exact=True).get_by_text('data date 26/12/2026 17:00 (confirmed by you)',exact=False)).to_be_visible()
         passed('missing data date stops scoring until confirmed, and changing the file clears the old score')
         # Malformed/unsupported/ambiguous cases, all through the native file picker and real reader.
         await page.get_by_label('Current Programme',exact=True).set_input_files({'name':'broken.json','mimeType':'application/json','buffer':b'{'})
