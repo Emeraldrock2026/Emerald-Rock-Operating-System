@@ -33,7 +33,7 @@ import { accentIsDark, brandStyle, logoUrlQuery } from "@/lib/branding";
 import { getPersonalAppearance, savePersonalAppearance, setBusinessAppearance, subscribeAppearance } from "@/lib/appearance";
 import { friendlyError } from "@/lib/db-errors";
 import { APP_NAME, ROLE_LABEL } from "@/lib/labels";
-import { forgetOtherTenants, isUsable, myMembershipsQuery, type TenantContext } from "@/lib/session";
+import { forgetOtherTenants, isPlatformAdminQuery, isUsable, myMembershipsQuery, type TenantContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { useRiverGate } from "@/lib/river-access-data";
 import { riverSession } from "@/lib/river-session";
@@ -356,6 +356,8 @@ function UserMenu({ ctx, email, userId, tenant, onNavigate }: { ctx: TenantConte
   const name = me.data?.full_name?.trim() || email;
   const title = me.data?.job_title?.trim() || role;
   const { data: memberships = [] } = useQuery(myMembershipsQuery(userId));
+  // The database decides who is a platform administrator; anyone else never sees the link, and the admin pages refuse them anyway.
+  const { data: platformAdmin = false } = useQuery(isPlatformAdminQuery(userId));
   const usable = memberships.filter(isUsable);
   return (
     <div className="shrink-0 px-4 pb-3 pt-3">
@@ -407,6 +409,12 @@ function UserMenu({ ctx, email, userId, tenant, onNavigate }: { ctx: TenantConte
                 </DropdownMenuItem>
               ))}
               <DropdownMenuItem onSelect={() => void navigate({ to: "/select-business", search: { choose: "1" } })}>All Businesses</DropdownMenuItem>
+            </>
+          ) : null}
+          {platformAdmin ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => { onNavigate(); void navigate({ to: "/admin" }); }}>Platform Administration</DropdownMenuItem>
             </>
           ) : null}
           <DropdownMenuSeparator />

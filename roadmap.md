@@ -42,3 +42,8 @@
 - [x] Read-only inventory of all eight businesses; proposed reset SQL and plan in docs/tenant-reset; private rehearsal 36 checks including first-run set-up. Nothing deleted.
 - [ ] Waits on Dan: backup seen, database export and 68 stored files downloaded, then final confirmation naming the eight IDs.
 - [ ] After approval only: apply unchanged, verify, remove stored files, create the new business, repoint the Home artwork to its new ID.
+
+## Admin-First Landing (Preview Only)
+
+- [x] Database-verified platform administrators land on Platform Administration after sign-in; explicit navigation never bounced; account menu link back. 4 rule tests, 28 synthetic screen scenarios at 1280/390.
+- [ ] Dan to confirm with a real sign-in in preview (not automated).

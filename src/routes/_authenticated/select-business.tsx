@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/components/app/sign-out";
 import { ROLE_LABEL } from "@/lib/labels";
+import { landing } from "@/lib/domain/landing";
 import { isPlatformAdminQuery, isUsable, lastTenantKey, myMembershipsQuery } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/select-business")({
@@ -43,21 +44,18 @@ function SelectBusiness() {
   const [resolved, setResolved] = useState(false);
 
   useEffect(() => {
-    if (choose === "1") {
-      setResolved(true);
-      return;
-    }
-    const last = window.localStorage.getItem(lastTenantKey(user.id));
-    const target =
-      usable.find((m) => m.tenantId === last) ?? (usable.length === 1 && !platformAdmin ? usable[0] : undefined);
-    if (target) {
-      navigate({ to: "/t/$tenantId", params: { tenantId: target.tenantId }, replace: true });
-    } else {
-      setResolved(true);
-    }
+    const where = landing({
+      platformAdmin,
+      choose: choose === "1",
+      usableTenantIds: usable.map((m) => m.tenantId),
+      lastTenantId: window.localStorage.getItem(lastTenantKey(user.id)),
+    });
+    if (where.to === "admin") navigate({ to: "/admin", replace: true });
+    else if (where.to === "business") navigate({ to: "/t/$tenantId", params: { tenantId: where.tenantId }, replace: true });
+    else setResolved(true);
   }, [choose, navigate, platformAdmin, usable, user.id]);
 
-  if (!resolved) return <CenteredPanel title="Opening Your Business…" />;
+  if (!resolved) return <CenteredPanel title="Opening…" />;
 
   const unavailable = memberships.filter((m) => !isUsable(m) && m.status !== "removed" && m.status !== "invited");
 
