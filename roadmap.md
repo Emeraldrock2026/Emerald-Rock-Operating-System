@@ -47,3 +47,8 @@
 
 - [x] Database-verified platform administrators land on Platform Administration after sign-in; explicit navigation never bounced; account menu link back. 4 rule tests, 28 synthetic screen scenarios at 1280/390.
 - [ ] Dan to confirm with a real sign-in in preview (not automated).
+
+## Permanent Business Deletion
+
+- [x] Delete Permanently on a business's Platform Administration page (suspended businesses only, name typed exactly); applied as migration 0119 (adds only); rollback in docs/platform/rollback. 34 private database checks, 5 server rule tests, 6 screen scenarios.
+- [ ] Dan to try it in preview on a business he no longer needs. Not yet exercised against a real business.

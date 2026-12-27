@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
@@ -24,6 +24,7 @@ import { MODULES, isModuleId } from "@/lib/domain/modules";
 import { setupSteps } from "@/lib/domain/tenant-setup";
 import { inviteMember } from "@/lib/members.functions";
 import { platformTenantsQuery, setBusinessStatus, tenantOwnersQuery } from "@/lib/platform";
+import { deleteBusiness } from "@/lib/platform.functions";
 import { isPlatformAdminQuery } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/admin/businesses/$tenantId")({
@@ -66,6 +67,11 @@ function BusinessDetail({ email }: { email: string }) {
   const tenant = tenants.find((t) => t.id === tenantId);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  const remove = useServerFn(deleteBusiness);
+  const [deleting, setDeleting] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   if (!tenant)
     return (
@@ -88,6 +94,29 @@ function BusinessDetail({ email }: { email: string }) {
     } finally {
       setBusy(false);
       await queryClient.invalidateQueries({ queryKey: ["platform"] });
+    }
+  }
+
+  async function deleteForGood() {
+    if (!tenant || typed !== tenant.displayName) return;
+    setBusy(true);
+    setDeleteError(null);
+    try {
+      const r = await remove({ data: { tenantId: tenant.id, confirm: typed } });
+      toast.success(
+        r.filesLeft === 0
+          ? `${tenant.displayName} was permanently deleted${r.filesRemoved ? `, with ${r.filesRemoved} stored file${r.filesRemoved === 1 ? "" : "s"}` : ""}.`
+          : `${tenant.displayName} was permanently deleted. Some of its stored files could not be removed; nobody can open them.`,
+      );
+      setDeleting(false);
+      queryClient.removeQueries({ queryKey: ["tenant", tenant.id] });
+      await queryClient.invalidateQueries({ queryKey: ["platform"] });
+      await queryClient.invalidateQueries({ queryKey: ["user"] });
+      await navigate({ to: "/admin", replace: true });
+    } catch (err) {
+      setDeleteError(friendlyError(err));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -131,6 +160,45 @@ function BusinessDetail({ email }: { email: string }) {
         <OwnersSection tenantId={tenant.id} owners={owners} />
         <ModulesSection tenantId={tenant.id} businessName={tenant.displayName} enabledIds={tenant.modulesEnabled} />
       </div>
+      <section aria-labelledby="delete-business" className="mt-6 rounded-md border border-destructive/40 bg-card p-5">
+        <h2 id="delete-business" className="font-medium text-foreground">Delete Permanently</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Removes this business and everything in it: people's access, clients, projects, time, leave, finance records, stored files and its
+          history. This cannot be undone. Sign-in accounts and other businesses are not affected.
+        </p>
+        {suspending ? (
+          <p className="mt-3 text-sm text-muted-foreground">Suspend the business first. Only a suspended business can be deleted.</p>
+        ) : null}
+        <Button variant="destructive" className="mt-4" disabled={suspending} onClick={() => { setTyped(""); setDeleteError(null); setDeleting(true); }}>
+          Delete Permanently
+        </Button>
+      </section>
+      <AlertDialog open={deleting} onOpenChange={(o) => { if (!busy) setDeleting(o); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Permanently delete {tenant.displayName}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Everything in this business will be removed for good, including its stored files and history. It can only be brought back by
+              restoring a whole-database backup. Download anything you need first.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="delete-confirm">Type <span className="font-semibold text-foreground">{tenant.displayName}</span> to confirm</Label>
+            <Input id="delete-confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" disabled={busy} />
+            {deleteError ? <p role="alert" className="text-sm text-destructive">{deleteError}</p> : null}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy || typed !== tenant.displayName}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => { e.preventDefault(); void deleteForGood(); }}
+            >
+              {busy ? "Deleting…" : "Delete Permanently"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>

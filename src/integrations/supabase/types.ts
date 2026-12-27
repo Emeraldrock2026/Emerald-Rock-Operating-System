@@ -5855,6 +5855,43 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_business_deletions: {
+        Row: {
+          business_id: string
+          business_name: string
+          deleted_at: string
+          deleted_by: string
+          display_name: string
+          files_found: number
+          id: string
+          rows_removed: number
+          was_demo: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          business_name: string
+          deleted_at?: string
+          deleted_by: string
+          display_name: string
+          files_found: number
+          id?: string
+          rows_removed: number
+          was_demo: boolean
+        }
+        Update: {
+          business_id?: string
+          business_name?: string
+          deleted_at?: string
+          deleted_by?: string
+          display_name?: string
+          files_found?: number
+          id?: string
+          rows_removed?: number
+          was_demo?: boolean
+        }
+        Relationships: []
+      }
       programme_reviews: {
         Row: {
           checklist: NonNullable<Json>
@@ -10584,6 +10621,17 @@ export type Database = {
           day: string
           employee_id: string
           hours: number
+        }[]
+      }
+      platform_delete_business: {
+        Args: { _confirm: string; _tenant: string }
+        Returns: Json
+      }
+      platform_deleted_business_files: {
+        Args: { _tenant: string }
+        Returns: {
+          bucket: string
+          name: string
         }[]
       }
       platform_tenant_overview: {

@@ -87,3 +87,5 @@ use the editor.
 - Unapproved schema source (now the River call ledger) stays under docs/*/proposed, outside migration history, and rollback files under docs/*/rollback; the local template stops at migration 0115 so tests apply 0116+ themselves; private SQL tests use tests/db/local/pg.py, which strips all hosted connection variables and uses a local Unix socket only. River requires a database-verified owner or explicit scoped grant and verified call controls, never an inferred identity or browser role. River's only write is its own usage record through river_reserve_call()/river_close_call(); a provider call without a reservation is refused, and a reservation's charge is never reduced, so recorded spend can only overstate.
 
 - PlanSure binaries use isolated MPXJ, never OS-hosted Java; consent, server tenant/project gates and hash-bound output are mandatory. Enable formats only after connected-host verification.
+
+- Businesses are deleted only via platform_delete_business() + deleteBusinessFlow (platform.server.ts); see docs/platform.

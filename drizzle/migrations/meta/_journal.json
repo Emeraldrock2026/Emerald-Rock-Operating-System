@@ -834,6 +834,13 @@
       "when": 1798382061459,
       "tag": "0118_xero_compliance_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1798387034229,
+      "tag": "0119_platform_business_deletion",
+      "breakpoints": true
     }
   ]
 }
