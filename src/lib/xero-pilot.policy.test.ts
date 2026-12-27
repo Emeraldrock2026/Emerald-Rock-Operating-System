@@ -20,9 +20,9 @@ const gateFor = async (p: XeroPilotPolicy, over: Partial<PilotPolicyGate> = {}):
   ({ scope: XERO_PILOT_POLICY_SCOPE, policyVersion: p.version, contentSha256: await xeroPilotPolicySha256(p), assented: true, assentedAt: "2027-01-10T10:00:00.000Z", ...over });
 
 describe("pilot notice: kept apart from the ordinary connection's notice", () => {
-  it("the ordinary draft is unchanged and still a draft", async () => {
-    expect([XERO_POLICY.version, XERO_POLICY.status]).toEqual(["2026-12-27", "draft"]);
-    expect(src("docs/xero/drafts/privacy-notice-and-terms.md")).toContain(await xeroPolicySha256());
+  it("the ordinary connection's own wording is a separate version that is still not in force", async () => {
+    expect([XERO_POLICY.version, XERO_POLICY.status]).toEqual(["2026-12-27-2", "awaiting-approval"]);
+    expect(src("docs/xero/drafts/full-integration-notice-and-terms.md")).toContain(await xeroPolicySha256());
     expect(src("src/lib/xero/policy.ts")).not.toMatch(/pilot/i);
   });
   it("a pilot version name can never be an ordinary one, and the reverse", () => {

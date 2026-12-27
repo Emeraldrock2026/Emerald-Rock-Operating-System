@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authoriseUrl, checkState, deleteConnection, exchangeCode, grantOrganisations, hashState, newState, openToken, redirectProblem, refreshTokens, revokeToken, sealToken, tokenClaims, usableAccessToken, XeroError, xeroConfig, xeroSetup, type Fetch, type TokenSet, type TokenStore, type XeroConfig } from "./oauth";
+import { authoriseUrl, checkState, deleteConnection, exchangeCode, grantOrganisations, otherOrganisations, hashState, newState, openToken, redirectProblem, refreshTokens, revokeToken, sealToken, tokenClaims, usableAccessToken, XeroError, xeroConfig, xeroSetup, type Fetch, type TokenSet, type TokenStore, type XeroConfig } from "./oauth";
 
 const cfg: XeroConfig = { clientId: "CLIENT", clientSecret: "SECRET-VALUE", redirectUri: "https://os.example.com/xero/callback", tokenKey: "k".repeat(64) };
 const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
@@ -113,7 +113,11 @@ describe("Xero organisations", () => {
       { id: "c4", authEventId: "evt-1", tenantId: "org-1", tenantType: "ORGANISATION", tenantName: "Duplicate" },
       null, "x",
     ];
-    expect(grantOrganisations(connections, "evt-1")).toEqual([{ connectionId: "c1", xeroTenantId: "org-1", name: "Emerald Rock Ltd" }]);
+    expect(grantOrganisations(connections, "evt-1")).toEqual([{ connectionId: "c1", xeroTenantId: "org-1", name: "Emerald Rock Ltd", existing: true }]);
+    // Only a link whose created and updated times are the same was first made in this sign-in; unreadable dates count as existing.
+    const dated = (created: unknown, updated: unknown) => grantOrganisations([{ id: "c9", authEventId: "evt-1", tenantId: "org-9", tenantType: "ORGANISATION", createdDateUtc: created, updatedDateUtc: updated }], "evt-1")[0]?.existing;
+    expect([dated("2026-12-27T10:00:00", "2026-12-27T10:00:00"), dated("2026-01-01T10:00:00", "2026-12-27T10:00:00"), dated("", ""), dated(1, 1), dated(undefined, "2026-12-27T10:00:00")]).toEqual([false, true, true, true, true]);
+    expect([otherOrganisations(connections, []), otherOrganisations(connections, ["c1", "c4"]), otherOrganisations(connections, ["c1", "c2", "c4"]), otherOrganisations(null, []), otherOrganisations({}, [])]).toEqual([3, 1, 0, null, null]);
     expect(grantOrganisations(connections, "")).toEqual([]);
     expect(grantOrganisations({ nope: true }, "evt-1")).toEqual([]);
   });

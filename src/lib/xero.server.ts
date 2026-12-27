@@ -2,9 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { buildXeroSnapshot, readAllXeroPages, XERO_PAGE_SIZE, XERO_PAID_WINDOW_DAYS } from "@/lib/domain/xero-sync";
 import {
-  authoriseUrl, checkState, deleteConnection, exchangeCode, grantOrganisations, hashState, listConnections, newState, openToken, retryAfterSeconds, revokeToken,
+  authoriseUrl, checkState, deleteConnection, exchangeCode, grantOrganisations, hashState, listConnections, newState, openToken, otherOrganisations, retryAfterSeconds, revokeToken,
   sealToken, STATE_MINUTES, usableAccessToken, XeroError, xeroConfig, xeroReleaseMode, xeroSetup, type Fetch, type TokenSet, type XeroConfig, type XeroOrganisation, type XeroSetup,
 } from "@/lib/xero/oauth";
+import { identityRefusal, sameId, verifiedIdentity, type VerifiedIdentity } from "@/lib/xero/identity";
 
 /**
  * Server-only Xero work for one business. Callers (xero.functions.ts) have already checked, as the signed-in
@@ -17,6 +18,12 @@ import {
  * connection can always be removed. Once released, every call to Xero is first reserved against the business's
  * request budget in the database (drizzle/migrations/0118_xero_compliance_controls.sql); if those controls are not
  * installed the step is refused rather than run without them.
+ *
+ * Verified identity: the same four steps also refuse unless the business is the one verified business and (where the
+ * person is known) the person is the one named owner, and only the one verified Xero organisation can be chosen or
+ * read (xero/identity.ts). A connection already stored for a different organisation is refused, never used and never
+ * removed on its own. Links at Xero that this sign-in did not create are left alone, and a sign-in is revoked at Xero
+ * only when Xero has shown that no other organisation is linked, because revoking ends every link that user made.
  */
 type Admin = SupabaseClient<Database>;
 const API = "https://api.xero.com/api.xro/2.0";
@@ -34,6 +41,14 @@ export function setup(): XeroSetup { return xeroSetup(env()); }
 
 function requireRelease(): void {
   if (xeroReleaseMode(env()["XERO_RELEASE"]) === "off") throw new XeroError("XERO_NOT_RELEASED");
+}
+/** After the release gate: this business, and this person when known, must be the verified ones. Returns the identifiers. */
+function requireVerified(tenantId: string, userId: string | null): VerifiedIdentity {
+  const refusal = identityRefusal(env(), userId, tenantId);
+  if (refusal) throw new XeroError(refusal);
+  const id = verifiedIdentity(env());
+  if (!id) throw new XeroError("XERO_IDENTITY_MISSING");
+  return id;
 }
 
 /* ---------- Controls kept in the database: request budget, refresh lease, audit ---------- */
@@ -97,6 +112,7 @@ async function storeTokens(admin: Admin, cfg: XeroConfig, tenantId: string, t: T
 /** Step 1: a single-use state bound to this person, this business and the configured callback; returns Xero's consent address. */
 export async function startAuthorisation(admin: Admin, tenantId: string, userId: string): Promise<string> {
   requireRelease();
+  requireVerified(tenantId, userId);
   const cfg = xeroConfig(env());
   const existing = await admin.from("xero_connections").select("status").eq("tenant_id", tenantId).maybeSingle();
   dbFail(existing.error);
@@ -118,28 +134,39 @@ export async function consumeState(admin: Admin, state: string, userId: string):
   const used = await admin.from("xero_oauth_states").update({ used_at: now.toISOString() }).eq("state_hash", await hashState(state)).is("used_at", null)
     .select("tenant_id, user_id, redirect_uri, expires_at, used_at").maybeSingle();
   dbFail(used.error);
-  return checkState(used.data, { userId, redirectUri: cfg.redirectUri, now }).tenantId;
+  const tenantId = checkState(used.data, { userId, redirectUri: cfg.redirectUri, now }).tenantId;
+  requireVerified(tenantId, userId);
+  return tenantId;
 }
 
 /** Step 2: swap the code for tokens and keep only the organisations ticked in this authorisation, awaiting an explicit choice. */
 export async function completeAuthorisation(admin: Admin, tenantId: string, userId: string, code: string, fetcher: Fetch = realFetch): Promise<void> {
   requireRelease();
+  const verified = requireVerified(tenantId, userId);
   const cfg = xeroConfig(env());
   const m = metered(admin, tenantId, fetcher, { lease: null, enforce: true, cap: 5 });
   let issued: TokenSet | null = null;
   let stored = false;
+  // Links made in this sign-in, and how many organisations this Xero user had linked before it (null until Xero has said).
+  let fresh: string[] = [];
+  let already: number | null = null;
   try {
     const existing = await admin.from("xero_connections").select("status").eq("tenant_id", tenantId).maybeSingle();
     dbFail(existing.error);
     if (existing.data?.status === "connected") throw new XeroError("XERO_ALREADY_CONNECTED");
     const tokens = await exchangeCode(m.fetcher, cfg, code);
     issued = tokens;
-    const organisations = grantOrganisations(await listConnections(m.fetcher, tokens.accessToken), tokens.authEventId);
+    const listed = await listConnections(m.fetcher, tokens.accessToken);
+    const organisations = grantOrganisations(listed, tokens.authEventId);
+    fresh = organisations.filter((o) => o.existing === false).map((o) => o.connectionId);
+    already = otherOrganisations(listed, fresh);
     if (!organisations.length) throw new XeroError("XERO_NO_ORGANISATION");
+    // The verified organisation must be among those ticked. Nothing is kept for a sign-in that does not include it.
+    if (!organisations.some((o) => sameId(o.xeroTenantId, verified.organisationId))) throw new XeroError("XERO_ORGANISATION_MISMATCH");
     await audit(admin, tenantId, userId, "connect_complete", "OK", m.used(), true);
     dbFail((await admin.from("xero_connections").upsert({
       tenant_id: tenantId, status: "pending", xero_tenant_id: null, xero_tenant_name: null, xero_connection_id: null, xero_user_id: tokens.xeroUserId,
-      candidates: organisations.map((o) => ({ connection_id: o.connectionId, xero_tenant_id: o.xeroTenantId, name: o.name })), scopes: tokens.scopes.join(" "),
+      candidates: organisations.map((o) => ({ connection_id: o.connectionId, xero_tenant_id: o.xeroTenantId, name: o.name, verified: sameId(o.xeroTenantId, verified.organisationId), existing: o.existing !== false })), scopes: tokens.scopes.join(" "),
       authorised_by: userId, authorised_at: new Date().toISOString(), selected_at: null, current_run_id: null, last_success_at: null, last_error: null, last_error_at: null, updated_at: new Date().toISOString(),
     })).error);
     dbFail((await admin.from("xero_sync_runs").delete().eq("tenant_id", tenantId)).error);
@@ -148,8 +175,13 @@ export async function completeAuthorisation(admin: Admin, tenantId: string, user
   } catch (e) {
     // Tokens Xero issued but this app did not keep are handed back, so nothing is left authorised without a record here.
     // The hand-back is counted like every other call but never held back, as with disconnect.
-    const back = metered(admin, tenantId, fetcher, { lease: null, enforce: false, cap: 2 });
-    if (issued && !stored) { try { await revokeToken(back.fetcher, cfg, issued.refreshToken); } catch { /* nothing more can be done here */ } }
+    // Revoking ends every link this Xero user made to the app, so it is used only when Xero has shown there is no other.
+    // Otherwise only the links this sign-in created are removed, one by one, and the unstored tokens are simply dropped.
+    const back = metered(admin, tenantId, fetcher, { lease: null, enforce: false, cap: 8 });
+    if (issued && !stored) {
+      if (already === 0) { try { await revokeToken(back.fetcher, cfg, issued.refreshToken); } catch { /* nothing more can be done here */ } }
+      else if (already !== null) for (const id of fresh.slice(0, 6)) { try { await deleteConnection(back.fetcher, issued.accessToken, id); } catch { /* the rest are still tried */ } }
+    }
     await noteRateLimit(admin, tenantId, e);
     await audit(admin, tenantId, userId, "connect_complete", codeOf(e), m.used() + back.used(), false);
     throw e;
@@ -192,13 +224,18 @@ async function sharedConnectionIds(admin: Admin, tenantId: string): Promise<Set<
 function candidates(v: unknown): XeroOrganisation[] {
   return Array.isArray(v) ? v.flatMap((c) => {
     const r = c as Record<string, unknown> | null;
-    return r && typeof r["connection_id"] === "string" && typeof r["xero_tenant_id"] === "string" ? [{ connectionId: r["connection_id"], xeroTenantId: r["xero_tenant_id"], name: typeof r["name"] === "string" ? r["name"] : "" }] : [];
+    return r && typeof r["connection_id"] === "string" && typeof r["xero_tenant_id"] === "string" ? [{ connectionId: r["connection_id"], xeroTenantId: r["xero_tenant_id"], name: typeof r["name"] === "string" ? r["name"] : "", existing: r["existing"] !== false }] : [];
   }) : [];
 }
 
-/** Step 3: the owner names one organisation from this authorisation. The others are unlinked at Xero. Never rebinds a live connection. */
-export async function chooseOrganisation(admin: Admin, tenantId: string, xeroTenantId: string, fetcher: Fetch = realFetch, userId: string | null = null): Promise<void> {
+/**
+ * Step 3: the owner confirms the one verified organisation from this authorisation; no other can be chosen. Other
+ * organisations first linked in this sign-in are unlinked at Xero; ones that were linked before it, or that another
+ * business here relies on, are left exactly as they were and counted in the answer. Never rebinds a live connection.
+ */
+export async function chooseOrganisation(admin: Admin, tenantId: string, xeroTenantId: string, fetcher: Fetch = realFetch, userId: string | null = null): Promise<{ leftLinked: number }> {
   requireRelease();
+  const verified = requireVerified(tenantId, userId);
   const m = metered(admin, tenantId, fetcher, { lease: null, enforce: true, cap: 12 });
   try {
     const c = await admin.from("xero_connections").select("status, candidates").eq("tenant_id", tenantId).maybeSingle();
@@ -207,12 +244,15 @@ export async function chooseOrganisation(admin: Admin, tenantId: string, xeroTen
     const all = candidates(c.data.candidates);
     const chosen = all.find((o) => o.xeroTenantId === xeroTenantId);
     if (!chosen) throw new XeroError("XERO_ORGANISATION_NOT_AUTHORISED");
+    if (!sameId(chosen.xeroTenantId, verified.organisationId)) throw new XeroError("XERO_ORGANISATION_MISMATCH");
+    let leftLinked = 0;
     const token = await accessToken(admin, tenantId, m.fetcher);
     const shared = await sharedConnectionIds(admin, tenantId);
     // Stops at the first organisation that could not be unlinked: the sign-in stays "pending" so the choice can be made
     // again, and nothing is recorded as connected while an unchosen organisation is still authorised at Xero.
     for (const other of all) {
-      if (other === chosen || shared.has(other.connectionId)) continue;
+      if (other === chosen) continue;
+      if (shared.has(other.connectionId) || other.existing !== false) { leftLinked += 1; continue; }
       if (!(await deleteConnection(m.fetcher, token, other.connectionId, true))) throw new XeroError("XERO_UNLINK_FAILED");
     }
     await audit(admin, tenantId, userId, "choose", "OK", m.used(), true);
@@ -220,6 +260,7 @@ export async function chooseOrganisation(admin: Admin, tenantId: string, xeroTen
       .eq("tenant_id", tenantId).eq("status", "pending").select("tenant_id").maybeSingle();
     dbFail(done.error);
     if (!done.data) throw new XeroError("XERO_NOT_PENDING");
+    return { leftLinked };
   } catch (e) {
     await noteRateLimit(admin, tenantId, e);
     await audit(admin, tenantId, userId, "choose", codeOf(e), m.used(), false);
@@ -244,16 +285,22 @@ export async function disconnect(admin: Admin, tenantId: string, fetcher: Fetch 
     try { cfg = xeroConfig(env()); } catch { cfg = null; }
     if (cfg) {
       let removed = false;
+      // Organisations this Xero user still has linked to the app once ours are gone; null when Xero could not be asked.
+      let remaining: number | null = null;
       try {
         const token = await accessToken(admin, tenantId, m.fetcher);
         const inUse = await sharedConnectionIds(admin, tenantId);
-        const ids = [c.data.xero_connection_id, ...candidates(c.data.candidates).map((o) => o.connectionId)].filter((x): x is string => !!x && !inUse.has(x));
+        // Ours to remove: the chosen organisation, and anything awaiting a choice that this sign-in itself created.
+        const ids = [c.data.xero_connection_id, ...candidates(c.data.candidates).filter((o) => o.existing === false || o.connectionId === c.data?.xero_connection_id).map((o) => o.connectionId)].filter((x): x is string => !!x && !inUse.has(x));
         removed = (await Promise.all(ids.map((id) => deleteConnection(m.fetcher, token, id)))).every(Boolean);
+        try { remaining = otherOrganisations(await listConnections(m.fetcher, token), ids); } catch { remaining = null; }
       } catch { removed = false; }
-      let revoked = true;
+      // Revoked only on a clear "no other organisation is linked": revoking would end those links too. When others
+      // remain there is nothing more to do at Xero; when Xero could not be asked, the removal is reported as unconfirmed.
+      let revoked = remaining !== null;
       try {
         const shared = c.data.xero_user_id ? await admin.from("xero_connections").select("tenant_id", { count: "exact", head: true }).eq("xero_user_id", c.data.xero_user_id).neq("tenant_id", tenantId) : null;
-        if (shared && !shared.error && (shared.count ?? 0) === 0) {
+        if (remaining === 0 && shared && !shared.error && (shared.count ?? 0) === 0) {
           // Read again: obtaining the access token above may have replaced the refresh token.
           const t = await admin.from("xero_tokens").select("refresh_token_enc").eq("tenant_id", tenantId).maybeSingle();
           revoked = t.data ? await revokeToken(m.fetcher, cfg, await openToken(cfg.tokenKey, tenantId, t.data.refresh_token_enc)) : false;
@@ -303,11 +350,14 @@ export interface SyncResult { invoices: number; payments: number; skippedOtherCu
  */
 export async function refresh(admin: Admin, tenantId: string, userId: string, fetcher: Fetch = realFetch): Promise<SyncResult> {
   requireRelease();
+  const verified = requireVerified(tenantId, userId);
   const c = await admin.from("xero_connections").select("status, xero_tenant_id").eq("tenant_id", tenantId).maybeSingle();
   dbFail(c.error);
   if (!c.data || c.data.status === "pending" || !c.data.xero_tenant_id) throw new XeroError("XERO_NOT_CONNECTED");
   if (c.data.status === "reauthorise") throw new XeroError("XERO_REAUTHORISE");
   const org = c.data.xero_tenant_id;
+  // A connection stored for any other organisation is never read from. It is left in place for the owner to disconnect.
+  if (!sameId(org, verified.organisationId)) throw new XeroError("XERO_ORGANISATION_MISMATCH");
   let lease: string;
   try {
     const got = await control(admin, "xero_refresh_begin", { _tenant: tenantId, _min_requests: REFRESH_MIN_REQUESTS });

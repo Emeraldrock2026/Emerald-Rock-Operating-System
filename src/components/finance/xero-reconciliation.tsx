@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -9,23 +9,26 @@ import { Button } from "@/components/ui/button";
 import { cashPositionQuery, issuedInvoicesQuery, selectXeroForCash } from "@/lib/cash-data";
 import { friendlyError } from "@/lib/db-errors";
 import { formatDateGB, formatTimestamp, todayIn } from "@/lib/domain/dates";
-import { CASH_CHOICE_LABEL, cashChoice, cashChoiceBlocked, reconcileXero, XERO_PAID_WINDOW_DAYS, XERO_STALE_HOURS, xeroFreshness, type Match } from "@/lib/domain/xero-sync";
+import { duplicateManualNumbers, duplicateNumbers, exceptions, receipts, receivables } from "@/lib/domain/xero-receivables";
+import { cashChoice, cashChoiceBlocked, reconcileXero, XERO_PAID_WINDOW_DAYS, XERO_STALE_HOURS, xeroFreshness } from "@/lib/domain/xero-sync";
 import { useTenant } from "@/lib/use-tenant";
 import { refreshXero } from "@/lib/xero.functions";
 import { xeroConnectionQuery, xeroCopyQuery, xeroKey, xeroProblem } from "@/lib/xero-data";
 import { FormDialog, gbp, HEAD, useCashAction } from "./cash-parts";
-
-const MATCH: Record<Match, { label: string; tone: "ok" | "paused" | "pending" }> = {
-  agrees: { label: "Agrees With Your Record", tone: "ok" },
-  differs: { label: "Differs From Your Record", tone: "paused" },
-  not_recorded: { label: "Not Recorded Here", tone: "pending" },
-};
+import { XeroCustomers } from "./xero/customers";
+import { XeroExceptions } from "./xero/exceptions";
+import { XeroInvoices, type InvoiceView } from "./xero/invoices";
+import { EMPTY, TabLink, XERO_TABS, type Drill, type XeroTab } from "./xero/parts";
+import { XeroReceipts } from "./xero/receipts";
+import { XeroSummary } from "./xero/summary";
 
 /**
- * Xero's sales invoices and payments as at the last refresh, beside the invoices recorded by hand. Nothing here
- * changes a record or is sent to Xero. An invoice reaches the cash forecast only when the owner ticks it and confirms.
+ * Xero's sales invoices and payments as at the last refresh: what is owed by age and customer, receipts, and where
+ * the copy differs from invoices recorded by hand. Every figure comes from domain/xero-receivables.ts and
+ * domain/xero-sync.ts. Nothing here changes a record or is sent to Xero, and an invoice reaches the cash forecast only
+ * when the owner ticks it and confirms.
  */
-export function XeroReconciliation() {
+export function XeroReconciliation({ tab }: { tab: XeroTab }) {
   const { tenantId, ctx } = useTenant();
   const timeZone = ctx.tenant?.timezone ?? "Europe/London";
   const today = todayIn(timeZone);
@@ -38,6 +41,8 @@ export function XeroReconciliation() {
   const position = useQuery(cashPositionQuery(tenantId));
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
+  const [view, setView] = useState<InvoiceView>({ filter: "open", search: "", customer: null });
+  const navigate = useNavigate();
   const chosen = useMemo(() => new Set((position.data?.xero?.items ?? []).map((i) => i.xero_invoice_id)), [position.data]);
   const refresh = useMutation({
     mutationFn: () => run({ data: { tenantId } }),
@@ -50,7 +55,12 @@ export function XeroReconciliation() {
   if (connection.error) return <p role="alert" className="text-sm text-destructive">{friendlyError(connection.error)}</p>;
   const settings = <Link to="/t/$tenantId/settings/xero" params={{ tenantId }} className="font-semibold text-primary underline underline-offset-2">Settings &gt; Xero</Link>;
   if (!c || c.status === "pending") {
-    return <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">{c ? "A Xero sign-in is waiting for an organisation to be chosen in " : "This business isn't connected to Xero. An Owner/Admin can connect it, read-only, in "}{settings}.</p>;
+    return (
+      <div className={EMPTY}>
+        <p className="font-semibold text-foreground">{c ? "A Xero Sign-In Is Waiting" : "Not Connected To Xero"}</p>
+        <p className="mt-1">{c ? "Confirm the organisation in " : "Nothing has been read from Xero, so there are no figures to show. The connection is set up, read-only, in "}{settings}.</p>
+      </div>
+    );
   }
   const fresh = xeroFreshness(c.lastSuccessAt, new Date());
   const r = copy.data && manual.data ? reconcileXero(copy.data.invoices, manual.data.map((m) => ({ invoice_number: m.invoice_number, gross_total: m.gross_total, outstanding: m.outstanding, cancelled: !!m.cancelled_at })), today) : null;
@@ -59,7 +69,10 @@ export function XeroReconciliation() {
   const picked = (r?.rows ?? []).filter((row) => ticked.has(row.xero.xero_invoice_id) && eligible.has(row.xero.xero_invoice_id));
   const pickedTotal = Math.round(picked.reduce((a, row) => a + row.xero.amount_due, 0) * 100) / 100;
   const tick = (id: string, on: boolean) => setTicked((old) => { const next = new Set(old); if (on) next.add(id); else next.delete(id); return next; });
-  const paymentsFor = (id: string) => (copy.data?.payments ?? []).filter((p) => p.xero_invoice_id === id);
+  const goTo = (next: XeroTab) => { void navigate({ to: "/t/$tenantId/finance", params: { tenantId }, search: next === "summary" ? { view: "xero" } : { view: "xero", tab: next }, resetScroll: false }); };
+  const openInvoices = (d: Drill) => { setView({ filter: d.filter ?? "all", search: d.search ?? "", customer: d.customer ?? null }); goTo("invoices"); };
+  const rec = copy.data ? receivables(copy.data.invoices, today) : null;
+  const exc = r ? exceptions(r) : null;
 
   return (
     <div>
@@ -80,66 +93,21 @@ export function XeroReconciliation() {
         {c.status === "reauthorise" ? <p className="mt-2 text-sm text-muted-foreground">Disconnect and connect again in {settings}.</p> : null}
       </div>
 
-      {!c.currentRunId ? <p className="mt-4 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Nothing has been read from Xero yet. Choose Refresh from Xero.</p>
+      {!c.currentRunId ? <p className={`${EMPTY} mt-4`}>Nothing has been read from Xero yet. Choose Refresh From Xero.</p>
         : copy.isLoading || manual.isLoading ? <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
-        : copy.error || manual.error || !r || !copy.data ? <p role="alert" className="mt-4 text-sm text-destructive">{friendlyError(copy.error ?? manual.error)}</p> : (
+        : copy.error || manual.error || !r || !rec || !exc || !copy.data ? <p role="alert" className="mt-4 text-sm text-destructive">{friendlyError(copy.error ?? manual.error)}</p> : (
           <>
-            <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {[["Outstanding in Xero", gbp(r.xeroOutstanding)], ["Overdue in Xero", gbp(r.xeroOverdue)], ["Agree with your records", String(r.agree)], ["Differ or not recorded", String(r.differ + r.notRecorded)]].map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-lg border border-border bg-card p-4"><dt className={HEAD}>{label}</dt><dd className="mt-2 break-words font-display text-2xl font-bold tabular-nums text-foreground">{value}</dd></div>
-              ))}
-            </dl>
-            <p className="mt-3 text-sm text-muted-foreground">These Xero figures are not counted in Cash flow and payments unless you tick an invoice below and add it. Only its outstanding balance is forecast; Xero payments are never added to your bank balance.</p>
-            <div className="mt-3 grid grid-cols-1 items-center gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <p className="min-w-0 text-sm text-muted-foreground" role="status">{blocked ?? (picked.length ? `${picked.length} ticked, ${gbp(pickedTotal)} outstanding in Xero.` : eligible.size ? `${eligible.size} ${eligible.size === 1 ? "invoice" : "invoices"} can be added. Tick the ones to follow in the cash forecast.` : "No invoice in this copy can be added to the forecast.")}</p>
-              <Button size="sm" disabled={!!blocked || !picked.length} onClick={() => setConfirming(true)}>Add Ticked To Cash Forecast</Button>
+            <div role="tablist" aria-label="Xero reconciliation sections" className="mt-4 flex gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1">
+              {XERO_TABS.map((t) => <TabLink key={t.key} tenantId={tenantId} tab={t.key} current={tab}>{t.label}{t.key === "exceptions" && exc.total ? <span className="rounded-full bg-background/80 px-1.5 text-xs tabular-nums text-foreground">{exc.total}</span> : null}</TabLink>)}
             </div>
-
-            <h2 className="mt-6 font-display text-lg font-bold text-foreground">Sales Invoices In Xero</h2>
-            {r.rows.length ? (
-              <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-card">
-                <table className="w-full min-w-[52rem] text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border text-xs text-muted-foreground">
-                      <th scope="col" aria-label="Add to forecast" className="px-3 py-2" /><th scope="col" className="px-3 py-2 font-medium">Invoice</th><th scope="col" className="px-3 py-2 font-medium">Contact</th><th scope="col" className="px-3 py-2 font-medium">Due</th>
-                      <th scope="col" className="px-3 py-2 text-right font-medium">Total</th><th scope="col" className="px-3 py-2 text-right font-medium">Paid</th><th scope="col" className="px-3 py-2 text-right font-medium">Credited</th>
-                      <th scope="col" className="px-3 py-2 text-right font-medium">Outstanding</th><th scope="col" className="px-3 py-2 font-medium">Against Your Records</th><th scope="col" className="px-3 py-2 font-medium">Cash Forecast</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {r.rows.map((row) => {
-                      const { xero: x, match, manual: m, differences } = row;
-                      const pays = paymentsFor(x.xero_invoice_id);
-                      const choice = cashChoice(row, chosen);
-                      return (
-                        <tr key={x.xero_invoice_id} className="border-b border-border align-top last:border-0">
-                          <td className="px-3 py-2">{choice === "eligible" ? <input type="checkbox" className="size-4 accent-primary" disabled={!!blocked} checked={ticked.has(x.xero_invoice_id)} onChange={(e) => tick(x.xero_invoice_id, e.target.checked)} aria-label={`Add ${x.invoice_number || "invoice with no number"} to the cash forecast`} /> : null}</td>
-                          <th scope="row" className="px-3 py-2 font-medium">{x.invoice_number || "No Number"}<span className="block text-xs font-normal text-muted-foreground">{x.status === "PAID" ? "Paid in Xero" : x.due_date && x.due_date < today ? "Overdue in Xero" : "Awaiting payment"}</span></th>
-                          <td className="px-3 py-2">{x.contact_name}</td>
-                          <td className="px-3 py-2 tabular-nums">{x.due_date ? formatDateGB(x.due_date) : "No due date"}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{gbp(x.total)}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{gbp(x.amount_paid)}{pays.length ? <span className="block text-xs text-muted-foreground">{pays.map((p) => `${gbp(p.amount)}${p.payment_date ? ` ${formatDateGB(p.payment_date).slice(0, 5)}` : ""}`).join(", ")}</span> : null}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{x.amount_credited ? gbp(x.amount_credited) : "—"}</td>
-                          <td className="px-3 py-2 text-right font-semibold tabular-nums">{gbp(x.amount_due)}</td>
-                          <td className="px-3 py-2"><StatusBadge tone={MATCH[match].tone}>{MATCH[match].label}</StatusBadge>
-                            {m && differences.length ? <span className="mt-1 block text-xs text-muted-foreground">{[differences.includes("total") ? `total here ${gbp(m.gross_total)}` : "", differences.includes("outstanding") ? `outstanding here ${gbp(m.outstanding)}` : ""].filter(Boolean).join("; ")}</span> : null}</td>
-                          <td className="px-3 py-2 text-xs text-muted-foreground">{choice === "in_forecast" ? <StatusBadge tone="ok">{CASH_CHOICE_LABEL[choice]}</StatusBadge> : CASH_CHOICE_LABEL[choice]}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : <p className="mt-3 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Xero returned no authorised or paid GBP sales invoices.</p>}
-
-            {r.onlyHere.length ? (
-              <>
-                <h2 className="mt-6 font-display text-lg font-bold text-foreground">Recorded here but not in this copy</h2>
-                <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-card px-4 text-sm">
-                  {r.onlyHere.map((m) => <li key={m.invoice_number} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2"><span className="min-w-0 break-words">{m.invoice_number}</span><span className="tabular-nums">{gbp(m.outstanding)} outstanding of {gbp(m.gross_total)}</span></li>)}
-                </ul>
-              </>
-            ) : null}
+            <div className="mt-4" role="tabpanel" aria-label={XERO_TABS.find((t) => t.key === tab)?.label ?? "Summary"}>
+              {tab === "invoices" ? <XeroInvoices rows={r.rows} payments={copy.data.payments} today={today} view={view} onView={setView} chosen={chosen} blocked={blocked} ticked={ticked} onTick={tick} onAdd={() => setConfirming(true)} duplicates={duplicateNumbers(copy.data.invoices)} />
+                : tab === "customers" ? <XeroCustomers r={rec} onInvoices={openInvoices} />
+                : tab === "receipts" ? <XeroReceipts receipts={receipts(copy.data.invoices, copy.data.payments, today)} r={rec} paidSince={copy.data.paidSince} onInvoices={openInvoices} />
+                : tab === "exceptions" ? <XeroExceptions e={exc} manualDuplicates={duplicateManualNumbers((manual.data ?? []).map((m) => ({ invoice_number: m.invoice_number, gross_total: m.gross_total, outstanding: m.outstanding, cancelled: !!m.cancelled_at })))} compared={{ xero: copy.data.invoices.length, here: (manual.data ?? []).filter((m) => !m.cancelled_at).length }} onInvoices={openInvoices} />
+                : <XeroSummary r={rec} recon={r} exceptions={exc} onInvoices={openInvoices} onTab={goTo} />}
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground">Figures are Xero's own, as at the last successful refresh. They are not counted in Cash Flow And Payments unless you tick an invoice and add it; then only its outstanding balance is forecast, and Xero payments are never added to your bank balance.</p>
 
             <details className="mt-4 text-sm text-muted-foreground">
               <summary className="cursor-pointer font-semibold text-foreground">What this copy includes and leaves out</summary>
@@ -148,6 +116,8 @@ export function XeroReconciliation() {
                 <li>{copy.data.skippedOtherCurrency ? `${copy.data.skippedOtherCurrency} invoice${copy.data.skippedOtherCurrency === 1 ? "" : "s"} in other currencies ${copy.data.skippedOtherCurrency === 1 ? "was" : "were"} left out rather than converted.` : "No invoices in other currencies were found; any would be left out rather than converted."}</li>
                 <li>Paid, credited and outstanding amounts are Xero's own figures. Credit notes, prepayments and overpayments applied in Xero show as credited, not as payments.</li>
                 <li>All unpaid invoices are read. Paid invoices and payments are read if changed in the last {XERO_PAID_WINDOW_DAYS} days{copy.data.paidSince ? ` (since ${formatDateGB(copy.data.paidSince)})` : ""}.</li>
+                <li>Overdue means the due date is before today; an invoice due today is not overdue. The next 7 and 30 days count from today, and the 30-day figure includes the 7-day one. Invoices with no due date are counted as outstanding and listed separately in the ageing.</li>
+                <li>Customer balances group invoices by contact name. No contact address, email or phone number is read.</li>
                 <li>Matching to your own records is by invoice number. A difference is shown, never applied: nothing here changes your recorded invoices or receipts, and nothing is sent to Xero.</li>
                 <li>An invoice you add to the cash forecast is followed by Xero's own invoice identity, so it stays the same invoice if it is renumbered. Only an authorised invoice with money outstanding, not already recorded by hand, can be added, and only from a copy less than {XERO_STALE_HOURS} hours old.</li>
                 <li>A refresh replaces the whole copy only when every page was read; if it fails, the earlier copy stays.</li>

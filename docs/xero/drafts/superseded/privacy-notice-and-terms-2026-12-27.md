@@ -1,12 +1,14 @@
 # Xero Connection: Privacy Notice And Terms Of Use
 
-> **DRAFT FOR DAN'S REVIEW - NOT IN FORCE.** Version 2026-12-27, status `draft`.
+> **SUPERSEDED DRAFT - NEVER PUBLISHED, NEVER ACCEPTED.** Version 2026-12-27. Replaced on 27/12/2026 by version 2026-12-27-2
+> (`../full-integration-notice-and-terms.md`). Kept only so the differences can be read; the app no longer shows it.
+> Original banner: DRAFT FOR DAN'S REVIEW - NOT IN FORCE. Version 2026-12-27, status `draft`.
 > This wording is a proposal. It is not legal advice, has not been reviewed by a solicitor, does not claim that the
 > app meets UK GDPR or Xero's requirements, and has been accepted by nobody. The app shows it only under a
 > "Draft For Review" banner and the server refuses to record acceptance while the status is `draft`.
 > Items in [square brackets] are unresolved and must be settled before it is published.
 
-The text below is generated from `src/lib/xero/policy.ts`, which is what the app shows; a test fails if the two differ.
+The text below was generated from `src/lib/xero/policy.ts` as it stood before the replacement.
 
 ## 1. Who This Applies To
 

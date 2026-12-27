@@ -191,7 +191,12 @@ export async function revokeToken(fetcher: Fetch, cfg: XeroConfig, refreshToken:
 
 /* ---------- Organisations ---------- */
 
-export interface XeroOrganisation { connectionId: string; xeroTenantId: string; name: string }
+/**
+ * `existing` is true unless Xero's own dates show the link was first made in this sign-in (created and last updated at
+ * the same moment). A link that was already there, or whose dates cannot be read, is "existing" and is never unlinked
+ * by this app on someone's behalf.
+ */
+export interface XeroOrganisation { connectionId: string; xeroTenantId: string; name: string; existing?: boolean }
 
 /** Only organisations the user ticked in THIS authorisation. Earlier grants and other tenant types are never listed. */
 export function grantOrganisations(connections: unknown, authEventId: string): XeroOrganisation[] {
@@ -203,9 +208,22 @@ export function grantOrganisations(connections: unknown, authEventId: string): X
     if (r["authEventId"] !== authEventId || r["tenantType"] !== "ORGANISATION") continue;
     if (typeof r["id"] !== "string" || typeof r["tenantId"] !== "string") continue;
     if (out.some((o) => o.xeroTenantId === r["tenantId"])) continue;
-    out.push({ connectionId: r["id"], xeroTenantId: r["tenantId"], name: typeof r["tenantName"] === "string" ? r["tenantName"].slice(0, 200) : "" });
+    const made = r["createdDateUtc"], changed = r["updatedDateUtc"];
+    out.push({ connectionId: r["id"], xeroTenantId: r["tenantId"], name: typeof r["tenantName"] === "string" ? r["tenantName"].slice(0, 200) : "", existing: !(typeof made === "string" && made !== "" && made === changed) });
   }
   return out;
+}
+
+/**
+ * How many organisations this Xero user has linked to the app apart from the ones named. null when the list cannot be
+ * read. Revoking a sign-in at Xero ends every link that user made to the app, so callers revoke only on a clear 0.
+ */
+export function otherOrganisations(connections: unknown, exceptConnectionIds: readonly string[]): number | null {
+  if (!Array.isArray(connections)) return null;
+  return connections.filter((c) => {
+    const r = c && typeof c === "object" ? (c as Record<string, unknown>) : null;
+    return !!r && r["tenantType"] === "ORGANISATION" && typeof r["id"] === "string" && !exceptConnectionIds.includes(r["id"]);
+  }).length;
 }
 
 export async function listConnections(fetcher: Fetch, accessToken: string): Promise<unknown> {

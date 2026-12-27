@@ -12,7 +12,7 @@ const PRIVATE = { staleTime: 0, gcTime: 0 } as const;
 export const xeroKey = (tenantId: string) => [...financeKey(tenantId), "xero"] as const;
 
 export interface XeroConnection {
-  status: "pending" | "connected" | "reauthorise"; organisation: string | null; candidates: { xeroTenantId: string; name: string }[]; scopes: string;
+  status: "pending" | "connected" | "reauthorise"; organisation: string | null; candidates: { xeroTenantId: string; name: string; verified: boolean; existing: boolean }[]; scopes: string;
   authorisedAt: string; currentRunId: string | null; lastSuccessAt: string | null; lastError: string | null; lastErrorAt: string | null;
 }
 
@@ -29,7 +29,7 @@ export const xeroConnectionQuery = (tenantId: string) =>
       const raw = Array.isArray(data.candidates) ? data.candidates : [];
       return {
         status: data.status as XeroConnection["status"], organisation: data.xero_tenant_name,
-        candidates: raw.flatMap((c) => { const r = c as Record<string, unknown> | null; return r && typeof r["xero_tenant_id"] === "string" ? [{ xeroTenantId: r["xero_tenant_id"], name: typeof r["name"] === "string" ? r["name"] : "" }] : []; }),
+        candidates: raw.flatMap((c) => { const r = c as Record<string, unknown> | null; return r && typeof r["xero_tenant_id"] === "string" ? [{ xeroTenantId: r["xero_tenant_id"], name: typeof r["name"] === "string" ? r["name"] : "", verified: r["verified"] === true, existing: r["existing"] !== false }] : []; }),
         scopes: data.scopes, authorisedAt: data.authorised_at, currentRunId: data.current_run_id, lastSuccessAt: data.last_success_at, lastError: data.last_error, lastErrorAt: data.last_error_at,
       };
     },
@@ -83,6 +83,9 @@ const XERO_PROBLEM: Record<string, string> = {
   XERO_POLICY_DRAFT: "The privacy notice and terms are still a draft, so they can't be accepted yet.",
   XERO_POLICY_UNPUBLISHED: "There is no published privacy notice and terms to accept yet.",
   XERO_ASSENT_REQUIRED: "Accept the privacy notice and terms in Settings > Xero first.",
+  XERO_IDENTITY_MISSING: "The verified person, business and Xero organisation are not all saved as server settings, so the connection stays closed. Nothing was sent to Xero.",
+  XERO_NOT_NAMED: "The Xero connection is limited to one named owner in one verified business. Nothing was sent to Xero.",
+  XERO_ORGANISATION_MISMATCH: "That is not the Xero organisation verified for this business, so nothing was kept or read. Sign in again and tick only this business's own organisation.",
   XERO_COOLDOWN: "It is too soon to ask Xero again. Wait a few minutes; nothing was sent.",
   XERO_PILOT_PREVIEW_ONLY: "The restricted pilot works only at the preview address registered with Xero. Nothing was sent to Xero.",
   XERO_PILOT_CONFLICT: "The restricted pilot is closed while the ordinary Xero connection is switched on or in use. Nothing was sent to Xero.",
