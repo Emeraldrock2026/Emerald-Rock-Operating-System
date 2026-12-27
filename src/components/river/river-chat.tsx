@@ -107,7 +107,7 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
               <ul aria-label="Suggestions" className="mt-4 flex flex-wrap gap-2">
                 {suggestions.map((s) => <li key={s}><Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal text-left" disabled={!connected || busy} onClick={() => void send(s)}>{s}</Button></li>)}
               </ul>
-              {!v.project && !sharing ? <p className="mt-3 text-xs text-muted-foreground">Choose a project, or use Ask River from a completed programme integrity check, for more to ask about.</p> : null}
+              {!v.project && !sharing ? <p className="mt-3 text-xs text-muted-foreground">Choose a project, or use Ask River from a completed PlanSure check, for more to ask about.</p> : null}
             </div>
           ) : session.items.map((it) => it.role === "user" ? (
             <div key={it.id} className="ml-auto w-fit max-w-[85%] rounded-lg bg-primary px-3.5 py-2.5 text-sm text-primary-foreground"><span className="sr-only">You: </span><p className="whitespace-pre-wrap break-words">{it.content}</p></div>

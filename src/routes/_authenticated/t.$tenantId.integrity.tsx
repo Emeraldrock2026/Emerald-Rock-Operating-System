@@ -25,10 +25,10 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/integrity")({
   },
   head: () => ({
     meta: [
-      { title: "Programme integrity check — Emerald Rock OS" },
-      { name: "description", content: "Screen a construction programme file against the Emerald Rock integrity profile and see the evidence behind every check." },
-      { property: "og:title", content: "Programme integrity check — Emerald Rock OS" },
-      { property: "og:description", content: "Screen a construction programme file against the Emerald Rock integrity profile and see the evidence behind every check." },
+      { title: "PlanSure — Programme Integrity — Emerald Rock OS" },
+      { name: "description", content: "PlanSure screens a construction programme file from Primavera P6, Asta Powerproject or Microsoft Project against the Emerald Rock integrity profile and shows the evidence behind every check." },
+      { property: "og:title", content: "PlanSure — Programme Integrity — Emerald Rock OS" },
+      { property: "og:description", content: "PlanSure screens a construction programme file from Primavera P6, Asta Powerproject or Microsoft Project against the Emerald Rock integrity profile and shows the evidence behind every check." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -55,7 +55,7 @@ function IntegrityPage() {
   const modules = useQuery({ ...integrityProjectModuleQuery(tenantId, search.project ?? ""), enabled: canUse && !!project });
   const keep = { ...(search.project ? { project: search.project } : {}), ...(search.q ? { q: search.q } : {}), ...(search.status ? { status: search.status } : {}) };
   useSectionNav({
-    parent: "integrity", title: "Programme Integrity Sections", active: view,
+    parent: "integrity", title: "PlanSure Sections", active: view,
     items: canUse ? [{ value: "assessment", label: "Assessment" }, { value: "comparison", label: "Revision Comparison" }, { value: "contract", label: "Contract Review" }, { value: "river", label: "For River" }] : [],
     onSelect: (v) => void navigate({ to: ".", search: v === "assessment" ? keep : { ...keep, view: v as (typeof VIEWS)[number] } }),
   });
@@ -82,16 +82,16 @@ function IntegrityPage() {
   useEffect(() => { if (lost) integritySession.drop(tenantId, user.id, search.project ?? null); }, [lost, tenantId, user.id, search.project]);
   if (!canUse) return (
     <div className="max-w-lg rounded-lg border border-border bg-card p-6">
-      <h1 className="text-lg font-semibold text-foreground">You can't use the programme integrity check</h1>
+      <h1 className="text-lg font-semibold text-foreground">You Can't Use PlanSure</h1>
       <p className="mt-2 text-sm text-muted-foreground">It is for active members of a business with Projects and Programmes switched on.</p>
       <Button asChild className="mt-4"><Link to="/t/$tenantId" params={{ tenantId }}>Back To Home</Link></Button>
     </div>
   );
   const header = (
     <PageHeader
-      title="Programme Integrity"
+      title="PlanSure"
       breadcrumb={project && binding === "allowed" ? <Link to="/t/$tenantId/projects/$projectId" params={{ tenantId, projectId: project.id }} search={{ tab: "programmes" }} className="underline-offset-2 hover:underline">← {project.reference} {project.name} · Programmes</Link> : undefined}
-      description="Screens a programme file against the Emerald Rock profile and shows the evidence behind every check. An engineering screen for planners, not acceptance of a programme."
+      description="Programme integrity. Screens a programme file against the Emerald Rock profile and shows the evidence behind every check. An engineering screen for planners, not acceptance of a programme."
     />
   );
   if (loading) return <>{header}<p className="text-sm text-muted-foreground">Checking the project…</p></>;

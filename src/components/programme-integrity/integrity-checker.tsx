@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, Play, Plus, Trash2, X } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { plansureReaderStatus, readNativeProgramme, type NativeReadResult } from "@/lib/plansure-reader.functions";
+import { isNativeFormat, nativeFileProblem, nativeRefusal, NATIVE_FORMATS, READER_UNAVAILABLE, type NativeFormat, type ReaderState } from "@/lib/domain/programme-integrity/native";
 import { useRiverGate } from "@/lib/river-access-data";
 import { riverSession } from "@/lib/river-session";
 import { integritySession } from "@/lib/integrity-session";
@@ -13,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_PROFILE, isScheduleDate } from "@/lib/domain/programme-integrity/integrity";
 import { buildProfile, emptyProfileForm, THRESHOLD_FIELDS, type ProfileForm } from "@/lib/domain/programme-integrity/presentation";
-import { IntegrityInputError, MAX_FILE_BYTES, riverContext, PERSISTENCE_AVAILABLE, SUPPORTED_FORMATS, UNAVAILABLE_FORMATS, type LoadedSource, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
+import { fileFormat, IntegrityInputError, MAX_FILE_BYTES, riverContext, PERSISTENCE_AVAILABLE, SUPPORTED_FORMATS, UNAVAILABLE_FORMATS, type LoadedSource, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
 import { integrityJob } from "@/lib/programme-integrity-jobs";
 import type { CheckStatus, ContractMilestone } from "@/lib/domain/programme-integrity/types";
 import type { ReviewEntry } from "@/lib/domain/programme-integrity/contract-review";
@@ -21,13 +25,15 @@ import { ContractReviewPanel, RevisionComparisonPanel, RiverPanel } from "./inte
 import { IntegrityResults } from "./integrity-results";
 
 type View = "assessment" | "comparison" | "contract" | "river";
-interface Slot { loaded: LoadedSource | null; error: string | null; busy: boolean; bytes: Uint8Array | null; name: string }
-const EMPTY: Slot = { loaded: null, error: null, busy: false, bytes: null, name: "" };
+interface Slot { loaded: LoadedSource | null; error: string | null; busy: boolean; bytes: Uint8Array | null; name: string; pending: NativeFormat | null; sending: boolean }
+const EMPTY: Slot = { loaded: null, error: null, busy: false, bytes: null, name: "", pending: null, sending: false };
+/** What the page knows about the PlanSure reader for Asta and Microsoft Project files, and how to ask it for one file. */
+export interface NativeReader { state: ReaderState | "no_access" | "checking"; read: (format: NativeFormat, name: string, bytes: Uint8Array, signal: AbortSignal) => Promise<NativeReadResult> }
 const size = (n: number) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const message = (e: unknown) => (e instanceof IntegrityInputError ? e.message : "This file couldn't be read. Nothing was assessed.");
 
 /** One file slot. The file is read in the browser only; a newer choice always wins over a slower earlier one. */
-function useSlot(onChange: () => void) {
+function useSlot(onChange: () => void, reader: NativeReader) {
   const [slot, setSlot] = useState<Slot>(EMPTY);
   const run = useRef(0);
   const active = useRef<(() => void) | null>(null);
@@ -35,9 +41,35 @@ function useSlot(onChange: () => void) {
   const load = async (name: string, bytes: Uint8Array, projectId?: string) => {
     active.current?.();
     const mine = ++run.current;
-    setSlot({ loaded: null, error: null, busy: true, bytes, name }); onChange();
-    try { const job = integrityJob<LoadedSource>({ type: "load", fileName: name, bytes, ...(projectId ? { projectId } : {}) }); active.current = job.cancel; const loaded = await job.result; if (mine === run.current) setSlot({ loaded, error: null, busy: false, bytes, name }); }
+    setSlot({ ...EMPTY, busy: true, bytes, name }); onChange();
+    try { const job = integrityJob<LoadedSource>({ type: "load", fileName: name, bytes, ...(projectId ? { projectId } : {}) }); active.current = job.cancel; const loaded = await job.result; if (mine === run.current) setSlot({ ...EMPTY, loaded, bytes, name }); }
     catch (e) { if (mine === run.current) setSlot({ ...EMPTY, error: message(e) }); }
+  };
+  const fail = (error: string) => { setSlot({ ...EMPTY, error }); onChange(); };
+  /** Asta and Microsoft Project files are checked here first; nothing is sent until the person confirms it below. */
+  const offer = (name: string, bytes: Uint8Array, format: NativeFormat) => {
+    if (reader.state === "checking") return fail("Still checking whether Asta and Microsoft Project files can be read. Choose the file again in a moment. Nothing was sent or read.");
+    if (reader.state === "no_access") return fail(nativeRefusal("no_access"));
+    if (reader.state !== "ready") return fail(READER_UNAVAILABLE[reader.state]);
+    const problem = nativeFileProblem(format, bytes);
+    if (problem) return fail(problem);
+    setSlot({ ...EMPTY, bytes, name, pending: format }); onChange();
+  };
+  const send = async () => {
+    const { bytes, name, pending: format } = slot;
+    if (!bytes || !format || slot.sending) return;
+    active.current?.();
+    const mine = ++run.current, stop = new AbortController();
+    active.current = () => stop.abort();
+    setSlot({ ...EMPTY, bytes, name, pending: format, sending: true });
+    try {
+      const r = await reader.read(format, name, bytes, stop.signal);
+      if (mine !== run.current) return;
+      if (!r.ok) return setSlot({ ...EMPTY, error: nativeRefusal(r.code) });
+      const job = integrityJob<LoadedSource>({ type: "native", fileName: name, bytes, answer: r.answer }); active.current = job.cancel;
+      const loaded = await job.result;
+      if (mine === run.current) setSlot({ ...EMPTY, loaded, bytes, name });
+    } catch (e) { if (mine === run.current) setSlot({ ...EMPTY, error: stop.signal.aborted ? nativeRefusal("cancelled") : e instanceof IntegrityInputError ? e.message : nativeRefusal("unreachable") }); }
   };
   return {
     slot,
@@ -46,10 +78,17 @@ function useSlot(onChange: () => void) {
       // Size is checked before the file is read into memory.
       if (file.size > MAX_FILE_BYTES) { run.current++; active.current?.(); setSlot({ ...EMPTY, error: "This file is larger than 50 MB, which is the limit for a programme check." }); onChange(); return; }
       const mine = ++run.current; active.current?.();
-      try { const bytes = new Uint8Array(await file.arrayBuffer()); if (mine === run.current) await load(file.name, bytes); }
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (mine !== run.current) return;
+        const format = fileFormat(file.name);
+        if (isNativeFormat(format)) offer(file.name, bytes, format); else await load(file.name, bytes);
+      }
       catch { if (mine === run.current) { setSlot({ ...EMPTY, error: "This file could not be opened. Choose it again." }); onChange(); } }
     },
     choose: (projectId: string) => { if (slot.bytes) void load(slot.name, slot.bytes, projectId); },
+    send: () => void send(),
+    cancel: () => { run.current++; active.current?.(); setSlot({ ...EMPTY, error: nativeRefusal("cancelled") }); onChange(); },
   };
 }
 
@@ -59,9 +98,19 @@ function FileSlot({ id, label, hint, s }: { id: string; label: string; hint: str
     <div className="min-w-0 space-y-2">
       <Label htmlFor={id} className="font-semibold">{label}</Label>
       <p className="text-xs text-muted-foreground">{hint}</p>
-      <Input id={id} type="file" accept=".xer,.json" className="h-11 cursor-pointer" aria-describedby={`${id}-state`} onChange={(e) => void s.pick(e.target.files?.[0])} />
+      <Input id={id} type="file" accept=".xer,.json,.pp,.mpp" className="h-11 cursor-pointer" aria-describedby={`${id}-state`} onChange={(e) => void s.pick(e.target.files?.[0])} />
       <div id={`${id}-state`} aria-live="polite" className="space-y-2 text-sm">
         {slot.busy ? <p className="text-muted-foreground">Reading the file…</p> : null}
+        {slot.pending ? (
+          <div className="space-y-3 rounded-md border border-border bg-muted/40 p-3" role="group" aria-label={`Send ${slot.name} To The PlanSure Reader`}>
+            <p className="font-semibold text-foreground">{slot.sending ? "Reading the file…" : "This file has to leave your browser to be read"}</p>
+            <p className="text-xs text-muted-foreground">{NATIVE_FORMATS.find((f) => f.ext === slot.pending)?.label} files can't be read in the browser. {slot.name} ({size(slot.bytes?.length ?? 0)}) will be sent over an encrypted connection to Emerald Rock's own PlanSure reader, read once and deleted straight away. Its name is not sent, nothing is saved, no AI is used and it goes to no one else. Your access to this business{slot.sending ? " was" : " is"} checked first.</p>
+            <div className="flex flex-wrap gap-2">
+              {slot.sending ? null : <Button type="button" className="h-11" onClick={s.send}>Send And Read</Button>}
+              <Button type="button" variant="outline" className="h-11" onClick={s.cancel}>{slot.sending ? "Cancel Reading" : "Don't Send"}</Button>
+            </div>
+          </div>
+        ) : null}
         {slot.error ? <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-destructive">{slot.error}</p> : null}
         {l?.state === "chooseProject" ? (
           <div className="rounded-md border border-border bg-muted/40 p-3">
@@ -96,7 +145,20 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
   const [stale, setStale] = useState(false);
   const touched = () => setStale(true);
   const [sameProgramme, setSameProgramme] = useState(false);
-  const current = useSlot(() => { setResult(null); setRestored(false); setStale(false); }), baseline = useSlot(() => { setSameProgramme(false); touched(); });
+  const status = useServerFn(plansureReaderStatus), readNative = useServerFn(readNativeProgramme);
+  // Asked once per visit, as the signed-in person. Until it says "ready", Asta and Microsoft Project files are refused, not sent.
+  const readerQuery = useQuery({ queryKey: ["tenant", tenantId, "plansure-reader", projectId], queryFn: () => status({ data: { tenantId, projectId } }), staleTime: 60_000, retry: false });
+  const readerState: NativeReader["state"] = readerQuery.isPending ? "checking" : readerQuery.data?.state ?? "unreachable";
+  const reader: NativeReader = { state: readerState, read: (format, name, bytes, signal) => {
+    const body = new FormData();
+    body.set("tenantId", tenantId); body.set("projectId", projectId ?? ""); body.set("format", format); body.set("consent", "yes");
+    // The file's own name stays in the browser; the reader is given only the bytes and the format.
+    body.set("file", new File([bytes as BlobPart], `programme.${format}`, { type: "application/octet-stream" }));
+    void name;
+    return readNative({ data: body, signal });
+  } };
+  const nativeReady = readerState === "ready";
+  const current = useSlot(() => { setResult(null); setRestored(false); setStale(false); }, reader), baseline = useSlot(() => { setSameProgramme(false); touched(); }, reader);
   const [form, setFormState] = useState<ProfileForm>(emptyProfileForm);
   const setForm = (patch: Partial<ProfileForm>) => { setFormState((f) => ({ ...f, ...patch })); touched(); };
   const [dataDate, setDataDate] = useState("");
@@ -157,7 +219,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
   };
   const sessionNote = (
     <p className="mb-5 rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground print:hidden" role="note">
-      <strong>Session only{PERSISTENCE_AVAILABLE ? "" : " — nothing is saved"}.</strong> The file is read in your browser and is not uploaded or stored. The latest result is kept in this browser tab's memory only, so you can go to River and come back; it is cleared when you reload, sign out, switch business, choose another file or clear it. Download the report if you need to keep it.
+      <strong>Session only{PERSISTENCE_AVAILABLE ? "" : " — nothing is saved"}.</strong> A Primavera .xer or normalised .json file is read in your browser and never leaves it. An Asta or Microsoft Project file is sent to Emerald Rock's PlanSure reader only after you agree, read once and deleted; it is never stored. The latest result is kept in this browser tab's memory only, so you can go to River and come back; it is cleared when you reload, sign out, switch business, choose another file or clear it. Download the report if you need to keep it.
       {project ? <> It will be labelled {project.reference} {project.name}, but it is not added to that project's Programmes register.</> : null}
     </p>
   );
@@ -182,8 +244,8 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
           </div>
         </fieldset>
         <div className="mt-4 grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">
-          <p><span className="font-semibold text-foreground">Can be read:</span> {SUPPORTED_FORMATS.map((f) => f.label).join("; ")}. Up to 50 MB.</p>
-          <p><span className="font-semibold text-foreground">Not available yet:</span> {UNAVAILABLE_FORMATS.map((f) => f.label).join("; ")}. These need a separate conversion service that has not been deployed or validated, so they are refused rather than converted. For an Asta or Microsoft Project programme, export a Primavera P6 .xer file from your planning tool if it offers one, and choose that file.</p>
+          <p><span className="font-semibold text-foreground">Can be read:</span> {SUPPORTED_FORMATS.map((f) => f.label).join("; ")}, in your browser, up to 50 MB.{nativeReady ? <> {NATIVE_FORMATS.map((f) => f.label).join("; ")}, up to 20 MB, by Emerald Rock's PlanSure reader: you are asked before the file is sent. Password-protected files and the older Powerproject layout can't be read.</> : null}</p>
+          <p><span className="font-semibold text-foreground">Not available{nativeReady ? "" : " yet"}:</span> {[...(nativeReady ? [] : NATIVE_FORMATS), ...UNAVAILABLE_FORMATS].map((f) => f.label).join("; ")}. {nativeReady ? "XML files are refused rather than converted." : readerState === "checking" ? "Checking whether the PlanSure reader for Asta and Microsoft Project files is available…" : "The PlanSure reader for Asta and Microsoft Project files is built and checked against sample files, but it is not available here yet, so those files are refused rather than sent or converted. Export a Primavera P6 .xer file from your planning tool if it offers one, and choose that file."}</p>
         </div>
 
         <div className="mt-5 max-w-sm space-y-1.5">
@@ -258,7 +320,7 @@ export function IntegrityChecker({ view, query, filter, onQuery, onFilter, tenan
         </fieldset>
 
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
-          <Button type="button" className="h-11 px-5" onClick={() => void run()} disabled={running || current.slot.busy || baseline.slot.busy}><Play aria-hidden /> {running ? "Checking…" : result ? "Run Check Again" : "Run Check"}</Button>
+          <Button type="button" className="h-11 px-5" onClick={() => void run()} disabled={running || current.slot.busy || baseline.slot.busy || current.slot.sending || baseline.slot.sending}><Play aria-hidden /> {running ? "Checking…" : result ? "Run Check Again" : "Run Check"}</Button>
           {running ? <Button type="button" variant="outline" className="h-11" onClick={() => activeCheck.current?.()}>Cancel Check</Button> : null}
           {result && !running ? <Button type="button" variant="outline" className="h-11" onClick={clearResult}><X aria-hidden /> Clear Result</Button> : null}
           <p className="min-w-0 flex-1 text-xs text-muted-foreground">The same file and profile always give the same result. No AI is used and the programme is not rescheduled.</p>

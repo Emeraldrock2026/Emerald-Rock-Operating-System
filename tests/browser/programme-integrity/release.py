@@ -71,7 +71,7 @@ async def pair(browser):
         if W<1024:
             await page.get_by_role('button',name='Menu',exact=True).click(); nav=page.get_by_role('dialog').get_by_role('navigation',name='Main',exact=True)
         else: nav=page.get_by_role('navigation',name='Main',exact=True).filter(visible=True)
-        link=nav.get_by_role('link',name='Programme Integrity',exact=True); await expect(link).to_be_visible(); await link.hover(trial=True); await link.click()
+        link=nav.get_by_role('link',name='PlanSure',exact=True); await expect(link).to_be_visible(); await link.hover(trial=True); await link.click()
         await expect(page.get_by_role('heading',name='No check has been run in this session',exact=True)).to_be_visible()
         await expect(page.get_by_text('Earlier checks are not kept, so there is no history to show here.',exact=False)).to_be_visible()
         await expect(page.get_by_text('For an Asta or Microsoft Project programme, export a Primavera P6 .xer file from your planning tool if it offers one, and choose that file.',exact=False)).to_be_visible()
@@ -92,7 +92,7 @@ async def pair(browser):
         for code in DEFECTS: assert f'"{code}"' in csv,code
         r,pages,text=pdf(await get(page,'PDF Report','.pdf','bad'))
         flat=re.sub(r'\s+',' ',text)
-        for want in ['ERC Programme Integrity Assessment','ZZ-BAD Hawthorn Quay defects','zz-bad.xer','No project selected','Source format','Data date','Run date',str(s['score']),'80.41%','Provisional','not a DCMA cert','Critical path test','Critical Path Length Index','Not assessed',*DEFECTS,'ZZ Orphan survey','ZZ Late cladding']:
+        for want in ['PlanSure — Programme Integrity Assessment','ZZ-BAD Hawthorn Quay defects','zz-bad.xer','No project selected','Source format','Data date','Run date',str(s['score']),'80.41%','Provisional','not a DCMA cert','Critical path test','Critical Path Length Index','Not assessed',*DEFECTS,'ZZ Orphan survey','ZZ Late cladding']:
             assert want in flat,f'PDF is missing {want!r}'
         assert len(r.pages)>=3 and all(list(pg.images) for pg in r.pages),'several pages, each with the business logo'
         assert all(re.search(rf'Page {i+1} of {len(r.pages)}',re.sub(r'\s+',' ',pg)) for i,pg in enumerate(pages)),'every page is numbered'

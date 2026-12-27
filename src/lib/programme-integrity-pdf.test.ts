@@ -22,7 +22,7 @@ const input = (r: { result: SessionAssessment; labels: ActivityLabels }, extra: 
 // A real 1x1 PNG.
 const PNG = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
 
-describe("Programme integrity PDF report", () => {
+describe("PlanSure programme integrity PDF report", () => {
   it("is a real paginated PDF carrying the same score, coverage and check results as the assessment", async () => {
     const r = await demoRun(), pdf = await buildIntegrityPdf(input(r, { project: { reference: "ZZ-26-0001", name: "Synthetic quay works" }, revision: "Rev B" }));
     expect(new TextDecoder().decode(pdf.bytes.slice(0, 5))).toBe("%PDF-");
@@ -45,7 +45,7 @@ describe("Programme integrity PDF report", () => {
     expect((await buildIntegrityPdf(input(r))).logoUsed).toBe(false);
     const broken = await buildIntegrityPdf(input(r, { logo: { bytes: new Uint8Array([1, 2, 3, 4]), mime: "image/png" } }));
     expect(broken.logoUsed).toBe(false); expect(new TextDecoder().decode(broken.bytes.slice(0, 5))).toBe("%PDF-");
-    expect(broken.text.join("\n")).toContain("Synthetic Consultancy - ERC Programme Integrity Assessment");
+    expect(broken.text.join("\n")).toContain("Synthetic Consultancy - PlanSure — Programme Integrity Assessment");
     expect((await buildIntegrityPdf(input(r, { logo: { bytes: PNG, mime: "image/png" } }))).logoUsed).toBe(true);
     // An unusable or pale brand colour never stops the report.
     for (const colour of ["", "not-a-colour", "#ffffff"]) expect((await buildIntegrityPdf(input(r, { colour }))).pages).toBeGreaterThan(2);

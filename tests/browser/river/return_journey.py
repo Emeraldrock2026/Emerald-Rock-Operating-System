@@ -73,7 +73,7 @@ async def standalone(browser):
         await expect(page.get_by_role('heading',name=NONE,exact=True)).to_be_visible(); await expect(result(page)).to_have_count(0)
         nav=await main_nav(page); await nav.get_by_role('link',name='River',exact=True).click()
         await expect(page.get_by_role('complementary',name='Context',exact=True)).to_be_visible(); await expect(back(page)).to_have_count(0)
-        nav=await main_nav(page); await nav.get_by_role('link',name='Programme Integrity',exact=True).click()
+        nav=await main_nav(page); await nav.get_by_role('link',name='PlanSure',exact=True).click()
         await expect(page.get_by_role('heading',name=NONE,exact=True)).to_be_visible()
         await run_demo(page)
         await page.reload(wait_until='domcontentloaded')
@@ -112,7 +112,7 @@ async def with_project(browser):
         await page.get_by_role('button',name='Ask River',exact=True).click()
         await expect(back(page)).to_have_attribute('href',re.compile(rf'/integrity\?project={MINE}$'))
         # Another project, or none, never shows this project's result; the result waits for its own project.
-        nav=await main_nav(page); await nav.get_by_role('link',name='Programme Integrity',exact=True).click()
+        nav=await main_nav(page); await nav.get_by_role('link',name='PlanSure',exact=True).click()
         await expect(page.get_by_role('heading',name=NONE,exact=True)).to_be_visible(); await expect(result(page)).to_have_count(0)
         nav=await main_nav(page); await nav.get_by_role('link',name='River',exact=True).click()
         before=reads(); await back(page).click()

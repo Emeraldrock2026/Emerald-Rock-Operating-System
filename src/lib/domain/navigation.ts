@@ -44,7 +44,7 @@ export function mainNav(access: MembershipContext | null, approver = false, rive
   if (can(access, "allocations.view_own")) items.push({ key: "resources", label: can(access, "allocations.view_all") ? "Resources" : "My Work", to: "/t/$tenantId/planner" });
   else if (can(access, "time.own")) items.push({ key: "resources", label: everyone ? "Resources" : "My Work", to: "/t/$tenantId/time" });
   // Its own place in the menu: a standalone check of a programme file, following the Programmes module for every role.
-  if (canUseProgrammeIntegrity(access)) items.push({ key: "integrity", label: "Programme Integrity", to: "/t/$tenantId/integrity" });
+  if (canUseProgrammeIntegrity(access)) items.push({ key: "integrity", label: "PlanSure", to: "/t/$tenantId/integrity" });
   // River, the read-only assistant: its own place in the menu for every active member with Projects on.
   if (canUseRiver(access, river)) items.push({ key: "river", label: "River", to: "/t/$tenantId/river" });
   const active = access.status === "active" && access.tenantActive;

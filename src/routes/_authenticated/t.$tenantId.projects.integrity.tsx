@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/** The checker's earlier address. Programme Integrity now has its own place in the menu; old links and bookmarks land there. */
+/** The checker's earlier address. PlanSure (programme integrity) now has its own place in the menu; old links and bookmarks land there. */
 export const Route = createFileRoute("/_authenticated/t/$tenantId/projects/integrity")({
   validateSearch: (search: Record<string, unknown>): { project?: string } => {
     const project = search["project"];

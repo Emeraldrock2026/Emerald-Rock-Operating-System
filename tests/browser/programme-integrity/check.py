@@ -25,7 +25,7 @@ def upload(name,obj):
 async def screenshot(page,name):
     await page.screenshot(path=str(OUT/f'{name}-{W}.png'))
 async def section(page,name):
-    nav=page.get_by_role('navigation',name='Programme Integrity Sections',exact=True)
+    nav=page.get_by_role('navigation',name='PlanSure Sections',exact=True)
     # Existing section tabs scroll horizontally on phones.
     await nav.get_by_role('button',name=name,exact=True).click()
 async def open_from_menu(page):
@@ -33,12 +33,12 @@ async def open_from_menu(page):
         await page.get_by_role('button',name=MENU,exact=True).click()
         nav=page.get_by_role('dialog').get_by_role('navigation',name='Main',exact=True)
     else: nav=page.get_by_role('navigation',name='Main',exact=True).filter(visible=True)
-    link=nav.get_by_role('link',name='Programme Integrity',exact=True)
+    link=nav.get_by_role('link',name='PlanSure',exact=True)
     await expect(link).to_be_visible(); await link.hover(trial=True); box=await link.bounding_box()  # the drawer has finished sliding in
     assert box and box['x']>=0 and box['x']+box['width']<=W+1,box
     await link.click()
     await expect(page.get_by_role('button',name='Run Check',exact=True)).to_be_visible()
-    if W>=1024: await expect(nav.get_by_role('link',name='Programme Integrity',exact=True)).to_have_attribute('aria-current','page')
+    if W>=1024: await expect(nav.get_by_role('link',name='PlanSure',exact=True)).to_have_attribute('aria-current','page')
 def read_pdf(path):
     from pypdf import PdfReader
     raw=Path(path).read_bytes(); assert raw[:5]==b'%PDF-' and b'%%EOF' in raw[-1024:], raw[:20]
@@ -115,7 +115,7 @@ async def journey(browser):
         pdf_path=await download(page,'PDF Report','.pdf')
         r,pages,text=read_pdf(pdf_path)
         assert len(pages)>=3 and len(pages)==len(r.pages), len(pages)
-        for want in ['ERC Programme Integrity Assessment','Synthetic construction demonstration','demo.json','No project selected','Revision','Rev B','Source format','Data date','Run date','64.96','90.13%','Provisional','not a DCMA certification',
+        for want in ['PlanSure — Programme Integrity Assessment','Synthetic construction demonstration','demo.json','No project selected','Revision','Rev B','Source format','Data date','Run date','64.96','90.13%','Provisional','not a DCMA certification',
                      'Profile and thresholds','Working hours per day','Check results','Findings and evidence by check','Critical path test','Not assessed','Total float: 400 h','Baseline comparison','About this report']:
             assert want in text,(want,text[:400])
         assert 'A130' in '\n'.join(pages[2:]), 'activity evidence should run onto later pages'
@@ -281,7 +281,7 @@ async def menu_gates(browser):
                         await p.get_by_role('button',name=MENU,exact=True).click(); nav=p.get_by_role('dialog').get_by_role('navigation',name='Main',exact=True)
                     else: nav=p.get_by_role('navigation',name='Main',exact=True).filter(visible=True)
                     await expect(nav.get_by_role('link',name='Home',exact=True)).to_be_visible()
-                    await expect(nav.get_by_role('link',name='Programme Integrity',exact=True)).to_have_count(0)
+                    await expect(nav.get_by_role('link',name='PlanSure',exact=True)).to_have_count(0)
                 assert not errs,errs
                 assert w.report()
                 passed(f'{role}, Programmes {"on" if "programmes" in modules else "off"}: menu item {"shown and opens the checker" if "programmes" in modules else "absent"}')

@@ -1,0 +1,14 @@
+# Pinned with hashes: install with  pip install --require-hashes --no-deps -r requirements.lock
+# Hashes are those published by PyPI for each release file (retrieved 27/12/2026).
+
+mpxj==16.10.0 \
+    --hash=sha256:5cc44621b58c9d218afd26f4a4a6baa614b41d207a69f8f4ff16a8f6d6f2e5cd
+JPype1==1.8.1 \
+    --hash=sha256:16c88a7aef613612b169c32a8c06773ab3548098d90a842443a228dda04a96ce \
+    --hash=sha256:31007cadaed1296e945920bc9a7d2bc4b109be5a231078878a3eb2e7cd3740a1 \
+    --hash=sha256:b19e121f818929b226375d8060bf0215cca49d4c9a68bae5c72678a0aea5d9f7 \
+    --hash=sha256:e8aee7b2437fb760f73fe6ecc615eeab2b600a647bbccdcf507af0c15424b94e \
+    --hash=sha256:ca4c6401acce566ad4a95634d5b5ae437b86db06f6530694547a7d6b1042bbd9 \
+    --hash=sha256:2805d2bd020964d1b723d840125ad28e1d151396e78fdfd076155f986e88109b
+packaging==26.4 \
+    --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2

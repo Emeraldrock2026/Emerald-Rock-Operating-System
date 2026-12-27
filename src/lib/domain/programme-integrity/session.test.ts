@@ -16,9 +16,10 @@ const ready = async (name: string, text: string, projectId?: string) => { const 
 const refused = async (p: Promise<LoadedSource>) => { try { await p; } catch (e) { expect(e).toBeInstanceOf(IntegrityInputError); return (e as Error).message; } throw Error("was not refused"); };
 
 describe("Programme integrity: reading an uploaded file", () => {
-  it("accepts only .xer and normalised .json, and says plainly that PP, MPP and XML are unavailable", async () => {
+  it("reads .xer and normalised .json in the browser, never reads PP or MPP there, and says plainly that XML is unavailable", async () => {
     expect(fileFormat("Rev A.XER")).toBe("xer"); expect(fileFormat("p.json")).toBe("json");
-    for (const n of ["p.pp", "p.mpp", "p.xml", "P.MPP"]) { expect(fileFormat(n)).toBe("unavailable"); expect(await refused(loadProgrammeSource(n, bytes(demoText)))).toBe(UNAVAILABLE_MESSAGE); }
+    expect(fileFormat("p.xml")).toBe("unavailable"); expect(await refused(loadProgrammeSource("p.xml", bytes(demoText)))).toBe(UNAVAILABLE_MESSAGE);
+    for (const n of ["p.pp", "p.mpp", "P.MPP"]) expect(await refused(loadProgrammeSource(n, bytes(demoText)))).toMatch(/has not been deployed\. Nothing was sent or read\./);
     for (const n of ["p.pdf", "p.xlsx", "p", "p.xer.exe"]) expect(await refused(loadProgrammeSource(n, bytes(demoText)))).toMatch(/Other file types can't be read/);
   });
   it("refuses empty and oversized files before reading them", async () => {

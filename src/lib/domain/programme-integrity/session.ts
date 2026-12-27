@@ -6,21 +6,23 @@ import { riverPayload, type RiverPayload } from "./reports";
 import { compareRevisions, type RevisionComparison } from "./revisions";
 import type { Activity, ActivityKind, ActivityStatus, Capabilities, ContractMilestone, ProfileOverrides, Programme, Relationship, RelationshipType, Report } from "./types";
 import { listXerProjects, parseXer, XER_PARSER_VERSION, type XerProject } from "./xer";
+import { checkNativeAnswer, isNativeFormat, MAX_NATIVE_BYTES, nativeFileProblem, nativeParserVersion, nativeRefusal, READER_UNAVAILABLE, type NativeFormat } from "./native";
 
 export const JSON_PARSER_VERSION = "normalised-json-0.1.0";
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 /** False until the reviewed migration in docs/programme-integrity is approved and applied. While false, assessments exist only in the browser session. */
 export const PERSISTENCE_AVAILABLE = false;
 export const SUPPORTED_FORMATS = [{ ext: "xer", label: "Primavera P6 export (.xer)" }, { ext: "json", label: "Normalised programme (.json)" }] as const;
-export const UNAVAILABLE_FORMATS = [{ ext: "pp", label: "Asta Powerproject (.pp)" }, { ext: "mpp", label: "Microsoft Project (.mpp)" }, { ext: "xml", label: "Microsoft Project XML and P6 PMXML (.xml)" }] as const;
-export const UNAVAILABLE_MESSAGE = "Asta .pp, Microsoft Project .mpp and XML programme files can't be read here yet. They need a separate conversion service that has not been deployed or checked against real files. Nothing was read or converted. To check this programme now, export it from your planning tool as a Primavera P6 .xer file if it offers one, then choose that file here.";
+export { NATIVE_FORMATS } from "./native";
+export const UNAVAILABLE_FORMATS = [{ ext: "xml", label: "Microsoft Project XML and P6 PMXML (.xml)" }] as const;
+export const UNAVAILABLE_MESSAGE = "XML programme files (Microsoft Project XML and P6 PMXML) can't be read here. No reader for them has been built or checked against real files. Nothing was read or converted. To check this programme, export it from your planning tool as a Primavera P6 .xer file if it offers one, then choose that file here.";
 
 /** A problem with what was uploaded or entered, worded for the person at the screen. */
 export class IntegrityInputError extends Error {}
-export type SourceFormat = "xer" | "json";
+export type SourceFormat = "xer" | "json" | NativeFormat;
 export function fileFormat(fileName: string): SourceFormat | "unavailable" | "unsupported" {
   const ext = /\.([A-Za-z0-9]+)$/.exec(fileName.trim())?.[1]?.toLowerCase() ?? "";
-  if (ext === "xer" || ext === "json") return ext;
+  if (ext === "xer" || ext === "json" || isNativeFormat(ext)) return ext;
   return UNAVAILABLE_FORMATS.some((f) => f.ext === ext) ? "unavailable" : "unsupported";
 }
 
@@ -47,6 +49,10 @@ const text = (v: unknown, what: string): string => (typeof v === "string" && v.l
 export function readNormalisedProgramme(raw: string): Programme {
   let j: unknown;
   try { j = JSON.parse(raw); } catch { return bad("it is not valid JSON, so it may be damaged or cut short"); }
+  return copyProgramme(j, null);
+}
+/** `native` is set only by `loadNativeSource`, after the reader's answer has been tied to the chosen file. A .json file can never set it. */
+function copyProgramme(j: unknown, native: NativeFormat | null): Programme {
   if (!isObj(j)) return bad("it does not describe a programme");
   const acts = j["activities"], rels = j["relationships"];
   if (!Array.isArray(acts) || !acts.length) return bad("it has no activities");
@@ -80,8 +86,8 @@ export function readNormalisedProgramme(raw: string): Programme {
   const warnings: string[] = [];
   if (Array.isArray(j["warnings"])) for (const w of j["warnings"].slice(0, 100)) if (typeof w === "string" && w.trim()) warnings.push(w.slice(0, 500));
   const declared = typeof j["sourceFormat"] === "string" ? j["sourceFormat"].slice(0, 40) : "";
-  if (declared && !["normalized", "normalised", "json"].includes(declared.toLowerCase())) warnings.push(`The file says it was converted from "${declared}" outside Emerald Rock OS. That conversion has not been checked here; confirm activity types, status, constraints and units against the original programme.`);
-  const p: Programme = { name: typeof j["name"] === "string" && j["name"].trim() ? j["name"].slice(0, 300) : "Untitled programme", sourceFormat: "normalized", activities, relationships, warnings };
+  if (!native && declared && !["normalized", "normalised", "json"].includes(declared.toLowerCase())) warnings.push(`The file says it was converted from "${declared}" outside Emerald Rock OS. That conversion has not been checked here; confirm activity types, status, constraints and units against the original programme.`);
+  const p: Programme = { name: typeof j["name"] === "string" && j["name"].trim() ? j["name"].slice(0, 300) : "Untitled programme", sourceFormat: native ?? "normalized", activities, relationships, warnings };
   if (typeof j["projectId"] === "string") p.projectId = j["projectId"].slice(0, 200);
   if (Object.hasOwn(j, "dataDate")) p.dataDate = j["dataDate"] === null ? null : text(j["dataDate"], "the data date");
   if (Object.hasOwn(j, "calendarIds")) { const c = j["calendarIds"]; p.calendarIds = Array.isArray(c) && c.length <= 10000 ? c.map((x) => text(x, "a calendar ID")) : bad("the calendar list is not a list"); }
@@ -124,7 +130,9 @@ export type LoadedSource =
 export async function loadProgrammeSource(fileName: string, bytes: Uint8Array, xerProjectId?: string): Promise<LoadedSource> {
   const format = fileFormat(fileName);
   if (format === "unavailable") throw new IntegrityInputError(UNAVAILABLE_MESSAGE);
-  if (format === "unsupported") throw new IntegrityInputError("Choose a Primavera P6 .xer export or a normalised .json programme. Other file types can't be read.");
+  if (format === "unsupported") throw new IntegrityInputError("Choose a Primavera P6 .xer export, an Asta .pp file, a Microsoft Project .mpp file or a normalised .json programme. Other file types can't be read.");
+  // Binary layouts are never read here. They go through `loadNativeSource` with the reader's answer, or not at all.
+  if (isNativeFormat(format)) throw new IntegrityInputError(READER_UNAVAILABLE.not_configured);
   if (!bytes.length) throw new IntegrityInputError("This file is empty.");
   if (bytes.length > MAX_FILE_BYTES) throw new IntegrityInputError("This file is larger than 50 MB, which is the limit for a programme check.");
   const meta: SourceMeta = { fileName: fileName.slice(0, 255), sizeBytes: bytes.length, sha256: await sha256Hex(bytes), format, parserVersion: format === "xer" ? XER_PARSER_VERSION : JSON_PARSER_VERSION };
@@ -136,6 +144,27 @@ export async function loadProgrammeSource(fileName: string, bytes: Uint8Array, x
     return { state: "ready", programme: parseXer(raw, { projectId: xerProjectId }), meta };
   } catch (e) { throw explainXer(e); }
 }
+
+/**
+ * An Asta or Microsoft Project file, with the answer the PlanSure reader gave for it. The file's own bytes are fingerprinted here and
+ * the answer is used only if it is for exactly this file, from the validated reader; the programme inside it is then copied field by
+ * field like any other. Values the reader could not supply stay unknown, so the engine reports those checks as Not assessed.
+ */
+export async function loadNativeSource(fileName: string, bytes: Uint8Array, answerJson: string): Promise<LoadedSource> {
+  const format = fileFormat(fileName);
+  if (!isNativeFormat(format)) throw new IntegrityInputError("Choose an Asta .pp or Microsoft Project .mpp file.");
+  const problem = nativeFileProblem(format, bytes);
+  if (problem) throw new IntegrityInputError(problem);
+  const sha256 = await sha256Hex(bytes);
+  let raw: unknown;
+  try { raw = JSON.parse(answerJson); } catch { throw new IntegrityInputError(nativeRefusal("bad_answer")); }
+  const answer = checkNativeAnswer(raw, { format, sha256, sizeBytes: bytes.length });
+  if (!answer) throw new IntegrityInputError(nativeRefusal("bad_answer"));
+  let programme: Programme;
+  try { programme = copyProgramme(answer.programme, format); } catch { throw new IntegrityInputError(nativeRefusal("bad_answer")); }
+  return { state: "ready", programme, meta: { fileName: fileName.slice(0, 255), sizeBytes: bytes.length, sha256, format, parserVersion: nativeParserVersion } };
+}
+export { MAX_NATIVE_BYTES };
 
 export interface SessionInput {
   current: { programme: Programme; meta: SourceMeta };
@@ -202,7 +231,7 @@ export function riverContext(a: SessionAssessment): RiverContext {
 }
 /** The full report as downloadable JSON, with the session audit and a plain statement that it was not saved. */
 export function assessmentJson(a: SessionAssessment, manualContractReview: ContractReview | null = null): string {
-  return JSON.stringify({ notice: "Session-only assessment from Emerald Rock OS. It was not saved and is not a record of programme acceptance.", audit: a.audit, report: a.report, revisionComparison: a.comparison, revisionComparisonIssue: a.comparisonIssue,
+  return JSON.stringify({ notice: "PlanSure session-only programme integrity assessment from Emerald Rock OS. It was not saved and is not a record of programme acceptance.", audit: a.audit, report: a.report, revisionComparison: a.comparison, revisionComparisonIssue: a.comparisonIssue,
     ...(manualContractReview ? { manualContractReview: { separateFromScore: "A person's own review notes. They do not change the score and do not establish acceptance, liability or entitlement.", ...manualContractReview } } : {}) }, null, 2);
 }
 /** Plain words for each result state. */

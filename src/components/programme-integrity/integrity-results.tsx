@@ -75,7 +75,7 @@ export function IntegrityResults({ onAskRiver, result, query, filter, onQuery, o
   const byId = useMemo(() => new Map(report.checks.map((c) => [c.id, c])), [report]);
   const visible = (c: CheckResult) => (filter === "all" || c.status === filter) && (!find || c.label.toLowerCase().includes(find) || c.findings.some((f) => [f.code, f.uid, f.name, f.from, f.to].some((v) => typeof v === "string" && v.toLowerCase().includes(find))));
   const groups = CHECK_GROUPS.map((g) => ({ title: g.title, checks: g.ids.map((id) => byId.get(id)).filter((c): c is CheckResult => !!c && visible(c)) })).filter((g) => g.checks.length);
-  const base = `programme-integrity-${safeName(report.programme.name)}-${fileStamp(audit.createdAt)}`;
+  const base = `PlanSure-Programme-Integrity-${safeName(report.programme.name)}-${fileStamp(audit.createdAt)}`;
   const hasReview = Object.values(review).some((e) => e.evidence?.trim());
   const [making, setMaking] = useState(false);
   // Built in the browser from this exact result. The logo is the business's own; without one the name is printed instead.
@@ -95,7 +95,7 @@ export function IntegrityResults({ onAskRiver, result, query, filter, onQuery, o
     <section aria-label="Assessment result">
       {stale ? <p role="status" className="mb-3 rounded-md border border-border bg-warning-surface p-3 text-sm text-warning-foreground print:hidden">The files or profile have changed since this result. Run the check again to update it.</p> : null}
       <div className="mb-4 hidden print:block">
-        <p className="font-display text-lg font-bold">{businessName} — Programme integrity check</p>
+        <p className="font-display text-lg font-bold">{businessName} — PlanSure — Programme Integrity</p>
         {filter !== "all" || query ? <p className="text-xs">Printed view is filtered: {filter === "all" ? "all states" : STATUS_LABEL[filter]}{query ? `; search ${query}` : ""}. JSON and CSV downloads contain every check.</p> : null}
         {project ? <p className="text-sm">{project.reference} {project.name}</p> : null}
       </div>

@@ -116,7 +116,7 @@ export function ContractReviewPanel({ form, onForm, entries, onEntries, reviewer
 export function RiverPanel({ result, onAskRiver }: { result: SessionAssessment | null; onAskRiver?: () => void }) {
   if (!result) return <Empty title="Nothing To Share Yet">Run a check on the Assessment section first. This section then shows the limited set of findings that River could be asked to explain.</Empty>;
   const ctx = riverContext(result), text = JSON.stringify(ctx, null, 2);
-  const name = `programme-integrity-${safeName(result.report.programme.name)}-${fileStamp(result.audit.createdAt)}-river.json`;
+  const name = `PlanSure-Programme-Integrity-${safeName(result.report.programme.name)}-${fileStamp(result.audit.createdAt)}-river.json`;
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-border bg-card p-4">

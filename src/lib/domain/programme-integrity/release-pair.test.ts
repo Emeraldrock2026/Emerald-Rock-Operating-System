@@ -93,8 +93,9 @@ describe("dates, several projects and unusable files", () => {
     expect(await refuse("cut.xer", goodXer.slice(0, 900))).toMatch(/Nothing was assessed\.$/);
     expect(await refuse("renamed.xer", "PK\u0003\u0004 not a programme")).toMatch(/Nothing was assessed\.$/);
     expect(await refuse("empty.xer", "")).toBe("This file is empty.");
-    expect(await refuse("notes.pdf", "x")).toContain("Choose a Primavera P6 .xer export or a normalised .json programme");
-    for (const name of ["programme.pp", "programme.mpp", "programme.xml"]) expect(await refuse(name, goodXer)).toBe(UNAVAILABLE_MESSAGE);
+    expect(await refuse("notes.pdf", "x")).toContain("Choose a Primavera P6 .xer export, an Asta .pp file, a Microsoft Project .mpp file or a normalised .json programme");
+    expect(await refuse("programme.xml", goodXer)).toBe(UNAVAILABLE_MESSAGE);
+    for (const name of ["programme.pp", "programme.mpp"]) expect(await refuse(name, goodXer)).toMatch(/has not been deployed\. Nothing was sent or read\./);
     expect(UNAVAILABLE_MESSAGE).toContain("Nothing was read or converted.");
     expect(UNAVAILABLE_MESSAGE).toContain("export it from your planning tool as a Primavera P6 .xer file");
   });

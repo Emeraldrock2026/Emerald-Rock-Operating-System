@@ -8,7 +8,7 @@ import { useRiverGate } from "@/lib/river-access-data";
 import { useTenant } from "@/lib/use-tenant";
 
 interface RiverSearch { project?: string }
-const title = "River — Emerald Rock OS", description = "River is the read-only assistant in Emerald Rock OS. Ask about a project you can open or a programme integrity check you have run.";
+const title = "River — Emerald Rock OS", description = "River is the read-only assistant in Emerald Rock OS. Ask about a project you can open or a PlanSure programme integrity check you have run.";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/river")({
   // The chosen project lives in the address, so back and refresh keep it; the server still decides whether it may be used.

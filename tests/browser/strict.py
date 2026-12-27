@@ -47,6 +47,7 @@ class Strict:
         s.role=role; s.commercial=commercial; s.modules=list(modules)
         s.tables={}; s.rpcs={}; s.posts={}; s.patches={}   # name -> handler; see handle()
         s.urls=[]   # every read as "table?query", to check which columns a page asked for
+        s.plansure_state="not_configured"; s.plansure_read=None
         s.serverfn=None; s.calls=[]; s.empty=[]; s.refused=[]; s.forwarded=[]; s.stopped=[]; s.reads=[]
         # The commission workflow is on every enquiry and project page, so it has made-up answers unless a check supplies its own.
         s.rpcs["commission_state"]=s.default_state; s.rpcs["workflow_guidance_current"]=lambda b: GUIDANCE
@@ -72,6 +73,17 @@ class Strict:
         if host in("localhost","127.0.0.1") and (pu.port or 80)!=8080: s.stopped.append(f"{host}:{pu.port}"); return await route.abort()
         if host in("localhost","127.0.0.1"):
             if "/_serverFn/" in pu.path:
+                # PlanSure's two server calls, made only from its own page. By default the reader is "not deployed", as it is today;
+                # a check may say otherwise and supply the reader's answer. The real reader and the real server are never reached.
+                if urlparse(r.headers.get("referer") or "").path.endswith("/integrity"):
+                    try: raw=r.post_data or ""
+                    except Exception: raw=(r.post_data_buffer or b"").decode("latin-1")
+                    done=lambda v: route.fulfill(status=200, content_type="application/json", body=json.dumps({"result":v,"error":None,"context":{}}))
+                    if 'name="file"' in raw:
+                        s.calls.append(("plansure_read",raw))
+                        return await done(s.plansure_read(raw) if s.plansure_read else {"ok":False,"code":"not_configured"})
+                    if '"tenantId"' in raw and '"messages"' not in raw:
+                        s.calls.append(("plansure_status",raw)); return await done({"state":s.plansure_state})
                 # A check may supply a stand-in for the server side; otherwise the call is stopped. Either way nothing reaches the server.
                 if s.serverfn:
                     raw=r.post_data or ""; s.calls.append(("serverfn",raw))

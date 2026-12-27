@@ -1,11 +1,12 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import { sourceFormatLabel } from "./domain/programme-integrity/native";
 import { pdfSafe, wrapText } from "@/lib/domain/reports";
 import type { ContractReview } from "@/lib/domain/programme-integrity/contract-review";
 import { CHECK_GROUPS, CHECK_HELP, COMPARED_FIELD_LABEL, comparedValue, describeFinding, describeLimit, describeResult, describeWeight, THRESHOLD_FIELDS, type ActivityLabels } from "@/lib/domain/programme-integrity/presentation";
 import { STATUS_LABEL, type SessionAssessment } from "@/lib/domain/programme-integrity/session";
 import type { CheckResult, CheckStatus } from "@/lib/domain/programme-integrity/types";
 
-export const INTEGRITY_PDF_TITLE = "ERC Programme Integrity Assessment";
+export const INTEGRITY_PDF_TITLE = "PlanSure — Programme Integrity Assessment";
 /** Evidence rows printed per check and per comparison list. The spreadsheet and JSON downloads always hold every item. */
 export const PDF_EVIDENCE_LIMIT = 500;
 export interface IntegrityPdfInput {
@@ -142,7 +143,7 @@ export async function buildIntegrityPdf(i: IntegrityPdfInput): Promise<Integrity
     ["Programme file", `${audit.source.fileName} (${audit.source.sizeBytes.toLocaleString("en-GB")} bytes)`],
     ["Project reference", i.project ? `${i.project.reference} - ${i.project.name}` : "No project selected"],
     ["Revision", i.revision.trim() || "Not stated"],
-    ["Source format", `${report.programme.sourceFormat}${report.programme.projectId ? ` (project ID ${report.programme.projectId} in the file)` : ""}`],
+    ["Source format", `${sourceFormatLabel(report.programme.sourceFormat)}${report.programme.projectId ? ` (project ID ${report.programme.projectId} in the file)` : ""}`],
     ["Data date", `${dataDate} (${audit.dataDateSource === "file" ? "from the file" : "confirmed by the person running the check"})`],
     ["Baseline", audit.baseline ? `${audit.baseline.fileName} (separate accepted baseline file, confirmed by the person running the check)` : "No separate baseline file supplied"],
     ["Assessment status", s.score === null ? "No score: nothing could be assessed" : s.provisional ? "Provisional - not acceptance of the programme" : "All applicable checks assessed - not acceptance of the programme"],
@@ -263,7 +264,7 @@ export async function buildIntegrityPdf(i: IntegrityPdfInput): Promise<Integrity
   }
 
   heading("About this report");
-  para("Produced in the browser from the assessment shown on screen. It was not saved: the programme file was not uploaded or stored, and this report is not held in Emerald Rock OS. Keep this file if you need a record.");
+  para("Produced in the browser from the assessment shown on screen. It was not saved: the programme file was not stored, and this report is not held in Emerald Rock OS. Keep this file if you need a record.");
   para(`The same file and profile always give the same result. Engine ${audit.engineVersion}; reader ${audit.source.parserVersion}; profile ${audit.profileId}.`, { colour: MUTED });
 
   const pages = doc.getPages();
