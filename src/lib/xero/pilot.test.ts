@@ -121,7 +121,10 @@ describe("restricted pilot: isolation in the code", () => {
       expect([name, b.includes("await guard("), b.includes("await requireAssent(")]).toEqual([name, true, true]);
     }
     const done = body("completeXeroPilot");
-    expect(done.indexOf("requirePilotGate(context.userId, tenantId);")).toBeGreaterThan(done.indexOf("pilotConsumeState("));
+    expect(done).toContain('const businessId = pilotAllowlist(env()).allow?.businessId ?? "";');
+    expect(done.indexOf("await guard(context.supabase, businessId);")).toBeGreaterThan(done.indexOf("requirePilotGate(context.userId, businessId);"));
+    expect(done.indexOf("await admin()")).toBeGreaterThan(done.indexOf("await requireAssent(context.supabase, businessId);"));
+    expect(done.indexOf('if (tenantId !== businessId) throw new XeroError("XERO_STATE_INVALID");')).toBeGreaterThan(done.indexOf("pilotConsumeState("));
     expect(done.indexOf("pilotComplete(")).toBeGreaterThan(done.indexOf("await requireAssent("));
     const d = body("disconnectXeroPilot");
     expect([d.includes("requirePilotGate"), d.includes("requireAssent"), d.includes("await guard(")]).toEqual([false, false, true]);

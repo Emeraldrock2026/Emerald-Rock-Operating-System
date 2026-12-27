@@ -7,7 +7,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { XeroOutcome } from "@/lib/xero.functions";
 import { pilotComplete, pilotConsumeState, pilotDisconnect, pilotRead, pilotStart, pilotStoreState } from "@/lib/xero-pilot.server";
 import { XeroError } from "@/lib/xero/oauth";
-import { pilotEnvReadiness, pilotHost, pilotOriginOk, pilotRefusal, type PilotHost, type PilotReadiness, type PilotView } from "@/lib/xero/pilot";
+import { pilotAllowlist, pilotEnvReadiness, pilotHost, pilotOriginOk, pilotRefusal, type PilotHost, type PilotReadiness, type PilotView } from "@/lib/xero/pilot";
 import { XERO_POLICY, xeroAssentProblem, xeroPolicySha256 } from "@/lib/xero/policy";
 
 /**
@@ -75,9 +75,11 @@ export const xeroPilotState = createServerFn({ method: "POST" })
     const gate = await readGate(context.supabase, data.tenantId);
     const sha = await xeroPolicySha256();
     const store = await pilotStoreState(await admin(), data.tenantId);
+    const named = pilotEnvReadiness(env(), host, context.userId, data.tenantId);
     return { readiness: {
-      ...pilotEnvReadiness(env(), host, context.userId, data.tenantId),
-      safeguards: gate !== null, storage: store.storage, ordinaryUnused: store.ordinaryUnused,
+      ...named,
+      // Whether any business holds an ordinary connection is told only to the named business.
+      safeguards: gate !== null, storage: store.storage, ordinaryUnused: named.namedBusiness && store.ordinaryUnused,
       policyPublished: XERO_POLICY.status === "published" && !!gate && gate.policyVersion === XERO_POLICY.version && gate.contentSha256 === sha,
       policyAccepted: xeroAssentProblem(XERO_POLICY, sha, gate) === null,
       connected: store.connected, authorisedAt: store.authorisedAt, lastReadAt: store.lastReadAt, lastError: store.lastError,
@@ -102,11 +104,14 @@ export const completeXeroPilot = createServerFn({ method: "POST" })
   .inputValidator((d: z.input<typeof callback>) => callback.parse(d))
   .handler(({ data, context }): Promise<XeroOutcome<{ tenantId: string }>> => outcome(async () => {
     requirePilotGate(context.userId, null);
+    // The business is the allowlisted one, never the browser's: the person is checked for it before the service client exists.
+    const businessId = pilotAllowlist(env()).allow?.businessId ?? "";
+    requirePilotGate(context.userId, businessId);
+    await guard(context.supabase, businessId);
+    await requireAssent(context.supabase, businessId);
     const db = await admin();
     const tenantId = await pilotConsumeState(db, data.state, context.userId);
-    requirePilotGate(context.userId, tenantId);
-    await guard(context.supabase, tenantId);
-    await requireAssent(context.supabase, tenantId);
+    if (tenantId !== businessId) throw new XeroError("XERO_STATE_INVALID");
     await pilotComplete(db, tenantId, context.userId, data.code);
     return { tenantId };
   }));
