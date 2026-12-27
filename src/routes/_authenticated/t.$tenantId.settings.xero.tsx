@@ -72,7 +72,11 @@ function XeroSettings() {
   });
   const pick = useMutation({
     mutationFn: (xeroTenantId: string) => choose({ data: { tenantId, xeroTenantId } }),
-    onSuccess: (r) => { if (r.ok) toast.success("Organisation chosen. Refresh from Finance to read its invoices."); else toast.error(xeroProblem(r.code)); },
+    onSuccess: (r) => {
+      if (!r.ok) toast.error(xeroProblem(r.code));
+      else if (r.leftLinked) toast.warning(`Organisation confirmed. ${r.leftLinked === 1 ? "One other organisation that was" : `${r.leftLinked} other organisations that were`} already linked to this app at Xero ${r.leftLinked === 1 ? "was" : "were"} left as ${r.leftLinked === 1 ? "it was" : "they were"} and will never be read. Remove ${r.leftLinked === 1 ? "it" : "them"} under Connected apps in Xero if not wanted.`);
+      else toast.success("Organisation confirmed. Refresh from Finance to read its invoices.");
+    },
     onError: () => toast.error(xeroProblem(null)),
     onSettled: again,
   });
@@ -100,19 +104,50 @@ function XeroSettings() {
   const here = typeof window === "undefined" ? "" : `${window.location.origin}${XERO_CALLBACK_PATH}`;
   const configured = !!s && !s.missing.length && !s.redirectProblem;
   const published = !!state && state.policy.status === "published" && state.policy.publishedInDatabase;
-  const ready = configured && !!state && state.released && state.controlsInstalled && state.policy.accepted;
+  // An answer without the identity part (an older server during an update) is treated as not saved: closed, never open.
+  const identity = (state as { identity?: { saved: boolean; namedPerson: boolean; namedBusiness: boolean } } | null)?.identity ?? { saved: false, namedPerson: false, namedBusiness: false };
+  const named = identity.saved && identity.namedPerson && identity.namedBusiness;
+  const ready = configured && !!state && state.released && state.controlsInstalled && state.policy.accepted && named;
   const waiting = !state ? [] : [
     ...(state.released ? [] : ["the connection has not been released for use"]),
     ...(state.controlsInstalled ? [] : ["the safeguards are not yet in the database"]),
-    ...(published ? [] : ["the privacy notice and terms are still a draft"]),
+    ...(identity.saved ? [] : ["the verified business and Xero organisation are not saved on the server"]),
+    ...(identity.saved && !named ? ["the connection is limited to one named owner in one verified business"] : []),
+    ...(published ? [] : ["the privacy notice and terms are awaiting approval and are not in force"]),
     ...(published && !state.policy.accepted ? ["you have not accepted the privacy notice and terms"] : []),
     ...(configured ? [] : ["the setup below is not finished"]),
   ];
   const c = connection.data;
+  const steps: { label: string; done: boolean; note: string }[] = !state ? [] : [
+    { label: "Xero App Settings Saved", done: configured, note: "Client id, secret, callback address and token key, in the Setup section below." },
+    { label: "Verified Business, Owner And Organisation Saved", done: named, note: identity.saved ? (named ? "You are the named owner in the verified business." : "Saved, but for a different person or business.") : "Held as server settings; matched by exact identifier, never by name." },
+    { label: "Safeguards In The Database", done: state.controlsInstalled, note: "Request limits, audit trail and acceptance records." },
+    { label: "Privacy Notice And Terms Published", done: published, note: published ? `Version ${state.policy.version}.` : `Version ${state.policy.version} is awaiting approval.` },
+    { label: "Your Own Acceptance Recorded", done: state.policy.accepted, note: "Personal to you and this business; never recorded for you." },
+    { label: "Connection Released For Use", done: state.released, note: "A separate decision, made on the server." },
+    { label: "Signed In And Organisation Confirmed", done: c?.status === "connected", note: "Sign in at Xero, tick only this business's organisation, then confirm it here." },
+    { label: "First Refresh Read", done: !!c?.lastSuccessAt, note: "In Finance > Xero Reconciliation. Refreshing is always manual." },
+  ];
+  const next = steps.findIndex((x) => !x.done);
 
   return (
     <div className="max-w-3xl space-y-5">
       <PageHeader title="Xero" description="A read-only link to this business's Xero organisation. It reads sales invoices and payments; it never creates, changes or sends anything in Xero." />
+
+      {steps.length ? (
+        <section className={CARD} aria-label="Setup steps">
+          <h2 className={H2}>Setup Steps</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{next === -1 ? "Everything is in place." : `${steps.filter((x) => x.done).length} of ${steps.length} done. Each step is separate; finishing one never completes the next.`}</p>
+          <ol className="mt-3 space-y-2 text-sm">
+            {steps.map((x, i) => (
+              <li key={x.label} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+                <span className="mt-0.5">{x.done ? <StatusBadge tone="ok">Done</StatusBadge> : i === next ? <StatusBadge tone="paused">Next</StatusBadge> : <StatusBadge tone="pending">To Do</StatusBadge>}</span>
+                <span className="min-w-0"><span className="font-medium text-foreground">{i + 1}. {x.label}</span><span className="block text-muted-foreground">{x.note}</span></span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
 
       <section className={CARD} aria-label="Connection">
         <h2 className={H2}>Connection</h2>
@@ -127,13 +162,14 @@ function XeroSettings() {
             </div>
           ) : c.status === "pending" ? (
             <div className="mt-3 space-y-3 text-sm">
-              <StatusBadge tone="paused">Signed in: choose the organisation</StatusBadge>
-              <p className="text-muted-foreground">Only organisations ticked in this sign-in are listed. Choose the one that is this business. Any others are unlinked from this app.</p>
+              <StatusBadge tone="paused">Signed in: confirm the organisation</StatusBadge>
+              <p className="text-muted-foreground">Only the organisation verified for this business can be confirmed. Another organisation first linked in this sign-in is unlinked from this app; one that was already linked is left as it was and never read.</p>
               <ul className="space-y-2" aria-label="Organisations authorised in this sign-in">
                 {c.candidates.map((o) => (
                   <li key={o.xeroTenantId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-border p-3">
                     <span className="min-w-0 break-words font-medium text-foreground">{o.name || "Unnamed organisation"}</span>
-                    <Button size="sm" disabled={pick.isPending} onClick={() => pick.mutate(o.xeroTenantId)} aria-label={`Use ${o.name || "this organisation"} for this business`}>Use This Organisation</Button>
+                    {o.verified ? <Button size="sm" disabled={pick.isPending} onClick={() => pick.mutate(o.xeroTenantId)} aria-label={`Use ${o.name || "this organisation"} for this business`}>Use This Organisation</Button>
+                      : <span className="text-xs text-muted-foreground">{o.existing ? "Not this business: left as it was" : "Not this business: will be unlinked"}</span>}
                   </li>
                 ))}
               </ul>
@@ -158,16 +194,15 @@ function XeroSettings() {
           )}
       </section>
 
-      <XeroPilot tenantId={tenantId} timeZone={timeZone} enabled={setup.isFetched} />
-
       <section className={CARD} aria-label="Release and safeguards">
         <h2 className={H2}>Release And Safeguards</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Signing in to Xero, choosing an organisation and refreshing are refused by the server until all four are in place. Disconnecting is always available.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Signing in to Xero, choosing an organisation and refreshing are refused by the server until all five are in place. Disconnecting is always available.</p>
         {state ? (
           <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
             <div><dt className="text-xs text-muted-foreground">Release</dt><dd className="mt-1">{state.released ? <StatusBadge tone="ok">Released</StatusBadge> : <StatusBadge tone="paused">Not Released</StatusBadge>}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Safeguards In The Database</dt><dd className="mt-1">{state.controlsInstalled ? <StatusBadge tone="ok">Installed</StatusBadge> : <StatusBadge tone="paused">Not Installed</StatusBadge>}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Privacy Notice And Terms</dt><dd className="mt-1">{published ? <StatusBadge tone="ok">Published</StatusBadge> : <StatusBadge tone="paused">Draft For Review</StatusBadge>}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Verified Business, Owner And Organisation</dt><dd className="mt-1">{named ? <StatusBadge tone="ok">Matched</StatusBadge> : identity.saved ? <StatusBadge tone="paused">Not You Or Not This Business</StatusBadge> : <StatusBadge tone="paused">Not Saved</StatusBadge>}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Privacy Notice And Terms</dt><dd className="mt-1">{published ? <StatusBadge tone="ok">Published</StatusBadge> : <StatusBadge tone="paused">Awaiting Approval</StatusBadge>}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Your Acceptance</dt><dd className="mt-1">{state.policy.accepted ? <StatusBadge tone="ok">Recorded</StatusBadge> : <StatusBadge tone="pending">Not Recorded</StatusBadge>}</dd></div>
           </dl>
         ) : null}
@@ -177,11 +212,11 @@ function XeroSettings() {
         <h2 className={H2}>Privacy Notice And Terms</h2>
         {published ? null : (
           <p role="note" className="mt-3 rounded-md border border-warning-foreground/40 bg-warning-surface p-3 text-sm text-warning-foreground">
-            <span className="font-semibold">Draft For Review: Not In Force.</span> This wording has not been reviewed or approved, is not legal advice, and nobody can accept it yet. Items in square brackets are still to be confirmed.
+            <span className="font-semibold">Awaiting Approval: Not In Force.</span> This is the proposed final wording for the ongoing connection. It has not been approved or published, is not legal advice, and nobody can accept it yet. Accepting any other Xero notice in this app does not count as accepting this one.
           </p>
         )}
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer font-semibold text-foreground">{published ? "Read" : "Read The Draft"} (Version {XERO_POLICY.version})</summary>
+          <summary className="cursor-pointer font-semibold text-foreground">{published ? "Read" : "Read The Proposed Wording"} (Version {XERO_POLICY.version})</summary>
           <div className="mt-3 space-y-4">
             {XERO_POLICY.sections.map((section) => (
               <div key={section.heading}>
@@ -227,6 +262,8 @@ function XeroSettings() {
         </ol>
         <p className="mt-3 text-sm text-muted-foreground">The secret and tokens stay on the server. They are never shown here, sent to the browser or written to logs.</p>
       </section>
+
+      <XeroPilot tenantId={tenantId} timeZone={timeZone} enabled={setup.isFetched} />
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

@@ -39,6 +39,14 @@
 - [x] Pilot notice `pilot-2026-12-27` published for ERC only on Dan's instruction (27/12/2026); storage applied as 0125; acceptance recordable only by the server after its checks; no acceptance recorded, both switches off.
 - [ ] Waits on Dan: read and accept the pilot notice himself in the preview; hosting/Xero replies (new notice version if they change it); confirm callback and no other linked organisation in Xero; separate decision to set XERO_PILOT_RELEASE (docs/xero/pilot-activation.md).
 
+## Xero Full Integration, Ordinary Flow (Current Request)
+
+- [x] Ordinary flow tied on the server to the verified ERC business, named owner and Xero organisation (fail closed); unrelated organisations never unlinked; revoke only when nothing else is linked.
+- [x] Finance > Xero Reconciliation rebuilt: summary, ageing, customer balances and concentration, invoices with filters/search/detail, receipts and part-payments, exceptions; cash selection unchanged and never double-counted.
+- [x] Settings > Xero: eight setup steps, separate personal acceptance, pilot panel last. Final full-integration notice `2026-12-27-2` prepared, not published.
+- [x] Proposed, unapplied database change limiting direct reads of the Xero copy to the verified owner (docs/xero/proposed), with rollback and 81 private checks. See docs/xero/full-integration.md.
+- [ ] Waits on Dan: approve the notice wording; confirm ERC's assessment covers a stored copy; decide whether to wait for hosting/Xero replies; then separate instructions to publish the notice, apply the proposed change, accept, set `XERO_RELEASE`, connect and refresh.
+
 ## Emerald Rock Interior Artwork
 
 - [x] Exact supplied construction WebP in Home/My Day greeting only, identity- and palette-scoped; login, masthead and data panels unchanged.

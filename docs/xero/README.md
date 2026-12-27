@@ -7,7 +7,9 @@ Status: **code in preview; database controls applied to the shared database on 2
 setting was added, nothing was published, and no client or financial data was read. The connection remains switched
 off for everyone. This document does not claim compliance or Xero's approval.
 
-Related: `hosting-evidence.md`, `drafts/privacy-notice-and-terms.md`, `drafts/incident-procedure.md`,
+> **Full integration (27/12/2026, later):** the ordinary flow is now the complete ongoing read-only integration, tied to the verified ERC business, owner and organisation, with its own final notice awaiting approval; see [full-integration.md](full-integration.md). Still switched off; nothing published or applied.
+
+Related: `hosting-evidence.md`, `drafts/full-integration-notice-and-terms.md` (replaces the superseded `drafts/superseded/privacy-notice-and-terms-2026-12-27.md`), `drafts/incident-procedure.md`,
 `erc-read-only-pilot-preflight.md` (current preflight; Dan reports the provider enquiries sent, replies pending),
 `drizzle/migrations/0118_xero_compliance_controls.sql`, `rollback/xero_compliance_controls_rollback.sql`.
 

@@ -1,8 +1,12 @@
 # Xero connection rules
 
-- Gated steps (start, callback, choose, refresh) check `XERO_RELEASE` first, then `finance_admin`, then policy acceptance; disconnect is never gated, so a connection can always be removed.
+- Gated steps (start, callback, choose, refresh) check `XERO_RELEASE` first, then `finance_admin`, then the verified identity, then policy acceptance; disconnect is never gated, so a connection can always be removed.
 - Every call to Xero goes through `metered()` in `xero.server.ts`, so it is counted before it is sent; missing database controls refuse rather than run unmetered.
 - AI code never names Xero, cash or invoice sources (`riverSourceAllowed` in `domain/river/access.ts`), because Xero's terms forbid giving API data to models.
 - Audit lines carry codes and counts only; never log or store what Xero or the caller sent.
 - The restricted pilot lives only in `xero-pilot.*` and `xero/pilot.ts` (own switch, exact-id allowlist, own server-only tables); it stores no financial data and never touches the ordinary Xero tables, because preview and published share one backend.
 - The pilot has its own notice (`xero-pilot.policy.server.ts`, versions named `pilot-…`) and its own acceptance store; pilot code never reads `xero_gate` for acceptance or calls `record_xero_assent`, and ordinary code never names the pilot, so accepting one text can never unlock the other flow. Editing the published pilot wording un-publishes it until a new version row is added for the business and accepted again; acceptances are written only by the server through `record_xero_pilot_assent()`.
+- The ordinary flow is tied to one verified person, business and Xero organisation by `identity.ts`, the only ordinary file that reads those three server settings (named `XERO_PILOT_*_ID` for historical reasons); gated steps check release, then `finance_admin`, then identity, then acceptance, and a missing identifier closes the flow. It takes nothing else from the pilot.
+- Never unlink an organisation that was linked before the current sign-in, and revoke at Xero only when Xero's list shows no other organisation linked, because revoking ends every link that Xero user made.
+- Receivables, ageing, customer balances, receipts, exceptions and list filters are pure rules in `domain/xero-receivables.ts`; the `components/finance/xero/` sections only lay them out.
+- The ordinary notice (`policy.ts`) is accepted only when its status is `published`, it has no bracketed item and the database lists the same version and fingerprint; regenerate the review copy with `bun scripts/xero-policy.ts --write` after any wording change.

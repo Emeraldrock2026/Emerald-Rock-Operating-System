@@ -13,9 +13,9 @@ OK=0
 def passed(s):
  global OK
  OK+=1;print('PASS',s,flush=True)
-def readiness(released=False,controls=False,published=False,accepted=False):
- return {'ok':True,'setup':{'missing':[],'redirectUri':'http://localhost:8080/xero/callback','redirectProblem':None},'released':released,'controlsInstalled':controls,
-  'policy':{'version':'2026-12-27','status':'published' if published else 'draft','publishedInDatabase':published,'accepted':accepted}}
+def readiness(released=False,controls=False,published=False,accepted=False,identity=(True,True,True)):
+ return {'ok':True,'setup':{'missing':[],'redirectUri':'http://localhost:8080/xero/callback','redirectProblem':None},'released':released,'controlsInstalled':controls,'identity':{'saved':identity[0],'namedPerson':identity[1],'namedBusiness':identity[2]},
+  'policy':{'version':'2026-12-27-2','status':'published' if published else 'awaiting-approval','publishedInDatabase':published,'accepted':accepted}}
 # Server actions are addressed by an opaque id. The page's first call is always the readiness question; the callback's call
 # carries a code; any other id is the one action the scenario performs (named by the scenario).
 # The restricted pilot's own actions are recognised by address; here they are never answered, so its panel stays hidden.
@@ -50,21 +50,31 @@ async def main():
    box=page.get_by_role('region',name='Release and safeguards')
    await expect(box.get_by_text('Not Released',exact=True)).to_be_visible()
    await expect(box.get_by_text('Not Installed',exact=True)).to_be_visible()
-   await expect(box.get_by_text('Draft For Review',exact=True)).to_be_visible()
+   await expect(box.get_by_text('Awaiting Approval',exact=True)).to_be_visible()
+   await expect(box.get_by_text('Matched',exact=True)).to_be_visible()
    await expect(box.get_by_text('Not Recorded',exact=True)).to_be_visible()
    connect=page.get_by_role('button',name='Connect To Xero',exact=True)
    await expect(connect).to_be_disabled()
    await expect(page.get_by_text('Connecting is switched off because the connection has not been released for use')).to_be_visible()
-   passed('default: Not Released / Not Installed / Draft For Review shown and Connect To Xero is disabled')
+   passed('default: Not Released / Not Installed / Awaiting Approval shown and Connect To Xero is disabled')
+   steps=page.get_by_role('region',name='Setup steps')
+   await expect(steps.get_by_role('listitem')).to_have_count(8)
+   await expect(steps).to_contain_text('2 of 8 done.')
+   await expect(steps.get_by_role('listitem').filter(has_text='3. Safeguards In The Database')).to_contain_text('Next')
+   await expect(steps.get_by_role('listitem').filter(has_text='5. Your Own Acceptance Recorded')).to_contain_text('never recorded for you')
+   passed('setup steps: eight separate steps in order, the first unfinished one marked Next, acceptance shown as its own personal step')
    terms=page.get_by_role('region',name='Privacy notice and terms')
-   await expect(terms.get_by_role('note')).to_contain_text('Draft For Review: Not In Force.')
+   await expect(terms.get_by_role('note')).to_contain_text('Awaiting Approval: Not In Force.')
+   await expect(terms.get_by_role('note')).to_contain_text("Accepting any other Xero notice in this app does not count as accepting this one.")
    await expect(terms.get_by_role('checkbox')).to_have_count(0)
    await expect(page.get_by_role('button',name='Record My Acceptance')).to_have_count(0)
-   await terms.get_by_text('Read The Draft (Version 2026-12-27)').click()
+   await terms.get_by_text('Read The Proposed Wording (Version 2026-12-27-2)').click()
    await expect(terms.get_by_text('operated by EMERALD ROCK CONSULTANCY LIMITED',exact=False)).to_be_visible()
    await expect(terms.get_by_text('never given to River',exact=False)).to_be_visible()
-   await expect(terms.get_by_text('[Lawful basis, controller/processor allocation',exact=False)).to_be_visible()
-   passed('the draft wording is readable under a Not In Force banner, with no way to accept it')
+   await expect(terms.get_by_text('assessed and documented legitimate interests',exact=False)).to_be_visible()
+   await expect(terms.get_by_text('Information Commissioner',exact=False)).to_be_visible()
+   await expect(terms.get_by_text('[',exact=False)).to_have_count(0)
+   passed('the proposed wording is readable under a Not In Force banner, has no placeholder, and cannot be accepted')
    await no_overflow(page)
    assert [c[0] for c in calls]==['xeroSetupState','xeroPilotState'] and not outside,(calls,outside)
    passed('only the two readiness questions were asked of the server; nothing went to Xero; no sideways scroll')
@@ -103,6 +113,20 @@ async def main():
   except Exception:
    print(await page.locator('body').aria_snapshot());raise
   finally: await ctx.close()
+  # 3b. Verified identity: everything else ready, but the settings are missing, or name someone else: Connect stays off.
+  for label,ident,badge,reason in [('not saved',(False,False,False),'Not Saved','the verified business and Xero organisation are not saved on the server'),('another person',(True,False,True),'Not You Or Not This Business','the connection is limited to one named owner in one verified business')]:
+   ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':readiness(True,True,True,True,ident)})
+   try:
+    await page.goto(URL)
+    await expect(page.get_by_role('region',name='Release and safeguards').get_by_text(badge,exact=True)).to_be_visible()
+    await expect(page.get_by_role('button',name='Connect To Xero',exact=True)).to_be_disabled()
+    await expect(page.get_by_text('Connecting is switched off because '+reason)).to_be_visible()
+    body=await page.locator('body').inner_text()
+    assert not re.search(r'[0-9a-f]{8}-[0-9a-f]{4}-',body),'an identifier is on the page'
+    passed(f'verified identity {label}: shown as "{badge}", Connect To Xero stays off, and no identifier is on the page')
+   except Exception:
+    print(await page.locator('body').aria_snapshot());raise
+   finally: await ctx.close()
   # 4. Failed callback: the one-time code and state leave the address before the failure is shown.
   ctx,page,calls,outside=await page_for(browser,{'completeXero':{'ok':False,'code':'XERO_NOT_RELEASED'}})
   try:

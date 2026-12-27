@@ -72,4 +72,4 @@ Official contact and Megan Thorpe's nomination are resolved. Outstanding: escala
 - [Xero developer terms](https://developer.xero.com/xero-developer-platform-terms-conditions) — current page says last updated 4 December 2025; clauses 9 and 15.
 - [Xero security requirements](https://developer.xero.com/partner/security-requirements-for-developer-partners) — immediate possible-breach notification, secure hosting, operational access and website privacy policy.
 
-Related: `../hosting-evidence.md`, `privacy-notice-and-terms.md`. No provider response or Xero approval is represented by these public sources.
+Related: `../hosting-evidence.md`, `full-integration-notice-and-terms.md`. No provider response or Xero approval is represented by these public sources.
