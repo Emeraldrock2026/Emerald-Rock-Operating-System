@@ -157,3 +157,38 @@ Not run
 
 Token rotation: the reader takes a single token at start, so once restarted with the new one the old cannot be accepted. The container's
 start time (`docker inspect -f '{{.State.StartedAt}}' <container>`) being later than the rotation is non-secret evidence of that.
+
+## Hosted reader re-validation after rebuild (27/12/2026, reader built from a7f9262)
+
+Health (authenticated, trusted Let's Encrypt certificate for the exact name, valid to 27/03/2027): adapter `plansure-mpxj-adapter-1.0.1`,
+MPXJ 16.10.0, formats pp/mpp, 20 MiB, storesFiles false, isolation "platform". The Asta blocker above is cleared.
+
+| Where | What | Result |
+| --- | --- | --- |
+| Hosted | `PLANSURE_HOSTED=1 tests/run.py` straight at the reader (MPP layouts 9/12/14, units, elapsed, Asta, refusals, concurrency) | 61 passed, 0 failed; 5 host-only checks not run |
+| Hosted | App server client (`tests/format/plansure-hosted.ts`, Bun) incl. Asta, pinned-answer identity, PDF, release lock rule | 47 passed, 0 failed |
+| Hosted | Asta answer for SHA-256 `02d889fd…4ff0dde` compared with a fresh local read | byte-for-byte identical JSON: 8 read (2 summaries, 6 tasks), 3 links, 16 calendars; file holds 26 tasks, 2 milestones, 10 summaries, 18 links |
+| Hosted | Extra requests: no token, wrong token, other scheme, token in address, no/unknown format, GET/PUT, traversal path, password-protected, 21 MB declared and 21 MB chunked, browser preflight | all refused (401, 400, 404, 501, 422, 413); a small chunked MPP is read normally |
+| Local | `tests/run.py` with the pinned JRE and locked packages | 68 passed, 0 failed |
+| Local | `tests/format/plansure.ts` (engine, CSV, PDF), once with the local and once with the hosted Asta answer | 15 passed each |
+| Local | Rule tests / production build | 1,160 passed (104 files) / clean; browser bundle holds no reader address, setting name, token or `/v1/read` |
+| Local app server | Server functions: cross-site 403; same-site with no or forged sign-in "Unauthorized" | 8 of 8 refused |
+| Mocked browser | `tests/browser/plansure/check.py` at 1280 and 390 (stand-in reader answers) | 12 passed each |
+| Mocked browser | Integrity and XER release journeys at 1280 and 390 | 33 + 7 passed each |
+
+Still not run: a real signed-in person in the preview (membership, suspended business, project, module and mid-read access loss are
+covered only by rule tests with stand-ins); the Asta journey in a browser; workerd calling the reader; the published site; and the
+host-only checks (no temporary files, log content, outbound block, forced time limit).
+
+Observation, no change made: an unauthenticated PUT or OPTIONS gets the web server's generic 501 page rather than 401. It carries no
+data and touches no file.
+
+Host-only diagnostics (no secrets printed):
+
+```sh
+C=$(docker ps -q --filter ancestor=<reader image>)
+docker inspect -f '{{.State.StartedAt}} net={{.HostConfig.NetworkMode}} ro={{.HostConfig.ReadonlyRootfs}} caps={{.HostConfig.CapDrop}}' $C
+docker exec $C sh -c 'ls -A /tmp | wc -l'                       # expect 0 between reads
+docker exec $C sh -c 'cat /sys/class/net/*/operstate; ls /sys/class/net'   # expect lo only
+docker logs --since 1h $C 2>&1 | grep -vE '^\{"(request|service)": ' | head   # expect nothing: every line is a count/size/time/outcome record
+```
