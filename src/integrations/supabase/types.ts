@@ -4028,6 +4028,121 @@ export type Database = {
           },
         ]
       }
+      forum_replies: {
+        Row: {
+          author_name: string
+          author_user_id: string
+          body: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          tenant_id: string
+          topic_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_name: string
+          author_user_id: string
+          body: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          tenant_id: string
+          topic_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          author_name?: string
+          author_user_id?: string
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          tenant_id?: string
+          topic_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forum_replies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forum_replies_tenant_id_topic_id_fkey"
+            columns: ["tenant_id", "topic_id"]
+            isOneToOne: false
+            referencedRelation: "forum_topics"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      forum_topics: {
+        Row: {
+          author_name: string
+          author_user_id: string
+          body: string
+          category: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          last_activity_at: string
+          reply_count: number
+          search_text: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_name: string
+          author_user_id: string
+          body: string
+          category: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          last_activity_at?: string
+          reply_count?: number
+          search_text?: never
+          tenant_id: string
+          title: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          author_name?: string
+          author_user_id?: string
+          body?: string
+          category?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          last_activity_at?: string
+          reply_count?: number
+          search_text?: never
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forum_topics_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_document_assignments: {
         Row: {
           acknowledged_at: string | null
@@ -7866,6 +7981,130 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      space_events: {
+        Row: {
+          author_name: string
+          author_user_id: string
+          created_at: string
+          details: string
+          edited_at: string | null
+          ends_on: string | null
+          id: string
+          location: string
+          starts_on: string
+          tenant_id: string
+          time_note: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_name: string
+          author_user_id: string
+          created_at?: string
+          details?: string
+          edited_at?: string | null
+          ends_on?: string | null
+          id?: string
+          location?: string
+          starts_on: string
+          tenant_id: string
+          time_note?: string
+          title: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          author_name?: string
+          author_user_id?: string
+          created_at?: string
+          details?: string
+          edited_at?: string | null
+          ends_on?: string | null
+          id?: string
+          location?: string
+          starts_on?: string
+          tenant_id?: string
+          time_note?: string
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      space_posts: {
+        Row: {
+          author_name: string
+          author_user_id: string
+          body: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          kind: string
+          recognised_employee_id: string | null
+          recognised_name: string
+          tenant_id: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_name: string
+          author_user_id: string
+          body: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          kind: string
+          recognised_employee_id?: string | null
+          recognised_name?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          author_name?: string
+          author_user_id?: string
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          kind?: string
+          recognised_employee_id?: string | null
+          recognised_name?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_posts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "space_posts_tenant_id_recognised_employee_id_fkey"
+            columns: ["tenant_id", "recognised_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -11722,6 +11961,18 @@ export type Database = {
         Returns: boolean
       }
       signing_object_ok: { Args: { _name: string }; Returns: boolean }
+      space_can_publish: {
+        Args: { _kind: string; _tenant: string }
+        Returns: boolean
+      }
+      space_colleagues: {
+        Args: { _tenant: string }
+        Returns: {
+          full_name: string
+          id: string
+        }[]
+      }
+      space_founder: { Args: { _tenant: string }; Returns: boolean }
       start_employee_onboarding: {
         Args: {
           _employee: string
