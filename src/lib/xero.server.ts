@@ -147,9 +147,11 @@ export async function completeAuthorisation(admin: Admin, tenantId: string, user
     stored = true;
   } catch (e) {
     // Tokens Xero issued but this app did not keep are handed back, so nothing is left authorised without a record here.
-    if (issued && !stored) await revokeToken(fetcher, cfg, issued.refreshToken);
+    // The hand-back is counted like every other call but never held back, as with disconnect.
+    const back = metered(admin, tenantId, fetcher, { lease: null, enforce: false, cap: 2 });
+    if (issued && !stored) { try { await revokeToken(back.fetcher, cfg, issued.refreshToken); } catch { /* nothing more can be done here */ } }
     await noteRateLimit(admin, tenantId, e);
-    await audit(admin, tenantId, userId, "connect_complete", codeOf(e), m.used(), false);
+    await audit(admin, tenantId, userId, "connect_complete", codeOf(e), m.used() + back.used(), false);
     throw e;
   }
 }
@@ -207,7 +209,12 @@ export async function chooseOrganisation(admin: Admin, tenantId: string, xeroTen
     if (!chosen) throw new XeroError("XERO_ORGANISATION_NOT_AUTHORISED");
     const token = await accessToken(admin, tenantId, m.fetcher);
     const shared = await sharedConnectionIds(admin, tenantId);
-    for (const other of all) if (other !== chosen && !shared.has(other.connectionId)) await deleteConnection(m.fetcher, token, other.connectionId);
+    // Stops at the first organisation that could not be unlinked: the sign-in stays "pending" so the choice can be made
+    // again, and nothing is recorded as connected while an unchosen organisation is still authorised at Xero.
+    for (const other of all) {
+      if (other === chosen || shared.has(other.connectionId)) continue;
+      if (!(await deleteConnection(m.fetcher, token, other.connectionId, true))) throw new XeroError("XERO_UNLINK_FAILED");
+    }
     await audit(admin, tenantId, userId, "choose", "OK", m.used(), true);
     const done = await admin.from("xero_connections").update({ status: "connected", xero_tenant_id: chosen.xeroTenantId, xero_tenant_name: chosen.name, xero_connection_id: chosen.connectionId, candidates: [], selected_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq("tenant_id", tenantId).eq("status", "pending").select("tenant_id").maybeSingle();

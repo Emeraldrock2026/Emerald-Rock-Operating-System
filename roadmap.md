@@ -21,3 +21,12 @@
 - [x] Dan reports successful authenticated preview UAT and a detailed PDF; user-reported, not automated verification. UK date correction retained.
 - [x] Comparison presentation: labelled red changes/added/deleted, green unchanged, relationship-only changes explicit, print-legible PDF; mixed-status light/dark desktop/mobile checks and 1,180 tests passed.
 - [ ] Waits on Dan: explicit PlanSure release approval before `PLANSURE_NATIVE_RELEASE` or publication. No real client files until then.
+
+## Xero Compliance Remediation (Current Request)
+
+- [x] Default-off server release gate, acceptance check, request budget/lease/cooldown, metadata-only audit, safer disconnect, callback address cleaning, River/AI block (preview code only).
+- [x] Unapplied database proposal and rollback under docs/xero; 124 private database checks; drafts of the notice, terms and incident procedure; hosting evidence and provider questions.
+- [ ] Waits on Dan: approval of the database change and the disconnect deletion rule (docs/xero/README.md).
+- [ ] Waits on Dan: review of the draft notice/terms and incident procedure; contact email; UK GDPR steps; legal review.
+- [ ] Waits on the hosting provider and Xero: written answers in docs/xero/hosting-evidence.md; whether a Demo Company test is allowed.
+- [ ] Not to be done without separate approval: adding `XERO_RELEASE`, any real Xero sign-in, publication.

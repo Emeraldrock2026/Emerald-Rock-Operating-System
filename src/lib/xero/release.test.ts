@@ -39,6 +39,9 @@ describe("Xero release gate rule", () => {
     expect(d.includes("requireAssent")).toBe(false);
     expect(d.includes("await guard(")).toBe(true);
   });
+  it("the supervised test value is tied to the one preview address registered as the callback", () => {
+    expect(src("src/lib/xero.functions.ts")).toContain('preview = isPreviewHost(host) && !host.startsWith("live--") && host === new URL(process.env["XERO_REDIRECT_URI"] ?? "").hostname.toLowerCase();');
+  });
   it("asks Xero for the three read-only permissions and nothing else", () => {
     expect(XERO_SCOPES).toBe("offline_access accounting.invoices.read accounting.payments.read");
   });

@@ -22,9 +22,16 @@ export type XeroOutcome<T = object> = ({ ok: true } & T) | { ok: false; code: st
 type Caller = SupabaseClient<Database>;
 interface Gate { policyVersion: string | null; contentSha256: string | null; assented: boolean }
 
+/**
+ * For the supervised test value, the request must be to the one preview address registered as the Xero callback:
+ * a preview host, and exactly the host in XERO_REDIRECT_URI. No other preview-style address counts.
+ */
 function released(): boolean {
   let preview = false;
-  try { preview = isPreviewHost(new URL(getRequest().url).hostname); } catch { preview = false; }
+  try {
+    const host = new URL(getRequest().url).hostname.toLowerCase();
+    preview = isPreviewHost(host) && !host.startsWith("live--") && host === new URL(process.env["XERO_REDIRECT_URI"] ?? "").hostname.toLowerCase();
+  } catch { preview = false; }
   return xeroReleased(process.env["XERO_RELEASE"], preview);
 }
 function requireRelease(): void { if (!released()) throw new XeroError("XERO_NOT_RELEASED"); }

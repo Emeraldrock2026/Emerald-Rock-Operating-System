@@ -120,7 +120,7 @@ const USER = "u-owner";
 
 function fakeXero() {
   const calls: { method: string; url: string }[] = [];
-  const s = { refresh: "refresh-1", issued: 1, invoicesStatus: 200, failFromPage: 0, retryAfter: null as string | null, grant: "ok" as "ok" | "invalid_grant", open: [] as unknown[], paid: [] as unknown[], payments: [] as unknown[] };
+  const s = { refresh: "refresh-1", issued: 1, invoicesStatus: 200, deleteStatus: 204, failFromPage: 0, retryAfter: null as string | null, grant: "ok" as "ok" | "invalid_grant", open: [] as unknown[], paid: [] as unknown[], payments: [] as unknown[] };
   const access = () => jwt({ authentication_event_id: "evt-1", xero_userid: "xu-1", scope: ["offline_access", "accounting.invoices.read", "accounting.payments.read"], n: s.issued });
   const ok = (body: unknown, status = 200) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(body), headers: { get: (n: string) => (n.toLowerCase() === "retry-after" ? s.retryAfter : null) } });
   const fetcher: Fetch = async (url, init) => {
@@ -141,7 +141,7 @@ function fakeXero() {
       { id: CONN_B, authEventId: "evt-1", tenantId: ORG_B, tenantType: "ORGANISATION", tenantName: "Other Co" },
       { id: "33333333-3333-4333-8333-333333333333", authEventId: "evt-OLD", tenantId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", tenantType: "ORGANISATION", tenantName: "Earlier grant" },
     ]);
-    if (url.startsWith("https://api.xero.com/connections/")) return ok({}, 204);
+    if (url.startsWith("https://api.xero.com/connections/")) return ok({}, s.deleteStatus);
     if (u.pathname === "/api.xro/2.0/Invoices") {
       if (s.invoicesStatus !== 200) return ok({}, s.invoicesStatus);
       const all = u.searchParams.get("Statuses") === "PAID" ? s.paid : s.open;
@@ -428,6 +428,47 @@ describe("Xero request limits", () => {
   });
 });
 
+describe("Choosing an organisation", () => {
+  async function pending(db: ReturnType<typeof fakeDb>, x: ReturnType<typeof fakeXero>) {
+    const url = await startAuthorisation(db.admin, TENANT, USER);
+    await consumeState(db.admin, new URL(url).searchParams.get("state") ?? "", USER);
+    await completeAuthorisation(db.admin, TENANT, USER, "good-code", x.fetcher);
+  }
+  it("stops on 'too many requests' while unlinking the others: stays pending, honours Xero's wait, and can be done again later", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    await pending(db, x);
+    x.s.deleteStatus = 429; x.s.retryAfter = "90";
+    const sent = x.calls.length;
+    expect(await code(chooseOrganisation(db.admin, TENANT, ORG_A, x.fetcher, USER))).toBe("XERO_RATE_LIMIT");
+    expect(x.calls.length - sent).toBe(1);
+    expect(db.tables["xero_connections"]?.[0]).toMatchObject({ status: "pending", xero_tenant_id: null });
+    expect((db.tables["xero_connections"]?.[0]?.["candidates"] as unknown[]).length).toBe(2);
+    expect(Math.round((db.limits.blockedUntil - Date.now()) / 1000)).toBeGreaterThan(80);
+    expect(db.audit.at(-1)).toMatchObject({ action: "choose", outcome: "XERO_RATE_LIMIT", requests: 1 });
+    x.s.deleteStatus = 204;
+    expect(await code(chooseOrganisation(db.admin, TENANT, ORG_A, x.fetcher, USER))).toBe("XERO_COOLDOWN");
+    expect(x.calls.length - sent).toBe(1);
+    db.rest();
+    await chooseOrganisation(db.admin, TENANT, ORG_A, x.fetcher, USER);
+    expect(db.tables["xero_connections"]?.[0]).toMatchObject({ status: "connected", xero_tenant_id: ORG_A });
+  });
+  it("is not recorded as connected when the budget runs out or Xero fails to unlink the others", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    await pending(db, x);
+    db.limits.budget = db.limits.used;
+    const sent = x.calls.length;
+    expect(await code(chooseOrganisation(db.admin, TENANT, ORG_A, x.fetcher, USER))).toBe("XERO_DAILY_BUDGET");
+    expect(x.calls.length).toBe(sent);
+    db.limits.budget = 800; x.s.deleteStatus = 500;
+    expect(await code(chooseOrganisation(db.admin, TENANT, ORG_A, x.fetcher, USER))).toBe("XERO_UNLINK_FAILED");
+    expect(db.tables["xero_connections"]?.[0]?.["status"]).toBe("pending");
+    x.s.deleteStatus = 404;
+    await chooseOrganisation(db.admin, TENANT, ORG_A, x.fetcher, USER);
+    expect(db.tables["xero_connections"]?.[0]?.["status"]).toBe("connected");
+    expect(await disconnect(db.admin, TENANT, x.fetcher, USER)).toEqual({ confirmedByXero: true });
+  });
+});
+
 describe("Xero disconnect", () => {
   it("revokes at Xero even when no access token can be obtained, and removes chosen cash balances with the copy", async () => {
     const db = fakeDb(); const x = fakeXero();
@@ -457,6 +498,8 @@ describe("Xero disconnect", () => {
     db.limits.budget = db.limits.used + 1;
     expect(await code(completeAuthorisation(db.admin, TENANT, USER, "good-code", x.fetcher))).toBe("XERO_DAILY_BUDGET");
     expect(x.calls.map((k) => k.url)).toEqual(["https://identity.xero.com/connect/token", "https://identity.xero.com/connect/revocation"]);
+    expect(db.limits.used).toBe(db.limits.budget + 1);
+    expect(db.audit.at(-1)).toMatchObject({ action: "connect_complete", outcome: "XERO_DAILY_BUDGET", requests: 2 });
     expect([db.tables["xero_connections"], db.tables["xero_tokens"]].map((r) => r?.length)).toEqual([0, 0]);
   });
 });

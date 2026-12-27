@@ -216,13 +216,19 @@ export async function listConnections(fetcher: Fetch, accessToken: string): Prom
   try { return JSON.parse(await res.text()) as unknown; } catch { throw new XeroError("XERO_READ_FAILED", "unreadable response"); }
 }
 
-/** Removes one organisation's link to this app at Xero. true = removed or already gone. */
-export async function deleteConnection(fetcher: Fetch, accessToken: string, connectionId: string): Promise<boolean> {
+/**
+ * Removes one organisation's link to this app at Xero. true = removed or already gone. With `strict`, a refusal by this
+ * app's own request limits and a "too many requests" answer from Xero are thrown rather than reported as false, so the
+ * caller stops and Xero's wait is honoured; without it (disconnect) every failure is simply "not confirmed".
+ */
+export async function deleteConnection(fetcher: Fetch, accessToken: string, connectionId: string, strict = false): Promise<boolean> {
   if (!/^[0-9a-f-]{36}$/i.test(connectionId)) return false;
+  let res: Awaited<ReturnType<Fetch>>;
   try {
-    const res = await fetcher(`${XERO_CONNECTIONS_URL}/${connectionId}`, { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` } });
-    return res.ok || res.status === 404;
-  } catch { return false; }
+    res = await fetcher(`${XERO_CONNECTIONS_URL}/${connectionId}`, { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` } });
+  } catch (e) { if (strict && e instanceof XeroError) throw e; return false; }
+  if (strict && res.status === 429) { const e = new XeroError("XERO_RATE_LIMIT"); e.retryAfter = retryAfterSeconds(res); throw e; }
+  return res.ok || res.status === 404;
 }
 
 /* ---------- Refresh rotation ---------- */

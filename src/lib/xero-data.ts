@@ -77,6 +77,7 @@ const XERO_PROBLEM: Record<string, string> = {
   XERO_TOO_MANY: "There are more records in Xero than one refresh can read, so nothing was replaced.",
   XERO_SYNC_SUPERSEDED: "The connection changed while refreshing, so nothing was replaced.",
   XERO_BUSY: "Another refresh is using the connection. Try again in a moment.",
+  XERO_UNLINK_FAILED: "Xero didn't confirm that the other organisations were unlinked, so nothing was connected. Choose the organisation again in a few minutes.",
   XERO_NOT_RELEASED: "The Xero connection has not been released for use yet, so nothing was sent to Xero.",
   XERO_CONTROLS_MISSING: "The safeguards the Xero connection relies on are not in place yet, so nothing was sent to Xero.",
   XERO_POLICY_DRAFT: "The privacy notice and terms are still a draft, so they can't be accepted yet.",

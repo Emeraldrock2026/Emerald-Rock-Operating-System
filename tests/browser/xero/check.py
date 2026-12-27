@@ -15,18 +15,19 @@ def passed(s):
 def readiness(released=False,controls=False,published=False,accepted=False):
  return {'ok':True,'setup':{'missing':[],'redirectUri':'http://localhost:8080/xero/callback','redirectProblem':None},'released':released,'controlsInstalled':controls,
   'policy':{'version':'2026-12-27','status':'published' if published else 'draft','publishedInDatabase':published,'accepted':accepted}}
-def fn_name(url):
- tail=url.split('/_serverFn/')[1].split('?')[0]
- try: raw=base64.urlsafe_b64decode(tail+'='*(-len(tail)%4)).decode('utf-8','ignore')
- except Exception: raw=tail
- m=re.search(r'(xeroSetupState|acceptXeroPolicy|startXero|completeXero|chooseXeroOrganisation|disconnectXero|refreshXero)',raw+tail)
- return m.group(1) if m else 'other'
-async def page_for(browser,answers,role='owner_admin'):
+# Server actions are addressed by an opaque id. The page's first call is always the readiness question; the callback's call
+# carries a code; any other id is the one action the scenario performs (named by the scenario).
+def fn_name(url,body,first,action):
+ ident=url.split('/_serverFn/')[1].split('?')[0]
+ if '"code"' in body: return 'completeXero'
+ if first.setdefault('id',ident)==ident: return 'xeroSetupState'
+ return action or 'other'
+async def page_for(browser,answers,role='owner_admin',action=None):
  ctx=await isolated_context(browser,viewport={'width':W,'height':1800});page=await ctx.new_page()
- w=Strict(role=role);calls=[];outside=[]
+ w=Strict(role=role);calls=[];outside=[];first={}
  await page.route('**/*',w.handle)
  async def server(route):
-  name=fn_name(route.request.url);calls.append((name,route.request.post_data or ''))
+  body=route.request.post_data or '';name=fn_name(route.request.url,body,first,action);calls.append((name,body))
   if name not in answers: return await route.abort()
   await route.fulfill(status=200,content_type='application/json',body=json.dumps({'result':answers[name],'error':None,'context':{}}))
  await page.route('**/_serverFn/**',server)
@@ -68,7 +69,7 @@ async def main():
    print(await page.locator('body').aria_snapshot());raise
   finally: await ctx.close()
   # 2. Everything shown as ready, but the server still refuses: the page must not go to Xero.
-  ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':readiness(True,True,True,True),'startXero':{'ok':False,'code':'XERO_NOT_RELEASED'}})
+  ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':readiness(True,True,True,True),'startXero':{'ok':False,'code':'XERO_NOT_RELEASED'}},action='startXero')
   try:
    await page.goto(URL)
    connect=page.get_by_role('button',name='Connect To Xero',exact=True)
@@ -82,7 +83,7 @@ async def main():
   finally: await ctx.close()
   # 3. Published wording, not yet accepted: acceptance needs the tick, then one server call.
   state={'accepted':False}
-  ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':readiness(True,True,True,False),'acceptXeroPolicy':{'ok':True}})
+  ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':readiness(True,True,True,False),'acceptXeroPolicy':{'ok':True}},action='acceptXeroPolicy')
   try:
    await page.goto(URL)
    terms=page.get_by_role('region',name='Privacy notice and terms')
@@ -127,7 +128,7 @@ async def main():
    await page.goto(URL)
    await expect(page.get_by_text('The Xero Connection Is For Owner/Admins')).to_be_visible()
    await expect(page.get_by_role('button',name='Connect To Xero')).to_have_count(0)
-   assert not [c for c in calls if c[0]!='other'],calls
+   assert not calls,calls
    passed('Resource Manager: refused on the page, no Xero server call made')
   except Exception:
    print(await page.locator('body').aria_snapshot());raise

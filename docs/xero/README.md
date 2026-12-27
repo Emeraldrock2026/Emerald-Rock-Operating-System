@@ -1,0 +1,70 @@
+# Xero Connection: Compliance Remediation (27/12/2026)
+
+Status: **built in preview code and a private throwaway database only.** Nothing was applied to the live database, no
+call was made to Xero, no release setting was added, nothing was published, and no client or financial data was read.
+The connection remains switched off for everyone. This document does not claim compliance or Xero's approval.
+
+Related: `hosting-evidence.md`, `drafts/privacy-notice-and-terms.md`, `drafts/incident-procedure.md`,
+`proposed/xero_compliance_controls.sql`, `rollback/xero_compliance_controls_rollback.sql`.
+
+## What Changed In Code
+
+| Area | Change |
+|---|---|
+| Release gate | Server setting `XERO_RELEASE`. Absent, blank or anything else = off. `preview-uat` opens only the one preview address registered as the Xero callback; `approved` opens every address. Checked first in the four server functions and again on the first line of each server step, before the database or Xero is touched. Disconnect never asks. |
+| Acceptance | Each gated function then requires an active Owner/Admin with Commercial on, and that person's acceptance of the current published notice for that business (database function `xero_gate`). The notice is a draft, so the server refuses to record acceptance at all. |
+| Request limits | Every call to Xero is reserved in the database before it is sent: budget 800 in 24 hours (never above 1,000), one refresh at a time (3-minute lease), 5-minute cooldown after success, 1 minute after failure, at most 50 calls per refresh, 250 ms between calls. A "too many requests" answer stops the step and nothing more is sent until Xero's Retry-After has passed (15 minutes if none given; 1 minute to 1 day). |
+| Audit | One line per step: business, person, step, outcome code, call count. No free-text column. Append-only. |
+| Disconnect | Always available. Removing the connection and revoking the token at Xero are tried independently, so revocation is still attempted when no access token can be obtained. Tokens Xero issues during a sign-in that cannot be recorded are handed back. |
+| Callback | The one-time code and state are removed from the address and history as the page starts, before any result is shown; the page sends no referrer. |
+| AI | River's server code can read only from a short list of named tables and functions; Xero, cash, invoice and finance sources are refused by name. River's instructions and its "never given" list name Xero. |
+| Choosing an organisation | Stops at the first organisation Xero does not unlink (including a rate limit or this app's own limits): the sign-in stays pending and is never recorded as connected with another organisation still authorised. |
+| Old schema | With the proposed controls absent (as in the live database today), every gated step returns "controls missing" and nothing is sent; disconnect behaves exactly as before. |
+| Scopes | Unchanged: `offline_access accounting.invoices.read accounting.payments.read` (confirmed on Xero's scopes page, read 27/12/2026). No write call exists in the app. |
+
+## Approval Requested: Database Change (Not Applied)
+
+Exact SQL: `proposed/xero_compliance_controls.sql` (apply byte for byte through the migration tool, as one transaction).
+
+- **Adds** five tables (`xero_policy_versions`, `xero_assents`, `xero_audit_events`, `xero_limits`, `xero_request_usage`) and nine functions. All new tables have row security; only Owner/Admins with Commercial on can read acceptances, audit lines and usage for their own business; nobody signed in can write to any of them directly.
+- **Changes nothing existing**: no existing table, row, function, policy or grant is altered, and applying it deletes nothing.
+- **Effect on applying**: none visible. The gate stays off, no policy version exists, so every Xero step is still refused.
+- **The one deleting function**, `xero_disconnect_purge`, runs only when an Owner/Admin disconnects. See below.
+- **Prerequisites**: migrations 0059, 0061, 0062, 0075, 0076 (present: live history is 118 of 118).
+- **Rollback**: `rollback/xero_compliance_controls_rollback.sql` drops the nine functions and five tables, losing recorded acceptances, audit lines and counters (export first if needed). The app then refuses every gated step again.
+- **Tests**: `tests/db/local/xero_controls.py`, 124 checks on a private local database, including apply, rollback and re-apply.
+
+## Approval Requested: Disconnect Deletion Rule
+
+Recommended, and built only inside the proposed function (the live disconnect is unchanged until the change is approved):
+
+- **Purged for that business:** the copy of Xero invoices and payments, Xero balances chosen for the cash forecast (including ones already removed from it), Xero contact links, tokens, pending sign-ins, the connection record; Xero identifiers on any export record are blanked.
+- **Kept:** every invoice, receipt, draft, cash balance and outflow recorded in the OS; the audit trail; acceptances; the request counters (so reconnecting cannot reset the daily budget).
+- **Effect on the cash forecast:** none on the totals. Today, after a disconnect, chosen Xero balances already stop counting and are listed as "disconnected"; with the purge they no longer appear at all. The test compares the forecast before and after: the Xero item goes and every OS-recorded figure is identical.
+- **Not reversible:** the purged copy cannot be restored except by reconnecting and refreshing; the choice of which balances to follow would need to be made again.
+- **Live impact now:** nil. The live tables it touches are all empty.
+
+## Other Approvals Needed Before Any Real Connection
+
+1. The two approvals above (database change; deletion rule).
+2. The privacy notice and terms: Dan's review, the unresolved items, legal review, then publishing a version.
+3. The incident procedure: contact email, deputy, UK GDPR steps.
+4. Hosting: written answers to the provider questions in `hosting-evidence.md`, and Xero's view on the shared-host condition.
+5. Adding `XERO_RELEASE` (a separate, explicit step; `preview-uat` first).
+6. Publication (the published site receives secret changes only at a publish).
+
+## Test Plan Without Risk To The Production Organisation
+
+The single-organisation plan allows one connection, so the production organisation must not be the first thing connected.
+
+1. **Now, no Xero at all (done):** unit tests with a scripted stand-in for Xero, database checks on a private database, browser checks with stand-in server answers.
+2. **Ask Xero first:** whether the Demo Company (or a trial organisation) may be connected under this app, and whether connecting it uses the plan's one connection. Do not assume.
+3. **If Xero confirms, supervised preview test:** apply the database change (approved), publish a policy version (approved), set `XERO_RELEASE=preview-uat`, connect the Demo Company only, from the preview address in its own browser tab. Check: consent screen shows only the three read-only permissions; organisation choice; one refresh; audit lines; request counter; cooldown; disconnect confirmed by Xero and "Connected apps" in Xero empty afterwards; purge left nothing.
+4. **Remove `XERO_RELEASE`** after the test. Review results before any decision about the real organisation.
+5. **If Xero does not allow a test organisation:** stop; the remaining option is a second developer app for testing, which also needs Xero's agreement.
+
+## Verified, And Not
+
+Verified with made-up data only: see the results in the commit message and the final report. **Not performed:** any call to
+Xero, any real sign-in, the signed-in preview, the published site, the live database with the proposal applied, pacing
+against real response times, and Xero's or the hosting provider's confirmation of anything.

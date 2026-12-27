@@ -564,3 +564,14 @@ River has its own menu item and page (`/t/<business>/river`). Two auth-protected
 ## Leave Policy And Owner-Only River (Prepared, Not Activated)
 
 See docs/leave/half-days-migration.md and docs/river/activation.md. Shared schema remains unchanged. Leave uses effective pattern-hour rules, separate imported dated closure coverage, per-person locking and additive AM/PM fields; policy/overrides affect only new-period suggestions. UI falls back to honest full-day old-schema behaviour. River uses protected verified owner UUID + active membership, function-write scoped grants/settings, owner-only minimised control audit, server revalidation and no production call controls until actual usage/ceiling verification. Missing capability denies all River access; no owner is inferred. Permissions for existing HR, projects and commercial data remain unchanged. Private local SQL/RLS tests replay existing migrations against synthetic auth/storage and never use shared credentials.
+
+
+### Xero connection safeguards (27/12/2026, preview code; database part proposed, not applied)
+
+- Release gate: `XERO_RELEASE` (`preview-uat` = only the preview address in `XERO_REDIRECT_URI`, `approved` = everywhere, anything else = off) is checked first in `startXero`, `completeXero`, `chooseXeroOrganisation` and `refreshXero`, and again on the first line of each step in `xero.server.ts`. `disconnectXero` is never gated.
+- Then `finance_admin()` as the signed-in person, then `xero_gate()` (current published policy version and this person's acceptance for this business). The policy text is `src/lib/xero/policy.ts`; while its status is `draft` no acceptance can be recorded.
+- Every call to Xero goes through `metered()`, which reserves it with `xero_requests_reserve()` first; refresh holds a lease from `xero_refresh_begin()`/`xero_refresh_end()`. If these functions are absent the step is refused (`XERO_CONTROLS_MISSING`).
+- `xero_audit_events` holds business, person, step, outcome code and call count only, append-only.
+- Disconnect calls `xero_disconnect_purge()` when present (removes every Xero-derived copy for that business, keeps OS records, audit, acceptances and counters); otherwise it removes what it always has.
+- River reads only sources named in `RIVER_READABLE_TABLES` / `RIVER_CALLABLE_FUNCTIONS`; `AI_FORBIDDEN_SOURCE` refuses Xero, cash, invoice and finance sources.
+- Proposal, rollback, drafts and evidence: `docs/xero/`. Private checks: `tests/db/local/xero_controls.py`.
