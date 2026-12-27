@@ -9,6 +9,8 @@ import {
 } from "./xero-pilot.policy.server";
 
 const src = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+/** The pilot notice storage, applied to live on 27/12/2026 exactly as tested. */
+const PILOT_POLICY_SQL = "drizzle/migrations/0125_xero_pilot_policy.sql";
 const DAN = "11111111-1111-4111-8111-111111111111", ERC = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ORG = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const CALLBACK = "https://id-preview--33227cd4-f4b1-569a-b159-ba78dade449c.lovable.app/xero/callback";
 const env = (over: Record<string, string | undefined> = {}) => ({ XERO_PILOT_USER_ID: DAN, XERO_PILOT_BUSINESS_ID: ERC, XERO_PILOT_ORGANISATION_ID: ORG, XERO_REDIRECT_URI: CALLBACK, XERO_CLIENT_ID: "id", XERO_CLIENT_SECRET: "s", XERO_TOKEN_KEY: "k".repeat(40), ...over });
@@ -72,15 +74,21 @@ describe("pilot notice: kept apart from the ordinary connection's notice", () =>
 });
 
 describe("pilot notice: refused unless published for this business in this wording, and personally accepted", () => {
-  it("today's wording is a draft with open items, so nothing can be accepted or used", async () => {
+  it("the wording is final (no placeholders), and a draft or a text with placeholders is always refused", async () => {
     const sha = await xeroPilotPolicySha256();
-    expect(XERO_PILOT_POLICY.status).toBe("draft");
-    expect(xeroPilotPolicyOpenItems().length).toBeGreaterThan(0);
+    expect(XERO_PILOT_POLICY.status).toBe("published");
+    expect(xeroPilotPolicyOpenItems()).toEqual([]);
+    expect(XERO_PILOT_POLICY.sections.flatMap((x) => [x.heading, ...x.paragraphs]).join("\n")).not.toMatch(/[\[\]]/);
+    // Published in the code is not enough: with no store, or no matching row for the business, it is refused.
     expect(pilotAssentProblem(XERO_PILOT_POLICY, sha, null)).toBe("XERO_PILOT_POLICY_STORE_MISSING");
-    // Even with a matching row and a recorded acceptance in the store, a draft is refused.
-    expect(pilotAssentProblem(XERO_PILOT_POLICY, sha, await gateFor(XERO_PILOT_POLICY))).toBe("XERO_PILOT_POLICY_DRAFT");
-    // Marking it published while items in square brackets remain is refused too.
-    const rushed: XeroPilotPolicy = { ...XERO_PILOT_POLICY, status: "published" };
+    expect(pilotAssentProblem(XERO_PILOT_POLICY, sha, await gateFor(XERO_PILOT_POLICY, { policyVersion: null, contentSha256: null, assented: false, assentedAt: null }))).toBe("XERO_PILOT_POLICY_UNPUBLISHED");
+    // Registered for the business but not accepted by this person: still refused. Publishing accepts for nobody.
+    expect(pilotAssentProblem(XERO_PILOT_POLICY, sha, await gateFor(XERO_PILOT_POLICY, { assented: false, assentedAt: null }))).toBe("XERO_PILOT_ASSENT_REQUIRED");
+    // A draft is refused even with a matching row and a recorded acceptance in the store.
+    const draft: XeroPilotPolicy = { ...XERO_PILOT_POLICY, status: "draft" };
+    expect(pilotAssentProblem(draft, await xeroPilotPolicySha256(draft), await gateFor(draft))).toBe("XERO_PILOT_POLICY_DRAFT");
+    // So is "published" wording that still has an item in square brackets.
+    const rushed: XeroPilotPolicy = { ...live, sections: [{ heading: "1. Fixture", paragraphs: ["Retention: [to be confirmed]."] }] };
     expect(pilotAssentProblem(rushed, await xeroPilotPolicySha256(rushed), await gateFor(rushed))).toBe("XERO_PILOT_POLICY_DRAFT");
   });
   it("checks the store, the version and the exact wording before acceptance counts", async () => {
@@ -124,11 +132,17 @@ describe("pilot notice: who may accept, where, and never automatically", () => {
   it("the server records acceptance only after every check, for the wording the person was shown, with an explicit confirmation", () => {
     const fns = src("src/lib/xero-pilot.functions.ts");
     const from = fns.indexOf("export const acceptXeroPilotPolicy ="), b = fns.slice(from, fns.indexOf("\nexport const ", from + 10));
-    const order = ["pilotAcceptRefusal(", "await guard(context.supabase, data.tenantId);", "pilotPublicationProblem(XERO_PILOT_POLICY, sha,", 'throw new XeroError("XERO_PILOT_POLICY_CHANGED")', 'rpc("record_xero_pilot_assent"'].map((x) => b.indexOf(x));
+    const order = ["pilotAcceptRefusal(", "await guard(context.supabase, data.tenantId);", "pilotPublicationProblem(XERO_PILOT_POLICY, sha,", 'throw new XeroError("XERO_PILOT_POLICY_CHANGED")', "await admin()", 'rpc("record_xero_pilot_assent"'].map((x) => b.indexOf(x));
     expect(order.every((n) => n > 0)).toBe(true);
     expect([...order].sort((a, c) => a - c)).toEqual(order);
     expect(fns).toContain("confirm: z.literal(true)");
-    expect(b).not.toContain("await admin()"); // recorded as the signed-in person, never with the privileged client
+    // Recorded by the server for the signed-in person and nobody else; a browser cannot call the database function itself.
+    expect(b).toContain('rpc("record_xero_pilot_assent", { _tenant: data.tenantId, _user: context.userId, _version: XERO_PILOT_POLICY.version, _content_sha256: sha })');
+    expect(b.match(/await admin\(\)/g)).toHaveLength(1);
+    const sql = src(PILOT_POLICY_SQL);
+    expect(sql).toContain("revoke execute on function public.record_xero_pilot_assent(uuid, uuid, text, text) from public, anon, authenticated;");
+    expect(sql).toContain("grant execute on function public.record_xero_pilot_assent(uuid, uuid, text, text) to service_role;");
+    expect(sql).not.toMatch(/grant execute on function public\.record_xero_pilot_assent[^;]*authenticated/);
     // Nothing else in the pilot records an acceptance: not the status call, connect, the callback or a read.
     expect(fns.match(/record_xero_pilot_assent/g)).toHaveLength(1);
     expect(src("src/lib/xero-pilot.server.ts")).not.toMatch(/assent/i);
@@ -173,13 +187,15 @@ describe("pilot notice: the wording says only what the code does and claims noth
   it("matches the review copy in the docs", async () => {
     const doc = src("docs/xero/drafts/pilot-notice-and-terms.md");
     expect(doc).toContain(await xeroPilotPolicySha256());
-    expect(doc).toContain("DRAFT FOR DAN'S REVIEW - NOT IN FORCE");
+    expect(doc).toContain("PUBLISHED FOR EMERALD ROCK CONSULTANCY ONLY, ON DAN'S INSTRUCTION");
+    expect(doc).toContain("records no independent legal review");
+    expect(doc).not.toContain("DRAFT FOR DAN'S REVIEW");
     expect(doc).toContain(XERO_PILOT_POLICY.sections.map((s) => `## ${s.heading}\n\n${s.paragraphs.join("\n\n")}`).join("\n\n"));
   });
   it("quotes the figures the code uses", () => {
     const server = src("src/lib/xero-pilot.server.ts");
     expect([src("src/lib/domain/xero-sync.ts").includes("XERO_PAID_WINDOW_DAYS = 400"), text.includes("modified-since cutoff of 400 days")]).toEqual([true, true]);
-    expect([src("src/lib/xero/oauth.ts").includes("STATE_MINUTES = 10"), text.includes("A state lasts ten minutes")]).toEqual([true, true]);
+    expect([src("src/lib/xero/oauth.ts").includes("STATE_MINUTES = 10"), text.includes("A sign-in state lasts ten minutes")]).toEqual([true, true]);
     expect([src("drizzle/migrations/0118_xero_compliance_controls.sql").includes("when 'ok' then interval '5 minutes'"), text.includes("waits five minutes")]).toEqual([true, true]);
     expect([src("drizzle/migrations/0118_xero_compliance_controls.sql").includes("u.hour < now() - interval '72 hours'"), text.includes("older than 72 hours")]).toEqual([true, true]);
     expect([src("drizzle/migrations/0124_xero_pilot_store.sql").includes("create unique index xero_pilot_connections_single"), text.includes("at most one such record")]).toEqual([true, true]);
@@ -190,11 +206,36 @@ describe("pilot notice: the wording says only what the code does and claims noth
     expect(text).toContain("accounting.invoices.read and accounting.payments.read");
     expect(text).toContain("no scheduled or background reading");
   });
-  it("keeps lawful basis, retention, hosting and build-tool access open, and claims no compliance", () => {
-    for (const phrase of ["Lawful basis: not yet determined", "not approved", "Retention periods", "are not decided", "backup retention is unverified", "whether any processing takes place outside the UK", "replies are pending", "The tooling used to build this app has platform-level access", "not an assurance about unverified provider or build-tooling access", "Scope to be confirmed by Dan"]) expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
-    expect(text).not.toMatch(/\b(UK GDPR compliant|GDPR[- ]compliant|fully compliant|is compliant|complies with|we rely on legitimate interests|our lawful basis is|ISO ?27001|SOC ?2|guarantee[sd]? that)\b/i);
+  it("states ERC's own basis, rights, the known hosting facts and the restriction, and certifies nothing", () => {
+    for (const phrase of [
+      "it has assessed and documented legitimate interests as its lawful basis for this internal reconciliation",
+      "That assessment is ERC's own record and is held by ERC",
+      "it is not legal advice and it does not record an independent legal review",
+      "can object to this processing at any time",
+      "Information Commissioner's Office: ico.org.uk, helpline 0303 123 1113",
+      "dan@emeraldrockgroup.com",
+      "eu-central-1 region, which is in the European Union and outside the UK",
+      "Recipients: Xero, which handles the sign-in and supplies the records, and Lovable, the hosting provider",
+      "ERC has not verified that",
+      "Not known to ERC when this version was published",
+      "no reply had been received",
+      "real sign-in to Xero stays switched off pending that evidence",
+      "the pilot cannot be used until you have read and accepted the new version",
+      "the pilot was switched off, no sign-in to Xero was possible and nothing had been read from Xero",
+      "Publishing this notice, and accepting it, do not switch the pilot on",
+      "The tooling used to build this app has platform-level access to the database and to server settings",
+      "not an assurance about provider or build-tooling access",
+      "kept until you press Disconnect Pilot",
+      "no end date has been set for them",
+      "has not been formally adopted",
+    ]) expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
+    expect(text).not.toMatch(/\b(UK GDPR compliant|GDPR[- ]compliant|fully compliant|is compliant|complies with|we rely on legitimate interests|ISO ?27001|SOC ?2|guarantee[sd]? that|legally reviewed|reviewed by (a )?(solicitor|lawyer)|approved by (a )?(solicitor|lawyer|the ICO))\b/i);
     expect(text).not.toMatch(/not shared with any (other )?third party/i);
+    expect(text).not.toMatch(/to be confirmed|TBC|TODO|placeholder/i);
     expect([...text.matchAll(/[\w.+-]+@emeraldrockgroup\.com/g)].every((m) => m[0] === "dan@emeraldrockgroup.com")).toBe(true);
+    // The hosting facts quoted are the ones on file, no more.
+    const evidence = src("docs/xero/hosting-evidence.md");
+    for (const fact of ["eu-central-1", "roughly 14 days", "one instance serves both preview and the published app"]) expect([fact, evidence.includes(fact)]).toEqual([fact, true]);
   });
   it("does not describe the ordinary connection's stored copies, cash forecast or purge as the pilot's", () => {
     expect(text).not.toMatch(/switches to a new complete copy|13-week cash forecast|disconnect purge rule|imported Xero invoice\/payment copies/);
@@ -202,8 +243,8 @@ describe("pilot notice: the wording says only what the code does and claims noth
   });
 });
 
-describe("pilot notice: proposed storage is separate, additive and not applied", () => {
-  const sql = src("docs/xero/proposed/xero_pilot_policy.sql");
+describe("pilot notice: its storage is separate and additive, and publication is not part of it", () => {
+  const sql = src(PILOT_POLICY_SQL);
   const code = sql.replace(/^\s*--.*$/gm, "");
   it("creates only its own tables and functions and never touches the ordinary ones", () => {
     expect(sql.startsWith("-- PROPOSED, NOT APPLIED.")).toBe(true);
@@ -213,11 +254,13 @@ describe("pilot notice: proposed storage is separate, additive and not applied",
     expect(/\b(drop|alter (table|function) public\.(?!xero_pilot_)|create or replace|insert into public\.(?!xero_pilot_assents)|create policy)\b/i.test(code)).toBe(false);
     expect(code).toContain("check (version ~ '^pilot-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]{1,2})?$')");
     expect(code).toContain("where x.tenant_id = _tenant");
-    expect(code).toContain("revoke all on public.xero_pilot_policy_versions, public.xero_pilot_assents from public, anon, authenticated;");
+    expect(code).toContain("revoke all on public.xero_pilot_policy_versions, public.xero_pilot_assents from public, anon, authenticated, service_role;");
+    expect(code).toContain("grant select on public.xero_pilot_assents to service_role;");
   });
-  it("is outside migration history, has an undo file, and nothing is published", () => {
+  it("has an undo file, and no migration publishes a version or records an acceptance", () => {
     for (const f of ["drizzle/migrations/0124_xero_pilot_store.sql"]) expect(src(f)).not.toMatch(/xero_pilot_policy|xero_pilot_assents/);
-    expect(src("src/integrations/supabase/types.ts")).not.toMatch(/xero_pilot_policy|xero_pilot_assents/);
+    // Publication is one row for one business, added on Dan's instruction as data; it is never replayed onto another database.
+    expect(sql).not.toMatch(/pilot-20[0-9]{2}-|[0-9a-f]{64}/);
     const undo = src("docs/xero/rollback/xero_pilot_policy_rollback.sql");
     for (const name of ["record_xero_pilot_assent", "xero_pilot_policy_gate", "xero_pilot_assents", "xero_pilot_policy_versions", "xero_pilot_policy_version_guard"]) expect([name, undo.includes(name)]).toEqual([name, true]);
     expect(code).not.toMatch(/insert into public\.xero_pilot_policy_versions/);

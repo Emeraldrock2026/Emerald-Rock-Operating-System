@@ -1,6 +1,11 @@
 # Legitimate Interests Assessment: Restricted Xero Pilot (Preview Only)
 
-> **DRAFT FOR DAN'S REVIEW - NOT APPROVED, NO CONCLUSION REACHED.** Prepared 27/12/2026 as a working document for
+> **Update 27/12/2026 (later the same day):** Dan confirmed that "ERC has assessed and documented legitimate interests
+> for internal reconciliation". That assessment is ERC's own record, held by ERC; **this file is not that record**
+> unless Dan adopts it, and it certifies nothing. The published pilot notice reports ERC's decision. The open findings
+> in section 4 below are unchanged by that confirmation except item 1, and remain reasons real sign-in stays locked.
+>
+> **WORKING DRAFT - NOT APPROVED, NO CONCLUSION REACHED HERE.** Prepared 27/12/2026 as a working document for
 > Dan to edit. It is not legal advice and has not been reviewed by a solicitor or data protection adviser. It does not
 > establish that legitimate interests is the lawful basis, or that any lawful basis applies; that decision is Dan's,
 > with qualified review. Statements about what the software does are taken from the code and its checks as of this
@@ -129,7 +134,7 @@ If another lawful basis is preferred, record which and why, and this assessment 
 
 ## 4. Unresolved Findings (Must Be Closed Or Knowingly Accepted Before Use)
 
-1. Lawful basis not determined; this assessment not reviewed or approved.
+1. Lawful basis: decided by ERC (legitimate interests, per Dan 27/12/2026) in its own documented assessment; this working draft is not reviewed or approved, and no independent legal review is recorded.
 2. Controller/processor allocation and the contracts that apply (Xero developer terms; hosting provider terms) not confirmed.
 3. Hosting region, sub-processors, any transfer outside the UK and its safeguards, encryption at rest, backup retention, request logging and provider staff access: unverified, replies pending.
 4. Build tooling has platform-level access to the database and server settings, including where encrypted tokens and their key are held.

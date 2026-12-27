@@ -14,13 +14,20 @@ export function pilotReviewBody(): string {
 }
 export async function pilotReviewCopy(): Promise<string> {
   const sha = await xeroPilotPolicySha256();
+  const draft = XERO_PILOT_POLICY.status !== "published";
+  const banner = draft
+    ? `> **DRAFT FOR DAN'S REVIEW - NOT IN FORCE.** Version ${XERO_PILOT_POLICY.version}, status \`${XERO_PILOT_POLICY.status}\`, scope \`${XERO_PILOT_POLICY.scope}\`.
+> This wording is a proposal for the restricted, preview-only pilot alone. It is not legal advice, has not been reviewed
+> by a solicitor and has been accepted by nobody. The server refuses to record acceptance while the status is \`draft\`.`
+    : `> **PUBLISHED FOR EMERALD ROCK CONSULTANCY ONLY, ON DAN'S INSTRUCTION.** Version ${XERO_PILOT_POLICY.version}, status \`${XERO_PILOT_POLICY.status}\`, scope \`${XERO_PILOT_POLICY.scope}\`.
+> For the restricted, preview-only pilot alone. It reports ERC's own lawful-basis decision; it is not legal advice and
+> records no independent legal review. Publication is not use: the pilot is switched off and publishing recorded
+> nobody's acceptance. It is in force for a person only once the same version and fingerprint are registered for the
+> business in the pilot's own store and that person has accepted it themselves. Any edit to the wording changes the
+> fingerprint and un-publishes it until the new version is registered and accepted again.`;
   return `# ${XERO_PILOT_POLICY.title}
 
-> **DRAFT FOR DAN'S REVIEW - NOT IN FORCE.** Version ${XERO_PILOT_POLICY.version}, status \`${XERO_PILOT_POLICY.status}\`, scope \`${XERO_PILOT_POLICY.scope}\`.
-> This wording is a proposal for the restricted, preview-only pilot alone. It is not legal advice, has not been reviewed
-> by a solicitor, does not claim an approved lawful basis, retention period or compliance with UK GDPR or Xero's
-> requirements, and has been accepted by nobody. The server refuses to record acceptance while the status is \`draft\`,
-> while any item in [square brackets] remains, or while it is not published for the business in the pilot's own store.
+${banner}
 > It is separate from the ordinary connection's draft (\`privacy-notice-and-terms.md\`), which is unchanged.
 >
 > Fingerprint of this exact wording (SHA-256): \`${sha}\`
@@ -39,6 +46,6 @@ if (import.meta.main) {
   const open = xeroPilotPolicyOpenItems();
   console.log(`version: ${XERO_PILOT_POLICY.version}\nstatus: ${XERO_PILOT_POLICY.status}\nfingerprint: ${await xeroPilotPolicySha256()}\nopen items: ${open.length}`);
   for (const o of open) console.log(`  - ${o}`);
-  console.log(`\nPublication statement (run only on Dan's approval, after status is "published" and no item is open):\n${await pilotPublicationStatement()}`);
+  console.log(`\nPublication statement (only on Dan's instruction, with status "published" and no item open):\n${await pilotPublicationStatement()}`);
   if (process.argv.includes("--write")) { writeFileSync(join(process.cwd(), PILOT_REVIEW_PATH), await pilotReviewCopy()); console.log(`\nwrote ${PILOT_REVIEW_PATH}`); }
 }

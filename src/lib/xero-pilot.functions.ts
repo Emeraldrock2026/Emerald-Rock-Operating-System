@@ -106,9 +106,11 @@ const acceptance = z.object({ tenantId: z.string().uuid(), version: z.string().m
 
 /**
  * Records the named person's own acceptance of the pilot's notice and terms. Never automatic: the browser must send
- * the version and fingerprint of the wording the person was shown together with an explicit confirmation, and the
- * database records it only for the signed-in person, as an Owner/Admin with Commercial on, for the version published
- * for this business. It writes to the pilot's own store and can never count for the ordinary connection.
+ * the version and fingerprint of the wording the person was shown together with an explicit confirmation. Signed-in
+ * users cannot call the database function that records it; only this server can, after every check below, and only
+ * for the signed-in person. The database then checks again that they are an Owner/Admin with Commercial on and that
+ * the version is the one published for this business. It writes to the pilot's own store and can never count for the
+ * ordinary connection.
  */
 export const acceptXeroPilotPolicy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -121,7 +123,10 @@ export const acceptXeroPilotPolicy = createServerFn({ method: "POST" })
     const problem = pilotPublicationProblem(XERO_PILOT_POLICY, sha, await readPilotGate(context.supabase, data.tenantId));
     if (problem) throw new XeroError(problem);
     if (data.version !== XERO_PILOT_POLICY.version || data.sha256 !== sha) throw new XeroError("XERO_PILOT_POLICY_CHANGED");
-    const r = await (context.supabase as unknown as Rpc).rpc("record_xero_pilot_assent", { _tenant: data.tenantId, _version: XERO_PILOT_POLICY.version, _content_sha256: sha });
+    // The database lets only the server record an acceptance, so it cannot be written from a browser or the published
+    // site. It is recorded for the signed-in person and nobody else, and the database re-checks their role itself.
+    const db = await admin();
+    const r = await (db as unknown as Rpc).rpc("record_xero_pilot_assent", { _tenant: data.tenantId, _user: context.userId, _version: XERO_PILOT_POLICY.version, _content_sha256: sha });
     if (r.error) throw new XeroError(/XERO_PILOT_POLICY_CHANGED/.test(r.error.message) ? "XERO_PILOT_POLICY_CHANGED" : /XERO_PILOT_POLICY/.test(r.error.message) ? "XERO_PILOT_POLICY_UNPUBLISHED" : /NOT_AUTHORISED/.test(r.error.message) ? "NOT_AUTHORISED" : "XERO_PILOT_POLICY_STORE_MISSING");
     return { acceptedAt: typeof r.data === "string" ? r.data : null };
   }));

@@ -9619,6 +9619,49 @@ export type Database = {
           },
         ]
       }
+      xero_pilot_assents: {
+        Row: {
+          assented_at: string
+          content_sha256: string
+          id: string
+          policy_version: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assented_at?: string
+          content_sha256: string
+          id?: string
+          policy_version: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          assented_at?: string
+          content_sha256?: string
+          id?: string
+          policy_version?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_pilot_assents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xero_pilot_assents_version_business"
+            columns: ["policy_version", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "xero_pilot_policy_versions"
+            referencedColumns: ["version", "tenant_id"]
+          },
+        ]
+      }
       xero_pilot_connections: {
         Row: {
           access_expires_at: string
@@ -9677,6 +9720,39 @@ export type Database = {
             foreignKeyName: "xero_pilot_connections_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xero_pilot_policy_versions: {
+        Row: {
+          content_sha256: string
+          published_at: string
+          retired_at: string | null
+          tenant_id: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_sha256: string
+          published_at?: string
+          retired_at?: string | null
+          tenant_id: string
+          version: string
+        }
+        Update: {
+          content_sha256?: string
+          published_at?: string
+          retired_at?: string | null
+          tenant_id?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_pilot_policy_versions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -11453,6 +11529,15 @@ export type Database = {
         Args: { _content_sha256: string; _tenant: string; _version: string }
         Returns: string
       }
+      record_xero_pilot_assent: {
+        Args: {
+          _content_sha256: string
+          _tenant: string
+          _user: string
+          _version: string
+        }
+        Returns: string
+      }
       register_employee_document: {
         Args: {
           _document: string
@@ -12447,6 +12532,7 @@ export type Database = {
         Args: { _retry_after: number; _tenant: string }
         Returns: undefined
       }
+      xero_pilot_policy_gate: { Args: { _tenant: string }; Returns: Json }
       xero_push_begin: {
         Args: {
           _draft: string

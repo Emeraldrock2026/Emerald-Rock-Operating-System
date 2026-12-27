@@ -103,7 +103,7 @@ export function XeroPilot({ tenantId, timeZone, enabled }: { tenantId: string; t
       {r.missingIds.length ? (
         <p className="mt-2 text-sm text-muted-foreground">Server settings still to save, each as an exact lower-case id (never a name): {r.missingIds.map((m, i) => <span key={m}>{i ? ", " : ""}<code className="font-mono text-foreground">{m}</code></span>)}.</p>
       ) : null}
-      {!r.switchOn ? <p className="mt-2 text-sm text-muted-foreground">The pilot is switched off. Hosting answers, the pilot's final notice and terms, and a separate decision to switch it on are still required; nothing here contacts Xero until then.</p> : null}
+      {!r.switchOn ? <p className="mt-2 text-sm text-muted-foreground">The pilot is switched off. Hosting and Xero answers and a separate decision to switch it on are still required; nothing here contacts Xero until then.</p> : null}
 
       {policy ? (
         <div className="mt-4 rounded-md border border-border p-4" role="group" aria-label="Pilot notice and terms">

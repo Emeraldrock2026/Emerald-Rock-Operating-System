@@ -1,77 +1,106 @@
 # Restricted Xero Pilot: Activation Instructions
 
-**Status 27/12/2026: locked.** Nothing below has been done except where marked Done. Each numbered step needs Dan's own
-decision; none follows automatically from another. Preparing the notice, the assessment and this list is not approval
-to publish, to switch on or to connect real data.
+**Status 27/12/2026, 23:08 UTC: notice published for ERC; sign-in to Xero locked.** On Dan's instruction ("Publish
+pilot-only terms for Dan and ERC, keeping real sign-in locked pending checks") the pilot's own notice and terms were
+published for Emerald Rock Consultancy only. Nobody's acceptance was recorded, no switch was changed, Xero was not
+contacted, the app was not deployed and the ordinary connection's draft is unchanged. Each remaining step needs Dan's
+own decision.
 
 ## Where Things Stand
 
 | Item | State |
 |---|---|
-| Pilot sign-in storage (0124) | Done: live, empty |
-| `XERO_PILOT_USER_ID`, `XERO_PILOT_BUSINESS_ID`, `XERO_PILOT_ORGANISATION_ID` | Done: saved, verified |
+| Pilot sign-in storage (0124) | Live, empty |
+| Pilot notice and acceptance storage (0125) | Live since 27/12/2026; no access for signed-in users or visitors; acceptances can be written only by the app's server through its own checked function |
+| Pilot notice and internal terms | **Published for ERC only**: version `pilot-2026-12-27`, fingerprint `524b0e63fbd1d568196f4d391d6dfee7510e401abe74d59dd340c035a2347372`; code status `published`; one matching row in the pilot's own store |
+| Dan's acceptance | **Not recorded** (0 acceptances). Only Dan can record it, in the preview |
+| `XERO_PILOT_USER_ID`, `XERO_PILOT_BUSINESS_ID`, `XERO_PILOT_ORGANISATION_ID` | Saved, verified |
 | `XERO_PILOT_RELEASE`, `XERO_RELEASE` | Not set (both off) |
-| Pilot notice and internal terms | Draft `pilot-2026-12-27`, 8 open items (`drafts/pilot-notice-and-terms.md`) |
-| Legitimate interests assessment | Draft, no conclusion (`drafts/pilot-legitimate-interests-assessment.md`) |
-| Pilot notice and acceptance storage | Proposed, not applied (`proposed/xero_pilot_policy.sql`) |
-| Ordinary connection's notice | Unchanged draft `2026-12-27`; not part of this pilot |
+| Lawful basis | Dan confirmed 27/12/2026: "ERC has assessed and documented legitimate interests for internal reconciliation". The notice reports that as ERC's own decision; no independent legal review is recorded |
+| Hosting and Xero replies | Pending. The notice states that real sign-in stays off pending that evidence |
+| Ordinary connection's notice | Unchanged draft `2026-12-27`; 0 versions published, 0 acceptances |
 
-In the app (preview only): **Settings → Xero → Restricted Pilot (Preview Only) → Pilot Privacy Notice And Internal Terms**.
-Today it shows the draft under "Draft For Review: Not In Force", with no tick box and no accept button.
+## What Dan Does Next, In The Preview
 
-## Steps, In Order
+1. Open the dedicated preview, sign in as dan@emeraldrockgroup.com, choose Emerald Rock Consultancy.
+2. Go to **Settings → Xero**. In **Restricted Pilot (Preview Only)** find **Pilot Privacy Notice And Internal Terms**; it
+   should show **Awaiting Your Acceptance**. (If it shows "Draft For Review", reload once; if it persists, report the
+   exact wording shown.)
+3. Open **Read The Pilot Notice And Terms (Version pilot-2026-12-27)** and read all twelve sections. The fingerprint at
+   the foot should be the one above.
+4. Only if he agrees: tick the box and press **Record My Acceptance Of The Pilot Terms**. The badge becomes
+   **Accepted By You** with the date and time. The panel stays **Locked**, with one line still Needed: "The pilot has
+   been switched on".
 
-1. **Dan answers the open items.** Scope and duration (notice section 1), lawful basis (section 3, using the assessment),
-   retention (section 8), rights handling (section 10), and which provider uncertainties (sections 4, 5, 6) he accepts
-   on a recorded, time-limited basis if replies have not arrived. Qualified review is recommended and not assumed.
-2. **The wording is finalised.** `src/lib/xero-pilot.policy.server.ts` is edited so that no item in square brackets
-   remains (an accepted unknown is restated plainly as unknown, not deleted), then
-   `bun scripts/xero-pilot-policy.ts --write` regenerates the review copy and prints the new fingerprint. If the
-   date changes, the version becomes `pilot-YYYY-MM-DD`. Dan reads the regenerated review copy and approves that
-   exact fingerprint.
-3. **Dan approves the storage.** `docs/xero/proposed/xero_pilot_policy.sql` is applied unchanged through the
-   migration workflow (two tables, three functions, both tables empty, nothing published). Verified afterwards as for
-   0124: row security on, no access for signed-in users, ordinary Xero tables and functions unchanged.
-   Undo: `docs/xero/rollback/xero_pilot_policy_rollback.sql`.
-4. **Publication (the minimal exact step).** Two changes, made together, only on Dan's instruction naming the
-   fingerprint:
-   - in `src/lib/xero-pilot.policy.server.ts`, `status: "draft"` becomes `status: "published"`;
-   - one data statement, printed by `bun scripts/xero-pilot-policy.ts` with the real version and fingerprint, run
-     against the database with the business id taken from the `XERO_PILOT_BUSINESS_ID` setting:
+Accepting does not switch anything on and contacts nobody.
 
-     ```sql
-     insert into public.xero_pilot_policy_versions (version, tenant_id, content_sha256)
-     select '<version>', t.id, '<fingerprint>' from public.tenants t where t.id = '<XERO_PILOT_BUSINESS_ID>';
-     ```
+## Remaining Steps Before Any Real Sign-In (Each Separately Decided)
 
-   The app treats the text as published only when both agree. Either alone leaves the pilot refused. This publishes
-   for ERC only; no other business and not the ordinary connection.
-5. **Dan accepts, himself.** In the preview: Settings → Xero → open **Read The Pilot Notice And Terms**, read it, tick
-   the box, press **Record My Acceptance Of The Pilot Terms**. Nobody else can do this and it cannot be done for him.
-6. **Dan confirms in Xero** that the app's callback is the preview address and that no other organisation is linked
-   to the app (Xero → Settings → Connected apps for each organisation he can access).
-7. **Dan decides the real organisation may be connected** (the earlier decision was that it must not be first), with
-   the hosting and Xero replies in hand or their absence knowingly accepted.
-8. **Switch on, separately approved:** save `XERO_PILOT_RELEASE` = `preview-uat`. `XERO_RELEASE` stays unset.
-   The panel should then read **Ready To Connect** with every line Done.
-9. **Use.** Connect Pilot To Xero, tick only Emerald Rock Consultancy Limited at Xero, read once, check the audit
-   lines and request counts, then **Disconnect Pilot**. Remove `XERO_PILOT_RELEASE` and review.
+5. Hosting and Xero replies received and filed in `hosting-evidence.md`. If they make any statement in the notice
+   materially wrong or incomplete, a **new version** is needed first (see below).
+6. Dan confirms in Xero that the app's callback is the preview address and that no other organisation is linked to
+   the app.
+7. Dan decides the real organisation may be connected (the earlier decision was that it must not be first).
+8. Separately approved: save `XERO_PILOT_RELEASE` = `preview-uat`. `XERO_RELEASE` stays unset. The panel should then
+   read **Ready To Connect**.
+9. Connect Pilot To Xero, tick only Emerald Rock Consultancy Limited at Xero, read once, check the audit lines and
+   request counts, then **Disconnect Pilot**. Remove `XERO_PILOT_RELEASE` and review.
 
-## What Each Missing Piece Does Today
+**Does switching on need a separate update?** Not a deployment and not a code change: step 8 is one server setting,
+which the preview picks up at once. The OS is not published as part of this. A notice update *is* needed first if the
+replies or anything else change what the notice says.
+
+## Issuing A New Version (Any Change To The Wording)
+
+Any edit to `src/lib/xero-pilot.policy.server.ts`, however small, changes the fingerprint; from that moment the pilot
+is refused for everyone (`XERO_PILOT_POLICY_UNPUBLISHED`) until all of this is done, on Dan's instruction:
+
+1. Edit the wording and set a new version `pilot-YYYY-MM-DD` (add `-2`, `-3` for a second version on one day). No
+   item in square brackets may remain.
+2. `bun scripts/xero-pilot-policy.ts --write` regenerates `drafts/pilot-notice-and-terms.md` and prints the fingerprint
+   and the one statement to run. Dan approves that fingerprint.
+3. Run the printed statement as a data change with the business id from `XERO_PILOT_BUSINESS_ID`:
+
+   ```sql
+   insert into public.xero_pilot_policy_versions (version, tenant_id, content_sha256)
+   select '<version>', t.id, '<fingerprint>' from public.tenants t where t.id = '<XERO_PILOT_BUSINESS_ID>';
+   ```
+
+4. Dan reads and accepts the new version himself. The earlier acceptance stays as history and counts for nothing.
+
+To withdraw the notice without replacing it, retire the current row (`retired_at`); the pilot is then refused.
+
+## What Each Missing Piece Does
 
 | Missing | Effect |
 |---|---|
-| Notice storage not applied | Status shows the line as Needed; accept, connect, callback and read are refused (`XERO_PILOT_POLICY_STORE_MISSING`) |
-| Status `draft`, or any open item | Refused (`XERO_PILOT_POLICY_DRAFT`), even if a matching row were in the database |
+| Not accepted by this person (today's state) | Connect, callback and read refused (`XERO_PILOT_ASSENT_REQUIRED`) |
+| Pilot switch off (today's state) | Refused first (`XERO_NOT_RELEASED`), whatever has been accepted |
+| Code status `draft`, or any item in square brackets | Refused (`XERO_PILOT_POLICY_DRAFT`), even with a matching row |
 | No row for this business, or a different version or fingerprint | Refused (`XERO_PILOT_POLICY_UNPUBLISHED`) |
-| Published but not accepted by this person | Refused (`XERO_PILOT_ASSENT_REQUIRED`) |
-| Ordinary notice accepted instead | Counts for nothing here; the pilot never asks the ordinary store about acceptance |
-| Wording changed after acceptance | New fingerprint; refused until the new version is published and accepted |
+| Ordinary notice accepted instead | Counts for nothing; the pilot never asks the ordinary store about acceptance |
+| Acceptance attempted from a browser, the published site or by anyone but the named person | Refused: signed-in users cannot call the recording function; the server records only after the address, person, business, ordinary-off and wording checks |
 
 Disconnect Pilot is never held back by any of these.
 
-## Checks (Fixtures Only; No Real Data, No Xero, No Live Database)
+## Verified On Live After Publication (Read-Only, 27/12/2026)
+
+- One pilot version: `pilot-2026-12-27`, for ERC, fingerprint equal to the code's, not retired. 0 pilot acceptances.
+- Ordinary connection: 0 published versions, 0 acceptances, 0 connections. Pilot: 0 sign-ins, 0 pending sign-ins.
+- Both new tables: row security on, no policies, no rights of any kind for signed-in users or visitors. Server role:
+  read-only on acceptances; read, add and retire on versions.
+- Recording function: not callable by signed-in users or visitors; callable by the server. Gate function: callable by
+  signed-in users (it answers only an Owner/Admin with Commercial on), not by visitors.
+- Running server: business setting equals the business published for; `XERO_PILOT_RELEASE` and `XERO_RELEASE` absent.
+- Xero audit trail 0 lines; general audit log unchanged at 83.
+
+Not verified: the panel as Dan sees it in the hosted preview (it needs his sign-in at the preview address), and any
+real acceptance.
+
+## Checks (Fixtures Only; No Real Data, No Xero)
 
 - `bunx vitest run src/lib/xero-pilot.policy.test.ts src/lib/xero`
-- `python3 tests/db/local/xero_pilot_policy.py` (proposed storage on a private throwaway database)
+- `python3 tests/db/local/xero_pilot_policy.py` (the applied storage on a private throwaway database)
 - `python3 tests/browser/xero/pilot.py 1280` and `390`
+
+Undo for the storage: `docs/xero/rollback/xero_pilot_policy_rollback.sql` (loses acceptance history).

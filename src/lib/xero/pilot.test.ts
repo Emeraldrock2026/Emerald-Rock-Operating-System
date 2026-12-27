@@ -189,7 +189,7 @@ describe("restricted pilot: isolation in the code", () => {
     expect(sql.match(/create policy/gi)).toBeNull();
     expect(/\b(drop|alter table public\.(?!xero_pilot_)|create (or replace )?function|insert into|update public)/i.test(sql)).toBe(false);
     expect(/contact|invoice_number|amount|total|tenant_name/i.test(sql.replace(/^--.*$/gm, "").replace(/comment on.*$/gm, ""))).toBe(false);
-    expect(readdirSync(join(process.cwd(), "drizzle/migrations")).filter((f) => /pilot/i.test(f))).toEqual(["0124_xero_pilot_store.sql"]);
+    expect(readdirSync(join(process.cwd(), "drizzle/migrations")).filter((f) => /pilot/i.test(f))).toEqual(["0124_xero_pilot_store.sql", "0125_xero_pilot_policy.sql"]);
     expect(src("docs/xero/rollback/xero_pilot_store_rollback.sql")).toContain("drop table if exists public.xero_pilot_connections;");
   });
 });

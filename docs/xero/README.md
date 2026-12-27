@@ -1,6 +1,6 @@
 # Xero Connection: Compliance Remediation (27/12/2026)
 
-> **Restricted pilot (27/12/2026):** a separate, Dan-only, preview-only, nothing-stored pilot path is built and switched off; see [pilot.md](pilot.md). It does not change or open the connection described below. Its own draft notice and terms, legitimate interests assessment and exact activation steps are in [pilot-activation.md](pilot-activation.md); the notice and terms below are the ordinary connection's and are unchanged.
+> **Restricted pilot (27/12/2026):** a separate, Dan-only, preview-only, nothing-stored pilot path is built and switched off; see [pilot.md](pilot.md). It does not change or open the connection described below. Its own notice and terms (published for ERC only on 27/12/2026, not yet accepted, sign-in still locked), a working legitimate interests assessment and exact activation steps are in [pilot-activation.md](pilot-activation.md); the notice and terms below are the ordinary connection's and are unchanged.
 
 Status: **code in preview; database controls applied to the shared database on 27/12/2026 as migration
 `0118_xero_compliance_controls` with Dan's approval (see "Applied" below).** No call was made to Xero, no release

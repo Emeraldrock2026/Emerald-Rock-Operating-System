@@ -33,8 +33,10 @@ create table public.xero_pilot_assents (
 
 alter table public.xero_pilot_policy_versions enable row level security;
 alter table public.xero_pilot_assents enable row level security;
-revoke all on public.xero_pilot_policy_versions, public.xero_pilot_assents from public, anon, authenticated;
--- The server may publish and retire a version and read both; it cannot write, change or remove an acceptance.
+-- The hosted database gives the server role every right on new tables by default, so it is revoked here as well.
+revoke all on public.xero_pilot_policy_versions, public.xero_pilot_assents from public, anon, authenticated, service_role;
+-- The server may publish and retire a version and read both. It cannot write, change or remove an acceptance row
+-- directly: an acceptance is written only inside record_xero_pilot_assent(), after that function's own checks.
 grant select, insert, update on public.xero_pilot_policy_versions to service_role;
 grant select on public.xero_pilot_assents to service_role;
 
@@ -71,13 +73,22 @@ end $$;
 revoke execute on function public.xero_pilot_policy_gate(uuid) from public, anon;
 grant execute on function public.xero_pilot_policy_gate(uuid) to authenticated, service_role;
 
--- Records the caller's own acceptance of the current pilot text for this business. Only for themselves, only as an
--- Owner/Admin with Commercial on, and only for the exact version and wording they were shown.
-create function public.record_xero_pilot_assent(_tenant uuid, _version text, _content_sha256 text) returns timestamptz
+-- Records one person's acceptance of the current pilot text for this business. Callable ONLY by the app's server,
+-- which calls it for the signed-in person after checking the registered preview address, the named person and
+-- business, the ordinary connection being off and the published wording. Signed-in users cannot call it, so an
+-- acceptance can never be written straight from a browser or from the published site. The function still checks for
+-- itself that the person is an active Owner/Admin of an active business with Commercial on (the finance_admin rule,
+-- which cannot be used here because it reads the caller's own sign-in), and the exact version and wording.
+create function public.record_xero_pilot_assent(_tenant uuid, _user uuid, _version text, _content_sha256 text) returns timestamptz
 language plpgsql security definer set search_path = public as $$
 declare v public.xero_pilot_policy_versions; t timestamptz;
 begin
-  if auth.uid() is null or not coalesce(public.finance_admin(_tenant), false) then raise exception 'NOT_AUTHORISED' using errcode = 'P0001'; end if;
+  if _user is null or _tenant is null or not coalesce(exists (
+      select 1 from public.tenant_memberships m join public.tenants b on b.id = m.tenant_id
+      where m.tenant_id = _tenant and m.user_id = _user and m.status = 'active' and b.status = 'active' and m.role = 'owner_admin')
+    and public.module_enabled(_tenant, 'commercial') and public.module_enabled(_tenant, 'clients_projects'), false) then
+    raise exception 'NOT_AUTHORISED' using errcode = 'P0001';
+  end if;
   select * into v from public.xero_pilot_policy_versions x where x.tenant_id = _tenant order by x.published_at desc, x.version desc limit 1;
   if not found or v.retired_at is not null then
     raise exception 'XERO_PILOT_POLICY_UNPUBLISHED: there is no published pilot notice and terms for this business' using errcode = 'P0001';
@@ -85,15 +96,15 @@ begin
   if _version is distinct from v.version or _content_sha256 is distinct from v.content_sha256 then
     raise exception 'XERO_PILOT_POLICY_CHANGED: that is not the current published pilot text' using errcode = 'P0001';
   end if;
-  insert into public.xero_pilot_assents (tenant_id, user_id, policy_version, content_sha256) values (_tenant, auth.uid(), v.version, v.content_sha256)
+  insert into public.xero_pilot_assents (tenant_id, user_id, policy_version, content_sha256) values (_tenant, _user, v.version, v.content_sha256)
     on conflict on constraint xero_pilot_assents_once do nothing returning assented_at into t;
   if t is null then
-    select a.assented_at into t from public.xero_pilot_assents a where a.tenant_id = _tenant and a.user_id = auth.uid() and a.policy_version = v.version;
+    select a.assented_at into t from public.xero_pilot_assents a where a.tenant_id = _tenant and a.user_id = _user and a.policy_version = v.version;
   end if;
   return t;
 end $$;
-revoke execute on function public.record_xero_pilot_assent(uuid, text, text) from public, anon;
-grant execute on function public.record_xero_pilot_assent(uuid, text, text) to authenticated, service_role;
+revoke execute on function public.record_xero_pilot_assent(uuid, uuid, text, text) from public, anon, authenticated;
+grant execute on function public.record_xero_pilot_assent(uuid, uuid, text, text) to service_role;
 
 comment on table public.xero_pilot_policy_versions is 'Restricted Xero pilot: the notice version published for one business. Never read by the ordinary Xero gate.';
 comment on table public.xero_pilot_assents is 'Restricted Xero pilot: personal acceptances of that notice. Append-only. Never counts for the ordinary Xero connection.';

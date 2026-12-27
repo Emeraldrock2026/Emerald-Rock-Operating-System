@@ -64,7 +64,7 @@ async def main():
    await expect(b.get_by_text('Locked',exact=True)).to_be_visible()
    await expect(b.get_by_role('button',name='Connect Pilot To Xero',exact=True)).to_be_disabled()
    for code in ['XERO_PILOT_USER_ID','XERO_PILOT_BUSINESS_ID','XERO_PILOT_ORGANISATION_ID']: await expect(b.get_by_text(code,exact=True)).to_be_visible()
-   await expect(b.get_by_text('The pilot is switched off. Hosting answers, the pilot\'s final notice and terms, and a separate decision to switch it on are still required')).to_be_visible()
+   await expect(b.get_by_text('The pilot is switched off. Hosting and Xero answers and a separate decision to switch it on are still required')).to_be_visible()
    needed=await b.get_by_role('list',name='Pilot requirements').get_by_text('Needed',exact=True).count()
    assert needed==8,needed
    await expect(b.get_by_role('button',name='Read Invoices And Payments Now')).to_have_count(0)
