@@ -135,7 +135,7 @@ included. These questions do not represent a connection, support submission, Xer
 
 ## Next Approval Sequence
 
-Dan confirms actual support/privacy/security email, deputy and retention/role decisions; qualified review settles
+The official contact dan@emeraldrockgroup.com and Megan Thorpe’s deputy nomination are confirmed. Dan still confirms retention/role and incident-readiness decisions; qualified review settles
 lawful basis, contracts and the integration drafts (broader OS notice separately). Obtain provider evidence and Xero's
 hosting/demo answer. Only then seek separate approvals for final policy publication/recording, isolated synthetic
 UAT configuration and Demo Company authorisation. Keep `XERO_RELEASE` unset until those approvals; no real

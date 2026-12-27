@@ -9,8 +9,8 @@
 - **Operator:** EMERALD ROCK CONSULTANCY LIMITED, company 16985953.
 - **Registered office (public Companies House evidence, checked 27/12/2026):** C/O Cloud Accounts Co (North West) Ltd, Automation House, Unit 22 Newton Road, Lowton, Warrington, England, WA3 2AP. Companies House does not check accuracy of filed information.
 - **Incident lead:** the Owner, Daniel Thorpe.
-- **Operational security/privacy/support contact email:** [to be confirmed; none invented].
-- **Deputy when the Owner is unavailable:** [to be confirmed].
+- **Official company contact for privacy, security incidents, support and data-rights enquiries:** dan@emeraldrockgroup.com (confirmed by Dan, 27/12/2026).
+- **Nominated deputy incident lead when Dan is unavailable:** Megan Thorpe (confirmed by Dan, 27/12/2026). This records nomination only, not verified training or guaranteed availability. No private deputy email is inferred or published. [Escalation/coverage arrangements and readiness require confirmation before adoption.]
 - **Controller/processor allocation and contractual escalation responsibilities:** [user confirmation and qualified review required].
 
 ## What Counts As An Incident
@@ -62,7 +62,7 @@ The app audit supports chronology using business/user identifiers, action/outcom
 
 Reconnect only after cause/impact are resolved, revocation and safe restoration are checked, the Owner approves in writing, required notifications are addressed, and the reviewed policy/release prerequisites are separately approved. No automatic release or reconnect. Review after each incident and at least annually [review owner/date pending].
 
-Outstanding: actual security/privacy/support email and deputy; lawful basis; controller/processor roles and contracts; qualified risk/escalation review; incident store and retention; provider incident route/timing, log evidence, backup expiry and restore/deletion handling. Migration 0118 and disconnect purge approval are **resolved**; draft adoption and provider/legal verification are not.
+Official contact and Megan Thorpe's nomination are resolved. Outstanding: escalation/coverage arrangements and readiness; lawful basis; controller/processor roles and contracts; qualified risk/escalation review; incident store and retention; provider incident route/timing, log evidence, backup expiry and restore/deletion handling. Migration 0118 and disconnect purge approval are **resolved**; draft adoption and provider/legal verification are not.
 
 ## Primary Sources Checked 27/12/2026
 

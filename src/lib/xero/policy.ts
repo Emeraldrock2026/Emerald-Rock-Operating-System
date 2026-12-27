@@ -53,11 +53,11 @@ export const XERO_POLICY: XeroPolicy = {
       "Tell the person responsible for incidents straight away if you suspect that the connection or its data has been accessed by someone who should not have it.",
     ] },
     { heading: "9. Security Incidents", paragraphs: [
-      "The person responsible for incidents is the Owner, Daniel Thorpe. [Operational contact email to be confirmed.] [Deputy to be confirmed.] Xero developer terms clause 15 requires immediate notification, in any event within 24 hours of discovery, to api@support.xero.com with incident details and a containment/mitigation plan. Xero's security guidance requires immediate notification of a breach or possible breach to api@xero.com.",
+      "The person responsible for incidents is the Owner, Daniel Thorpe. The official company contact for privacy, security incidents, support and data-rights enquiries is dan@emeraldrockgroup.com. Dan nominated Megan Thorpe as deputy incident lead when he is unavailable; this records nomination only, not verified training or guaranteed availability. No private deputy email is published. Xero developer terms clause 15 requires immediate notification, in any event within 24 hours of discovery, to api@support.xero.com with incident details and a containment/mitigation plan. Xero's security guidance requires immediate notification of a breach or possible breach to api@xero.com.",
       "Separately, ICO guidance requires notification of a notifiable personal data breach without undue delay and within 72 hours of awareness, unless it is unlikely to risk people's rights and freedoms. High-risk breaches require affected people to be notified without undue delay. All personal data breaches must be documented, including reasons for not reporting; processors must notify the controller without undue delay. The Xero deadline is separate and shorter. [Case-specific risk assessment, controller/processor responsibilities and adoption of the incident procedure require qualified review.]",
     ] },
     { heading: "10. Changes And Withdrawing", paragraphs: [
-      "If this text changes, a new version is issued and the connection cannot be used again until an Owner/Admin has accepted the new version. You can withdraw at any time by disconnecting in Settings > Xero. [Support and data-rights contact to be confirmed.]",
+      "If this text changes, a new version is issued and the connection cannot be used again until an Owner/Admin has accepted the new version. You can withdraw at any time by disconnecting in Settings > Xero. For support and data-rights enquiries, contact dan@emeraldrockgroup.com.",
     ] },
   ],
 };

@@ -69,7 +69,7 @@ Dan approved this rule and acknowledged that purging the imported copies is irre
 
 1. ~~The two approvals above (database change; deletion rule).~~ Given and applied 27/12/2026.
 2. The privacy notice and terms: Dan's review, the unresolved items, legal review, then publishing a version.
-3. The incident procedure: confirmed contact email/deputy, case-specific roles/risk assessment and qualified adoption. ICO reporting requirements are now sourced, not a pending factual lookup.
+3. The incident procedure: contact dan@emeraldrockgroup.com and nominated deputy Megan Thorpe are confirmed; escalation/coverage readiness, case-specific roles/risk assessment and qualified adoption remain. ICO reporting requirements are now sourced, not a pending factual lookup.
 4. Hosting: written answers to the provider questions in `hosting-evidence.md`, and Xero's view on the shared-host condition.
 5. Adding `XERO_RELEASE` (a separate, explicit step; `preview-uat` first).
 6. Publication (the published site receives secret changes only at a publish).
@@ -92,8 +92,14 @@ against real response times, and Xero's or the hosting provider's confirmation o
 
 ## Draft Evidence Update (27/12/2026)
 
-Company registry details and ICO/Xero notification requirements now appear in the two drafts and source-of-truth policy text. Status remains draft/unpublished; no assent, policy version or release setting was written. Migration 0118 and the approved disconnect purge are resolved; backup deletion/retention, hosting assurances, actual contact emails/deputy, lawful basis, controller/processor allocation, retention schedule and qualified review remain unresolved. Public evidence is not provider/legal approval.
+Company registry details and ICO/Xero notification requirements now appear in the two drafts and source-of-truth policy text. Status remains draft/unpublished; no assent, policy version or release setting was written. Migration 0118 and the approved disconnect purge are resolved; backup deletion/retention, hosting assurances, escalation/coverage readiness, lawful basis, controller/processor allocation, retention schedule and qualified review remain unresolved. Public evidence is not provider/legal approval.
 
 Ready-to-send, unsent provider and Xero enquiries are in `hosting-evidence.md`; they contain no credentials or client records. Next: Dan supplies the missing operational decisions, obtains the written provider/Xero answers, and commissions qualified review. Only then separately approve policy publication/recording and an isolated synthetic Demo Company UAT. No real organisation connection is authorised.
 
 Verification for this draft-only update: `bun run test --maxWorkers=2 src/lib/xero/release.test.ts src/lib/xero/oauth.test.ts src/lib/xero.server.test.ts` **61 passed, 0 failed** (3 files); policy review text matches canonical sections exactly and its SHA-256 is current. Production `bun run build` passed; platform typecheck/build entry says build OK. A presence-only check confirmed `XERO_RELEASE` unset. No database test/query/write, authenticated browser journey, provider enquiry submission or OAuth/API call was performed in this update. The public document fetches above are evidence reads, not Xero API calls.
+
+## Confirmed Contact And Deputy (27/12/2026)
+
+Dan confirmed dan@emeraldrockgroup.com as the official company contact for privacy, security incidents, support and data-rights enquiries and nominated Megan Thorpe as deputy incident lead when he is unavailable. Canonical policy text, matching review draft and incident procedure record these facts without a private deputy email or any assertion of training/guaranteed availability. Policy remains draft/unpublished; no assent/version/release setting was written. Hosting/legal/retention decisions and incident readiness remain outstanding.
+
+Contact follow-up verification: **62/62** focused policy/OAuth/safeguard tests passed across three files, including exact review-text parity, current fingerprint and no inferred deputy address. Platform typecheck/build OK; production build passed. Presence-only check confirmed `XERO_RELEASE` unset. No live migration, database write, OAuth/API call, external contact or publication occurred; no authenticated browser journey was run.

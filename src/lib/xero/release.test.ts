@@ -73,7 +73,7 @@ describe("Xero privacy notice and terms", () => {
   });
   it("names the company, the responsible person, the data, the purpose, the AI exclusion and what is still unresolved", () => {
     const text = xeroPolicyText();
-    for (const phrase of ["EMERALD ROCK CONSULTANCY LIMITED", "16985953", "WA3 2AP", "Owner, Daniel Thorpe", "accounting.invoices.read", "accounting.payments.read", "contact name", "13-week cash forecast", "never given to River", "never used to train", "within 24 hours of discovery", "400 days", "[Operational contact email to be confirmed.]", "[Deputy to be confirmed.]", "[Support and data-rights contact to be confirmed.]"]) expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
+    for (const phrase of ["EMERALD ROCK CONSULTANCY LIMITED", "16985953", "WA3 2AP", "Owner, Daniel Thorpe", "accounting.invoices.read", "accounting.payments.read", "contact name", "13-week cash forecast", "never given to River", "never used to train", "within 24 hours of discovery", "400 days", "dan@emeraldrockgroup.com", "Megan Thorpe", "not verified training or guaranteed availability", "No private deputy email is published"]) expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
     expect(text).not.toMatch(/is compliant|complies with|guarantees compliance/i);
   });
   it("matches the review copy in docs word for word, which is marked as a draft", () => {
@@ -83,6 +83,17 @@ describe("Xero privacy notice and terms", () => {
     const reviewBody = doc.slice(doc.indexOf("## 1."), doc.indexOf("\n\n---", doc.indexOf("## 1.")));
     expect(reviewBody).toBe(XERO_POLICY.sections.map((s) => `## ${s.heading}\n\n${s.paragraphs.join("\n\n")}`).join("\n\n"));
     expect(src("docs/xero/drafts/incident-procedure.md")).toContain("DRAFT FOR DAN'S REVIEW");
+  });
+  it("records only the confirmed contact and deputy nomination across the drafts", () => {
+    for (const text of [xeroPolicyText(), src("docs/xero/drafts/privacy-notice-and-terms.md"), src("docs/xero/drafts/incident-procedure.md")]) {
+      expect(text).toContain("dan@emeraldrockgroup.com");
+      expect(text).toContain("Megan Thorpe");
+      expect(text).toContain("not verified training or guaranteed availability");
+      expect(text).not.toMatch(/\[Operational contact email to be confirmed\.|\[Deputy to be confirmed\.|\[Support and data-rights contact to be confirmed\./);
+      expect([...text.matchAll(/[\w.+-]+@emeraldrockgroup\.com/g)].map((m) => m[0])).toEqual(expect.arrayContaining(["dan@emeraldrockgroup.com"]));
+      expect([...text.matchAll(/[\w.+-]+@emeraldrockgroup\.com/g)].every((m) => m[0] === "dan@emeraldrockgroup.com")).toBe(true);
+    }
+    expect(XERO_POLICY.status).toBe("draft");
   });
   it("keeps integration scope, unresolved legal/provider decisions and approved purge distinct", () => {
     const text = xeroPolicyText();

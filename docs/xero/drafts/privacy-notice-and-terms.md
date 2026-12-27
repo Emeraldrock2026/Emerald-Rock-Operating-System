@@ -66,13 +66,13 @@ Tell the person responsible for incidents straight away if you suspect that the 
 
 ## 9. Security Incidents
 
-The person responsible for incidents is the Owner, Daniel Thorpe. [Operational contact email to be confirmed.] [Deputy to be confirmed.] Xero developer terms clause 15 requires immediate notification, in any event within 24 hours of discovery, to api@support.xero.com with incident details and a containment/mitigation plan. Xero's security guidance requires immediate notification of a breach or possible breach to api@xero.com.
+The person responsible for incidents is the Owner, Daniel Thorpe. The official company contact for privacy, security incidents, support and data-rights enquiries is dan@emeraldrockgroup.com. Dan nominated Megan Thorpe as deputy incident lead when he is unavailable; this records nomination only, not verified training or guaranteed availability. No private deputy email is published. Xero developer terms clause 15 requires immediate notification, in any event within 24 hours of discovery, to api@support.xero.com with incident details and a containment/mitigation plan. Xero's security guidance requires immediate notification of a breach or possible breach to api@xero.com.
 
 Separately, ICO guidance requires notification of a notifiable personal data breach without undue delay and within 72 hours of awareness, unless it is unlikely to risk people's rights and freedoms. High-risk breaches require affected people to be notified without undue delay. All personal data breaches must be documented, including reasons for not reporting; processors must notify the controller without undue delay. The Xero deadline is separate and shorter. [Case-specific risk assessment, controller/processor responsibilities and adoption of the incident procedure require qualified review.]
 
 ## 10. Changes And Withdrawing
 
-If this text changes, a new version is issued and the connection cannot be used again until an Owner/Admin has accepted the new version. You can withdraw at any time by disconnecting in Settings > Xero. [Support and data-rights contact to be confirmed.]
+If this text changes, a new version is issued and the connection cannot be used again until an Owner/Admin has accepted the new version. You can withdraw at any time by disconnecting in Settings > Xero. For support and data-rights enquiries, contact dan@emeraldrockgroup.com.
 
 ---
 
@@ -81,10 +81,11 @@ If this text changes, a new version is issued and the connection cannot be used 
 - Public Companies House name, number and registered office checked on 27/12/2026 (filed registry evidence, not independently verified accuracy).
 - Dan approved the irreversible imported-copy disconnect purge and additive migration 0118; applied unchanged on 27/12/2026. Neither approval verifies hosting or legal compliance. Backup retention/deletion remains outstanding.
 - ICO and Xero public notification requirements checked; case-specific allocation and qualified review remain pending.
+- Dan confirmed dan@emeraldrockgroup.com for privacy, security incidents, support and data-rights enquiries and nominated Megan Thorpe as deputy incident lead when unavailable (27/12/2026). Nomination alone does not verify training or availability.
 
 ## Unresolved Before Publishing
 
-1. Actual operational security/privacy/support and data-rights email; deputy and incident record owner. No contact invented.
+1. Incident record owner/store, escalation/coverage arrangements and readiness. Official contact dan@emeraldrockgroup.com and Megan Thorpe’s deputy nomination are confirmed; nomination does not establish training or guaranteed availability. No private deputy email is published.
 2. Lawful basis, controller/processor allocation, contracts, rights handling and qualified review. Integration assent is not a lawful-basis determination.
 3. Retention periods for copies, audit, acceptances, counters, logs and incident evidence; backup expiry, deletion and safe restore.
 4. Written hosting evidence: separation, region/transfers, sub-processors, encryption at rest, staff/support/build access, logs and incident notification. See ../hosting-evidence.md.
@@ -104,5 +105,5 @@ These sources do not verify provider safeguards or supply legal approval. No Xer
 
 1. Settle the unresolved items and approve the final wording; issue a new policy version with status published only under separate approval. The draft remains version 2026-12-27, status draft.
 2. Migration 0118 is already applied; recording a published version/fingerprint in xero_policy_versions is a separate live write requiring approval. No version or assent is recorded by this update.
-3. SHA-256 of current draft wording, reference only: `6107e3f077acef8d0a738b539531f1f1c2013187cda738338b18ec505f6fe497`.
+3. SHA-256 of current draft wording, reference only: `ac8c9e6adb64c203f1fcc4901855ba2cfea86e6b0656ae4feffca188f2465fb9`.
 4. Later wording changes require a new version/fingerprint and renewed acceptance. XERO_RELEASE stays unset; gate activation, any Xero sign-in and publication each require separate approval.
