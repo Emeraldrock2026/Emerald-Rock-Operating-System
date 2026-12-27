@@ -36,3 +36,9 @@
 
 - [x] Exact supplied construction WebP in Home/My Day greeting only, identity- and palette-scoped; login, masthead and data panels unchanged.
 - [x] Original and locally served bytes match SHA-256; 11 focused tests, 12 synthetic browser scenarios (1280/390, light/dark, navigation, tenant isolation, login), clean typecheck and production build. No real signed-in UAT or publication.
+
+## Full Business Reset (Proposal Only)
+
+- [x] Read-only inventory of all eight businesses; proposed reset SQL and plan in docs/tenant-reset; private rehearsal 36 checks including first-run set-up. Nothing deleted.
+- [ ] Waits on Dan: backup seen, database export and 68 stored files downloaded, then final confirmation naming the eight IDs.
+- [ ] After approval only: apply unchanged, verify, remove stored files, create the new business, repoint the Home artwork to its new ID.
