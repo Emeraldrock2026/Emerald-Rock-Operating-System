@@ -15,7 +15,7 @@ import {
  * Release gate: sign-in, the callback, choosing an organisation and refreshing all refuse on their first line unless
  * the server setting XERO_RELEASE is on, before the database or Xero is touched. Disconnect never asks, so a
  * connection can always be removed. Once released, every call to Xero is first reserved against the business's
- * request budget in the database (docs/xero/proposed/xero_compliance_controls.sql); if those controls are not
+ * request budget in the database (drizzle/migrations/0118_xero_compliance_controls.sql); if those controls are not
  * installed the step is refused rather than run without them.
  */
 type Admin = SupabaseClient<Database>;
@@ -262,7 +262,7 @@ export async function disconnect(admin: Admin, tenantId: string, fetcher: Fetch 
       confirmed = removed && revoked;
     }
   }
-  // With the proposed controls installed, one database step removes every copy taken from Xero (including balances chosen
+  // With the controls installed (migration 0118), one database step removes every copy taken from Xero (including balances chosen
   // for the cash forecast). Without them, the removal is exactly what it has always been.
   let purged = false;
   try { await control(admin, "xero_disconnect_purge", { _tenant: tenantId }); purged = true; } catch { purged = false; }

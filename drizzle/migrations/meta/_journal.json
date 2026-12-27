@@ -827,6 +827,13 @@
       "when": 1798364908750,
       "tag": "0117_river_owner_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1798382061459,
+      "tag": "0118_xero_compliance_controls",
+      "breakpoints": true
     }
   ]
 }

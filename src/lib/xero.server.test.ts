@@ -14,7 +14,7 @@ const uuid = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
 const CONTROL_FNS = ["xero_requests_reserve", "xero_refresh_begin", "xero_refresh_end", "xero_note_rate_limit", "xero_audit_write", "xero_disconnect_purge"];
 function fakeDb(o: { controls?: boolean } = {}) {
   const tables: Record<string, Row[]> = { xero_connections: [], xero_tokens: [], xero_oauth_states: [], xero_sync_runs: [], xero_invoice_snapshots: [], xero_payment_snapshots: [], xero_cash_selections: [] };
-  // A stand-in for the proposed controls, with the same refusals as docs/xero/proposed/xero_compliance_controls.sql.
+  // A stand-in for the proposed controls, with the same refusals as drizzle/migrations/0118_xero_compliance_controls.sql.
   const limits = { installed: o.controls !== false, budget: 800, used: 0, lease: null as string | null, cooldownUntil: 0, blockedUntil: 0, lastRetryAfter: null as number | null };
   const audit: Row[] = [];
   const rpcCalls: string[] = [];

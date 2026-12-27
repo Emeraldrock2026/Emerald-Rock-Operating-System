@@ -1,4 +1,4 @@
-"""Xero compliance controls (PROPOSED docs/xero/proposed/xero_compliance_controls.sql), checked in private local PostgreSQL.
+"""Xero compliance controls (applied 27/12/2026 as drizzle/migrations/0118_xero_compliance_controls.sql), checked in private local PostgreSQL.
 Made-up businesses, people, invoices and fingerprints only. No connection to the app's database and no call to Xero."""
 import pathlib,sys,threading
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
@@ -6,7 +6,7 @@ from pg import Checks,fresh,must,psql,ROOT
 T,T2='00000000-0000-0000-0000-00000000e701','00000000-0000-0000-0000-00000000e702'
 U={r:f'10000000-0000-0000-0000-00000000e7{i:02}' for i,r in enumerate(['owner','admin2','rm','employee','gone','other'],1)}
 ROLE={'owner':'owner_admin','admin2':'owner_admin','rm':'resource_manager','employee':'employee','gone':'owner_admin','other':'owner_admin'}
-PROPOSED='docs/xero/proposed/xero_compliance_controls.sql'; ROLLBACK='docs/xero/rollback/xero_compliance_controls_rollback.sql'
+PROPOSED='drizzle/migrations/0118_xero_compliance_controls.sql'; ROLLBACK='docs/xero/rollback/xero_compliance_controls_rollback.sql'
 SHA,SHA2='a'*64,'b'*64; V1,V2='2026-12-27','2026-12-28'
 db=fresh('erc_xero_controls','drizzle/migrations/0116_leave_policy_half_days.sql','drizzle/migrations/0117_river_owner_controls.sql'); c=Checks(db)
 must(db,f"""

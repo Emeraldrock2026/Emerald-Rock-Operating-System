@@ -1,4 +1,4 @@
--- Rollback for docs/xero/proposed/xero_compliance_controls.sql. Run only with Dan's approval.
+-- Rollback for drizzle/migrations/0118_xero_compliance_controls.sql. Run only with Dan's approval.
 -- Removes the controls and, with them, every recorded acceptance, audit line and request counter (export them first
 -- if they must be kept). It restores nothing a disconnect has already purged. Afterwards the app refuses every gated
 -- Xero step (controls missing) and disconnect falls back to its earlier behaviour.

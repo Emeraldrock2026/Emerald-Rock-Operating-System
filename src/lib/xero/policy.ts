@@ -2,7 +2,7 @@
  * The privacy notice and terms a person must accept before connecting Xero, as one versioned text.
  *
  * STATUS: DRAFT FOR DAN'S REVIEW. It is not legal advice, has not been reviewed by a solicitor and is not in force.
- * While `status` is "draft" the server refuses to record anyone's acceptance, and the database (once the proposed
+ * While `status` is "draft" the server refuses to record anyone's acceptance, and the database (once the
  * controls are installed) has no published version to accept either. Publishing is a separate, approved step:
  * change `status`, and record the same version and fingerprint in the database. Items in [square brackets] are
  * unresolved and must be settled before publishing.

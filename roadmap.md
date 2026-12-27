@@ -26,7 +26,7 @@
 
 - [x] Default-off server release gate, acceptance check, request budget/lease/cooldown, metadata-only audit, safer disconnect, callback address cleaning, River/AI block (preview code only).
 - [x] Unapplied database proposal and rollback under docs/xero; 124 private database checks; drafts of the notice, terms and incident procedure; hosting evidence and provider questions.
-- [ ] Waits on Dan: approval of the database change and the disconnect deletion rule (docs/xero/README.md).
+- [x] Dan approved the database change and the disconnect deletion rule; applied unchanged as migration 0118 (27/12/2026), verified by structure and counts only.
 - [ ] Waits on Dan: review of the draft notice/terms and incident procedure; contact email; UK GDPR steps; legal review.
 - [ ] Waits on the hosting provider and Xero: written answers in docs/xero/hosting-evidence.md; whether a Demo Company test is allowed.
 - [ ] Not to be done without separate approval: adding `XERO_RELEASE`, any real Xero sign-in, publication.
