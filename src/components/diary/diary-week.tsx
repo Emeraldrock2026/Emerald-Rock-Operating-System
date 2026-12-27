@@ -16,7 +16,7 @@ import {
   carryForward, DAY_END, DAY_START, hoursLabel, lunchLabel, SIGN_IN_NOTE, signInTime, SLOT, SLOT_WORDS, slotRange, slotState, SLOTS, timeLabel,
   type DayHours, type DiaryBlock,
 } from "@/lib/domain/diary-plan";
-import { laneMeetings, type Meeting } from "@/lib/domain/outlook";
+import { laneMeetings } from "@/lib/domain/outlook";
 import { formatPlanHours, groupDay, planTotals, rangeLabel } from "@/lib/domain/planner-view";
 import { DETAIL_MAX, PLACES, whereChange } from "@/lib/domain/whereabouts";
 import { DAY_LABELS } from "@/lib/people";
@@ -30,7 +30,6 @@ import { useOutlook } from "./use-outlook";
 export interface DiaryNote { id: string; version: number; entry_date: string; title: string; body: string }
 const SLOT_PX = 28;
 const NO_BLOCKS: DiaryBlock[] = [];
-const NO_MEETINGS: Meeting[] = [];
 const top = (min: number) => ((min - DAY_START) / SLOT) * SLOT_PX;
 const QUIET = "inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground outline-hidden hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -149,9 +148,9 @@ export function DiaryWeek(props: {
             {PLACES.map((pl) => <SelectItem key={pl.code} value={pl.code}><span className="inline-flex items-center gap-1.5"><PlaceDot place={pl.code} /> {pl.label}</span></SelectItem>)}
           </SelectContent>
         </Select>
-        {place?.place === "other" ? (
-          <Input key={place.detail} aria-label={`Where, on ${l}`} placeholder="Where? (optional)" maxLength={DETAIL_MAX} defaultValue={place.detail} className="h-8 text-xs"
-            onBlur={(e) => where.mutate({ day: d, place: "other", detail: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+        {place ? (
+          <Input key={place.detail} aria-label={`Location detail on ${l}`} placeholder="Detail (optional)" maxLength={DETAIL_MAX} defaultValue={place.detail} className="h-8 text-xs"
+            onBlur={(e) => where.mutate({ day: d, place: place.place, detail: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
         ) : null}
         {on ? (
           <button type="button" onClick={() => setHoursDay(d)} aria-label={`Working hours on ${l}: ${hours ? `${hoursLabel(hours)}${hours.working ? `, ${lunchLabel(hours).toLowerCase()}` : ""}` : i >= 5 ? "off" : "not set"}. Change`}
@@ -306,7 +305,7 @@ export function DiaryWeek(props: {
 
       <div aria-label="Outlook" role="group" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
         <CalendarClock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        {outlook.status === "not_set_up" ? <span className="text-muted-foreground">Outlook meetings can be shown here once Outlook is set up for this business. Nothing is connected.</span>
+        {outlook.status === "not_set_up" ? <span className="text-muted-foreground">Outlook meetings can be shown here once the private Outlook connection storage is approved and switched on. Nothing is connected.</span>
           : outlook.status === "checking" ? <span className="text-muted-foreground">Checking Outlook…</span>
           : outlook.status === "off" ? (
             <>
@@ -330,7 +329,7 @@ export function DiaryWeek(props: {
               <Button type="button" size="sm" variant="ghost" disabled={outlook.busy} onClick={() => void outlook.disconnect()}><Unplug className="size-4" aria-hidden /> Disconnect</Button>
             </>
           )}
-        {outlook.problem ? <span role="alert" className="basis-full text-xs text-destructive">{outlook.problem}</span> : null}
+        {outlook.problem ? <span role="status" className="basis-full text-xs text-muted-foreground">{outlook.problem}</span> : null}
       </div>
 
       {wide === null ? <p className="text-sm text-muted-foreground">Loading your week…</p> : wide ? (

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { notSwitchedOn } from "@/lib/career-data";
+import { readAllPages } from "@/lib/read-all-pages";
 import { StaleRecordError } from "@/lib/db-errors";
 import type { DateOnly } from "@/lib/domain/dates";
 import { hoursFromRow, hoursToRow, parseBlocks, parseTeamDays, type DayHours, type DiaryBlock, type TeamDays } from "@/lib/domain/diary-plan";
@@ -32,7 +33,12 @@ export const diaryPlanQuery = (tenantId: string, employeeId: string, from: DateO
   queryFn: async (): Promise<DiaryPlan> => {
     const replies: Reply[] = await Promise.all([
       readHours(tenantId, employeeId, from, to),
-      db.from("diary_blocks").select("id, version, day, start_min, end_min, title, note").eq("tenant_id", tenantId).eq("employee_id", employeeId).gte("day", from).lte("day", to).order("day").order("start_min").order("id").limit(500),
+      (async (): Promise<Reply> => {
+        try {
+          const data = await readAllPages<unknown>((a, b) => db.from("diary_blocks").select("id, version, day, start_min, end_min, title, note").eq("tenant_id", tenantId).eq("employee_id", employeeId).gte("day", from).lte("day", to).order("day").order("start_min").order("id").range(a, b));
+          return { data, error: null };
+        } catch (e) { return { data: null, error: e as Problem }; }
+      })(),
       db.from("os_sign_ins").select("day, first_at").eq("tenant_id", tenantId).eq("employee_id", employeeId).gte("day", from).lte("day", to).order("day").limit(100),
     ]);
     if (replies.some((r) => notSwitchedOn(r.error))) return { available: false, hours: [], blocks: [], signIns: [] };

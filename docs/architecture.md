@@ -584,3 +584,14 @@ A project may hold one optional SharePoint folder address (`projects.sharepoint_
 Home is a company communications page; the earlier dashboard lives at `/t/$tenantId/day`. Posts, events, forum discussions and
 replies are staff-only by row rules (active membership), with the founder's note limited to the business's recorded owner.
 Authors and counts are set by the database. Prepared, not applied: see `docs/our-space/README.md`.
+
+
+## My Diary and read-only shared days (prepared, not applied)
+
+`diary_day_plans` stores only the linked person's chosen start, continuous lunch and non-working choice; finish is derived from eight working hours. Only the person can read or change the table directly. `diary_blocks` is author-only, including from Owner/Admins, and stores half-hour task ranges and private notes. Existing `diary_entries`, whereabouts and manager flags are unchanged.
+
+`diary_team_days()` verifies active membership, then projects only active people's names, locations, planned hours/lunch and first OS sign-in. Owner/Admins and Resource Managers receive all active people; an active linked line manager receives current direct reports plus self; others receive self only. No private tasks, notes, flags, meetings or project details enter this function. The existing operational Team Workload remains separate and keeps its existing permissions.
+
+`os_sign_ins` has no browser write grant. `record_os_sign_in()` takes the earliest recognised authentication timestamp from the verified JWT's `amr` claim, accepts it only within two minutes of authentication, maps it to Europe/London and never substitutes the clock or backfills old sessions. The root SIGNED_IN listener queues capture outside the auth callback; INITIAL_SESSION and TOKEN_REFRESHED never invoke it. Restored sessions, repeated calls and later logins do not advance a stored first time. A missing claim, delayed/offline capture or absent feature produces no row and never blocks sign-in. This is first OS sign-in, not attendance.
+
+Outlook uses the supported App User Connector. `app_user_connections` is server-only encrypted storage keyed by authenticated user and connector, with a tenant binding; no browser table grant. All start/complete/read/disconnect handlers verify active staff membership and a linked active person before accessing it. A signed short-lived proof ties popup completion to the originating user and tenant, and only the opener exchanges the one-time code. Provider calls are GET-only calendarView with Calendars.ReadBasic, private subjects are removed server-side, and only a minimised ephemeral overlay is returned. Another business never reuses a saved connection. A reconnect in another business replaces the user's previous Outlook grant. Sign-out clears meeting query data, not the encrypted grant; explicit Disconnect revokes and removes the user's grant. See docs/diary/README.md for separately required storage approvals.

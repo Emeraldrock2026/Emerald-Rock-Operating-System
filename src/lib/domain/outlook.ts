@@ -16,7 +16,7 @@ export function calendarViewUrl(monday: DateOnly): string {
 /** Only Microsoft Graph's own next-page links are followed. */
 export function isGraphUrl(u: unknown): u is string {
   if (typeof u !== "string") return false;
-  try { const x = new URL(u); return x.protocol === "https:" && x.hostname === "graph.microsoft.com" && x.port === "" && x.username === "" && x.pathname.startsWith("/v1.0/me/calendarView"); } catch { return false; }
+  try { const x = new URL(u); return x.protocol === "https:" && x.hostname === "graph.microsoft.com" && x.port === "" && x.username === "" && x.pathname === "/v1.0/me/calendarView"; } catch { return false; }
 }
 
 export interface Meeting { id: string; day: DateOnly; start: number; end: number; title: string; busy: boolean; tentative: boolean }
@@ -32,7 +32,7 @@ export function ukWall(v: unknown): Wall | null {
   const text = x["dateTime"], zone = typeof x["timeZone"] === "string" ? x["timeZone"].toLowerCase() : "";
   if (typeof text !== "string") return null;
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(text);
-  if (!m || !isDateOnly(m[1]!)) return null;
+  if (!m || !isDateOnly(m[1]!) || Number(m[2]) > 23 || Number(m[3]) > 59) return null;
   if (LONDON_NAMES.has(zone)) return { day: m[1]!, min: Number(m[2]) * 60 + Number(m[3]) };
   if (zone !== "utc") return null;
   const at = Date.parse(`${m[1]}T${m[2]}:${m[3]}:00Z`);

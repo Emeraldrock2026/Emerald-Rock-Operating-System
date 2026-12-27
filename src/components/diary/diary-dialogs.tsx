@@ -19,7 +19,7 @@ function Pick(props: { id: string; label: string; value: number; options: readon
   return (
     <div className="grid gap-1">
       <Label htmlFor={props.id} className="text-xs">{props.label}</Label>
-      <Select value={String(props.value)} onValueChange={(v) => props.onChange(Number(v))}>
+      <Select value={String(props.value)} onValueChange={(v) => { if (v !== "") props.onChange(Number(v)); }}>
         <SelectTrigger id={props.id} className="h-10 w-full"><SelectValue /></SelectTrigger>
         <SelectContent>{props.options.map((o) => <SelectItem key={o} value={String(o)}>{props.text(o)}</SelectItem>)}</SelectContent>
       </Select>

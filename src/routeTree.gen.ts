@@ -68,6 +68,7 @@ import { Route as AuthenticatedTTenantIdSettingsPathwayRouteImport } from './rou
 import { Route as AuthenticatedTTenantIdSettingsTemplatesRouteImport } from './routes/_authenticated/t.$tenantId.settings.templates'
 import { Route as AuthenticatedTTenantIdSettingsUsersRouteImport } from './routes/_authenticated/t.$tenantId.settings.users'
 import { Route as AuthenticatedTTenantIdSettingsXeroRouteImport } from './routes/_authenticated/t.$tenantId.settings.xero'
+import { Route as ApiPublicOauthOutlookReturnRouteImport } from './routes/api.public.oauth.outlook.return'
 import { Route as AuthenticatedTTenantIdOpportunitiesOpportunityIdIndexRouteImport } from './routes/_authenticated/t.$tenantId.opportunities_.$opportunityId.index'
 import { Route as AuthenticatedTTenantIdOpportunitiesOpportunityIdProposalRouteImport } from './routes/_authenticated/t.$tenantId.opportunities_.$opportunityId.proposal'
 
@@ -414,6 +415,12 @@ const AuthenticatedTTenantIdSettingsXeroRoute =
     path: '/settings/xero',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
+const ApiPublicOauthOutlookReturnRoute =
+  ApiPublicOauthOutlookReturnRouteImport.update({
+    id: '/api/public/oauth/outlook/return',
+    path: '/api/public/oauth/outlook/return',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedTTenantIdOpportunitiesOpportunityIdIndexRoute =
   AuthenticatedTTenantIdOpportunitiesOpportunityIdIndexRouteImport.update({
     id: '/opportunities_/$opportunityId/',
@@ -481,6 +488,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
+  '/api/public/oauth/outlook/return': typeof ApiPublicOauthOutlookReturnRoute
   '/t/$tenantId/clients/': typeof AuthenticatedTTenantIdClientsIndexRoute
   '/t/$tenantId/forums/': typeof AuthenticatedTTenantIdForumsIndexRoute
   '/t/$tenantId/people/': typeof AuthenticatedTTenantIdPeopleIndexRoute
@@ -542,6 +550,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
+  '/api/public/oauth/outlook/return': typeof ApiPublicOauthOutlookReturnRoute
   '/t/$tenantId/clients': typeof AuthenticatedTTenantIdClientsIndexRoute
   '/t/$tenantId/forums': typeof AuthenticatedTTenantIdForumsIndexRoute
   '/t/$tenantId/people': typeof AuthenticatedTTenantIdPeopleIndexRoute
@@ -606,6 +615,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/settings/templates': typeof AuthenticatedTTenantIdSettingsTemplatesRoute
   '/_authenticated/t/$tenantId/settings/users': typeof AuthenticatedTTenantIdSettingsUsersRoute
   '/_authenticated/t/$tenantId/settings/xero': typeof AuthenticatedTTenantIdSettingsXeroRoute
+  '/api/public/oauth/outlook/return': typeof ApiPublicOauthOutlookReturnRoute
   '/_authenticated/t/$tenantId/clients/': typeof AuthenticatedTTenantIdClientsIndexRoute
   '/_authenticated/t/$tenantId/forums/': typeof AuthenticatedTTenantIdForumsIndexRoute
   '/_authenticated/t/$tenantId/people/': typeof AuthenticatedTTenantIdPeopleIndexRoute
@@ -670,6 +680,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/settings/templates'
     | '/t/$tenantId/settings/users'
     | '/t/$tenantId/settings/xero'
+    | '/api/public/oauth/outlook/return'
     | '/t/$tenantId/clients/'
     | '/t/$tenantId/forums/'
     | '/t/$tenantId/people/'
@@ -731,6 +742,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/settings/templates'
     | '/t/$tenantId/settings/users'
     | '/t/$tenantId/settings/xero'
+    | '/api/public/oauth/outlook/return'
     | '/t/$tenantId/clients'
     | '/t/$tenantId/forums'
     | '/t/$tenantId/people'
@@ -794,6 +806,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/settings/templates'
     | '/_authenticated/t/$tenantId/settings/users'
     | '/_authenticated/t/$tenantId/settings/xero'
+    | '/api/public/oauth/outlook/return'
     | '/_authenticated/t/$tenantId/clients/'
     | '/_authenticated/t/$tenantId/forums/'
     | '/_authenticated/t/$tenantId/people/'
@@ -812,6 +825,7 @@ export interface RootRouteChildren {
   OnboardingTokenRoute: typeof OnboardingTokenRoute
   ReviewTokenRoute: typeof ReviewTokenRoute
   HandoverTokenFileIndexRoute: typeof HandoverTokenFileIndexRoute
+  ApiPublicOauthOutlookReturnRoute: typeof ApiPublicOauthOutlookReturnRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1229,6 +1243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTTenantIdSettingsXeroRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
+    '/api/public/oauth/outlook/return': {
+      id: '/api/public/oauth/outlook/return'
+      path: '/api/public/oauth/outlook/return'
+      fullPath: '/api/public/oauth/outlook/return'
+      preLoaderRoute: typeof ApiPublicOauthOutlookReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/t/$tenantId/opportunities_/$opportunityId/': {
       id: '/_authenticated/t/$tenantId/opportunities_/$opportunityId/'
       path: '/opportunities/$opportunityId'
@@ -1415,6 +1436,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingTokenRoute: OnboardingTokenRoute,
   ReviewTokenRoute: ReviewTokenRoute,
   HandoverTokenFileIndexRoute: HandoverTokenFileIndexRoute,
+  ApiPublicOauthOutlookReturnRoute: ApiPublicOauthOutlookReturnRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

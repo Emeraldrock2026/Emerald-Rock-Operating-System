@@ -38,7 +38,7 @@ export function TeamDays(props: { tenantId: string; weeks: readonly (readonly Da
   const detail = open ? at(open.id, open.day) : undefined;
 
   return (
-    <section aria-labelledby="team-days" className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
+    <section aria-labelledby="team-days" className="min-w-0 max-w-full overflow-hidden rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="team-days" className="font-display text-lg font-bold text-foreground">Where And When</h2>
         {q.data?.available ? <p role="status" className="text-xs text-muted-foreground">Read-only · refreshes by itself every {TEAM_REFRESH_MS / 1000} seconds{q.dataUpdatedAt ? ` · last checked ${signInTime(new Date(q.dataUpdatedAt).toISOString(), props.timeZone)}` : ""}</p> : null}
@@ -54,7 +54,7 @@ export function TeamDays(props: { tenantId: string; weeks: readonly (readonly Da
             <p className="mt-1 text-xs text-muted-foreground">{q.data.scope === "reports" ? "Your direct reports and you. " : ""}What each person has set in their own Diary: location, planned start to finish and lunch. Private tasks, notes and meetings are never shown.</p>
             <PlaceKey compact={compact} className="mt-3" />
             {people.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">No people match.</p> : (
-              <div className="mt-3 overflow-x-auto rounded-md border border-border">
+              <div className="relative mt-3 overflow-x-auto rounded-md border border-border">
                 <table className="w-full border-collapse text-xs" aria-label="Where and when people are working">
                   <thead>
                     <tr>

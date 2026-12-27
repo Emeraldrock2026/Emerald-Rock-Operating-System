@@ -78,6 +78,7 @@
 
 - [x] Prepare additive private storage and rollback; rehearse hours, blocks, team scope and first sign-in rules in a disposable database.
 - [x] Build the personal week grid, forms, read-only shared days and mocked Outlook overlay without changing existing notes, flags or operational pages.
-- [ ] Finish desktop/mobile screen checks, rule tests and code review; document what needs approval.
-- [ ] Prepare the supported per-person Outlook connection (Dan selected this instead of custom MSAL sign-in); check whether an OAuth client is already linked.
+- [x] 51 diary/team browser checks (desktop/mobile/dark), 28 admin-landing and 21 Our Space regressions, 1,392 unit/server tests, 134 isolated database checks; clean typecheck/build and privacy review. Exact approvals and limitations: docs/diary/README.md.
+- [x] Supported per-person Outlook connector client linked; authenticated/minimised read-only overlay prepared, separate encrypted-storage proposal rehearsed. No real Microsoft account action.
+- [ ] Wait for Dan's separate approval of Outlook connection storage; then verify actual consent/calendar and first-login capture only with his permission.
 - [ ] Wait for Dan's specific approval before applying My Diary storage; no live writes or publishing.
