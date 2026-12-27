@@ -30,10 +30,20 @@ A missing, malformed, upper-case, padded, all-zero or repeated id closes the pil
 2. Pilot switch on, ordinary release off, three ids saved.
 3. The signed-in person and the business are exactly the allowlisted ids (one refusal that names neither).
 4. The database, as that person: active Owner/Admin with Commercial on (`finance_admin`).
-5. The database: current published notice and terms accepted by that person.
+5. The database: the pilot's **own** notice and terms, published for this business in the exact wording in the code, accepted by that person. The ordinary connection's notice and acceptances are never consulted, and a pilot acceptance never counts for the ordinary connection (see Pilot Notice below).
 6. Server code repeats 2–3 on its first line, and requires its storage, the request limits/audit (0118) and an unused ordinary connection.
 
 Callback: the state is pilot-marked, stored as a hash, single-use, and must have been started by the same person for the allowlisted business. Sign-in: only the allowlisted organisation is kept; any other ticked organisation is unlinked first; if the named one is missing, or the same Xero user had already linked another organisation to this app, everything granted is removed at Xero, the token revoked and nothing stored. Read: the stored sign-in must be this person's and for the organisation named now, or nothing is sent; every request carries only that organisation's id. Existing scopes, request metering, cooldown, daily budget, sealed tokens (pilot-only binding) and metadata-only audit are reused. **Disconnect** needs only check 4 and works with the pilot closed.
+
+## Pilot Notice, Terms And Acceptance (Prepared 27/12/2026; Draft, Nothing Published)
+
+- Wording: `src/lib/xero-pilot.policy.server.ts` (server-only; sent to the browser only by the pilot's status call, at a preview address, to an Owner/Admin with Commercial on in the named business). Review copy: `drafts/pilot-notice-and-terms.md`. Regenerate with `bun scripts/xero-pilot-policy.ts --write`.
+- Separation: pilot versions are named `pilot-YYYY-MM-DD` (refused by the ordinary version table; ordinary names are refused by the pilot's); the fingerprint covers a scope line; publication and acceptance live in the pilot's own proposed tables, per business, behind `xero_pilot_policy_gate()` and `record_xero_pilot_assent()`.
+- Refused while: the storage is not applied, the status is `draft`, any item in square brackets remains, no matching row is published for this business, or this person has not accepted that exact version.
+- Acceptance: only the named person, at the registered preview address, with the ordinary connection off; the tick box is never pre-ticked, is locked until the text has been opened, and the server needs the version and fingerprint shown plus an explicit confirmation. The pilot switch need not be on, so acceptance can precede switching on.
+- Proposed storage: `proposed/xero_pilot_policy.sql` (not applied); undo `rollback/xero_pilot_policy_rollback.sql`.
+- Legitimate interests assessment for Dan's review: `drafts/pilot-legitimate-interests-assessment.md` (no conclusion).
+- Exact activation steps: `pilot-activation.md`.
 
 ## In The App
 
@@ -56,7 +66,7 @@ Not covered: a real Xero sign-in or read; the real preview's own answer about it
 1. Hosting and Xero replies received and filed; terms, lawful basis, retention and incident decisions settled with qualified review.
 2. Decide that the real ERC organisation may be the first connection (the earlier plan said it must not be).
 3. Done 27/12/2026: storage applied; both tables empty, row security on, no policies, no access for signed-in users or visitors; ordinary Xero tables and policies unchanged.
-4. Publish the notice and terms through the approved process; Dan accepts them in Settings → Xero.
+4. Publish the pilot's own notice and terms and have Dan accept them: steps 1 to 5 of `pilot-activation.md`.
 5. Save the three ids as server settings; confirm Dan is the person and ERC the business on the panel.
 6. Confirm in Xero that the app's callback is the preview address and no other organisation is linked to it.
 7. Separately approve and save `XERO_PILOT_RELEASE=preview-uat`.
@@ -65,5 +75,5 @@ Not covered: a real Xero sign-in or read; the real preview's own answer about it
 ## Set-Up State (27/12/2026)
 
 - Saved as server settings: `XERO_PILOT_USER_ID`, `XERO_PILOT_BUSINESS_ID`. Taken from the only business on the database (active, not demo): its recorded owner is the single login for Dan's address, an active Owner/Admin, with Commercial and Clients & Projects on.
-- Not saved: `XERO_PILOT_ORGANISATION_ID`. No verified source holds it (no Xero connection has ever been made; it is not in any setting). It is Xero's own organisation id and must come from Xero, never the business id.
+- Saved 27/12/2026: `XERO_PILOT_ORGANISATION_ID`, the value Dan supplied from Xero's API Explorer; all three ids verified as valid and distinct.
 - Not set: `XERO_PILOT_RELEASE`, `XERO_RELEASE`. No notice or terms published or accepted. Sign-in stays locked.

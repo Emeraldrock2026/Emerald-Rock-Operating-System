@@ -91,6 +91,11 @@ const XERO_PROBLEM: Record<string, string> = {
   XERO_PILOT_STORE_MISSING: "The pilot's server-only storage is not in the database yet, so nothing was sent to Xero.",
   XERO_PILOT_ORGANISATION_MISMATCH: "The Xero organisation was not the one named for this pilot, so nothing was kept and the sign-in was handed back to Xero.",
   XERO_PILOT_OTHER_ORGANISATION: "This Xero user has already linked another organisation to this app, so nothing was kept. Remove this app under Connected apps in Xero for that organisation, then start again.",
+  XERO_PILOT_POLICY_STORE_MISSING: "The pilot's own notice and acceptance storage is not in the database yet, so nothing was recorded or sent to Xero.",
+  XERO_PILOT_POLICY_DRAFT: "The pilot's notice and terms are still a draft, so they can't be accepted or relied on yet.",
+  XERO_PILOT_POLICY_UNPUBLISHED: "The pilot's notice and terms are not published for this business in this wording, so nothing was recorded or sent to Xero.",
+  XERO_PILOT_POLICY_CHANGED: "The pilot's notice and terms changed after this page was opened. Reload, read the current version and accept that one.",
+  XERO_PILOT_ASSENT_REQUIRED: "Read and accept the pilot's own notice and terms in Settings > Xero first. Accepting the ordinary connection's terms does not count.",
   XERO_UNCONFIRMED: "Xero didn't confirm the removal.",
   XERO_DAILY_BUDGET: "Today's allowance of requests to Xero for this business is used up. Try again tomorrow; nothing was sent.",
 };

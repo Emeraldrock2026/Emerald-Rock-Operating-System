@@ -7,8 +7,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { XeroOutcome } from "@/lib/xero.functions";
 import { pilotComplete, pilotConsumeState, pilotDisconnect, pilotRead, pilotStart, pilotStoreState } from "@/lib/xero-pilot.server";
 import { XeroError } from "@/lib/xero/oauth";
-import { pilotAllowlist, pilotEnvReadiness, pilotHost, pilotOriginOk, pilotRefusal, type PilotHost, type PilotReadiness, type PilotView } from "@/lib/xero/pilot";
-import { XERO_POLICY, xeroAssentProblem, xeroPolicySha256 } from "@/lib/xero/policy";
+import { pilotAssentProblem, pilotPublicationProblem, XERO_PILOT_POLICY, xeroPilotPolicyOpenItems, xeroPilotPolicySha256, type PilotPolicyGate } from "@/lib/xero-pilot.policy.server";
+import { pilotAcceptRefusal, pilotAllowlist, pilotEnvReadiness, pilotHost, pilotOriginOk, pilotRefusal, type PilotHost, type PilotPolicyView, type PilotReadiness, type PilotView } from "@/lib/xero/pilot";
 
 /**
  * Entry points for the restricted Xero pilot. Order of checks for connect, the callback and reading:
@@ -16,7 +16,8 @@ import { XERO_POLICY, xeroAssentProblem, xeroPolicySha256 } from "@/lib/xero/pol
  *  2. the switches and the allowlist: XERO_PILOT_RELEASE on, XERO_RELEASE off, three ids saved;
  *  3. the person and the business are exactly the allowlisted ids;
  *  4. the database, as the signed-in person: an active Owner/Admin of that business with Commercial on (`finance_admin`);
- *  5. the database again: this person has accepted the current, published privacy notice and terms.
+ *  5. the database again: this person has accepted the pilot's OWN notice and terms, published for this business. This
+ *     is asked of the pilot's own store only; an acceptance of the ordinary connection's text is never looked at.
  * Only then is the service client created. Disconnect needs only check 4, so the sign-in can always be removed.
  * Results carry a short code for a failure; nothing the caller sent and nothing Xero returned is logged.
  */
@@ -39,15 +40,22 @@ async function guard(supabase: Caller, tenantId: string): Promise<void> {
   const allowed = await supabase.rpc("finance_admin", { _tenant: tenantId });
   if (allowed.error || allowed.data !== true) throw new XeroError("NOT_AUTHORISED");
 }
-type Gate = { policyVersion: string | null; contentSha256: string | null; assented: boolean };
-async function readGate(supabase: Caller, tenantId: string): Promise<Gate | null> {
-  const r = await (supabase as unknown as { rpc(f: string, a: Record<string, string>): PromiseLike<{ data: unknown; error: { message: string } | null }> }).rpc("xero_gate", { _tenant: tenantId });
+type Rpc = { rpc(f: string, a: Record<string, string>): PromiseLike<{ data: unknown; error: { message: string } | null }> };
+/** Only whether the shared request limits and audit trail (0118) are installed. Its acceptance answer is never used here. */
+async function controlsInstalled(supabase: Caller, tenantId: string): Promise<boolean> {
+  const r = await (supabase as unknown as Rpc).rpc("xero_gate", { _tenant: tenantId });
+  return !r.error && !!r.data && typeof r.data === "object";
+}
+/** The pilot's own notice store, asked as the signed-in person. Null when it is not installed or the person is refused. */
+async function readPilotGate(supabase: Caller, tenantId: string): Promise<PilotPolicyGate | null> {
+  const r = await (supabase as unknown as Rpc).rpc("xero_pilot_policy_gate", { _tenant: tenantId });
   const d = r.data as Record<string, unknown> | null;
   if (r.error || !d || typeof d !== "object") return null;
-  return { policyVersion: typeof d["policyVersion"] === "string" ? d["policyVersion"] : null, contentSha256: typeof d["contentSha256"] === "string" ? d["contentSha256"] : null, assented: d["assented"] === true };
+  const str = (k: string) => (typeof d[k] === "string" ? (d[k] as string) : null);
+  return { scope: str("scope"), policyVersion: str("policyVersion"), contentSha256: str("contentSha256"), assented: d["assented"] === true, assentedAt: str("assentedAt") };
 }
 async function requireAssent(supabase: Caller, tenantId: string): Promise<void> {
-  const problem = xeroAssentProblem(XERO_POLICY, await xeroPolicySha256(), await readGate(supabase, tenantId));
+  const problem = pilotAssentProblem(XERO_PILOT_POLICY, await xeroPilotPolicySha256(), await readPilotGate(supabase, tenantId));
   if (problem) throw new XeroError(problem);
 }
 const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
@@ -68,22 +76,54 @@ async function outcome<T extends object>(run: () => Promise<T>): Promise<XeroOut
 export const xeroPilotState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: z.input<typeof tenant>) => tenant.parse(d))
-  .handler(({ data, context }): Promise<XeroOutcome<{ readiness: PilotReadiness }>> => outcome(async () => {
+  .handler(({ data, context }): Promise<XeroOutcome<{ readiness: PilotReadiness; policy: PilotPolicyView | null }>> => outcome(async () => {
     const { host } = where();
     if (host === "not-preview") throw new XeroError("XERO_PILOT_PREVIEW_ONLY");
     await guard(context.supabase, data.tenantId);
-    const gate = await readGate(context.supabase, data.tenantId);
-    const sha = await xeroPolicySha256();
+    const safeguards = await controlsInstalled(context.supabase, data.tenantId);
+    const gate = await readPilotGate(context.supabase, data.tenantId);
+    const sha = await xeroPilotPolicySha256();
     const store = await pilotStoreState(await admin(), data.tenantId);
     const named = pilotEnvReadiness(env(), host, context.userId, data.tenantId);
-    return { readiness: {
-      ...named,
-      // Whether any business holds an ordinary connection is told only to the named business.
-      safeguards: gate !== null, storage: store.storage, ordinaryUnused: named.namedBusiness && store.ordinaryUnused,
-      policyPublished: XERO_POLICY.status === "published" && !!gate && gate.policyVersion === XERO_POLICY.version && gate.contentSha256 === sha,
-      policyAccepted: xeroAssentProblem(XERO_POLICY, sha, gate) === null,
-      connected: store.connected, authorisedAt: store.authorisedAt, lastReadAt: store.lastReadAt, lastError: store.lastError,
-    } };
+    const accepted = pilotAssentProblem(XERO_PILOT_POLICY, sha, gate) === null;
+    return {
+      readiness: {
+        ...named,
+        // Whether any business holds an ordinary connection is told only to the named business.
+        safeguards, storage: store.storage, ordinaryUnused: named.namedBusiness && store.ordinaryUnused,
+        policyStore: gate !== null, policyPublished: pilotPublicationProblem(XERO_PILOT_POLICY, sha, gate) === null, policyAccepted: accepted,
+        connected: store.connected, authorisedAt: store.authorisedAt, lastReadAt: store.lastReadAt, lastError: store.lastError,
+      },
+      // The wording goes only to the named business; any other business is told nothing about it.
+      policy: named.namedBusiness ? {
+        version: XERO_PILOT_POLICY.version, status: XERO_PILOT_POLICY.status, title: XERO_PILOT_POLICY.title, sha256: sha, openItems: xeroPilotPolicyOpenItems().length,
+        sections: XERO_PILOT_POLICY.sections.map((x) => ({ heading: x.heading, paragraphs: [...x.paragraphs] })), acceptedAt: accepted ? gate?.assentedAt ?? null : null,
+      } : null,
+    };
+  }));
+
+const acceptance = z.object({ tenantId: z.string().uuid(), version: z.string().min(1).max(40), sha256: z.string().regex(/^[0-9a-f]{64}$/), confirm: z.literal(true) });
+
+/**
+ * Records the named person's own acceptance of the pilot's notice and terms. Never automatic: the browser must send
+ * the version and fingerprint of the wording the person was shown together with an explicit confirmation, and the
+ * database records it only for the signed-in person, as an Owner/Admin with Commercial on, for the version published
+ * for this business. It writes to the pilot's own store and can never count for the ordinary connection.
+ */
+export const acceptXeroPilotPolicy = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: z.input<typeof acceptance>) => acceptance.parse(d))
+  .handler(({ data, context }): Promise<XeroOutcome<{ acceptedAt: string | null }>> => outcome(async () => {
+    const refusal = pilotAcceptRefusal({ env: env(), ...where(), userId: context.userId, tenantId: data.tenantId });
+    if (refusal) throw new XeroError(refusal);
+    await guard(context.supabase, data.tenantId);
+    const sha = await xeroPilotPolicySha256();
+    const problem = pilotPublicationProblem(XERO_PILOT_POLICY, sha, await readPilotGate(context.supabase, data.tenantId));
+    if (problem) throw new XeroError(problem);
+    if (data.version !== XERO_PILOT_POLICY.version || data.sha256 !== sha) throw new XeroError("XERO_PILOT_POLICY_CHANGED");
+    const r = await (context.supabase as unknown as Rpc).rpc("record_xero_pilot_assent", { _tenant: data.tenantId, _version: XERO_PILOT_POLICY.version, _content_sha256: sha });
+    if (r.error) throw new XeroError(/XERO_PILOT_POLICY_CHANGED/.test(r.error.message) ? "XERO_PILOT_POLICY_CHANGED" : /XERO_PILOT_POLICY/.test(r.error.message) ? "XERO_PILOT_POLICY_UNPUBLISHED" : /NOT_AUTHORISED/.test(r.error.message) ? "NOT_AUTHORISED" : "XERO_PILOT_POLICY_STORE_MISSING");
+    return { acceptedAt: typeof r.data === "string" ? r.data : null };
   }));
 
 export const startXeroPilot = createServerFn({ method: "POST" })

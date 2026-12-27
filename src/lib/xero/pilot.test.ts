@@ -93,10 +93,10 @@ describe("restricted pilot: organisation", () => {
 });
 
 describe("restricted pilot: readiness", () => {
-  const all: PilotReadiness = { ...pilotEnvReadiness(env(), "trusted", DAN, ERC), safeguards: true, storage: true, ordinaryUnused: true, policyPublished: true, policyAccepted: true, connected: false, authorisedAt: null, lastReadAt: null, lastError: null };
+  const all: PilotReadiness = { ...pilotEnvReadiness(env(), "trusted", DAN, ERC), safeguards: true, storage: true, ordinaryUnused: true, policyStore: true, policyPublished: true, policyAccepted: true, connected: false, authorisedAt: null, lastReadAt: null, lastError: null };
   it("is ready only when every step is done, and carries no id", () => {
     expect(pilotReady(all)).toBe(true);
-    for (const over of [{ host: "other-preview" as const }, { switchOn: false }, { ordinaryOff: false }, { ordinaryUnused: false }, { missingIds: ["XERO_PILOT_USER_ID" as const] }, { namedPerson: false }, { namedBusiness: false }, { appSettings: false }, { safeguards: false }, { storage: false }, { policyPublished: false }, { policyAccepted: false }]) {
+    for (const over of [{ host: "other-preview" as const }, { switchOn: false }, { ordinaryOff: false }, { ordinaryUnused: false }, { missingIds: ["XERO_PILOT_USER_ID" as const] }, { namedPerson: false }, { namedBusiness: false }, { appSettings: false }, { safeguards: false }, { storage: false }, { policyStore: false }, { policyPublished: false }, { policyAccepted: false }]) {
       expect([over, pilotReady({ ...all, ...over })]).toEqual([over, false]);
     }
     const text = JSON.stringify([all, pilotChecklist(all)]);
@@ -155,6 +155,10 @@ describe("restricted pilot: isolation in the code", () => {
   });
   it("nothing outside the pilot's own files reads its tables", () => {
     const own = ["src/lib/xero-pilot.server.ts", "src/lib/xero-pilot.server.test.ts", "src/lib/xero/pilot.test.ts", "src/integrations/supabase/types.ts"];
+    // The pilot's entry points also call its own notice store by function name; they read no pilot table directly.
+    const fnsOnly = [...src("src/lib/xero-pilot.functions.ts").matchAll(/[a-z_]*xero_pilot_[a-z_]+/g)].map((m) => m[0]);
+    expect([...new Set(fnsOnly)].sort()).toEqual(["record_xero_pilot_assent", "xero_pilot_policy_gate"]);
+    own.push("src/lib/xero-pilot.functions.ts", "src/lib/xero-pilot.policy.server.ts", "src/lib/xero-pilot.policy.test.ts");
     const hits = files("src").filter((f) => /\.(ts|tsx)$/.test(f) && !own.includes(f) && /xero_pilot_/.test(src(f)));
     expect(hits).toEqual([]);
   });

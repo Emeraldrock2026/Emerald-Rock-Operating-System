@@ -10,19 +10,25 @@ from playwright.async_api import async_playwright,expect
 W=int(sys.argv[1]) if len(sys.argv)>1 else 1280
 OUT=Path('/tmp/browser/xero-pilot');OUT.mkdir(parents=True,exist_ok=True)
 IDS={**server_ids('src/lib/xero.functions.ts'),**server_ids('src/lib/xero-pilot.functions.ts')}
-assert {'xeroSetupState','xeroPilotState','startXeroPilot','completeXeroPilot','readXeroPilot','disconnectXeroPilot','completeXero'}<=set(IDS.values()),IDS
+assert {'acceptXeroPilotPolicy','xeroSetupState','xeroPilotState','startXeroPilot','completeXeroPilot','readXeroPilot','disconnectXeroPilot','completeXero'}<=set(IDS.values()),IDS
 CONTACT='Fictional Client ZZ Ltd';URL=f'http://localhost:8080/t/{T}/settings/xero'
 OK=0
 def passed(s):
  global OK
  OK+=1;print('PASS',s,flush=True)
 SETUP={'ok':True,'setup':{'missing':[],'redirectUri':'http://localhost:8080/xero/callback','redirectProblem':None},'released':False,'controlsInstalled':True,'policy':{'version':'2026-12-27','status':'draft','publishedInDatabase':False,'accepted':False}}
-def pilot(**over):
- r={'host':'trusted','switchOn':True,'ordinaryOff':True,'missingIds':[],'namedPerson':True,'namedBusiness':True,'appSettings':True,'safeguards':True,'storage':True,'ordinaryUnused':True,
+SHA='5'*64
+def notice(status='published',accepted_at=None,open_items=0):
+ return {'version':'pilot-2027-01-10','status':status,'title':'Restricted Xero Pilot (Preview Only): Privacy Notice And Internal Terms','sha256':SHA,'openItems':open_items,'acceptedAt':accepted_at,
+  'sections':[{'heading':'1. What This Covers','paragraphs':['Made-up pilot wording ZZ, first paragraph.']},{'heading':'2. What Is Stored','paragraphs':['Made-up pilot wording ZZ, second paragraph.']}]}
+def pilot(policy='default',**over):
+ r={'policyStore':True,'host':'trusted','switchOn':True,'ordinaryOff':True,'missingIds':[],'namedPerson':True,'namedBusiness':True,'appSettings':True,'safeguards':True,'storage':True,'ordinaryUnused':True,
   'policyPublished':True,'policyAccepted':True,'connected':False,'authorisedAt':None,'lastReadAt':None,'lastError':None}
- r.update(over);return {'ok':True,'readiness':r}
+ r.update(over)
+ if policy=='default': policy=notice(accepted_at='2027-01-10T10:00:00.000Z' if r['policyAccepted'] else None,status='published' if r['policyPublished'] else 'draft',open_items=0 if r['policyPublished'] else 8)
+ return {'ok':True,'readiness':r,'policy':policy}
 # What the real preview answers today: the address is right and the Xero app settings are saved; nothing else is in place.
-TODAY=pilot(switchOn=False,missingIds=['XERO_PILOT_USER_ID','XERO_PILOT_BUSINESS_ID','XERO_PILOT_ORGANISATION_ID'],namedPerson=False,namedBusiness=False,storage=False,policyPublished=False,policyAccepted=False)
+TODAY=pilot(policy=None,policyStore=False,switchOn=False,missingIds=['XERO_PILOT_USER_ID','XERO_PILOT_BUSINESS_ID','XERO_PILOT_ORGANISATION_ID'],namedPerson=False,namedBusiness=False,storage=False,policyPublished=False,policyAccepted=False)
 VIEW={'ok':True,'readAt':'2026-12-27T20:00:00.000Z','requests':3,'skippedOtherCurrency':1,
  'invoices':[{'xero_invoice_id':'inv-1','invoice_number':'ZZ-001','contact_name':CONTACT,'status':'AUTHORISED','issue_date':'2026-12-01','due_date':'2026-12-31','total':1234.56,'amount_paid':0,'amount_credited':0,'amount_due':1234.56},
   {'xero_invoice_id':'inv-2','invoice_number':'ZZ-002','contact_name':CONTACT,'status':'PAID','issue_date':'2026-11-01','due_date':'2026-11-30','total':600,'amount_paid':600,'amount_credited':0,'amount_due':0}],
@@ -58,15 +64,15 @@ async def main():
    await expect(b.get_by_text('Locked',exact=True)).to_be_visible()
    await expect(b.get_by_role('button',name='Connect Pilot To Xero',exact=True)).to_be_disabled()
    for code in ['XERO_PILOT_USER_ID','XERO_PILOT_BUSINESS_ID','XERO_PILOT_ORGANISATION_ID']: await expect(b.get_by_text(code,exact=True)).to_be_visible()
-   await expect(b.get_by_text('The pilot is switched off. Hosting answers, final terms and a separate decision to switch it on are still required')).to_be_visible()
+   await expect(b.get_by_text('The pilot is switched off. Hosting answers, the pilot\'s final notice and terms, and a separate decision to switch it on are still required')).to_be_visible()
    needed=await b.get_by_role('list',name='Pilot requirements').get_by_text('Needed',exact=True).count()
-   assert needed==7,needed
+   assert needed==8,needed
    await expect(b.get_by_role('button',name='Read Invoices And Payments Now')).to_have_count(0)
    await expect(b.get_by_role('button',name='Disconnect Pilot')).to_have_count(0)
    await no_overflow(page)
    assert calls==['xeroSetupState','xeroPilotState'],calls
    await page.screenshot(path=str(OUT/f'locked-{W}.png'))
-   passed("today's state: Locked, seven requirements still needed, the three setting names listed, Connect off, nothing sent anywhere")
+   passed("today's state: Locked, eight requirements still needed, the three setting names listed, Connect off, nothing sent anywhere")
   await scenario(browser,'locked',{'xeroSetupState':SETUP,'xeroPilotState':TODAY},locked)
 
   async def published(page,calls,outside,w):
@@ -141,6 +147,80 @@ async def main():
    await expect(box(page).get_by_role('table')).to_have_count(0)
    passed('a refused read shows the reason and no figures')
   await scenario(browser,'read refused',{'xeroSetupState':SETUP,'xeroPilotState':CONNECTED,'readXeroPilot':{'ok':False,'code':'XERO_COOLDOWN'}},read_refused)
+
+  grp=lambda page:box(page).get_by_role('group',name='Pilot notice and terms',exact=True)
+  ORDINARY=lambda page:page.get_by_role('region',name='Privacy notice and terms',exact=True)
+  async def draft_notice(page,calls,outside,w):
+   g=grp(page)
+   await expect(g.get_by_text('Draft For Review',exact=True)).to_be_visible()
+   await expect(g.get_by_role('note')).to_contain_text('Draft For Review: Not In Force.')
+   await expect(g.get_by_role('note')).to_contain_text('8 items in square brackets are still to be settled. Its acceptance storage has not been added to the database.')
+   await expect(g.get_by_text('accepting one never counts for the other')).to_be_visible()
+   await g.get_by_text('Read The Draft (Version pilot-2027-01-10)',exact=True).click()
+   await expect(g.get_by_text('Made-up pilot wording ZZ, second paragraph.',exact=True)).to_be_visible()
+   await expect(g.get_by_text(SHA,exact=True)).to_be_visible()
+   await expect(g.get_by_role('checkbox')).to_have_count(0)
+   await expect(g.get_by_role('button')).to_have_count(0)
+   await expect(box(page).get_by_role('button',name='Connect Pilot To Xero',exact=True)).to_be_disabled()
+   # The ordinary connection's own draft is still on the page, separately, and is not the pilot's wording.
+   await expect(ORDINARY(page)).to_be_visible()
+   await expect(ORDINARY(page).get_by_text('Made-up pilot wording ZZ')).to_have_count(0)
+   await no_overflow(page)
+   assert 'acceptXeroPilotPolicy' not in calls and 'acceptXeroPolicy' not in calls,calls
+   await page.screenshot(path=str(OUT/f'notice-draft-{W}.png'))
+   passed('draft pilot notice: readable with its version and fingerprint, marked not in force, no tick box or accept button, pilot stays locked, ordinary draft shown separately')
+  await scenario(browser,'draft notice',{'xeroSetupState':SETUP,'xeroPilotState':pilot(switchOn=False,policyStore=False,policyPublished=False,policyAccepted=False)},draft_notice)
+
+  seen={'accepted':False,'bodies':[]}
+  async def accept(page,calls,outside,w):
+   page.on('request',lambda r:seen['bodies'].append(r.post_data or '') if '/_serverFn/' in r.url and r.method=='POST' else None)
+   g=grp(page)
+   await expect(g.get_by_text('Awaiting Your Acceptance',exact=True)).to_be_visible()
+   await expect(box(page).get_by_role('button',name='Connect Pilot To Xero',exact=True)).to_be_disabled()
+   tick=g.get_by_role('checkbox');send=g.get_by_role('button',name='Record My Acceptance Of The Pilot Terms',exact=True)
+   await expect(tick).not_to_be_checked();await expect(tick).to_be_disabled();await expect(send).to_be_disabled()
+   await expect(g.get_by_text('Open and read the notice and terms above before accepting.',exact=True)).to_be_visible()
+   await g.get_by_text('Read The Pilot Notice And Terms (Version pilot-2027-01-10)',exact=True).click()
+   await expect(tick).to_be_enabled();await expect(tick).not_to_be_checked();await expect(send).to_be_disabled()
+   assert 'acceptXeroPilotPolicy' not in calls,calls
+   await tick.check();seen['accepted']=True
+   await send.click()
+   await expect(page.get_by_text('Your acceptance of the pilot notice and terms was recorded.')).to_be_visible()
+   await expect(g.get_by_text('Accepted By You',exact=True)).to_be_visible()
+   await expect(g.get_by_text('You accepted version pilot-2027-01-10 for this business on 10/01/2027')).to_be_visible()
+   await expect(g.get_by_role('checkbox')).to_have_count(0)
+   await expect(box(page).get_by_text('Ready To Connect',exact=True)).to_be_visible()
+   assert calls.count('acceptXeroPilotPolicy')==1 and 'acceptXeroPolicy' not in calls,calls
+   sent=[b for b in seen['bodies'] if SHA in b]
+   assert len(sent)==1 and 'pilot-2027-01-10' in sent[0] and 'confirm' in sent[0],sent
+   await no_overflow(page)
+   await page.screenshot(path=str(OUT/f'notice-accepted-{W}.png'))
+   passed('published pilot notice: tick box locked until the text is opened, never pre-ticked, one acceptance sent with the version and fingerprint shown, never the ordinary acceptance')
+  await scenario(browser,'accept',{'xeroSetupState':SETUP,'xeroPilotState':lambda:pilot(policyAccepted=seen['accepted']),'acceptXeroPilotPolicy':{'ok':True,'acceptedAt':'2027-01-10T10:00:00.000Z'}},accept)
+
+  async def accept_refused(page,calls,outside,w):
+   g=grp(page)
+   await g.get_by_text('Read The Pilot Notice And Terms (Version pilot-2027-01-10)',exact=True).click()
+   await g.get_by_role('checkbox').check()
+   await g.get_by_role('button',name='Record My Acceptance Of The Pilot Terms',exact=True).click()
+   await expect(page.get_by_text("The pilot's notice and terms changed after this page was opened.")).to_be_visible()
+   await expect(g.get_by_text('Awaiting Your Acceptance',exact=True)).to_be_visible()
+   await expect(g.get_by_role('checkbox')).not_to_be_checked()
+   passed('a refused acceptance shows the reason, records nothing as accepted and clears the tick')
+  await scenario(browser,'accept refused',{'xeroSetupState':SETUP,'xeroPilotState':pilot(policyAccepted=False),'acceptXeroPilotPolicy':{'ok':False,'code':'XERO_PILOT_POLICY_CHANGED'}},accept_refused)
+
+  async def not_named(page,calls,outside,w):
+   g=grp(page)
+   await expect(g.get_by_text('Only the named person can accept, at the preview address registered with Xero.',exact=True)).to_be_visible()
+   await expect(g.get_by_role('checkbox')).to_have_count(0)
+   passed('another Owner/Admin of the named business can read the published pilot notice but is offered no way to accept it')
+  await scenario(browser,'not named',{'xeroSetupState':SETUP,'xeroPilotState':pilot(namedPerson=False,policyAccepted=False)},not_named)
+  async def other_business(page,calls,outside,w):
+   await expect(box(page).get_by_text('Locked',exact=True)).to_be_visible()
+   await expect(grp(page)).to_have_count(0)
+   assert 'pilot wording' not in (await page.locator('main').inner_text()).lower()
+   passed('a business that is not the named one is sent no pilot wording and shown no notice section')
+  await scenario(browser,'other business',{'xeroSetupState':SETUP,'xeroPilotState':pilot(policy=None,namedBusiness=False,namedPerson=False,policyPublished=False,policyAccepted=False)},other_business)
 
   state={'connected':True}
   async def closed(page,calls,outside,w):

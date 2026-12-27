@@ -76,6 +76,19 @@ export function pilotRefusal(i: { env: Env; host: PilotHost; originOk: boolean; 
   const e = pilotEnvRefusal(i.env, i.userId, i.tenantId);
   return e;
 }
+/**
+ * Why recording acceptance of the pilot's own notice is refused before the database is asked, or null. The same as
+ * pilotRefusal except that the pilot switch need not be on yet, so acceptance can be the step before switching on.
+ * It still needs the registered preview address, the ordinary connection off, and the named person and business.
+ */
+export function pilotAcceptRefusal(i: { env: Env; host: PilotHost; originOk: boolean; userId: string; tenantId: string }): string | null {
+  if (i.host !== "trusted" || !i.originOk) return "XERO_PILOT_PREVIEW_ONLY";
+  if (!ordinaryOff(i.env)) return "XERO_PILOT_CONFLICT";
+  const { allow } = pilotAllowlist(i.env);
+  if (!allow) return "XERO_PILOT_NOT_CONFIGURED";
+  if (pilotId(i.userId) !== allow.userId || pilotId(i.tenantId) !== allow.businessId) return "XERO_PILOT_NOT_ALLOWED";
+  return null;
+}
 /** The same refusal without the address, for server code that has no request to look at. */
 export function pilotEnvRefusal(env: Env, userId: string, tenantId: string | null): string | null {
   if (!ordinaryOff(env)) return "XERO_PILOT_CONFLICT";
@@ -111,7 +124,7 @@ export function earlierOrganisations(connections: unknown, authEventId: string, 
 export interface PilotReadiness {
   host: PilotHost; switchOn: boolean; ordinaryOff: boolean; missingIds: XeroPilotIdSetting[];
   namedPerson: boolean; namedBusiness: boolean; appSettings: boolean; safeguards: boolean; storage: boolean; ordinaryUnused: boolean;
-  policyPublished: boolean; policyAccepted: boolean;
+  policyStore: boolean; policyPublished: boolean; policyAccepted: boolean;
   connected: boolean; authorisedAt: string | null; lastReadAt: string | null; lastError: string | null;
 }
 export function pilotEnvReadiness(env: Env, host: PilotHost, userId: string, tenantId: string): Pick<PilotReadiness, "host" | "switchOn" | "ordinaryOff" | "missingIds" | "namedPerson" | "namedBusiness" | "appSettings"> {
@@ -134,13 +147,23 @@ export function pilotChecklist(r: PilotReadiness): PilotStep[] {
     { key: "safeguards", label: "The request limits and audit trail are in the database", done: r.safeguards },
     { key: "storage", label: "The pilot's own server-only sign-in storage is in the database", done: r.storage },
     { key: "ordinary", label: "The ordinary Xero connection is switched off and unused", done: r.ordinaryOff && r.ordinaryUnused },
-    { key: "policy", label: "The privacy notice and terms are published", done: r.policyPublished },
-    { key: "assent", label: "You have accepted the privacy notice and terms", done: r.policyAccepted },
+    { key: "policyStore", label: "The pilot's own notice and acceptance storage is in the database", done: r.policyStore },
+    { key: "policy", label: "The pilot's own privacy notice and internal terms are published for this business", done: r.policyPublished },
+    { key: "assent", label: "You have accepted that pilot notice and terms yourself", done: r.policyAccepted },
     { key: "switch", label: "The pilot has been switched on", done: r.switchOn },
   ];
 }
 /** Connecting and reading are offered only when every step is done. The server checks all of it again on each request. */
 export const pilotReady = (r: PilotReadiness): boolean => pilotChecklist(r).every((s) => s.done);
+
+/**
+ * The pilot's own notice and terms, as handed to the named business's Owner/Admin at a preview address. It is never the
+ * ordinary connection's text, and the wording is not part of the app's pages: it arrives only in this answer.
+ */
+export interface PilotPolicyView {
+  version: string; status: "draft" | "published"; title: string; sha256: string; openItems: number;
+  sections: { heading: string; paragraphs: string[] }[]; acceptedAt: string | null;
+}
 
 /** One manual read, as handed to the person who asked. It exists only in that reply and on their screen. */
 export interface PilotView { invoices: XeroInvoice[]; payments: XeroPayment[]; skippedOtherCurrency: number; readAt: string; requests: number }
