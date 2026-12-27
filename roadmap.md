@@ -71,4 +71,5 @@
 ## Our Space and Knowledge Forums (27/12/2026)
 - [x] Home becomes Our Space; the earlier dashboard stays at My Day Overview
 - [x] Company updates, founder's note, recognition, events and Knowledge Forums built and tested privately
-- [ ] Waiting on Dan: approve the prepared database change (docs/our-space/proposed/our_space.sql); nothing saves until then
+- [x] Database change approved and applied as 0121_our_space (27/12/2026), verified live with rollback-only checks
+- [ ] Waiting on Dan: try Our Space with his own sign-in in preview

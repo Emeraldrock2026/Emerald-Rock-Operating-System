@@ -7,8 +7,8 @@ the next three events and one compact Knowledge Forums entry. The earlier Home d
 
 ## Status
 
-**Prepared, not applied.** The database change is `docs/our-space/proposed/our_space.sql` (rollback in `docs/our-space/rollback/`).
-Until it is applied Home shows the greeting and the My Day link, the other pages say Our Space isn't switched on, and nothing can be saved.
+**Applied on 27/12/2026** as `drizzle/migrations/0121_our_space.sql`, byte-identical to the reviewed proposal (SHA-256 1c1fba14…09f8); rollback in `docs/our-space/rollback/` needs Dan's approval. Verified live with a rollback-only check as the owner, an employee, a signed-in stranger and a signed-out visitor; no test rows kept.
+If the tables are ever missing (for example in a fresh copy) Home shows the greeting and the My Day link and the other pages say Our Space isn't switched on.
 
 ## Rules (enforced by the database; `src/lib/domain/our-space.ts` only mirrors them)
 
