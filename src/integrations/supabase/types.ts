@@ -9619,6 +9619,108 @@ export type Database = {
           },
         ]
       }
+      xero_pilot_connections: {
+        Row: {
+          access_expires_at: string
+          access_token_enc: string
+          authorised_at: string
+          last_error: string | null
+          last_error_at: string | null
+          last_read_at: string | null
+          refresh_lock_until: string | null
+          refresh_token_enc: string
+          rotated_at: string | null
+          scopes: string
+          tenant_id: string
+          user_id: string
+          xero_connection_id: string
+          xero_tenant_id: string
+          xero_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_expires_at: string
+          access_token_enc: string
+          authorised_at?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          last_read_at?: string | null
+          refresh_lock_until?: string | null
+          refresh_token_enc: string
+          rotated_at?: string | null
+          scopes?: string
+          tenant_id: string
+          user_id: string
+          xero_connection_id: string
+          xero_tenant_id: string
+          xero_user_id?: string
+        }
+        Update: {
+          access_expires_at?: string
+          access_token_enc?: string
+          authorised_at?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          last_read_at?: string | null
+          refresh_lock_until?: string | null
+          refresh_token_enc?: string
+          rotated_at?: string | null
+          scopes?: string
+          tenant_id?: string
+          user_id?: string
+          xero_connection_id?: string
+          xero_tenant_id?: string
+          xero_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_pilot_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xero_pilot_states: {
+        Row: {
+          created_at: string
+          expires_at: string
+          redirect_uri: string
+          state_hash: string
+          tenant_id: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          redirect_uri: string
+          state_hash: string
+          tenant_id: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          redirect_uri?: string
+          state_hash?: string
+          tenant_id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_pilot_states_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       xero_policy_versions: {
         Row: {
           content_sha256: string

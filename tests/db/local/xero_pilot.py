@@ -1,4 +1,4 @@
-"""Proposed storage for the restricted Xero pilot (docs/xero/proposed/xero_pilot_store.sql), checked in private local PostgreSQL.
+"""Applied storage for the restricted Xero pilot (drizzle/migrations/0124_xero_pilot_store.sql), checked in private local PostgreSQL.
 Made-up businesses, people and sealed values only. No connection to the app's database and no call to Xero."""
 import pathlib,sys
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
@@ -6,7 +6,7 @@ from pg import Checks,fresh,must,ROOT
 T,T2='00000000-0000-0000-0000-00000000e901','00000000-0000-0000-0000-00000000e902'
 O,RM,OT='10000000-0000-0000-0000-00000000e901','10000000-0000-0000-0000-00000000e902','10000000-0000-0000-0000-00000000e903'
 ORG,CONN='20000000-0000-0000-0000-00000000e901','30000000-0000-0000-0000-00000000e901'
-PROPOSED='docs/xero/proposed/xero_pilot_store.sql'; ROLLBACK='docs/xero/rollback/xero_pilot_store_rollback.sql'
+PROPOSED='drizzle/migrations/0124_xero_pilot_store.sql'; ROLLBACK='docs/xero/rollback/xero_pilot_store_rollback.sql'
 db=fresh('erc_xero_pilot'); c=Checks(db)
 must(db,f"""
 insert into auth.users(id,email) values ('{O}','owner@zz-pilot.test'),('{RM}','rm@zz-pilot.test'),('{OT}','other@zz-pilot.test');

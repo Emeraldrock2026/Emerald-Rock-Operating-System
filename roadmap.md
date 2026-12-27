@@ -35,7 +35,7 @@
 ## Restricted Xero Pilot (Current Request)
 
 - [x] Dan-only, ERC-only, one pinned organisation, preview-only, nothing-stored pilot path built and switched off; panel in Settings > Xero; fixture, private-database and desktop/phone browser checks (docs/xero/pilot.md).
-- [ ] Waits on Dan: approve docs/xero/proposed/xero_pilot_store.sql; supply the three ids as server settings; hosting/Xero replies, final terms, policy publication and acceptance; separate decision to set `XERO_PILOT_RELEASE`.
+- [ ] Waits on Dan: supply XERO_PILOT_ORGANISATION_ID from Xero (storage applied and user/business ids saved 27/12/2026); hosting/Xero replies, final terms, policy publication and acceptance; separate decision to set `XERO_PILOT_RELEASE`.
 
 ## Emerald Rock Interior Artwork
 
