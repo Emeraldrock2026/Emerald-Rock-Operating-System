@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { riverSourceAllowed } from "./domain/river/access";
 import { parseRiverControls, parseRiverGate, RIVER_CLOSED } from "./domain/river/controls";
 import { riverMessagesSchema } from "./domain/river/context";
 import { answerRiver, gatewayProvider, RIVER_PROVIDER, riverContextView, type RiverReads } from "./river.server";
@@ -24,7 +25,17 @@ const projectRow = (v: unknown) => { const r = obj(v); return r && str(r["id"]) 
  * River's whole view of the database. Each read names the business (and project) and runs as the signed-in person, so row-level
  * access decides the result. Only display fields are selected: no people, money, HR, files or settings.
  */
-function reads(sb: CallerClient, userId: string): RiverReads {
+/** Refuses any table or function that is not on River's short list, before the request is made. Xero and cash sources can never pass. */
+function onlyRiverSources(raw: CallerClient): CallerClient {
+  const refuse = (): never => { throw new Error("River may not read that."); };
+  return {
+    rpc: (fn, args) => (riverSourceAllowed("function", String(fn)) ? raw.rpc(fn, args) : refuse()),
+    from: (table) => (riverSourceAllowed("table", String(table)) ? raw.from(table) : refuse()),
+  };
+}
+
+function reads(unguarded: CallerClient, userId: string): RiverReads {
+  const sb = onlyRiverSources(unguarded);
   const flag = async (fn: string, args: Record<string, string>) => ok(await sb.rpc(fn as never, args as never)) === true;
   return {
     riverAccess: async (t) => { const r = await sb.rpc("river_access" as never, { _tenant: t } as never); return r.error ? RIVER_CLOSED : parseRiverGate(r.data); },

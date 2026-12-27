@@ -27,7 +27,25 @@ export const RIVER_NEVER_SEES = [
   "Pay, rates, payslips and other payroll details",
   "HR, absence, medical and performance records",
   "Fees, costs, invoices, cash and other finance figures",
+  "Anything read from Xero, and cash figures that include it",
   "Client contacts, enquiries, proposals and pipeline",
   "Stored files, drawings and the programme files you upload",
   "Settings, users and other administration",
 ] as const;
+
+/**
+ * The only places River's server code may read from, by exact name. Anything else is refused before the request is
+ * made, so a later change cannot quietly add a finance source. Nothing read from Xero, and no cash or invoice figure
+ * (which can include Xero balances), is on this list or may be added to it.
+ */
+export const RIVER_READABLE_TABLES = ["tenants", "tenant_memberships", "tenant_modules", "projects"] as const;
+export const RIVER_CALLABLE_FUNCTIONS = [
+  "river_access", "river_call_controls", "river_reserve_call", "river_close_call",
+  "is_active_member", "can_view_project", "project_module_active", "commission_overview",
+] as const;
+/** Sources that must never reach an AI feature, directly or through a total worked out from them. */
+export const AI_FORBIDDEN_SOURCE = /^(xero_|select_xero_|set_xero_|remove_xero_|cash_|issued_invoice|invoice_|final_invoice|finance_|project_financial|director_)/;
+export function riverSourceAllowed(kind: "table" | "function", name: string): boolean {
+  if (AI_FORBIDDEN_SOURCE.test(name)) return false;
+  return kind === "table" ? (RIVER_READABLE_TABLES as readonly string[]).includes(name) : (RIVER_CALLABLE_FUNCTIONS as readonly string[]).includes(name);
+}

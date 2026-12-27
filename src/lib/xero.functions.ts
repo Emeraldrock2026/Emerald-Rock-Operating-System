@@ -1,22 +1,48 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isPreviewHost } from "@/lib/domain/programme-integrity/native";
 import { chooseOrganisation, completeAuthorisation, consumeState, disconnect, refresh, setup, startAuthorisation, type SyncResult } from "@/lib/xero.server";
-import { XeroError, type XeroSetup } from "@/lib/xero/oauth";
+import { XeroError, xeroReleased, type XeroSetup } from "@/lib/xero/oauth";
+import { XERO_POLICY, xeroAssentProblem, xeroPolicySha256, type XeroPolicyStatus } from "@/lib/xero/policy";
 
 /**
- * Every Xero entry point. Each one first asks the database, as the signed-in person, whether they are an active
- * Owner/Admin of that business with Commercial on (`finance_admin`); only then does it touch tokens. Results carry
- * a short code for a failure, never a token, a secret or Xero's raw reply.
+ * Every Xero entry point. Order of checks for sign-in, the callback, choosing an organisation and refreshing:
+ *  1. the release gate (server setting XERO_RELEASE; off unless set) - nothing else is read if it is off;
+ *  2. the database, as the signed-in person: an active Owner/Admin of that business with Commercial on (`finance_admin`);
+ *  3. the database again: this person has accepted the current, published privacy notice and terms for this business.
+ * Only then are tokens touched. Disconnect needs only check 2, so a connection can always be removed.
+ * Results carry a short code for a failure, never a token, a secret or Xero's raw reply. Nothing the caller sent is logged.
  */
 const tenant = z.object({ tenantId: z.string().uuid() });
 export type XeroOutcome<T = object> = ({ ok: true } & T) | { ok: false; code: string };
+type Caller = SupabaseClient<Database>;
+interface Gate { policyVersion: string | null; contentSha256: string | null; assented: boolean }
 
-async function guard(supabase: SupabaseClient<Database>, tenantId: string): Promise<void> {
+function released(): boolean {
+  let preview = false;
+  try { preview = isPreviewHost(new URL(getRequest().url).hostname); } catch { preview = false; }
+  return xeroReleased(process.env["XERO_RELEASE"], preview);
+}
+function requireRelease(): void { if (!released()) throw new XeroError("XERO_NOT_RELEASED"); }
+
+async function guard(supabase: Caller, tenantId: string): Promise<void> {
   const allowed = await supabase.rpc("finance_admin", { _tenant: tenantId });
   if (allowed.error || allowed.data !== true) throw new XeroError("NOT_AUTHORISED");
+}
+/** What the database says about the policy and this person's acceptance; null when the controls are not installed. */
+async function readGate(supabase: Caller, tenantId: string): Promise<Gate | null> {
+  const r = await (supabase as unknown as { rpc(f: string, a: Record<string, string>): PromiseLike<{ data: unknown; error: { message: string } | null }> }).rpc("xero_gate", { _tenant: tenantId });
+  const d = r.data as Record<string, unknown> | null;
+  if (r.error || !d || typeof d !== "object") return null;
+  return { policyVersion: typeof d["policyVersion"] === "string" ? d["policyVersion"] : null, contentSha256: typeof d["contentSha256"] === "string" ? d["contentSha256"] : null, assented: d["assented"] === true };
+}
+async function requireAssent(supabase: Caller, tenantId: string): Promise<void> {
+  const problem = xeroAssentProblem(XERO_POLICY, await xeroPolicySha256(), await readGate(supabase, tenantId));
+  if (problem) throw new XeroError(problem);
 }
 const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
 async function outcome<T extends object>(run: () => Promise<T>): Promise<XeroOutcome<T>> {
@@ -27,20 +53,44 @@ async function outcome<T extends object>(run: () => Promise<T>): Promise<XeroOut
   }
 }
 
-/** Which settings are in place. Names and the callback address only; never a value of a secret. */
+export interface XeroReadiness {
+  setup: XeroSetup; released: boolean; controlsInstalled: boolean;
+  policy: { version: string; status: XeroPolicyStatus; publishedInDatabase: boolean; accepted: boolean };
+}
+/** Which settings and safeguards are in place. Names and the callback address only; never a value of a secret. */
 export const xeroSetupState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: z.input<typeof tenant>) => tenant.parse(d))
-  .handler(({ data, context }): Promise<XeroOutcome<{ setup: XeroSetup }>> => outcome(async () => {
+  .handler(({ data, context }): Promise<XeroOutcome<XeroReadiness>> => outcome(async () => {
     await guard(context.supabase, data.tenantId);
-    return { setup: setup() };
+    const gate = await readGate(context.supabase, data.tenantId);
+    const sha = await xeroPolicySha256();
+    return {
+      setup: setup(), released: released(), controlsInstalled: gate !== null,
+      policy: { version: XERO_POLICY.version, status: XERO_POLICY.status, publishedInDatabase: !!gate && gate.policyVersion === XERO_POLICY.version && gate.contentSha256 === sha, accepted: xeroAssentProblem(XERO_POLICY, sha, gate) === null },
+    };
+  }));
+
+/** Records this person's acceptance of the published text for this business. Refused while the text is a draft. */
+export const acceptXeroPolicy = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: z.input<typeof tenant>) => tenant.parse(d))
+  .handler(({ data, context }): Promise<XeroOutcome> => outcome(async () => {
+    await guard(context.supabase, data.tenantId);
+    if (XERO_POLICY.status !== "published") throw new XeroError("XERO_POLICY_DRAFT");
+    const r = await (context.supabase as unknown as { rpc(f: string, a: Record<string, string>): PromiseLike<{ error: { message: string } | null }> })
+      .rpc("record_xero_assent", { _tenant: data.tenantId, _version: XERO_POLICY.version, _content_sha256: await xeroPolicySha256() });
+    if (r.error) throw new XeroError(/XERO_POLICY/.test(r.error.message) ? "XERO_POLICY_UNPUBLISHED" : "XERO_CONTROLS_MISSING");
+    return {};
   }));
 
 export const startXero = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: z.input<typeof tenant>) => tenant.parse(d))
   .handler(({ data, context }): Promise<XeroOutcome<{ url: string }>> => outcome(async () => {
+    requireRelease();
     await guard(context.supabase, data.tenantId);
+    await requireAssent(context.supabase, data.tenantId);
     return { url: await startAuthorisation(await admin(), data.tenantId, context.userId) };
   }));
 
@@ -50,17 +100,15 @@ const callback = z.object({ code: z.string().min(1).max(2000), state: z.string()
 export const completeXero = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: z.input<typeof callback>) => callback.parse(d))
-  .handler(async ({ data, context }): Promise<XeroOutcome<{ tenantId: string }>> => {
-    let tenantId = "";
-    const done = await outcome(async () => {
-      const db = await admin();
-      tenantId = await consumeState(db, data.state, context.userId);
-      await guard(context.supabase, tenantId);
-      await completeAuthorisation(db, tenantId, context.userId, data.code);
-      return { tenantId };
-    });
-    return done;
-  });
+  .handler(({ data, context }): Promise<XeroOutcome<{ tenantId: string }>> => outcome(async () => {
+    requireRelease();
+    const db = await admin();
+    const tenantId = await consumeState(db, data.state, context.userId);
+    await guard(context.supabase, tenantId);
+    await requireAssent(context.supabase, tenantId);
+    await completeAuthorisation(db, tenantId, context.userId, data.code);
+    return { tenantId };
+  }));
 
 const choice = z.object({ tenantId: z.string().uuid(), xeroTenantId: z.string().uuid() });
 
@@ -68,23 +116,28 @@ export const chooseXeroOrganisation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: z.input<typeof choice>) => choice.parse(d))
   .handler(({ data, context }): Promise<XeroOutcome> => outcome(async () => {
+    requireRelease();
     await guard(context.supabase, data.tenantId);
-    await chooseOrganisation(await admin(), data.tenantId, data.xeroTenantId);
+    await requireAssent(context.supabase, data.tenantId);
+    await chooseOrganisation(await admin(), data.tenantId, data.xeroTenantId, undefined, context.userId);
     return {};
   }));
 
+/** Always available to an Owner/Admin with Commercial on: not held back by the release gate, acceptance or request limits. */
 export const disconnectXero = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: z.input<typeof tenant>) => tenant.parse(d))
   .handler(({ data, context }): Promise<XeroOutcome<{ confirmedByXero: boolean }>> => outcome(async () => {
     await guard(context.supabase, data.tenantId);
-    return disconnect(await admin(), data.tenantId);
+    return disconnect(await admin(), data.tenantId, undefined, context.userId);
   }));
 
 export const refreshXero = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: z.input<typeof tenant>) => tenant.parse(d))
   .handler(({ data, context }): Promise<XeroOutcome<SyncResult>> => outcome(async () => {
+    requireRelease();
     await guard(context.supabase, data.tenantId);
+    await requireAssent(context.supabase, data.tenantId);
     return refresh(await admin(), data.tenantId, context.userId);
   }));

@@ -15,10 +15,36 @@ export const STATE_MINUTES = 10;
 export interface XeroConfig { clientId: string; clientSecret: string; redirectUri: string; tokenKey: string }
 export type XeroSetting = "XERO_CLIENT_ID" | "XERO_CLIENT_SECRET" | "XERO_REDIRECT_URI" | "XERO_TOKEN_KEY";
 export interface XeroSetup { missing: XeroSetting[]; redirectUri: string | null; redirectProblem: string | null }
-export type Fetch = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
+export type Fetch = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; text: () => Promise<string>; headers?: { get(name: string): string | null } }>;
 
 export class XeroError extends Error {
+  /** Seconds Xero asked us to wait (its Retry-After header), when it said so. */
+  retryAfter: number | null = null;
   constructor(public code: string, detail = "") { super(detail ? `${code}: ${detail}` : code); }
+}
+
+/* ---------- Release gate: off unless the server setting says otherwise ---------- */
+
+export const XERO_RELEASE_SETTING = "XERO_RELEASE";
+export type XeroReleaseMode = "off" | "preview-uat" | "approved";
+/** Only two exact values open anything. A missing, blank, mistyped or differently cased value is off. */
+export function xeroReleaseMode(setting: string | undefined): XeroReleaseMode {
+  return setting === "approved" || setting === "preview-uat" ? setting : "off";
+}
+/**
+ * Whether sign-in, the callback, choosing an organisation and refreshing may run for a request to this host.
+ * "preview-uat" opens previews only (for a supervised test); "approved" opens every address. Disconnect never asks.
+ */
+export function xeroReleased(setting: string | undefined, hostIsPreview: boolean): boolean {
+  const mode = xeroReleaseMode(setting);
+  return mode === "approved" || (mode === "preview-uat" && hostIsPreview);
+}
+
+/** Xero's Retry-After in whole seconds, kept between one minute and one day; null when it gave none we can read. */
+export function retryAfterSeconds(res: { headers?: { get(name: string): string | null } }): number | null {
+  const raw = res.headers?.get("retry-after") ?? res.headers?.get("Retry-After") ?? null;
+  if (raw === null || !/^\d{1,6}$/.test(raw.trim())) return null;
+  return Math.min(86_400, Math.max(60, Number(raw.trim())));
 }
 
 /** The callback must be this app's own /xero/callback over https (http only on localhost), with nothing after it. */
@@ -130,7 +156,7 @@ async function tokenCall(fetcher: Fetch, cfg: XeroConfig, form: Record<string, s
   let res: Awaited<ReturnType<Fetch>>;
   try {
     res = await fetcher(XERO_TOKEN_URL, { method: "POST", headers: { Authorization: basic(cfg), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams(form).toString() });
-  } catch { throw new XeroError("XERO_UNREACHABLE"); }
+  } catch (e) { if (e instanceof XeroError) throw e; throw new XeroError("XERO_UNREACHABLE"); }
   const text = await res.text();
   let body: Record<string, unknown> = {};
   try { body = JSON.parse(text) as Record<string, unknown>; } catch { /* not JSON */ }
@@ -138,7 +164,7 @@ async function tokenCall(fetcher: Fetch, cfg: XeroConfig, form: Record<string, s
     const error = typeof body["error"] === "string" ? body["error"] : "";
     if (error === "invalid_grant") throw new XeroError("XERO_REAUTHORISE");
     if (error === "invalid_client" || error === "unauthorized_client") throw new XeroError("XERO_CLIENT_REJECTED");
-    if (res.status === 429) throw new XeroError("XERO_RATE_LIMIT");
+    if (res.status === 429) { const e = new XeroError("XERO_RATE_LIMIT"); e.retryAfter = retryAfterSeconds(res); throw e; }
     throw new XeroError("XERO_TOKEN_FAILED", `status ${res.status}`);
   }
   const access = body["access_token"];
@@ -184,7 +210,8 @@ export function grantOrganisations(connections: unknown, authEventId: string): X
 
 export async function listConnections(fetcher: Fetch, accessToken: string): Promise<unknown> {
   let res: Awaited<ReturnType<Fetch>>;
-  try { res = await fetcher(XERO_CONNECTIONS_URL, { method: "GET", headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" } }); } catch { throw new XeroError("XERO_UNREACHABLE"); }
+  try { res = await fetcher(XERO_CONNECTIONS_URL, { method: "GET", headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" } }); } catch (e) { if (e instanceof XeroError) throw e; throw new XeroError("XERO_UNREACHABLE"); }
+  if (res.status === 429) { const e = new XeroError("XERO_RATE_LIMIT"); e.retryAfter = retryAfterSeconds(res); throw e; }
   if (!res.ok) throw new XeroError(res.status === 401 ? "XERO_REAUTHORISE" : "XERO_READ_FAILED", `status ${res.status}`);
   try { return JSON.parse(await res.text()) as unknown; } catch { throw new XeroError("XERO_READ_FAILED", "unreadable response"); }
 }

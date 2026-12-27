@@ -11,8 +11,49 @@ const PK: Record<string, string> = { xero_connections: "tenant_id", xero_tokens:
 let seq = 0;
 const uuid = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
 
-function fakeDb() {
-  const tables: Record<string, Row[]> = { xero_connections: [], xero_tokens: [], xero_oauth_states: [], xero_sync_runs: [], xero_invoice_snapshots: [], xero_payment_snapshots: [] };
+const CONTROL_FNS = ["xero_requests_reserve", "xero_refresh_begin", "xero_refresh_end", "xero_note_rate_limit", "xero_audit_write", "xero_disconnect_purge"];
+function fakeDb(o: { controls?: boolean } = {}) {
+  const tables: Record<string, Row[]> = { xero_connections: [], xero_tokens: [], xero_oauth_states: [], xero_sync_runs: [], xero_invoice_snapshots: [], xero_payment_snapshots: [], xero_cash_selections: [] };
+  // A stand-in for the proposed controls, with the same refusals as docs/xero/proposed/xero_compliance_controls.sql.
+  const limits = { installed: o.controls !== false, budget: 800, used: 0, lease: null as string | null, cooldownUntil: 0, blockedUntil: 0, lastRetryAfter: null as number | null };
+  const audit: Row[] = [];
+  const rpcCalls: string[] = [];
+  let touched = 0;
+  const refuse = (m: string) => ({ data: null, error: { message: m } });
+  const controls = (fn: string, a: Record<string, unknown>): { data: unknown; error: { message: string } | null } => {
+    if (!limits.installed) return refuse(`Could not find the function public.${fn} in the schema cache`);
+    const now = Date.now();
+    if (fn === "xero_requests_reserve") {
+      const n = Number(a["_n"]);
+      if (a["_enforce"] !== false) {
+        if (a["_lease"] != null && a["_lease"] !== limits.lease) return refuse("XERO_BUSY: this refresh no longer holds the connection");
+        if (limits.blockedUntil > now) return refuse("XERO_COOLDOWN: Xero asked this app to wait");
+        if (limits.used + n > limits.budget) return refuse("XERO_DAILY_BUDGET: used up");
+      }
+      limits.used += n;
+      return { data: Math.max(limits.budget - limits.used, 0), error: null };
+    }
+    if (fn === "xero_refresh_begin") {
+      if (limits.lease) return refuse("XERO_BUSY: another refresh is running");
+      if (Math.max(limits.cooldownUntil, limits.blockedUntil) > now) return refuse("XERO_COOLDOWN: wait");
+      if (limits.used + Number(a["_min_requests"]) > limits.budget) return refuse("XERO_DAILY_BUDGET: used up");
+      limits.lease = uuid();
+      return { data: limits.lease, error: null };
+    }
+    if (fn === "xero_refresh_end") {
+      if (!limits.lease || a["_lease"] !== limits.lease) return { data: false, error: null };
+      const wait = a["_outcome"] === "ok" ? 300 : a["_outcome"] === "rate_limited" ? Math.min(Math.max((a["_retry_after"] as number | null) ?? 900, 60), 86_400) : 60;
+      limits.lease = null; limits.cooldownUntil = now + wait * 1000;
+      if (a["_outcome"] === "rate_limited") { limits.blockedUntil = now + wait * 1000; limits.lastRetryAfter = (a["_retry_after"] as number | null) ?? null; }
+      return { data: true, error: null };
+    }
+    if (fn === "xero_note_rate_limit") { limits.blockedUntil = now + Math.min(Math.max((a["_retry_after"] as number | null) ?? 900, 60), 86_400) * 1000; return { data: null, error: null }; }
+    if (fn === "xero_audit_write") { audit.push({ tenant: a["_tenant"], actor: a["_actor"], action: a["_action"], outcome: a["_outcome"], requests: a["_requests"] }); return { data: null, error: null }; }
+    const mine = (r: Row) => r["tenant_id"] === a["_tenant"];
+    for (const name of ["xero_sync_runs", "xero_cash_selections", "xero_connections", "xero_oauth_states"]) tables[name] = t(name).filter((r) => !mine(r));
+    cascade(); limits.lease = null;
+    return { data: {}, error: null };
+  };
   const t = (name: string) => (tables[name] ??= []);
   const cascade = () => {
     tables["xero_tokens"] = t("xero_tokens").filter((r) => t("xero_connections").some((c) => c["tenant_id"] === r["tenant_id"]));
@@ -25,7 +66,7 @@ function fakeDb() {
     private patch: Row = {};
     private one: "maybe" | "single" | null = null;
     private head = false;
-    constructor(private name: string) {}
+    constructor(private name: string) { touched += 1; }
     select(_c?: string, o?: { head?: boolean }) { this.head = !!o?.head; return this; }
     insert(rows: Row | Row[]) { this.op = "insert"; this.payload = Array.isArray(rows) ? rows : [rows]; return this; }
     upsert(row: Row) { this.op = "upsert"; this.payload = [row]; return this; }
@@ -53,7 +94,9 @@ function fakeDb() {
   }
   const admin = {
     from: (name: string) => new Q(name),
-    rpc: async (_fn: string, a: { _tenant: string; _run: string; _invoices: number; _payments: number }) => {
+    rpc: async (fn: string, a: { _tenant: string; _run: string; _invoices: number; _payments: number }) => {
+      rpcCalls.push(fn);
+      if (CONTROL_FNS.includes(fn)) return controls(fn, a as unknown as Record<string, unknown>);
       const c = t("xero_connections").find((r) => r["tenant_id"] === a._tenant);
       const run = t("xero_sync_runs").find((r) => r["id"] === a._run);
       if (!c || !run || c["status"] !== "connected" || c["xero_tenant_id"] !== run["xero_tenant_id"]) return { data: null, error: { message: "XERO_SYNC_SUPERSEDED" } };
@@ -64,7 +107,7 @@ function fakeDb() {
       return { data: null, error: null };
     },
   };
-  return { tables, admin: admin as never };
+  return { tables, admin: admin as never, limits, audit, rpcCalls, touched: () => touched, rest: () => { limits.cooldownUntil = 0; limits.blockedUntil = 0; } };
 }
 
 const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
@@ -77,9 +120,9 @@ const USER = "u-owner";
 
 function fakeXero() {
   const calls: { method: string; url: string }[] = [];
-  const s = { refresh: "refresh-1", issued: 1, invoicesStatus: 200, grant: "ok" as "ok" | "invalid_grant", open: [] as unknown[], paid: [] as unknown[], payments: [] as unknown[] };
+  const s = { refresh: "refresh-1", issued: 1, invoicesStatus: 200, failFromPage: 0, retryAfter: null as string | null, grant: "ok" as "ok" | "invalid_grant", open: [] as unknown[], paid: [] as unknown[], payments: [] as unknown[] };
   const access = () => jwt({ authentication_event_id: "evt-1", xero_userid: "xu-1", scope: ["offline_access", "accounting.invoices.read", "accounting.payments.read"], n: s.issued });
-  const ok = (body: unknown, status = 200) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(body) });
+  const ok = (body: unknown, status = 200) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(body), headers: { get: (n: string) => (n.toLowerCase() === "retry-after" ? s.retryAfter : null) } });
   const fetcher: Fetch = async (url, init) => {
     const method = init?.method ?? "GET";
     calls.push({ method, url });
@@ -103,6 +146,7 @@ function fakeXero() {
       if (s.invoicesStatus !== 200) return ok({}, s.invoicesStatus);
       const all = u.searchParams.get("Statuses") === "PAID" ? s.paid : s.open;
       const page = Number(u.searchParams.get("page"));
+      if (s.failFromPage && page >= s.failFromPage) return ok({}, 500);
       return ok({ Invoices: all.slice((page - 1) * 100, page * 100) });
     }
     if (u.pathname === "/api.xro/2.0/Payments") return ok({ Payments: Number(u.searchParams.get("page")) === 1 ? s.payments : [] });
@@ -113,7 +157,7 @@ function fakeXero() {
 
 const invoice = (n: number, o: object = {}) => ({ InvoiceID: `inv-${n}`, Type: "ACCREC", Status: "AUTHORISED", CurrencyCode: "GBP", InvoiceNumber: `INV-${n}`, Contact: { Name: "Acme" }, Total: 100, AmountPaid: 0, AmountCredited: 0, AmountDue: 100, DueDateString: "2027-01-10T00:00:00", ...o });
 const code = async (p: Promise<unknown>) => { try { await p; return "no error"; } catch (e) { return e instanceof XeroError ? e.code : String(e); } };
-const ENV = { XERO_CLIENT_ID: "client-id", XERO_CLIENT_SECRET: "client-secret-value", XERO_REDIRECT_URI: "https://os.example.com/xero/callback", XERO_TOKEN_KEY: "k".repeat(64) };
+const ENV = { XERO_CLIENT_ID: "client-id", XERO_CLIENT_SECRET: "client-secret-value", XERO_REDIRECT_URI: "https://os.example.com/xero/callback", XERO_TOKEN_KEY: "k".repeat(64), XERO_RELEASE: "approved" };
 const logged: string[] = [];
 
 beforeEach(() => { Object.assign(process.env, ENV); logged.length = 0; vi.spyOn(console, "error").mockImplementation((...a) => { logged.push(a.join(" ")); }); });
@@ -130,7 +174,7 @@ async function connected(db: ReturnType<typeof fakeDb>, x: ReturnType<typeof fak
 
 describe("Xero server path with no network", () => {
   it("runs without credentials: reports what is missing and refuses to start", async () => {
-    for (const k of Object.keys(ENV)) delete process.env[k];
+    for (const k of Object.keys(ENV)) if (k !== "XERO_RELEASE") delete process.env[k];
     const db = fakeDb();
     expect(setup().missing).toEqual(["XERO_CLIENT_ID", "XERO_CLIENT_SECRET", "XERO_REDIRECT_URI", "XERO_TOKEN_KEY"]);
     expect(await code(startAuthorisation(db.admin, TENANT, USER))).toBe("XERO_NOT_CONFIGURED");
@@ -192,6 +236,7 @@ describe("Xero server path with no network", () => {
     expect(api.filter((k) => k.url.includes("Statuses=AUTHORISED")).length).toBe(2);
     expect(db.tables["xero_sync_runs"]).toHaveLength(1);
     const first = db.tables["xero_connections"]?.[0]?.["current_run_id"];
+    db.rest();
 
     const token = db.tables["xero_tokens"]?.[0] ?? {};
     token["access_expires_at"] = new Date(Date.now() - 1000).toISOString();
@@ -211,16 +256,21 @@ describe("Xero server path with no network", () => {
     x.s.open = [invoice(1)];
     await refresh(db.admin, TENANT, USER, x.fetcher);
     const kept = db.tables["xero_connections"]?.[0]?.["current_run_id"];
+    db.rest();
     x.s.invoicesStatus = 500;
     expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_READ_FAILED");
+    db.rest();
     x.s.invoicesStatus = 429;
     expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_RATE_LIMIT");
     expect(db.tables["xero_connections"]?.[0]).toMatchObject({ current_run_id: kept, last_error: "XERO_RATE_LIMIT", status: "connected" });
     expect(db.tables["xero_invoice_snapshots"]).toHaveLength(1);
     expect(db.tables["xero_sync_runs"]).toHaveLength(1);
     x.s.invoicesStatus = 200;
+    db.rest();
     x.s.open = Array.from({ length: 5001 }, (_, k) => invoice(k + 1));
+    const sent = x.calls.length;
     expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_TOO_MANY");
+    expect(x.calls.length - sent).toBe(50);
     expect(db.tables["xero_invoice_snapshots"]).toHaveLength(1);
     expect(logged.join(" ")).not.toMatch(/refresh-\d|client-secret-value|eyJ/);
   });
@@ -235,5 +285,178 @@ describe("Xero server path with no network", () => {
     expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_REAUTHORISE");
     expect(await disconnect(db.admin, TENANT, x.fetcher)).toEqual({ confirmedByXero: false });
     expect([db.tables["xero_connections"], db.tables["xero_tokens"], db.tables["xero_sync_runs"], db.tables["xero_oauth_states"]?.filter((s) => s["tenant_id"] === TENANT)].map((r) => r?.length)).toEqual([0, 0, 0, 0]);
+  });
+});
+
+
+/* ---------- Release gate, request limits, audit and disconnect: made-up data, no network ---------- */
+
+const GATED = (db: ReturnType<typeof fakeDb>, x: ReturnType<typeof fakeXero>): [string, () => Promise<unknown>][] => [
+  ["start", () => startAuthorisation(db.admin, TENANT, USER)],
+  ["callback state", () => consumeState(db.admin, "s".repeat(43), USER)],
+  ["callback code", () => completeAuthorisation(db.admin, TENANT, USER, "good-code", x.fetcher)],
+  ["choose", () => chooseOrganisation(db.admin, TENANT, ORG_A, x.fetcher, USER)],
+  ["refresh", () => refresh(db.admin, TENANT, USER, x.fetcher)],
+];
+const SENSITIVE = /Emerald Rock Ltd|Other Co|Acme|INV-|inv-|refresh-\d|client-secret-value|eyJ|good-code|aaaaaaaa-aaaa|11111111-1111|xu-1|evt-1|\b100\b/;
+
+describe("Xero release gate", () => {
+  it.each([["missing", undefined], ["blank", ""], ["wrong case", "APPROVED"], ["a truthy word", "true"], ["padded", "approved "], ["on", "on"]])("is off when the setting is %s: every gated step refuses before the database or Xero is touched", async (_label, value) => {
+    if (value === undefined) delete process.env["XERO_RELEASE"]; else process.env["XERO_RELEASE"] = value;
+    const db = fakeDb(); const x = fakeXero();
+    for (const [step, run] of GATED(db, x)) expect([step, await code(run())]).toEqual([step, "XERO_NOT_RELEASED"]);
+    expect(x.calls).toHaveLength(0);
+    expect(db.touched()).toBe(0);
+    expect(db.rpcCalls).toHaveLength(0);
+    expect(Object.values(db.tables).every((rows) => rows.length === 0)).toBe(true);
+  });
+
+  it("the supervised preview value opens the server steps (the host rule is checked by the functions layer)", async () => {
+    process.env["XERO_RELEASE"] = "preview-uat";
+    const db = fakeDb(); const x = fakeXero();
+    await connected(db, x);
+    expect(db.tables["xero_connections"]?.[0]?.["status"]).toBe("connected");
+  });
+
+  it("disconnect still works with the gate off, and still asks Xero to remove and revoke", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    await connected(db, x);
+    delete process.env["XERO_RELEASE"];
+    const before = x.calls.length;
+    expect(await disconnect(db.admin, TENANT, x.fetcher, USER)).toEqual({ confirmedByXero: true });
+    const sent = x.calls.slice(before);
+    expect(sent.some((k) => k.method === "DELETE" && k.url === `https://api.xero.com/connections/${CONN_A}`)).toBe(true);
+    expect(sent.some((k) => k.url === "https://identity.xero.com/connect/revocation")).toBe(true);
+    expect([db.tables["xero_connections"], db.tables["xero_tokens"]].map((r) => r?.length)).toEqual([0, 0]);
+    expect(db.audit.at(-1)).toMatchObject({ action: "disconnect", outcome: "OK", actor: USER });
+  });
+});
+
+describe("Xero controls missing from the database (schema before the proposed change)", () => {
+  it("refuses every gated step even with the gate on, without a call to Xero", async () => {
+    const db = fakeDb({ controls: false }); const x = fakeXero();
+    expect(await code(startAuthorisation(db.admin, TENANT, USER))).toBe("XERO_CONTROLS_MISSING");
+    expect(db.tables["xero_oauth_states"]).toHaveLength(0);
+    expect(await code(completeAuthorisation(db.admin, TENANT, USER, "good-code", x.fetcher))).toBe("XERO_CONTROLS_MISSING");
+    db.tables["xero_connections"]?.push({ tenant_id: TENANT, status: "pending", xero_tenant_id: null, candidates: [{ connection_id: CONN_A, xero_tenant_id: ORG_A, name: "Emerald Rock Ltd" }] });
+    expect(await code(chooseOrganisation(db.admin, TENANT, ORG_A, x.fetcher, USER))).toBe("XERO_NOT_CONNECTED");
+    Object.assign(db.tables["xero_connections"]?.[0] ?? {}, { status: "connected", xero_tenant_id: ORG_A });
+    expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_CONTROLS_MISSING");
+    expect(x.calls).toHaveLength(0);
+  });
+
+  it("disconnect falls back to what it has always removed, and leaves cash forecast choices alone", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    await connected(db, x);
+    db.tables["xero_cash_selections"]?.push({ tenant_id: TENANT, xero_invoice_id: "inv-1" });
+    db.limits.installed = false;
+    expect(await disconnect(db.admin, TENANT, x.fetcher, USER)).toEqual({ confirmedByXero: true });
+    expect([db.tables["xero_connections"], db.tables["xero_tokens"], db.tables["xero_cash_selections"]].map((r) => r?.length)).toEqual([0, 0, 1]);
+  });
+});
+
+describe("Xero request limits", () => {
+  it("counts every call before sending it and stops at the daily budget, keeping the earlier copy", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    await connected(db, x);
+    x.s.open = [invoice(1)];
+    await refresh(db.admin, TENANT, USER, x.fetcher);
+    const kept = db.tables["xero_connections"]?.[0]?.["current_run_id"];
+    expect(db.limits.used).toBe(x.calls.length);
+    db.rest();
+    db.limits.budget = db.limits.used + 4;
+    x.s.open = Array.from({ length: 700 }, (_, k) => invoice(k + 1));
+    const sent = x.calls.length;
+    expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_DAILY_BUDGET");
+    expect(x.calls.length - sent).toBe(4);
+    expect(db.limits.used).toBe(db.limits.budget);
+    expect(db.tables["xero_connections"]?.[0]).toMatchObject({ current_run_id: kept, last_error: "XERO_DAILY_BUDGET", status: "connected" });
+    expect(db.tables["xero_invoice_snapshots"]).toHaveLength(1);
+    db.rest();
+    expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_DAILY_BUDGET");
+    expect(x.calls.length - sent).toBe(4);
+  });
+
+  it("lets one refresh run at a time and spaces the next one out", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    await connected(db, x);
+    x.s.open = [invoice(1)];
+    const both = await Promise.all([code(refresh(db.admin, TENANT, USER, x.fetcher)), code(refresh(db.admin, TENANT, USER, x.fetcher))]);
+    expect(both.sort()).toEqual(["XERO_BUSY", "no error"]);
+    expect(db.tables["xero_sync_runs"]).toHaveLength(1);
+    expect(db.limits.lease).toBeNull();
+    const sent = x.calls.length;
+    expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_COOLDOWN");
+    expect(x.calls.length).toBe(sent);
+  });
+
+  it("stops at once on 'too many requests' and sends nothing more until Xero's Retry-After has passed", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    await connected(db, x);
+    x.s.invoicesStatus = 429; x.s.retryAfter = "120";
+    const sent = x.calls.length;
+    expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_RATE_LIMIT");
+    expect(x.calls.length - sent).toBe(1);
+    expect(db.limits.lastRetryAfter).toBe(120);
+    expect(Math.round((db.limits.blockedUntil - Date.now()) / 1000)).toBeGreaterThan(110);
+    x.s.invoicesStatus = 200;
+    expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_COOLDOWN");
+    expect(await code(startAuthorisation(db.admin, "t-second", USER))).not.toBe("XERO_COOLDOWN");
+    expect(x.calls.length - sent).toBe(1);
+    expect(await disconnect(db.admin, TENANT, x.fetcher, USER)).toEqual({ confirmedByXero: true });
+  });
+
+  it("keeps the whole earlier copy when a refresh fails part-way, releases the lease and records only codes and counts", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    await connected(db, x);
+    x.s.open = [invoice(1), invoice(2)];
+    await refresh(db.admin, TENANT, USER, x.fetcher);
+    const kept = db.tables["xero_connections"]?.[0]?.["current_run_id"];
+    db.rest();
+    x.s.open = Array.from({ length: 250 }, (_, k) => invoice(k + 1)); x.s.failFromPage = 3;
+    const sent = x.calls.length;
+    expect(await code(refresh(db.admin, TENANT, USER, x.fetcher))).toBe("XERO_READ_FAILED");
+    expect(x.calls.length - sent).toBe(3);
+    expect(db.tables["xero_connections"]?.[0]?.["current_run_id"]).toBe(kept);
+    expect(db.tables["xero_invoice_snapshots"]).toHaveLength(2);
+    expect(db.tables["xero_sync_runs"]).toHaveLength(1);
+    expect(db.limits.lease).toBeNull();
+    expect(db.audit.at(-1)).toEqual({ tenant: TENANT, actor: USER, action: "refresh", outcome: "XERO_READ_FAILED", requests: 3 });
+    expect(db.audit.map((a) => `${String(a["action"])}:${String(a["outcome"])}`)).toEqual(["connect_start:OK", "connect_complete:OK", "choose:OK", "refresh:OK", "refresh:XERO_READ_FAILED"]);
+    expect(JSON.stringify(db.audit)).not.toMatch(SENSITIVE);
+    expect(logged.join(" ")).not.toMatch(SENSITIVE);
+  });
+});
+
+describe("Xero disconnect", () => {
+  it("revokes at Xero even when no access token can be obtained, and removes chosen cash balances with the copy", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    await connected(db, x);
+    db.tables["xero_cash_selections"]?.push({ tenant_id: TENANT, xero_invoice_id: "inv-1" }, { tenant_id: "t-other", xero_invoice_id: "inv-9" });
+    (db.tables["xero_tokens"]?.[0] ?? {})["access_token_enc"] = "v1.broken.value";
+    (db.tables["xero_tokens"]?.[0] ?? {})["access_expires_at"] = new Date(Date.now() + 600_000).toISOString();
+    const before = x.calls.length;
+    expect(await disconnect(db.admin, TENANT, x.fetcher, USER)).toEqual({ confirmedByXero: false });
+    expect(x.calls.slice(before).map((k) => k.url)).toEqual(["https://identity.xero.com/connect/revocation"]);
+    expect(db.tables["xero_cash_selections"]).toEqual([{ tenant_id: "t-other", xero_invoice_id: "inv-9" }]);
+    expect(db.audit.at(-1)).toMatchObject({ action: "disconnect", outcome: "XERO_UNCONFIRMED" });
+  });
+
+  it("is not held back by a refresh in progress or a used-up budget", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    await connected(db, x);
+    db.limits.lease = "someone-else"; db.limits.budget = db.limits.used; db.limits.blockedUntil = Date.now() + 3_600_000;
+    expect(await disconnect(db.admin, TENANT, x.fetcher, USER)).toEqual({ confirmedByXero: true });
+    expect(db.tables["xero_connections"]).toHaveLength(0);
+  });
+
+  it("hands back tokens Xero issued when the sign-in cannot be recorded", async () => {
+    const db = fakeDb(); const x = fakeXero();
+    const url = await startAuthorisation(db.admin, TENANT, USER);
+    await consumeState(db.admin, new URL(url).searchParams.get("state") ?? "", USER);
+    db.limits.budget = db.limits.used + 1;
+    expect(await code(completeAuthorisation(db.admin, TENANT, USER, "good-code", x.fetcher))).toBe("XERO_DAILY_BUDGET");
+    expect(x.calls.map((k) => k.url)).toEqual(["https://identity.xero.com/connect/token", "https://identity.xero.com/connect/revocation"]);
+    expect([db.tables["xero_connections"], db.tables["xero_tokens"]].map((r) => r?.length)).toEqual([0, 0]);
   });
 });

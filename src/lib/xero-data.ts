@@ -77,5 +77,12 @@ const XERO_PROBLEM: Record<string, string> = {
   XERO_TOO_MANY: "There are more records in Xero than one refresh can read, so nothing was replaced.",
   XERO_SYNC_SUPERSEDED: "The connection changed while refreshing, so nothing was replaced.",
   XERO_BUSY: "Another refresh is using the connection. Try again in a moment.",
+  XERO_NOT_RELEASED: "The Xero connection has not been released for use yet, so nothing was sent to Xero.",
+  XERO_CONTROLS_MISSING: "The safeguards the Xero connection relies on are not in place yet, so nothing was sent to Xero.",
+  XERO_POLICY_DRAFT: "The privacy notice and terms are still a draft, so they can't be accepted yet.",
+  XERO_POLICY_UNPUBLISHED: "There is no published privacy notice and terms to accept yet.",
+  XERO_ASSENT_REQUIRED: "Accept the privacy notice and terms in Settings > Xero first.",
+  XERO_COOLDOWN: "It is too soon to ask Xero again. Wait a few minutes; nothing was sent.",
+  XERO_DAILY_BUDGET: "Today's allowance of requests to Xero for this business is used up. Try again tomorrow; nothing was sent.",
 };
 export const xeroProblem = (code: string | null | undefined): string => (code && XERO_PROBLEM[code]) || "Xero couldn't complete that. Nothing was changed; try again shortly.";

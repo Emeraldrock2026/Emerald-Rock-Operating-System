@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { CenteredPanel } from "@/components/app/centered-panel";
 import { completeXero } from "@/lib/xero.functions";
 import { xeroProblem } from "@/lib/xero-data";
+import { XERO_CALLBACK_PATH } from "@/lib/xero/oauth";
 
 /**
- * Where Xero sends the owner back. The code and state are handed to the server once and removed from the address;
+ * Where Xero sends the owner back. The code and state are removed from the address as soon as the page runs, then
+ * handed to the server once, whether or not the sign-in succeeds;
  * the server decides which business they belong to from the stored state, never from this page.
  */
 export const Route = createFileRoute("/_authenticated/xero/callback")({
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/_authenticated/xero/callback")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
+      { name: "referrer", content: "no-referrer" },
     ],
   }),
   component: XeroCallback,
@@ -38,6 +41,9 @@ function XeroCallback() {
     if (started.current) return;
     started.current = true;
     const { code, state, error } = search;
+    // Xero's one-time code and state leave the address bar and this tab's history before anything else happens, so a
+    // failed or refused sign-in never leaves them on screen, in a bookmark or in a link someone copies.
+    if (typeof window !== "undefined" && window.location.search) window.history.replaceState(window.history.state, "", XERO_CALLBACK_PATH);
     if (error || !code || !state) {
       setProblem(error === "access_denied" ? "You cancelled the Xero sign-in, so nothing was connected." : "Xero didn't send back what was needed, so nothing was connected. Start again from Settings > Xero.");
       return;

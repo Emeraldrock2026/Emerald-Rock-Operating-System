@@ -12,7 +12,8 @@ import { friendlyError } from "@/lib/db-errors";
 import { formatTimestamp } from "@/lib/domain/dates";
 import { canSeeFinance } from "@/lib/domain/navigation";
 import { useTenant } from "@/lib/use-tenant";
-import { chooseXeroOrganisation, disconnectXero, startXero, xeroSetupState } from "@/lib/xero.functions";
+import { acceptXeroPolicy, chooseXeroOrganisation, disconnectXero, startXero, xeroSetupState } from "@/lib/xero.functions";
+import { XERO_POLICY } from "@/lib/xero/policy";
 import { xeroConnectionQuery, xeroKey, xeroProblem } from "@/lib/xero-data";
 import { XERO_CALLBACK_PATH, XERO_SCOPES, type XeroSetting } from "@/lib/xero/oauth";
 
@@ -56,6 +57,8 @@ function XeroSettings() {
   const start = useServerFn(startXero);
   const choose = useServerFn(chooseXeroOrganisation);
   const drop = useServerFn(disconnectXero);
+  const accept = useServerFn(acceptXeroPolicy);
+  const [agreed, setAgreed] = useState(false);
   const setup = useQuery({ queryKey: [...xeroKey(tenantId), "setup"], staleTime: 0, gcTime: 0, queryFn: () => readSetup({ data: { tenantId } }) });
   const connection = useQuery(xeroConnectionQuery(tenantId));
   const [confirming, setConfirming] = useState(false);
@@ -84,9 +87,26 @@ function XeroSettings() {
     onSettled: again,
   });
 
-  const s = setup.data?.ok ? setup.data.setup : null;
+  const acceptance = useMutation({
+    mutationFn: () => accept({ data: { tenantId } }),
+    onSuccess: (r) => { if (r.ok) toast.success("Your acceptance was recorded."); else toast.error(xeroProblem(r.code)); },
+    onError: () => toast.error(xeroProblem(null)),
+    onSettled: again,
+  });
+
+  const state = setup.data?.ok ? setup.data : null;
+  const s = state?.setup ?? null;
   const here = typeof window === "undefined" ? "" : `${window.location.origin}${XERO_CALLBACK_PATH}`;
-  const ready = !!s && !s.missing.length && !s.redirectProblem;
+  const configured = !!s && !s.missing.length && !s.redirectProblem;
+  const published = !!state && state.policy.status === "published" && state.policy.publishedInDatabase;
+  const ready = configured && !!state && state.released && state.controlsInstalled && state.policy.accepted;
+  const waiting = !state ? [] : [
+    ...(state.released ? [] : ["the connection has not been released for use"]),
+    ...(state.controlsInstalled ? [] : ["the safeguards are not yet in the database"]),
+    ...(published ? [] : ["the privacy notice and terms are still a draft"]),
+    ...(published && !state.policy.accepted ? ["you have not accepted the privacy notice and terms"] : []),
+    ...(configured ? [] : ["the setup below is not finished"]),
+  ];
   const c = connection.data;
 
   return (
@@ -102,7 +122,7 @@ function XeroSettings() {
               <StatusBadge tone="pending">Not connected</StatusBadge>
               <p className="text-muted-foreground">You will sign in at Xero and tick one organisation. This app asks only to read invoices and payments ({XERO_SCOPES.replace("offline_access ", "")}) and to stay connected.</p>
               <Button disabled={!ready || connect.isPending} onClick={() => connect.mutate()}>{connect.isPending ? "Opening Xero…" : "Connect To Xero"}</Button>
-              {!ready ? <p className="text-muted-foreground">Finish the setup below first.</p> : null}
+              {!ready && waiting.length ? <p className="text-muted-foreground">Connecting is switched off because {waiting.join("; ")}.</p> : null}
             </div>
           ) : c.status === "pending" ? (
             <div className="mt-3 space-y-3 text-sm">
@@ -137,12 +157,54 @@ function XeroSettings() {
           )}
       </section>
 
+      <section className={CARD} aria-label="Release and safeguards">
+        <h2 className={H2}>Release And Safeguards</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Signing in to Xero, choosing an organisation and refreshing are refused by the server until all four are in place. Disconnecting is always available.</p>
+        {state ? (
+          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+            <div><dt className="text-xs text-muted-foreground">Release</dt><dd className="mt-1">{state.released ? <StatusBadge tone="ok">Released</StatusBadge> : <StatusBadge tone="paused">Not Released</StatusBadge>}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Safeguards In The Database</dt><dd className="mt-1">{state.controlsInstalled ? <StatusBadge tone="ok">Installed</StatusBadge> : <StatusBadge tone="paused">Not Installed</StatusBadge>}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Privacy Notice And Terms</dt><dd className="mt-1">{published ? <StatusBadge tone="ok">Published</StatusBadge> : <StatusBadge tone="paused">Draft For Review</StatusBadge>}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Your Acceptance</dt><dd className="mt-1">{state.policy.accepted ? <StatusBadge tone="ok">Recorded</StatusBadge> : <StatusBadge tone="pending">Not Recorded</StatusBadge>}</dd></div>
+          </dl>
+        ) : null}
+      </section>
+
+      <section className={CARD} aria-label="Privacy notice and terms">
+        <h2 className={H2}>Privacy Notice And Terms</h2>
+        {published ? null : (
+          <p role="note" className="mt-3 rounded-md border border-warning-foreground/40 bg-warning-surface p-3 text-sm text-warning-foreground">
+            <span className="font-semibold">Draft For Review: Not In Force.</span> This wording has not been reviewed or approved, is not legal advice, and nobody can accept it yet. Items in square brackets are still to be confirmed.
+          </p>
+        )}
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer font-semibold text-foreground">{published ? "Read" : "Read The Draft"} (Version {XERO_POLICY.version})</summary>
+          <div className="mt-3 space-y-4">
+            {XERO_POLICY.sections.map((section) => (
+              <div key={section.heading}>
+                <h3 className="font-semibold text-foreground">{section.heading}</h3>
+                {section.paragraphs.map((text) => <p key={text} className="mt-1 text-muted-foreground">{text}</p>)}
+              </div>
+            ))}
+          </div>
+        </details>
+        {published && state && !state.policy.accepted ? (
+          <div className="mt-4 space-y-3 text-sm">
+            <label className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+              <span>I have read this privacy notice and these terms and accept them for this business.</span>
+            </label>
+            <Button size="sm" disabled={!agreed || acceptance.isPending} onClick={() => acceptance.mutate()}>{acceptance.isPending ? "Recording…" : "Record My Acceptance"}</Button>
+          </div>
+        ) : null}
+      </section>
+
       <section className={CARD} aria-label="Setup">
         <h2 className={H2}>Setup</h2>
         {setup.data && !setup.data.ok ? <p role="alert" className="mt-2 text-sm text-destructive">{xeroProblem(setup.data.code)}</p> : null}
         {s ? (
           <div className="mt-3 space-y-3 text-sm">
-            {ready ? <StatusBadge tone="ok">Ready to connect</StatusBadge> : <StatusBadge tone="paused">Not set up yet</StatusBadge>}
+            {configured ? <StatusBadge tone="ok">Settings Saved</StatusBadge> : <StatusBadge tone="paused">Not Set Up Yet</StatusBadge>}
             {s.missing.length ? (
               <div>
                 <p className="text-foreground">Still needed in the project's secrets:</p>
@@ -167,7 +229,7 @@ function XeroSettings() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Disconnect from Xero?</AlertDialogTitle>
-            <AlertDialogDescription>This removes the stored tokens and the read-only copy of Xero invoices and payments from this app, and asks Xero to remove the connection. Nothing in Xero is changed, and your manually recorded invoices, receipts and cash position are untouched.</AlertDialogDescription>
+            <AlertDialogDescription>This removes the stored tokens and the read-only copy of Xero invoices and payments from this app, and asks Xero to remove the connection. {state?.controlsInstalled ? "Xero balances chosen for the cash forecast are removed with it." : "Xero balances already chosen for the cash forecast stay listed as disconnected until you remove them in Finance."} Nothing in Xero is changed, and your manually recorded invoices, receipts and cash position are untouched.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep It</AlertDialogCancel>
