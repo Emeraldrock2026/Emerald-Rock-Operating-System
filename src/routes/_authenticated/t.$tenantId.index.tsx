@@ -16,6 +16,7 @@ import { reminderRows } from "@/lib/domain/notifications";
 import { projectsQuery } from "@/lib/projects-data";
 import { myEmployeeQuery } from "@/lib/time-data";
 import { useTenant } from "@/lib/use-tenant";
+import { HomeGreeting } from "@/components/app/home-greeting";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/")({
   head: () => ({
@@ -40,10 +41,10 @@ function HomePage() {
 
   return (
     <div className="max-w-4xl">
-      <header className="mb-6">
+      <HomeGreeting tenant={ctx.tenant}>
         <h1 className="font-display text-[1.75rem] font-bold leading-tight tracking-tight text-foreground sm:text-4xl">My Day</h1>
         {name ? <p className="mt-1.5 text-[15px] text-muted-foreground">Hello, {name}. Here's your own work and anything waiting for you.</p> : null}
-      </header>
+      </HomeGreeting>
       <div className="space-y-4">
         <MyDayCard today={today} me={me} />
         <OutstandingCard me={me} />

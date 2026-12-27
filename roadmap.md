@@ -31,3 +31,8 @@
 - [ ] Waits on Dan and qualified review: draft adoption, escalation/coverage readiness, lawful basis, controller/processor allocation and retention periods. Official contact dan@emeraldrockgroup.com and Megan Thorpe’s deputy nomination confirmed. ICO/Xero deadlines sourced; case-specific decisions pending.
 - [ ] Waits on the hosting provider and Xero: written answers in docs/xero/hosting-evidence.md; whether a Demo Company test is allowed.
 - [ ] Not to be done without separate approval: adding `XERO_RELEASE`, any real Xero sign-in, publication.
+
+## Emerald Rock Interior Artwork
+
+- [x] Exact supplied construction WebP in Home/My Day greeting only, identity- and palette-scoped; login, masthead and data panels unchanged.
+- [x] Original and locally served bytes match SHA-256; 11 focused tests, 12 synthetic browser scenarios (1280/390, light/dark, navigation, tenant isolation, login), clean typecheck and production build. No real signed-in UAT or publication.

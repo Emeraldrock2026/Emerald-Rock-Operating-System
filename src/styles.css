@@ -11,6 +11,41 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Home-only decoration; no global background, animation or auth styling. */
+.emerald-home-greeting {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 1.5rem;
+}
+.emerald-home-pattern {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  opacity: 0.24;
+  pointer-events: none;
+}
+.emerald-home-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--card) 0%, var(--card) 42%, color-mix(in oklab, var(--card) 88%, transparent) 68%, transparent 100%);
+  pointer-events: none;
+}
+.dark .emerald-home-pattern { opacity: 0.55; }
+@media (max-width: 639px) {
+  .emerald-home-greeting { padding: 1.25rem; }
+  .emerald-home-pattern { object-position: 70% center; }
+  .emerald-home-scrim {
+    background: linear-gradient(90deg, var(--card) 0%, color-mix(in oklab, var(--card) 96%, transparent) 45%, color-mix(in oklab, var(--card) 35%, transparent) 100%);
+  }
+}
+
 /*
  * Design system definition.
  *
