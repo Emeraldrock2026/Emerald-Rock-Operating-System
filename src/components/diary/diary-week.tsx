@@ -26,6 +26,7 @@ import { BlockDialog, HoursDialog, type WeekDayInfo } from "./diary-dialogs";
 import { PlaceDot, PlaceKey } from "./place-tag";
 import { useMyPlan } from "./use-my-plan";
 import { useOutlook } from "./use-outlook";
+import type { OutlookReason } from "@/lib/outlook";
 
 export interface DiaryNote { id: string; version: number; entry_date: string; title: string; body: string }
 const SLOT_PX = 28;
@@ -39,6 +40,14 @@ const QUIET = "inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-m
  * connected it, their own Outlook meetings (read-only, never saved). Only whereabouts, planned hours and the first OS
  * sign-in are visible to anyone else, and only to their line manager and the people who manage the plan.
  */
+/** What to tell the person for each reason Outlook can't be offered. Each names its own cause; none is assumed. */
+const OUTLOOK_WHY: Record<OutlookReason, string> = {
+  connector: "Outlook isn't linked to this app yet, so nobody can connect. An Owner/Admin needs to finish the Outlook set-up; nothing is wrong with your account.",
+  storage: "The private store for Outlook connections isn't answering, so nothing can be connected yet. Your diary is unaffected.",
+  profile: "Your login isn't linked to an active person record here, so Outlook can't be connected. Ask an Owner/Admin to link your profile.",
+  member: "Outlook is only for active staff of this business.",
+  failed: "Outlook's status couldn't be checked just now. Nothing was changed; your diary works as normal.",
+};
 export function DiaryWeek(props: {
   tenantId: string; employeeId: string; today: DateOnly; can: { plan: boolean; projects: boolean };
   notes: readonly DiaryNote[]; onNewNote: (date: DateOnly) => void; onEditNote: (n: DiaryNote) => void; onFlag: (date: DateOnly) => void;
@@ -277,6 +286,40 @@ export function DiaryWeek(props: {
         <RangeControls id="dfrom" monday={monday} thisMonday={thisMonday} span={1} lookaheads={[1]} onChange={(n) => { if (n.from) setMonday(n.from); }} />
         {on ? <Button type="button" variant="outline" size="sm" className="h-9" disabled={copyLast.isPending} onClick={() => copyLast.mutate()}><Copy className="size-4" aria-hidden /> {copyLast.isPending ? "Copying…" : "Copy Last Week's Hours"}</Button> : null}
       </div>
+      <div aria-label="Outlook" role="group" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
+        <CalendarClock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        {outlook.status === "unavailable" ? (
+            <>
+              <span className="font-medium">Outlook unavailable</span>
+              <Button type="button" size="sm" variant="outline" onClick={outlook.recheck}><RotateCcw className="size-4" aria-hidden /> Check Again</Button>
+              <span className="min-w-0 basis-full text-xs text-muted-foreground sm:basis-auto">{OUTLOOK_WHY[outlook.reason ?? "failed"]}</span>
+            </>
+          )
+          : outlook.status === "checking" ? <span className="text-muted-foreground">Checking Outlook…</span>
+          : outlook.status === "off" ? (
+            <>
+              <Button type="button" size="sm" disabled={outlook.busy} onClick={() => void outlook.connect()}>{outlook.busy ? "Connecting…" : "Connect Outlook"}</Button>
+              <span className="min-w-0 basis-full text-xs text-muted-foreground sm:basis-auto sm:flex-1">Optional. Opens a Microsoft sign-in window, then shows your own meetings here, read-only. Never saved, never shown to anyone else, nothing written to Outlook.</span>
+            </>
+          ) : outlook.status === "reconnect" ? (
+            <>
+              <span className="font-medium">Your Outlook access needs to be renewed.</span>
+              <Button type="button" size="sm" disabled={outlook.busy} onClick={() => void outlook.connect()}>Reconnect Outlook</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={outlook.busy} onClick={() => void outlook.disconnect()}><Unplug className="size-4" aria-hidden /> Disconnect</Button>
+            </>
+          ) : (
+            <>
+              <span className="min-w-0 truncate"><span className="font-medium">Outlook connected</span>{outlook.account ? <span className="text-muted-foreground"> · {outlook.account}</span> : null}</span>
+              <span role="status" className="text-xs text-muted-foreground">
+                {outlook.failed ? "Meetings didn't load." : outlook.loading && !outlook.updatedAt ? "Loading meetings…" : outlook.updatedAt ? `${anyMeetings ? `${timed.length + allDay.length} this week` : "No meetings this week"} · updated ${signInTime(new Date(outlook.updatedAt).toISOString(), timeZone)}` : ""}
+                {outlook.overlay.skipped ? ` · ${outlook.overlay.skipped} couldn't be read and ${outlook.overlay.skipped === 1 ? "is" : "are"} left out` : ""}
+              </span>
+              <Button type="button" size="sm" variant="outline" disabled={outlook.loading} onClick={outlook.refresh}><RefreshCw className="size-4" aria-hidden /> Refresh</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={outlook.busy} onClick={() => void outlook.disconnect()}><Unplug className="size-4" aria-hidden /> Disconnect</Button>
+            </>
+          )}
+        {outlook.problem ? <span role="alert" className="basis-full text-xs text-foreground">{outlook.problem}</span> : null}
+      </div>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" role="status" aria-label="Week summary">
         <span className="font-medium">{rangeLabel(monday, 1)}</span>
         {!p.planOn ? <span className="text-muted-foreground">Planned work isn't shown because planning isn't switched on for you.</span>
@@ -302,35 +345,6 @@ export function DiaryWeek(props: {
       ) : planQ.data && !on ? (
         <p role="status" className="rounded-lg border border-dashed border-border bg-card px-4 py-3 text-sm text-muted-foreground">Working hours and private time blocks aren't switched on yet, so the grid below is view-only. Whereabouts, notes and flags work as before.</p>
       ) : null}
-
-      <div aria-label="Outlook" role="group" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
-        <CalendarClock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        {outlook.status === "not_set_up" ? <span className="text-muted-foreground">Outlook meetings can be shown here once the private Outlook connection storage is approved and switched on. Nothing is connected.</span>
-          : outlook.status === "checking" ? <span className="text-muted-foreground">Checking Outlook…</span>
-          : outlook.status === "off" ? (
-            <>
-              <Button type="button" size="sm" variant="outline" disabled={outlook.busy} onClick={() => void outlook.connect()}>{outlook.busy ? "Connecting…" : "Connect Outlook"}</Button>
-              <span className="min-w-0 text-xs text-muted-foreground">Optional. Shows your own Outlook meetings in this diary, read-only. They are never saved here, never shown to anyone else and nothing is written to Outlook.</span>
-            </>
-          ) : outlook.status === "reconnect" ? (
-            <>
-              <span className="font-medium">Your Outlook access needs to be renewed.</span>
-              <Button type="button" size="sm" variant="outline" disabled={outlook.busy} onClick={() => void outlook.connect()}>Reconnect Outlook</Button>
-              <Button type="button" size="sm" variant="ghost" disabled={outlook.busy} onClick={() => void outlook.disconnect()}><Unplug className="size-4" aria-hidden /> Disconnect</Button>
-            </>
-          ) : (
-            <>
-              <span className="min-w-0 truncate"><span className="font-medium">Outlook connected</span>{outlook.account ? <span className="text-muted-foreground"> · {outlook.account}</span> : null}</span>
-              <span role="status" className="text-xs text-muted-foreground">
-                {outlook.failed ? "Meetings didn't load." : outlook.loading && !outlook.updatedAt ? "Loading meetings…" : outlook.updatedAt ? `${anyMeetings ? `${timed.length + allDay.length} this week` : "No meetings this week"} · updated ${signInTime(new Date(outlook.updatedAt).toISOString(), timeZone)}` : ""}
-                {outlook.overlay.skipped ? ` · ${outlook.overlay.skipped} couldn't be read and ${outlook.overlay.skipped === 1 ? "is" : "are"} left out` : ""}
-              </span>
-              <Button type="button" size="sm" variant="outline" disabled={outlook.loading} onClick={outlook.refresh}><RefreshCw className="size-4" aria-hidden /> Refresh</Button>
-              <Button type="button" size="sm" variant="ghost" disabled={outlook.busy} onClick={() => void outlook.disconnect()}><Unplug className="size-4" aria-hidden /> Disconnect</Button>
-            </>
-          )}
-        {outlook.problem ? <span role="status" className="basis-full text-xs text-muted-foreground">{outlook.problem}</span> : null}
-      </div>
 
       {wide === null ? <p className="text-sm text-muted-foreground">Loading your week…</p> : wide ? (
         <div className="max-h-[calc(100dvh-7rem)] overflow-auto rounded-lg border border-border bg-card shadow-card">

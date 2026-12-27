@@ -8,9 +8,9 @@ const finish = input.extend({ code: z.string().min(1).max(4096), proof: z.string
 
 export const outlookStatus = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).inputValidator((v: z.input<typeof input>) => input.parse(v))
   .handler(async ({ data, context }) => {
-    const { outlookContext } = await import("./outlook-context.server");
-    const p = await outlookContext(context.supabase, context.userId, data.tenantId);
-    return { configured: p.available, connected: !!p.key };
+    const { connectionStatus } = await import("./outlook-context.server");
+    const s = await connectionStatus(context.supabase, context.userId, data.tenantId);
+    return { configured: s.state === "ready", connected: s.connected, state: s.state };
   });
 export const startOutlook = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v: z.input<typeof input>) => input.parse(v))
   .handler(async ({ data, context }) => {

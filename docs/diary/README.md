@@ -54,3 +54,11 @@ Sources: [Microsoft calendarView and least-privileged Calendars.ReadBasic](https
 - Existing admin landing browser regression: 28 synthetic scenarios, desktop/mobile. Our Space regression: 21 synthetic scenarios at 1280.
 - Independent privacy review returned no critical or high-severity findings. Later small cancellation, time-selector and scroll-boundary fixes were tested locally.
 - Not yet verified with a real account: first OS sign-in capture on a real fresh sign-in, real Outlook consent and calendar reads, the Entra registration's callback/permission/account-type settings, and the published runtime.
+
+## Outlook action and states (27/12/2026)
+
+- One compact Outlook action sits directly under the week controls in My Diary (My Space → My Diary is the only entry point; Owner/Admins use the same page). It is never hidden.
+- `outlookStatus` returns `ready`, or its own cause: `connector` (the app's Outlook link or its keys are absent), `storage` (the connection table is missing), `profile` (login not linked to an active person) or `member`. A failed check is shown as a failed check with Check Again, never as a set-up fault and never as connected. The check re-runs on return to the window.
+- The diary uses the supported per-person client from its first render. Browser checks run that client (no stand-in) for every state, the sign-in window opening on the click, a blocked pop-up and a refused start.
+- The proof binding the one-time code to the person and business stays in the opening page and is no longer carried in the return address.
+- Verified without Microsoft sign-in: the four server keys are present in the running preview (names only), the store answers the server and is empty, and Lovable's connection service returned a Microsoft sign-in address for the registered directory, the gateway callback and `openid profile email offline_access Calendars.ReadBasic`. Consent and a calendar read remain unexercised.

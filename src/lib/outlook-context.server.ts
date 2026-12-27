@@ -7,6 +7,8 @@ import { isDateOnly, startOfWeek } from "./domain/dates";
 import { readOutlookWeek } from "./outlook.server";
 
 const GATEWAY = "https://connector-gateway.lovable.dev", CONNECTOR = "microsoft_outlook";
+const CLIENT_KEY = "MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY";
+const MISSING = ["42P01", "42703", "PGRST204", "PGRST205"];
 const SCOPES = ["openid", "profile", "email", "offline_access", "Calendars.ReadBasic"];
 /** Every path verifies active staff membership and the caller's linked active person before any privileged storage or provider call. */
 export async function outlookContext(db: SupabaseClient<Database>, userId: string, tenantId: string) {
@@ -20,27 +22,51 @@ export async function outlookContext(db: SupabaseClient<Database>, userId: strin
   const admin = supabaseAdmin as unknown as { from(table: string): any }; // eslint-disable-line @typescript-eslint/no-explicit-any
   const r = await admin.from("app_user_connections").select("tenant_id, connection_key_ciphertext").eq("user_id", userId).eq("connector_id", CONNECTOR).maybeSingle();
   if (r.error) {
-    if (["42P01", "42703", "PGRST204", "PGRST205"].includes(r.error.code ?? "")) return { available: false, key: null, admin };
+    if (MISSING.includes(r.error.code ?? "")) return { available: false, why: "storage" as const, key: null, admin };
     throw new Error("Outlook's connection could not be read.");
   }
-  const available = appUserConnectorConfigured("MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY");
+  const available = appUserConnectorConfigured(CLIENT_KEY);
   const key = available && r.data?.tenant_id === tenantId ? decryptConnectionKey(r.data.connection_key_ciphertext) : null;
-  return { available, key, admin };
+  return { available, why: available ? null : "connector" as const, key, admin };
+}
+export type OutlookState = "ready" | "member" | "profile" | "connector" | "storage";
+/**
+ * Why Outlook can or cannot be offered to this person, without reading or returning any credential. Same order of checks as
+ * every other path: active staff, linked active person, then set-up. A failed check throws; it is never reported as a cause.
+ */
+export async function connectionStatus(db: SupabaseClient<Database>, userId: string, tenantId: string): Promise<{ state: OutlookState; connected: boolean }> {
+  setResponseHeader("Cache-Control", "private, no-store");
+  const member = await db.rpc("is_active_member", { _tenant: tenantId });
+  if (member.error) throw new Error("Outlook's status could not be checked.");
+  if (member.data !== true) return { state: "member", connected: false };
+  const person = await db.from("employees").select("id").eq("tenant_id", tenantId).eq("user_id", userId).eq("active", true).maybeSingle();
+  if (person.error) throw new Error("Outlook's status could not be checked.");
+  if (!person.data) return { state: "profile", connected: false };
+  if (!appUserConnectorConfigured(CLIENT_KEY)) return { state: "connector", connected: false };
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const admin = supabaseAdmin as unknown as { from(table: string): any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const r = await admin.from("app_user_connections").select("tenant_id").eq("user_id", userId).eq("connector_id", CONNECTOR).maybeSingle();
+  if (r.error) {
+    if (MISSING.includes(r.error.code ?? "")) return { state: "storage", connected: false };
+    console.error(`Outlook status: connection store read failed [${r.error.code ?? "unknown"}]`);
+    throw new Error("Outlook's status could not be checked.");
+  }
+  return { state: "ready", connected: r.data?.tenant_id === tenantId };
 }
 export async function startConnection(db: SupabaseClient<Database>, userId: string, tenantId: string) {
   const p = await outlookContext(db, userId, tenantId);
-  if (!p.available) throw new Error("Outlook's private connection storage isn't switched on yet. Nothing was connected.");
+  if (!p.available) throw new Error(p.why === "storage" ? "Outlook's private connection store isn't available. Nothing was connected." : "Outlook isn't linked to this app. Nothing was connected.");
   const proof = outlookProof(userId, tenantId);
   const request = getRequest();
   const url = new URL(request.url);
   const sandboxHost = url.hostname === "localhost" ? request.headers.get("x-forwarded-host") : null;
-  const origin = sandboxHost ? `https://${sandboxHost}` : url.origin;
+  // Always https away from the local machine, so the return page shares the opener's origin behind a proxy.
+  const origin = sandboxHost ? `https://${sandboxHost}` : url.hostname === "localhost" ? url.origin : `https://${url.host}`;
   const returnUrl = new URL("/api/public/oauth/outlook/return", origin);
-  returnUrl.searchParams.set("proof", proof);
   const r = await authorizeAppUserOAuth({ gatewayBaseUrl: GATEWAY, connectorId: CONNECTOR, appUserId: userId,
-    clientAPIKey: process.env['MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY']!, returnUrl: returnUrl.href,
+    clientAPIKey: process.env[CLIENT_KEY]!, returnUrl: returnUrl.href,
     credentialsConfiguration: { scopes: SCOPES, domain_hint: "none", prompt: "select_account" } });
-  return { authorizationUrl: r.authorizationUrl };
+  return { authorizationUrl: r.authorizationUrl, proof };
 }
 export async function completeConnection(db: SupabaseClient<Database>, userId: string, d: { tenantId: string; code: string; proof: string }) {
   const p = await outlookContext(db, userId, d.tenantId);

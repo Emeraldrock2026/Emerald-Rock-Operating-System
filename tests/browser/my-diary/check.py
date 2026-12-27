@@ -17,7 +17,7 @@ def ok(t):
  global passed;passed+=1;print('PASS',t,flush=True)
 class World:
  def __init__(self,on=True,role='owner_admin',reports=False):
-  self.on=on;self.role=role;self.reports=reports;self.mk=Strict(role=role,commercial=False);self.hours=[];self.blocks=[];self.where=[];self.saves=[];self.teamreads=0
+  self.on=on;self.role=role;self.reports=reports;self.mk=Strict(role=role,commercial=False);self.hours=[];self.blocks=[];self.where=[];self.saves=[];self.teamreads=0;self.fake=True;self.outlook={'configured':True,'connected':False,'state':'ready'};self.starts=0
   self.mk.tables['employees']=lambda q,u: {'id':E,'full_name':'ZZ Alex Planner','job_title':'Planner','email':None,'active':True,'user_id':ME,'version':1} if 'user_id' in q else [{'id':E,'full_name':'ZZ Alex Planner','job_title':'Planner','email':None,'active':True,'user_id':ME,'version':1},{'id':BEA,'full_name':'ZZ Bea Planner','job_title':'Planner','email':None,'active':True,'user_id':U(92),'version':1}]
   self.mk.tables['working_patterns']=[{'id':U(503),'employee_id':E,'effective_from':'2020-01-01','mon_hours':8,'tue_hours':8,'wed_hours':8,'thu_hours':8,'fri_hours':8,'sat_hours':0,'sun_hours':0}]
   self.mk.tables['diary_entries']=[{'id':U(510),'version':1,'entry_date':d(0),'title':'ZZ Existing Note','body':'ZZ private note retained'}]
@@ -32,7 +32,9 @@ class World:
   req=r.request;p=urlparse(req.url);name=p.path.split('/v1/')[-1];q={k:v[0] for k,v in parse_qs(p.query).items()};m=req.method
   async def js(b,status=200):return await r.fulfill(status=status,content_type='application/json',body=json.dumps(b))
   if '/_serverFn/' in p.path:
-   return await js({'result':{'configured':False,'connected':False},'error':None,'context':{}})
+   # The app's own Outlook client is used (no stand-in): GET is the status check, POST is the sign-in start, which never reaches Microsoft here.
+   if m=='GET':return await js({'result':self.outlook,'error':None,'context':{}}) if self.outlook else await r.fulfill(status=500,content_type='text/plain',body='synthetic failure')
+   self.starts+=1;return await r.fulfill(status=500,content_type='text/plain',body='synthetic start refused')
   if name=='rpc/diary_team_days':
    if not self.on:return await js({'code':'PGRST202','message':'function not in schema cache'},404)
    return await js(self.team())
@@ -81,12 +83,12 @@ class World:
     if t=='tenants' and isinstance(r,dict):r['default_appearance']='dark'
     return r
    self.mk.session=session
-  await c.add_init_script("""(() => { if(location.origin!=='http://localhost:8080')return;
+  await c.add_init_script(("""(() => { if(location.origin!=='http://localhost:8080'||NOFAKE)return;
    window.__ercOutlookFake={configured:%s,connected:false,owner:null,calls:[], account:async function(owner){if(this.owner&&this.owner!==owner){this.connected=false;this.owner=null;}return this.connected?'zz-outlook@fictional.test':null;},
    connect:async function(owner){this.connected=true;this.owner=owner;return 'zz-outlook@fictional.test';},disconnect:async function(){this.connected=false;this.owner=null;},
    events:async function(monday){this.calls.push(monday); const date=monday;const event=(id,subject,s,e,more={})=>({id,subject,start:{dateTime:date+'T'+s+':00',timeZone:'Europe/London'},end:{dateTime:date+'T'+e+':00',timeZone:'Europe/London'},...more});
     return [event('a','ZZ Coordination','09:00','10:00'),event('b','ZZ Secret Doctor','09:30','10:30',{sensitivity:'private'}),event('cancel','ZZ Cancelled','14:00','15:00',{isCancelled:true}),event('all','ZZ Conference','00:00','23:59',{isAllDay:true})];}};
-  })();"""%('true' if configured else 'false'))
+  })();"""%('true' if configured else 'false')).replace('NOFAKE','false' if self.fake else 'true'))
   return c
 async def pick(pg,label,text):
  await pg.get_by_role('combobox',name=label,exact=True).click();await pg.get_by_role('option',name=text,exact=True).click()
@@ -199,6 +201,40 @@ async def main():
    except Exception:
     print('FAILED at',pg.url);print(await pg.locator('body').aria_snapshot());await pg.screenshot(path='/tmp/browser/my-diary/failure.png');raise
    finally:await c.close()
+  # The app's own Outlook client, with no stand-in: each real state shows one compact action at the top of the diary.
+  async def real(state,blocked=False):
+   w=World();w.fake=False;w.outlook=state;c=await w.ctx(b);pg=await c.new_page()
+   if blocked:await pg.add_init_script("window.open=()=>null")
+   await pg.goto(B+'/t/'+T+'/people/me?section=diary',wait_until='domcontentloaded')
+   await expect(pg.get_by_role('heading',name='This Week',exact=True)).to_be_visible()
+   return w,c,pg,pg.get_by_role('group',name='Outlook',exact=True)
+  async def top(pg,g):
+   await expect(g).to_be_visible();box=await g.bounding_box()
+   grid=pg.get_by_role('group',name='Time slots on '+lab(0),exact=True) if W>=1024 else pg.get_by_role('group',name='Choose a day',exact=True)
+   gb=await grid.bounding_box();hb=await pg.get_by_role('heading',name='This Week',exact=True).bounding_box()
+   assert hb['y']<box['y']<gb['y'] and box['y']-hb['y']<260,('Outlook action is not at the top',hb,box,gb)
+  try:
+   w,c,pg,g=await real({'configured':True,'connected':False,'state':'ready'})
+   btn=g.get_by_role('button',name='Connect Outlook',exact=True);await expect(btn).to_be_visible();await top(pg,g);await fits(pg)
+   await expect(pg.get_by_text('Outlook unavailable')).to_have_count(0)
+   async with pg.expect_popup() as pop:await btn.click()
+   await expect(g.get_by_role('alert')).to_contain_text("The Microsoft sign-in couldn't be started");assert w.starts==1
+   assert (await pop.value).is_closed();await expect(btn).to_be_enabled();await expect(pg.get_by_text('Outlook connected')).to_have_count(0)
+   await pg.screenshot(path=f'/tmp/browser/my-diary/outlook-{W}-{DARK}.png')
+   await c.close();ok('real Outlook client: Connect Outlook at the top, sign-in window opens on the click, a refused start is reported and never shown as connected')
+   w,c,pg,g=await real({'configured':True,'connected':False,'state':'ready'},blocked=True)
+   await g.get_by_role('button',name='Connect Outlook',exact=True).click();await expect(g.get_by_role('alert')).to_contain_text('blocked the Microsoft sign-in window');assert w.starts==0
+   await c.close();ok('real Outlook client: a blocked pop-up is explained and nothing is started')
+   for state,text in (('connector',"isn't linked to this app yet"),('storage',"private store for Outlook connections isn't answering"),('profile',"isn't linked to an active person record"),(None,"status couldn't be checked just now")):
+    w,c,pg,g=await real({'configured':False,'connected':False,'state':state} if state else None)
+    await expect(g.get_by_text('Outlook unavailable',exact=True)).to_be_visible();await expect(g).to_contain_text(text);await top(pg,g);await fits(pg)
+    await expect(g.get_by_role('button',name='Connect Outlook',exact=True)).to_have_count(0)
+    if state!='storage':await expect(g).not_to_contain_text('store')
+    w.outlook={'configured':True,'connected':False,'state':'ready'}
+    await g.get_by_role('button',name='Check Again',exact=True).click();await expect(g.get_by_role('button',name='Connect Outlook',exact=True)).to_be_visible()
+    await c.close()
+   ok('real Outlook client: missing link, storage, profile and a failed check each say their own cause, with Check Again recovering')
+  except Exception:print('FAILED at',pg.url);print(await pg.locator('body').aria_snapshot());raise
   # Narrow manager scope with no approval grants.
   w=World(role='employee',reports=True);c=await w.ctx(b);pg=await c.new_page()
   try:

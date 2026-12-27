@@ -5,11 +5,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import type { DateOnly } from "@/lib/domain/dates";
 import { parseMeetings, type Overlay } from "@/lib/domain/outlook";
-import { outlookClient, OutlookCancelled, OutlookNotConfigured, OutlookReconnect } from "@/lib/outlook";
+import { outlookClient, OutlookCancelled, OutlookPopupBlocked, OutlookReconnect, OutlookUnavailable, type OutlookReason } from "@/lib/outlook";
 
 /** How often an open diary re-reads the connected calendar. */
 export const OUTLOOK_REFRESH_MS = 5 * 60_000;
-export type OutlookStatus = "checking" | "not_set_up" | "off" | "connected" | "reconnect";
+export type OutlookStatus = "checking" | "unavailable" | "off" | "connected" | "reconnect";
 const NONE: Overlay = { timed: [], allDay: [], skipped: 0 };
 
 /**
@@ -26,14 +26,16 @@ export function useOutlook(tenantId: string, userId: string, days: readonly Date
     fetch: (monday) => fetchFn({ data: { tenantId, monday } }),
     disconnect: () => disconnectFn({ data: { tenantId } }),
   }), [tenantId, statusFn, startFn, completeFn, fetchFn, disconnectFn]);
-  const [client, setClient] = useState(() => outlookClient());
-  useEffect(() => setClient(outlookClient(real)), [real]);
+  // One stable client from the first render: the supported per-person connection (a local stand-in only on the development server).
+  const client = useMemo(() => outlookClient(real), [real]);
   const qc = useQueryClient();
   const owner = `${userId}|${tenantId}`;
   const generation = useRef(owner);
   generation.current = owner;
   const monday = days[0]!;
-  const [status, setStatus] = useState<OutlookStatus>(client.configured ? "checking" : "not_set_up");
+  const [status, setStatus] = useState<OutlookStatus>("checking");
+  const [reason, setReason] = useState<OutlookReason | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [account, setAccount] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -41,12 +43,26 @@ export function useOutlook(tenantId: string, userId: string, days: readonly Date
 
   useEffect(() => {
     setAccount(null);
-    setProblem(null);
-    if (!client.configured) { setStatus("not_set_up"); return; }
+    setProblem(null); setReason(null);
+    if (!client.configured) { setStatus("unavailable"); setReason("connector"); return; }
+    setStatus("checking");
     let live = true;
-    client.account(owner).then((a) => { if (live) { setAccount(a); setStatus(a ? "connected" : "off"); } }, (e) => { if (live) setStatus(e instanceof OutlookNotConfigured ? "not_set_up" : "off"); });
+    // A failed check is shown as a failed check with a retry: never as "not connected", and never as a set-up fault.
+    client.account(owner).then((a) => { if (live) { setAccount(a); setStatus(a ? "connected" : "off"); } },
+      (e) => {
+        if (!live) return;
+        if (!(e instanceof OutlookUnavailable)) console.warn("Outlook status check failed:", e instanceof Error ? e.message : "unknown error");
+        setStatus("unavailable"); setReason(e instanceof OutlookUnavailable ? e.reason : "failed");
+      });
     return () => { live = false; void qc.cancelQueries({ queryKey: key }); qc.removeQueries({ queryKey: key }); };
-  }, [client, owner, qc, key]);
+  }, [client, owner, qc, key, attempt]);
+  const recheck = useCallback(() => setAttempt((n) => n + 1), []);
+  // Set-up finished in another tab or since this page opened: look again when the person comes back to the window.
+  useEffect(() => {
+    if (status !== "unavailable") return;
+    window.addEventListener("focus", recheck);
+    return () => window.removeEventListener("focus", recheck);
+  }, [status, recheck]);
 
   const q = useQuery({
     queryKey: [...key, monday],
@@ -68,7 +84,13 @@ export function useOutlook(tenantId: string, userId: string, days: readonly Date
     const connectionOwner = owner;
     setBusy(true); setProblem(null);
     try { const a = await client.connect(owner); if (generation.current !== connectionOwner) { await client.disconnect(); return; } setAccount(a); setStatus("connected"); await qc.invalidateQueries({ queryKey: key }); setProblem("Connected to Outlook. Meetings are read-only and private to you."); }
-    catch (e) { setStatus("off"); setProblem(e instanceof OutlookCancelled ? "The Microsoft sign-in was closed before it finished. Nothing was connected." : "Outlook couldn't be connected. Nothing was changed; try again."); }
+    catch (e) {
+      if (generation.current !== connectionOwner) return;
+      if (e instanceof OutlookUnavailable) { setStatus("unavailable"); setReason(e.reason); }
+      else setProblem(e instanceof OutlookPopupBlocked ? "Your browser blocked the Microsoft sign-in window. Allow pop-ups for this site, then choose Connect Outlook again."
+        : e instanceof OutlookCancelled ? "The Microsoft sign-in was closed or refused before it finished. Nothing was connected."
+        : "The Microsoft sign-in couldn't be started. Nothing was changed; try again.");
+    }
     finally { setBusy(false); }
   }, [client, owner, qc, key]);
   const disconnect = useCallback(async () => {
@@ -81,7 +103,7 @@ export function useOutlook(tenantId: string, userId: string, days: readonly Date
   }, [client, qc, key]);
 
   return {
-    status, account, busy, problem,
+    status, reason, account, busy, problem, recheck,
     overlay: status === "connected" ? q.data ?? NONE : NONE,
     loading: status === "connected" && q.isFetching,
     failed: status === "connected" && !!q.error,

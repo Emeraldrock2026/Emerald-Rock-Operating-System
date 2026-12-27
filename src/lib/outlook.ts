@@ -5,7 +5,11 @@ import type { DateOnly } from "@/lib/domain/dates";
  * connector; only the minimised meeting overlay reaches this browser. Local development may inject a synthetic adapter.
  */
 export class OutlookReconnect extends Error { constructor() { super("Your Outlook access needs to be renewed."); } }
-export class OutlookNotConfigured extends Error { constructor() { super("Outlook connection storage is not switched on yet."); } }
+/** Why Outlook cannot be offered: the app's Outlook link, its private store, this person's profile or membership, or a failed check. */
+export type OutlookReason = "connector" | "storage" | "profile" | "member" | "failed";
+export class OutlookUnavailable extends Error { constructor(readonly reason: OutlookReason) { super(`Outlook is unavailable (${reason}).`); } }
+export class OutlookNotConfigured extends OutlookUnavailable { constructor() { super("connector"); } }
+export class OutlookPopupBlocked extends Error { constructor() { super("The browser blocked the Microsoft sign-in window."); } }
 export class OutlookCancelled extends Error { constructor() { super("The Microsoft sign-in was closed before it finished."); } }
 export interface OutlookClient {
   configured: boolean;
@@ -26,8 +30,7 @@ export function clearOutlook(): void {
   }
 }
 
-// A real connection remains disabled until the owner approves Lovable's supported per-person Outlook setup.
-// Custom provider sign-in is not wired here. The diary can still exercise the full overlay with a local stand-in.
+// Inert fallback for callers that pass no supported client (tests). The diary always passes the supported per-person client.
 const real: OutlookClient = {
   configured: false,
   async account() { return null; },
