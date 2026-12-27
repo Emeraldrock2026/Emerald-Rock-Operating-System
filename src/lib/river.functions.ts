@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { parseRiverGate, RIVER_CLOSED } from "./domain/river/controls";
+import { parseRiverControls, parseRiverGate, RIVER_CLOSED } from "./domain/river/controls";
 import { riverMessagesSchema } from "./domain/river/context";
 import { answerRiver, gatewayProvider, RIVER_PROVIDER, riverContextView, type RiverReads } from "./river.server";
 
@@ -28,8 +28,15 @@ function reads(sb: CallerClient, userId: string): RiverReads {
   const flag = async (fn: string, args: Record<string, string>) => ok(await sb.rpc(fn as never, args as never)) === true;
   return {
     riverAccess: async (t) => { const r = await sb.rpc("river_access" as never, { _tenant: t } as never); return r.error ? RIVER_CLOSED : parseRiverGate(r.data); },
-    // No provider credit ceiling or real usage feed has been established. An owner's requested budget cannot verify either.
-    callControls: async () => null,
+    // The spending ledger (docs/river/proposed/river_call_ledger.sql) is not in the database yet, so these three fail and every
+    // call is refused. Once it is, the database alone says whether the controls are confirmed and whether a call has room.
+    callControls: async (t) => { const r = await sb.rpc("river_call_controls" as never, { _tenant: t } as never); return r.error ? null : parseRiverControls(r.data); },
+    reserveCall: async (t) => {
+      const r = await sb.rpc("river_reserve_call" as never, { _tenant: t } as never);
+      if (!r.error && typeof r.data === "string" && r.data) return { ok: true, id: r.data };
+      return { ok: false, reason: r.error?.message.includes("RIVER_LIMIT_REACHED") ? "limit_reached" : "controls_unverified" };
+    },
+    closeCall: async (id, outcome, usage) => { await sb.rpc("river_close_call" as never, { _call: id, _state: outcome, _input_tokens: usage?.inputTokens ?? null, _output_tokens: usage?.outputTokens ?? null } as never); },
     isActiveMember: (t) => flag("is_active_member", { _tenant: t }),
     canViewProject: (t, p) => flag("can_view_project", { _tenant: t, _project: p }),
     programmesOn: (t, p) => flag("project_module_active", { _tenant: t, _project: p, _module: "programmes" }),

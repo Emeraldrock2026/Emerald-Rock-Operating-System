@@ -1,6 +1,6 @@
 import { describe,expect,it } from "vitest";
 import { canAttachIntegrity,canUseRiver } from "./access";
-import { parseRiverGate,RIVER_CLOSED,riverCallReady } from "./controls";
+import { parseRiverControls,parseRiverGate,RIVER_CLOSED,riverCallReady } from "./controls";
 import type {MembershipContext} from "../permissions";
 const m=(role:MembershipContext["role"],status:MembershipContext["status"]="active"):MembershipContext=>({role,status,tenantActive:true,commercialAccess:true,enabledModules:new Set(["clients_projects","programmes"])});
 const owner=parseRiverGate({ready:true,owner:true,ownerEstablished:true,allowed:true,emergencyOff:false,scopes:["projects","integrity"]});
@@ -13,4 +13,11 @@ describe("River defaults to a verified owner, with explicit scoped grants only",
  it("refuses suspended, invited, removed, inactive-business and anonymous access regardless of grant",()=>{for(const status of ["suspended","invited","removed"] as const)expect(canUseRiver(m("owner_admin",status),owner)).toBe(false);expect(canUseRiver({...m("owner_admin"),tenantActive:false},owner)).toBe(false);expect(canUseRiver(null,owner)).toBe(false);});
  it("only shares integrity with that scope and with the Programmes module on",()=>{expect(canAttachIntegrity(m("employee"),owner)).toBe(true);expect(canAttachIntegrity(m("owner_admin"),{...owner,scopes:["projects"]})).toBe(false);expect(canAttachIntegrity({...m("owner_admin"),enabledModules:new Set(["clients_projects"])},owner)).toBe(false);});
  it("never treats requested money or token/request bounds as a genuine enforced credit ceiling",()=>{const c={requestLimit:10,inputCharLimit:10000,outputTokenLimit:500,requestedCreditBudget:1,creditCeilingVerified:false,usageVerified:false};expect(riverCallReady(c)).toBe(false);expect(riverCallReady({...c,creditCeilingVerified:true})).toBe(false);expect(riverCallReady({...c,creditCeilingVerified:true,usageVerified:true})).toBe(true);expect(riverCallReady({...c,creditCeilingVerified:true,usageVerified:true,requestedCreditBudget:null})).toBe(false);expect(riverCallReady(null)).toBe(false);});
+  it("reads spending controls strictly: anything missing or malformed is not ready", () => {
+    expect(parseRiverControls(null)).toBeNull(); expect(parseRiverControls([])).toBeNull();
+    expect(riverCallReady(parseRiverControls({}))).toBe(false);
+    expect(riverCallReady(parseRiverControls({ requestLimit: 10, inputCharLimit: 20000, outputTokenLimit: 500, requestedCreditBudget: 3, creditCeilingVerified: "true", usageVerified: true }))).toBe(false);
+    expect(riverCallReady(parseRiverControls({ requestLimit: 10, inputCharLimit: 20000, outputTokenLimit: 500, requestedCreditBudget: null, creditCeilingVerified: true, usageVerified: true }))).toBe(false);
+    expect(riverCallReady(parseRiverControls({ requestLimit: 10, inputCharLimit: 20000, outputTokenLimit: 500, requestedCreditBudget: 3, creditCeilingVerified: true, usageVerified: true }))).toBe(true); // made-up test values
+  });
 });

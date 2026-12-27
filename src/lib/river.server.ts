@@ -4,10 +4,10 @@ import type { MembershipContext, MembershipStatus, TenantRole } from "./domain/p
 import { PROJECT_STATUS_LABEL, type ProjectStatus } from "./domain/projects";
 import { canAttachIntegrity, canUseRiver } from "./domain/river/access";
 import { ATTACHMENT_REFUSAL, clipText, readIntegrityAttachment, RIVER_LIMITS, type IntegrityAttachment, type RiverAccessFacts, type RiverMessage, type RiverProjectFacts, type RiverSource } from "./domain/river/context";
-import { RIVER_CLOSED, riverCallReady, type RiverGate, type RiverControls } from "./domain/river/controls";
+import { RIVER_CLOSED, riverCallReady, type RiverGate, type RiverControls, type RiverReservation, type RiverCallOutcome } from "./domain/river/controls";
 import { riverMessagesSchema } from "./domain/river/context";
 import { buildRiverPrompt } from "./domain/river/prompt";
-import { RIVER_FAILURE, type RiverFailure, type RiverProvider, type RiverProviderRequest, type RiverProviderResult } from "./domain/river/provider";
+import { RIVER_FAILURE, type RiverFailure, type RiverProvider, type RiverProviderRequest, type RiverProviderResult, type RiverUsage } from "./domain/river/provider";
 
 /**
  * Which model connection River uses. "none" keeps River's AI switched off: the page works, shows the context it would use and
@@ -28,7 +28,8 @@ export function gatewayProvider(): RiverProvider {
     id: "lovable-ai", label: "Built-in AI",
     async generate(request: RiverProviderRequest, signal?: AbortSignal): Promise<RiverProviderResult> {
       const { streamResponse, GatewayError, PaymentRequiredError, RateLimitError, PermissionDeniedError, CancelledError, AuthenticationError, ConfigurationError } = await import("@lovable.dev/ai-gateway");
-      let text = "", completed = false, truncated = false;
+      let text = "", completed = false, truncated = false; let usage: RiverUsage | undefined;
+      const count = (u: { input_tokens: number; output_tokens: number } | null | undefined) => { if (u) usage = { inputTokens: u.input_tokens, outputTokens: u.output_tokens }; };
       try {
         // Streamed and read to its end here, so a slow answer cannot outlast the request; nothing is retried by this code.
         const stream = await streamResponse({
@@ -37,10 +38,10 @@ export function gatewayProvider(): RiverProvider {
         }, signal ? { signal } : {});
         for await (const event of stream) {
           if (event.type === "response.output_text.delta") text += event.delta;
-          else if (event.type === "response.completed") completed = true;
+          else if (event.type === "response.completed") { completed = true; count(event.response?.usage); }
           else if (event.type === "response.incomplete") {
             if (event.response.incomplete_details?.reason === "content_filter") return { ok: false, reason: "filtered" };
-            truncated = true; completed = true;
+            truncated = true; completed = true; count(event.response?.usage);
           }
         }
       } catch (error) {
@@ -56,7 +57,7 @@ export function gatewayProvider(): RiverProvider {
         return { ok: false, reason: "unavailable" };
       }
       if (!completed || !text.trim()) return { ok: false, reason: "empty" };
-      return { ok: true, text: text.trim(), truncated };
+      return { ok: true, text: text.trim(), truncated, ...(usage ? { usage } : {}) };
     },
   };
 }
@@ -69,6 +70,10 @@ export interface RiverReads {
   isActiveMember(tenantId: string): Promise<boolean>;
   riverAccess(tenantId: string): Promise<RiverGate>;
   callControls(tenantId: string): Promise<RiverControls | null>;
+  /** Takes one place in this month's allowance, atomically in the database. The only write River makes: its own usage record. */
+  reserveCall(tenantId: string): Promise<RiverReservation>;
+  /** Records how a reserved call ended. It can never lower what the reservation charged. */
+  closeCall(callId: string, outcome: RiverCallOutcome, usage: RiverUsage | null): Promise<void>;
   tenant(tenantId: string): Promise<{ display_name: string; status: string } | null>;
   membership(tenantId: string): Promise<{ role: string; status: string; commercial_access: boolean } | null>;
   modulesOn(tenantId: string): Promise<string[]>;
@@ -151,11 +156,12 @@ export async function riverContextView(reads: RiverReads, input: { tenantId: str
 export interface RiverAskInput { tenantId: string; projectId: string | null; messages: RiverMessage[]; integrity: unknown; integrityConfirmed: boolean }
 export type RiverAnswer =
   | { ok: true; text: string; truncated: boolean; sources: RiverSource[]; provider: string }
-  | { ok: false; reason: RiverFailure | RiverRefusal | "attachment" | "unconfirmed" | "controls_unverified" | "invalid_input"; message: string };
+  | { ok: false; reason: RiverFailure | RiverRefusal | "attachment" | "unconfirmed" | "controls_unverified" | "limit_reached" | "invalid_input"; message: string };
 
 /**
  * One question, one answer. Order matters: who is asking, then the project, then the attachment, and only then the provider.
- * A refusal at any step means the provider is never called. Nothing is written anywhere.
+ * A refusal at any step means the provider is never called. The only thing written is River's own usage record: a reservation
+ * taken immediately before the provider is called, which always counts in full against the month even when the call fails.
  */
 export async function answerRiver(reads: RiverReads, provider: RiverProvider | null, input: RiverAskInput, signal?: AbortSignal): Promise<RiverAnswer> {
   const valid = riverMessagesSchema.safeParse(input.messages);
@@ -186,9 +192,17 @@ export async function answerRiver(reads: RiverReads, provider: RiverProvider | n
   // Revalidate at the last possible point before sending, and again before returning: a revocation never releases an answer.
   const live = await reads.riverAccess(input.tenantId);
   if (!live.allowed || live.emergencyOff || (input.projectId && !live.scopes.includes("projects") && !live.scopes.includes("integrity")) || (integrity && !live.scopes.includes("integrity"))) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
+  // No reservation, no call: the database decides, under one lock per business, whether this month's limits have room.
+  const reserved = await reads.reserveCall(input.tenantId).catch((): RiverReservation => ({ ok: false, reason: "controls_unverified" }));
+  if (!reserved.ok) return reserved.reason === "limit_reached"
+    ? { ok: false, reason: "limit_reached", message: "River has reached this month's approved limit, so nothing was sent. The business owner can review the limit in Control Centre." }
+    : { ok: false, reason: "controls_unverified", message: "River cannot call AI until its approved usage controls and a genuine provider credit ceiling are verified. Nothing was sent." };
+  const close = (outcome: RiverCallOutcome, usage: RiverUsage | null) => reads.closeCall(reserved.id, outcome, usage).catch(() => undefined);
   let result: RiverProviderResult;
   try { result = await provider.generate({ instructions: prompt.instructions, input: prompt.input, maxOutputTokens: Math.min(RIVER_LIMITS.outputTokens, controls!.outputTokenLimit!) }, signal); }
-  catch { return { ok: false, reason: "unavailable", message: RIVER_FAILURE.unavailable }; }
+  catch { await close("unknown", null); return { ok: false, reason: "unavailable", message: RIVER_FAILURE.unavailable }; }
+  // "unsent" only for refusals the provider never ran; a stop or an unclear failure may still have been billed.
+  await close(result.ok ? "answered" : result.reason === "not_connected" || result.reason === "credits" || result.reason === "busy" || result.reason === "blocked" ? "unsent" : result.reason === "filtered" || result.reason === "empty" ? "failed" : "unknown", result.ok ? result.usage ?? null : null);
   const after = await reads.riverAccess(input.tenantId);
   if (!after.allowed || after.emergencyOff || (input.projectId && ((!after.scopes.includes("projects") && !after.scopes.includes("integrity")) || !(await reads.canViewProject(input.tenantId, input.projectId)))) || (integrity && !after.scopes.includes("integrity"))) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
   if (!result.ok) return { ok: false, reason: result.reason, message: RIVER_FAILURE[result.reason] };

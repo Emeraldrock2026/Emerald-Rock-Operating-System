@@ -8,6 +8,7 @@ import os, pathlib, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 HOME = pathlib.Path("/tmp/pgt")
 PORT = "55432"
+BASE_LAST = 115
 ENV = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
 
 def _bin() -> str:
@@ -44,7 +45,10 @@ def ensure_template() -> None:
     if must("postgres", "select count(*) from pg_database where datname='erc_tpl'") == "1": return
     must("postgres", "drop database if exists erc_build"); must("postgres", "create database erc_build")
     must("erc_build", file=str(ROOT / "tests/db/local/supabase_shim.sql"))
-    for f in sorted((ROOT / "drizzle/migrations").glob("*.sql")): must("erc_build", file=str(f))
+    # The template is the schema as it was before the leave and River changes (0116 onwards), so each check file applies those itself
+    # and can still compare old with new and exercise the rollback files.
+    for f in sorted((ROOT / "drizzle/migrations").glob("*.sql")):
+        if int(f.name[:4]) <= BASE_LAST: must("erc_build", file=str(f))
     must("postgres", "alter database erc_build rename to erc_tpl")
 
 def fresh(name: str, *files: str) -> str:

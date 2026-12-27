@@ -6,7 +6,7 @@ Some legacy tests predate current permissions; report their failures honestly, c
 import pathlib,re,sys
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from pg import fresh,psql,ROOT,must
-base=fresh('erc_legacy_old');new=fresh('erc_legacy_new','docs/leave/proposed/leave_policy_half_days.sql','docs/river/proposed/river_owner_controls.sql')
+base=fresh('erc_legacy_old');new=fresh('erc_legacy_new','drizzle/migrations/0116_leave_policy_half_days.sql','drizzle/migrations/0117_river_owner_controls.sql')
 checks=['my_space_acceptance.sql','line_managers_acceptance.sql','sickness_absence_acceptance.sql']
 fail=False
 for f in checks:

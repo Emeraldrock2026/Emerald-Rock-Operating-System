@@ -12,7 +12,7 @@ update tenant_modules set enabled=true where tenant_id in('{T}','{T2}') and modu
 insert into tenant_memberships(tenant_id,user_id,email,role,status) values {','.join(f"('{T2 if r=='other' else T}','{v}','{r}@zz-river.test','{'owner_admin' if r in ['owner','admin','other'] else 'resource_manager' if r=='manager' else 'employee'}','{r if r in ['suspended','invited','removed'] else 'active'}')" for r,v in users.items())};
 """)
 c.check('old schema has no capability',users['owner'],f"select river_access('{T}')",'err:does not exist')
-must(db,file=str(ROOT/'docs/river/proposed/river_owner_controls.sql'),one=True)
+must(db,file=str(ROOT/'drizzle/migrations/0117_river_owner_controls.sql'),one=True)
 for r in users:
  c.check(f'{r} denied before owner establishment',users[r],f"select river_access('{T}')->>'allowed'",'false')
  c.check(f'{r} cannot open unestablished Control Centre',users[r],f"select river_control_view('{T}')",'err:NOT_AUTHORISED')
@@ -67,7 +67,7 @@ must(db,f"update tenant_memberships set status='suspended' where tenant_id='{T}'
 for r in ['owner','admin']:
  c.check(f'owner suspension closes {r}',users[r],f"select river_access('{T}')->>'allowed'",'false')
 c.check('owner suspension closes Control Centre',users['owner'],f"select river_control_view('{T}')",'err:NOT_AUTHORISED')
-must(db,file=str(ROOT/'docs/river/proposed/river_owner_controls_rollback.sql'),one=True)
+must(db,file=str(ROOT/'docs/river/rollback/river_owner_controls_rollback.sql'),one=True)
 c.check('rollback removes owner/control additions without membership changes','',"select count(*) from information_schema.columns where table_schema='public' and (table_name in ('river_grants','river_settings','river_control_events') or (table_name='tenants' and column_name='owner_user_id'))",'0')
 c.check('rollback retains every original membership','',"select count(*) from tenant_memberships",'8')
 c.check('rollback capability unavailable, not open to everyone',users['admin'],f"select river_access('{T}')",'err:does not exist')

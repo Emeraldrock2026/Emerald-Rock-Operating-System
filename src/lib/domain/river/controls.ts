@@ -22,3 +22,14 @@ export interface RiverControlView {
  people: RiverControlPerson[]; events: { action: string; actor_id: string; target_user_id: string | null; occurred_at: string }[];
  provider: "off"; creditCeilingVerified: false; usage: null;
 }
+/** The server's own reading of the spending controls. Anything missing, malformed or unconfirmed reads as "no controls", which refuses the call. */
+export function parseRiverControls(raw: unknown): RiverControls | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  return { requestLimit: num(o["requestLimit"]), inputCharLimit: num(o["inputCharLimit"]), outputTokenLimit: num(o["outputTokenLimit"]), requestedCreditBudget: num(o["requestedCreditBudget"]),
+    creditCeilingVerified: o["creditCeilingVerified"] === true, usageVerified: o["usageVerified"] === true };
+}
+/** A place taken in this month's allowance before the provider is called, or why none was given. */
+export type RiverReservation = { ok: true; id: string } | { ok: false; reason: "limit_reached" | "controls_unverified" };
+export type RiverCallOutcome = "answered" | "failed" | "unknown" | "unsent";

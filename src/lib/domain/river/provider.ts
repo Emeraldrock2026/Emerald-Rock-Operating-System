@@ -3,7 +3,9 @@ import type { RiverMessage } from "./context";
 /** The one bounded request a provider receives. No tools, no files, no addresses to fetch. */
 export interface RiverProviderRequest { instructions: string; input: RiverMessage[]; maxOutputTokens: number }
 export type RiverFailure = "not_connected" | "credits" | "busy" | "blocked" | "filtered" | "stopped" | "empty" | "unavailable";
-export type RiverProviderResult = { ok: true; text: string; truncated: boolean } | { ok: false; reason: RiverFailure };
+/** Token counts as the provider reported them, when it did. Counts only, never content. */
+export interface RiverUsage { inputTokens: number; outputTokens: number }
+export type RiverProviderResult = { ok: true; text: string; truncated: boolean; usage?: RiverUsage } | { ok: false; reason: RiverFailure };
 /** A replaceable model connection. One call in, one answer out: it cannot loop, call tools or read anything else. */
 export interface RiverProvider { id: string; label: string; generate(request: RiverProviderRequest, signal?: AbortSignal): Promise<RiverProviderResult> }
 

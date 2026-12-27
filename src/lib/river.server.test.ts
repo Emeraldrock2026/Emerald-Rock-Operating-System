@@ -16,6 +16,8 @@ function world(o: { status?: string; tenantStatus?: string; role?: string; modul
   const reads: RiverReads = {
     riverAccess: async (t) => { log.push("riverAccess"); return {ready:true,owner:true,ownerEstablished:true,allowed:here(t)&&active,emergencyOff:false,scopes:["projects","integrity"]}; },
     callControls: async () => ({requestLimit:100,inputCharLimit:150000,outputTokenLimit:2500,requestedCreditBudget:1,creditCeilingVerified:true,usageVerified:true}), // OFFLINE fixture only, not an approved production budget
+    reserveCall: async () => { log.push("reserve"); return { ok: true, id: "zz-call-1" }; }, // OFFLINE fixture: no ledger, no spend
+    closeCall: async (_id, outcome, usage) => { log.push(`close:${outcome}:${usage ? `${usage.inputTokens}/${usage.outputTokens}` : "-"}`); },
     isActiveMember: async (t) => { log.push("isActiveMember"); return here(t) && active; },
     tenant: async (t) => { log.push("tenant"); return here(t) ? { display_name: "ZZ Test Business", status: o.tenantStatus ?? "active" } : null; },
     membership: async (t) => { log.push("membership"); return here(t) && o.member !== false ? { role: o.role ?? "employee", status: o.status ?? "active", commercial_access: false } : null; },
@@ -90,10 +92,10 @@ describe("asking River", () => {
       expect(m.seen).toHaveLength(1);
     }
   });
-  it("only makes its nine named reads", async () => {
+  it("only makes its named reads, plus one usage reservation and its close", async () => {
     const w = world(), m = mockProvider();
     await answerRiver(w.reads, m.provider, ask({ projectId: MINE }));
-    expect([...new Set(w.log)].sort()).toEqual(["canViewProject", "isActiveMember", "membership", "modulesOn", "programmesOn", "project", "projects", "riverAccess", "tenant", "workflow"]);
+    expect([...new Set(w.log)].sort()).toEqual(["canViewProject", "close:answered:-", "isActiveMember", "membership", "modulesOn", "programmesOn", "project", "projects", "reserve", "riverAccess", "tenant", "workflow"]);
   });
 });
 
@@ -149,9 +151,9 @@ describe("River's server code", () => {
   it("cannot write, use a privileged client, read files or fetch an address", () => {
     for (const src of [server, fns]) expect(src).not.toMatch(/\.(insert|update|upsert|delete)\(|supabaseAdmin|client\.server|service_role|\.storage\b|\bfetch\(|createSignedUrl|\beval\(|new Function/);
   });
-  it("reads only four tables' display fields and four named access checks, each behind the sign-in check", () => {
+  it("reads only four tables' display fields and named access checks, and writes only its own usage record through two named functions", () => {
     expect([...fns.matchAll(/from\("([a-z_]+)" as never\)/g)].map((m) => m[1]).sort()).toEqual(["projects", "projects", "tenant_memberships", "tenant_modules", "tenants"]);
-    expect([...fns.matchAll(/flag\("([a-z_]+)"|rpc\("([a-z_]+)" as never/g)].map((m) => m[1] ?? m[2]).sort()).toEqual(["can_view_project", "commission_overview", "is_active_member", "project_module_active", "river_access"]);
+    expect([...fns.matchAll(/flag\("([a-z_]+)"|rpc\("([a-z_]+)" as never/g)].map((m) => m[1] ?? m[2]).sort()).toEqual(["can_view_project", "commission_overview", "is_active_member", "project_module_active", "river_access", "river_call_controls", "river_close_call", "river_reserve_call"]);
     expect(fns.match(/createServerFn/g)).toHaveLength(3);
     expect(fns.match(/\.middleware\(\[requireSupabaseAuth\]\)/g)).toHaveLength(2);
     expect(fns).not.toMatch(/data\.(role|userId|access|modules)/);
@@ -215,6 +217,33 @@ describe("owner-only readiness and immediate revocation", () => {
   it("refuses calls if real usage or genuine credit ceilings are unverified, even when a provider is configured",async()=>{
     const w=world(),m=mockProvider();w.reads.callControls=async()=>null;
     expect(await answerRiver(w.reads,m.provider,ask())).toMatchObject({ok:false,reason:"controls_unverified"});expect(m.seen).toHaveLength(0);
+  });
+  it("never calls the provider without a reservation, and says so plainly when the month's limit is reached",async()=>{
+    for (const reason of ["limit_reached","controls_unverified"] as const) {
+      const w=world(),m=mockProvider();w.reads.reserveCall=async()=>({ok:false,reason});
+      expect(await answerRiver(w.reads,m.provider,ask())).toMatchObject({ok:false,reason});expect(m.seen).toHaveLength(0);expect(w.log.some((x)=>x.startsWith("close"))).toBe(false);
+    }
+    const w=world(),m=mockProvider();w.reads.reserveCall=async()=>{throw new Error("ledger missing");};
+    expect(await answerRiver(w.reads,m.provider,ask())).toMatchObject({ok:false,reason:"controls_unverified"});expect(m.seen).toHaveLength(0);
+  });
+  it("reserves only after every access check and immediately before the single provider call, then records the outcome",async()=>{
+    const w=world(),m=mockProvider({ok:true,text:"ZZ answer",truncated:false,usage:{inputTokens:12,outputTokens:7}});
+    expect(await answerRiver(w.reads,m.provider,ask())).toMatchObject({ok:true});
+    expect(m.seen).toHaveLength(1);expect(w.log.filter((x)=>x==="reserve")).toHaveLength(1);expect(w.log).toContain("close:answered:12/7");
+    expect(w.log.indexOf("reserve")).toBeGreaterThan(w.log.lastIndexOf("riverAccess",w.log.indexOf("reserve")));
+  });
+  it("takes no reservation when access, the attachment or the controls already refuse",async()=>{
+    const a=world({member:false}),m=mockProvider();await answerRiver(a.reads,m.provider,ask());expect(a.log).not.toContain("reserve");
+    const b=world();b.reads.callControls=async()=>null;await answerRiver(b.reads,m.provider,ask());expect(b.log).not.toContain("reserve");
+    const c=world();await answerRiver(c.reads,null,ask());expect(c.log).not.toContain("reserve");expect(m.seen).toHaveLength(0);
+  });
+  it("keeps the reservation counted when the provider fails or throws, and never retries",async()=>{
+    const w=world(),m=mockProvider({ok:false,reason:"unavailable"});
+    expect(await answerRiver(w.reads,m.provider,ask())).toMatchObject({ok:false,reason:"unavailable"});expect(w.log).toContain("close:unknown:-");expect(m.seen).toHaveLength(1);
+    const t=world();const thrower={id:"zz",label:"ZZ",generate:async()=>{throw new Error("boom");}};
+    expect(await answerRiver(t.reads,thrower,ask())).toMatchObject({ok:false,reason:"unavailable"});expect(t.log).toContain("close:unknown:-");expect(t.log.filter((x)=>x==="reserve")).toHaveLength(1);
+    const u=world(),n=mockProvider();u.reads.closeCall=async()=>{throw new Error("ledger write failed");};
+    expect(await answerRiver(u.reads,n.provider,ask())).toMatchObject({ok:true});
   });
   it("keeps integrity-only project-bound handoff but reads no register workflow",async()=>{
     const w=world(),m=mockProvider();w.reads.riverAccess=async()=>({ready:true,owner:false,ownerEstablished:true,allowed:true,emergencyOff:false,scopes:["integrity"]});

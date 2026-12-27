@@ -1,5 +1,12 @@
 # Leave Policy And Half Days — Activation Gate
 
+> **Status, 27/12/2026 — APPLIED to the shared Lovable Cloud database with Dan's approval.** The reviewed file was applied byte for byte as `drizzle/migrations/0116_leave_policy_half_days.sql` through the migration tool (one transaction; its prerequisite fingerprints of all eight replaced functions matched immediately beforehand). The text below describes the gate as it stood before approval and is kept for the record; where it says "unapplied" or "proposed", read "applied". The rollback file now lives at `docs/leave/rollback/leave_policy_half_days_rollback.sql` and has **not** been run.
+>
+> Approved set-up applied the same day to **Emerald Rock Consultancy only** (tenant `5ee27623-…`): 32 official England and Wales bank holidays for 2026–2029 from https://www.gov.uk/bank-holidays.json (fetched 27/12/2026; includes the 28/12/2026, 27–28/12/2027 and 03/01/2028 substitute days), calendar coverage 01/01/2026–26/12/2029, and a saved policy of 25 days, leave year from 1 January, half days allowed. Both are in the audit trail with no named actor and a note that the development agent applied them on the owner's instruction. No leave period, request, balance or personal allowance was created or changed: the one existing 2026 period (200 h) and the one pending request in the suspended pre-launch archive are exactly as before, and that request reads as full days. No other business received holidays or a policy; they keep the standard policy read-only and must import their own calendar before new requests.
+>
+> Not verified on the shared database: behaviour as a signed-in person (the agent cannot sign in as anyone). Verified instead: structure, grants, policies and row counts by read-only query; refusal of every signed-out request to the new tables and functions through the public API; and the same SQL in the private database (145 checks). One existing record to review, unchanged by this work: an employee's working pattern from 23/12/2026 is 0 hours on every day, so leave requested after that date would cost nothing and a half day would be refused.
+
+
 Code is implemented; **the shared database has not been changed**. The two SQL files in `docs/leave/proposed/` are deliberately outside `drizzle/migrations/` and its journal. Nothing imports or auto-applies them.
 
 ## What The Code Supports

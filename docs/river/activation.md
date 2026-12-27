@@ -1,5 +1,10 @@
 # River Owner-Only Controls — Activation Gate
 
+> **Status, 27/12/2026 — owner controls APPLIED; AI still OFF.** With Dan's approval the reviewed file was applied byte for byte as `drizzle/migrations/0117_river_owner_controls.sql`. Dan was then recorded as the verified owner of **Emerald Rock Consultancy only**, by a guarded update that took his account id from three existing records that had to agree (the sole platform administrator record, the business's creator, and the business's only active Owner/Admin membership) and required a confirmed email with a prior sign-in. No name or email was compared. No grant, setting or control event exists; every other business has no verified owner and River stays refused there. The rollback file is at `docs/river/rollback/river_owner_controls_rollback.sql` and has **not** been run. Where the text below says "unapplied" or "proposed" about the owner controls, read "applied".
+>
+> **Spending enforcement is built but not active.** `docs/river/proposed/river_call_ledger.sql` (new, **not reviewed by Dan, not applied**) adds an atomic per-business reservation ledger; the server now takes a reservation immediately before the single provider call and refuses without one. Until that file is applied the three functions it adds do not exist, so every call is refused as `controls_unverified` even if the provider flag were changed. See "Spending Ceiling" below.
+
+
 **Provider remains `none`. No model request, paid activation, live database write or publication was made.**
 
 ## What Is Built
@@ -38,3 +43,28 @@ Prefer emergency-off plus provider `none`, preserving audit and grant history. A
 `src/lib/domain/river/controls.test.ts`, `river.server.test.ts`: offline capability, scopes, input limits, source safety, unconfirmed/bounded attachment, provider absent/SDK failure, unverified budgets, grant removal, post-generation revocation and integrity-only binding.
 
 `tests/browser/release-controls/check.py`, existing `tests/browser/river/check.py` and `return_journey.py`: intercepted before navigation, real UI/local engine, synthetic backend/provider only, desktop/390px. Actual generation is not verified and remains off.
+
+## Spending Ceiling — What Is And Is Not Enforceable (27/12/2026)
+
+Facts from Lovable's published documentation ([Usage limits and alerts](https://docs.lovable.dev/features/usage-limits-and-alerts), [Project usage and costs](https://docs.lovable.dev/features/project-usage)):
+
+- Building and the app's AI calls spend the **same workspace credit balance**, tracked as separate categories (Build vs Run). A River answer is Run/AI usage.
+- A workspace owner or admin on a paid plan can create a **project-scoped, monthly AI usage limit with blocking ("Pause AI")** in Workspace settings → Usage limits & alerts. It is a limit in **credits, not pounds**, resets on the 1st at 00:00 UTC, and stays blocked until reset or until an owner/admin raises or removes it. Adding credits does not lift it.
+- Its documented limitation: usage is recorded **before** the limit is checked, so spend **can slightly exceed** the threshold. It is a guardrail, not an exact cut-off.
+- **Auto top-up is separate**: it buys credits when the balance is low and does not raise or lift a usage limit. It was not read or changed.
+- The agent can read and adjust an existing limit but **cannot create one**. On 27/12/2026 this workspace had **no usage limits at all**.
+
+So a strict no-overspend ceiling cannot come from the provider alone. The design combines two layers:
+
+1. **App ledger (exact, conservative)** — `river_call_ledger.sql`. Each call reserves the business's fixed worst-case cost under one lock; the charge is never reduced or released, even for failed, stopped or unsent calls; a reservation is refused when it would pass the owner's monthly budget or request count. Recorded charges are therefore always at least the real cost. Changing the input or output bound withdraws the verification until the worst case is re-derived. Private tests: 52 checks including 12 simultaneous reservations for 2 remaining places (exactly 2 succeed).
+2. **Workspace AI limit (backstop)** — created by Dan in Workspace settings for this project, at or above the budget. The ledger refuses to run unless a privileged step has recorded that this limit exists and that the budget fits inside it.
+
+Known limits of this design, stated rather than hidden: the worst-case figure depends on the model's published credit price at the time it is derived, so a price change needs re-verification; a permitted person could use up the month's allowance by calling the reservation function directly (denial of their own service, never overspend); the workspace limit is per project, not per business; the Control Centre still shows the ceiling as unverified and usage as unavailable, and will until the ledger is applied and the screen is pointed at it.
+
+### Still Needed Before Any AI Call
+
+1. **Dan's numeric monthly budget, in credits.** None has been given; none is assumed.
+2. Dan's review and approval of `river_call_ledger.sql`, then applying it.
+3. Dan creates the project AI usage limit with Pause AI in Workspace settings; the agent confirms it by reading it back.
+4. Worst-case credits per call derived from the model's listed price and the chosen bounds, then recorded with the limit confirmation by an approved privileged step.
+5. Only then: change the provider flag, with a fictional smoke question. Emergency off and provider `none` remain the rollback.

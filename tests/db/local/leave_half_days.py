@@ -1,13 +1,13 @@
-"""Leave policy and AM/PM half days, checked against a private local PostgreSQL built from drizzle/migrations plus the PROPOSED
-docs/leave/proposed/leave_policy_half_days.sql. Made-up people only; nothing here can reach the app's database.
+"""Leave policy and AM/PM half days, checked against a private local PostgreSQL built from drizzle/migrations plus the applied
+drizzle/migrations/0116_leave_policy_half_days.sql. Made-up people only; nothing here can reach the app's database.
 Run: python3 tests/db/local/leave_half_days.py
 """
 import json, pathlib, sys, threading, time
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from pg import Checks, ROOT, fresh, must
 
-MIG = "docs/leave/proposed/leave_policy_half_days.sql"
-BACK = "docs/leave/proposed/leave_policy_half_days_rollback.sql"
+MIG = "drizzle/migrations/0116_leave_policy_half_days.sql"
+BACK = "docs/leave/rollback/leave_policy_half_days_rollback.sql"
 T, T2 = "00000000-0000-0000-0000-00000000d101", "00000000-0000-0000-0000-00000000d102"
 U = {k: f"10000000-0000-0000-0000-00000000d1{n:02d}" for n, k in enumerate(["u", "w", "w2", "r", "m", "o", "s", "i", "a2"], 1)}
 E = {k: f"20000000-0000-0000-0000-00000000d1{n:02d}" for n, k in enumerate(["eu", "ew", "ew2", "er", "em", "eo", "es", "ei", "ea2"], 1)}

@@ -2755,6 +2755,58 @@ export type Database = {
           },
         ]
       }
+      employee_leave_allowances: {
+        Row: {
+          annual_days: number
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          note: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          annual_days: number
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          note: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          annual_days?: number
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          note?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_leave_allowances_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_leave_allowances_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_onboarding_events: {
         Row: {
           action: string
@@ -5064,8 +5116,10 @@ export type Database = {
           decision_note: string
           employee_id: string
           ends_on: string
+          first_part: string
           hours: number
           id: string
+          last_part: string
           note: string
           period_id: string
           requested_at: string
@@ -5087,8 +5141,10 @@ export type Database = {
           decision_note?: string
           employee_id: string
           ends_on: string
+          first_part?: string
           hours: number
           id?: string
+          last_part?: string
           note?: string
           period_id: string
           requested_at?: string
@@ -5109,8 +5165,10 @@ export type Database = {
           decision_note?: string
           employee_id?: string
           ends_on?: string
+          first_part?: string
           hours?: number
           id?: string
+          last_part?: string
           note?: string
           period_id?: string
           requested_at?: string
@@ -7527,6 +7585,124 @@ export type Database = {
           },
         ]
       }
+      river_control_events: {
+        Row: {
+          action: string
+          actor_id: string
+          id: string
+          occurred_at: string
+          target_user_id: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          id?: string
+          occurred_at?: string
+          target_user_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          id?: string
+          occurred_at?: string
+          target_user_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "river_control_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      river_grants: {
+        Row: {
+          scopes: string[]
+          tenant_id: string
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          scopes: string[]
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          scopes?: string[]
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "river_grants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "river_grants_tenant_id_user_id_fkey"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_memberships"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+        ]
+      }
+      river_settings: {
+        Row: {
+          emergency_off: boolean
+          input_char_limit: number | null
+          output_token_limit: number | null
+          request_limit: number | null
+          requested_credit_budget: number | null
+          tenant_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          emergency_off?: boolean
+          input_char_limit?: number | null
+          output_token_limit?: number | null
+          request_limit?: number | null
+          requested_credit_budget?: number | null
+          tenant_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          emergency_off?: boolean
+          input_char_limit?: number | null
+          output_token_limit?: number | null
+          request_limit?: number | null
+          requested_credit_budget?: number | null
+          tenant_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "river_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sickness_absence_events: {
         Row: {
           absence_id: string
@@ -7727,6 +7903,51 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "tenant_dashboard_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_leave_policies: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          full_time_days: number
+          half_days: boolean
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          year_start_month: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          full_time_days?: number
+          half_days?: boolean
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          year_start_month?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          full_time_days?: number
+          half_days?: boolean
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          year_start_month?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_leave_policies_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: true
             referencedRelation: "tenants"
@@ -7949,6 +8170,7 @@ export type Database = {
           is_demo: boolean
           logo_dark_path: string | null
           logo_path: string | null
+          owner_user_id: string | null
           project_prefix: string
           status: Database["public"]["Enums"]["tenant_status"]
           timezone: string
@@ -7973,6 +8195,7 @@ export type Database = {
           is_demo?: boolean
           logo_dark_path?: string | null
           logo_path?: string | null
+          owner_user_id?: string | null
           project_prefix?: string
           status?: Database["public"]["Enums"]["tenant_status"]
           timezone?: string
@@ -7996,6 +8219,7 @@ export type Database = {
           is_demo?: boolean
           logo_dark_path?: string | null
           logo_path?: string | null
+          owner_user_id?: string | null
           project_prefix?: string
           status?: Database["public"]["Enums"]["tenant_status"]
           timezone?: string
@@ -9095,6 +9319,8 @@ export type Database = {
         Returns: {
           day: string
           employee_id: string
+          hours: number
+          part: string
         }[]
       }
       bd_access: { Args: { _tenant: string }; Returns: boolean }
@@ -9714,6 +9940,14 @@ export type Database = {
         Returns: Json
       }
       employee_onboarding: { Args: { _tenant: string }; Returns: Json }
+      employee_part_absent_hours: {
+        Args: { _day: string; _employee: string; _tenant: string }
+        Returns: number
+      }
+      employee_partial_booking_clash: {
+        Args: { _day: string; _employee: string; _tenant: string }
+        Returns: boolean
+      }
       expense_inbox: { Args: { _tenant: string }; Returns: Json }
       expense_receipt_access: {
         Args: { _name: string; _write: boolean }
@@ -9801,6 +10035,16 @@ export type Database = {
           _vat_rate: number
         }
         Returns: Json
+      }
+      guard_part_absence: {
+        Args: {
+          _day: string
+          _employee: string
+          _hours: number
+          _row: string
+          _tenant: string
+        }
+        Returns: undefined
       }
       has_commercial_access: { Args: { _tenant: string }; Returns: boolean }
       has_membership: { Args: { _tenant: string }; Returns: boolean }
@@ -9976,6 +10220,17 @@ export type Database = {
           hours: number
         }[]
       }
+      leave_part_on: {
+        Args: {
+          _day: string
+          _ends: string
+          _first: string
+          _last: string
+          _starts: string
+        }
+        Returns: string
+      }
+      leave_policy: { Args: { _tenant: string }; Returns: Json }
       line_manager_of: {
         Args: { _employee: string; _kind: string; _tenant: string }
         Returns: boolean
@@ -10470,7 +10725,14 @@ export type Database = {
         Returns: undefined
       }
       request_leave: {
-        Args: { _from: string; _note?: string; _tenant: string; _to: string }
+        Args: {
+          _first_part?: string
+          _from: string
+          _last_part?: string
+          _note?: string
+          _tenant: string
+          _to: string
+        }
         Returns: string
       }
       resend_member_invitation: {
@@ -10555,6 +10817,30 @@ export type Database = {
       }
       revoke_member_invitation: {
         Args: { _membership: string; _tenant: string }
+        Returns: undefined
+      }
+      river_access: { Args: { _tenant: string }; Returns: Json }
+      river_control_view: { Args: { _tenant: string }; Returns: Json }
+      river_owner: { Args: { _tenant: string }; Returns: boolean }
+      river_set_grant: {
+        Args: {
+          _scopes: string[]
+          _tenant: string
+          _user: string
+          _version: number
+        }
+        Returns: undefined
+      }
+      river_set_settings: {
+        Args: {
+          _budget: number
+          _input: number
+          _off: boolean
+          _output: number
+          _requests: number
+          _tenant: string
+          _version: number
+        }
         Returns: undefined
       }
       save_cash_outflow: {
@@ -10933,6 +11219,26 @@ export type Database = {
           _tenant: string
           _terms: string
           _vat_number: string
+        }
+        Returns: number
+      }
+      set_leave_allowance: {
+        Args: {
+          _days: number
+          _employee: string
+          _note: string
+          _tenant: string
+          _version: number
+        }
+        Returns: number
+      }
+      set_leave_policy: {
+        Args: {
+          _days: number
+          _half_days: boolean
+          _tenant: string
+          _version: number
+          _year_start_month: number
         }
         Returns: number
       }

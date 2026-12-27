@@ -3,8 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { parseLeavePolicy, STANDARD_LEAVE_POLICY, type DayPart, type LeavePolicy } from "@/lib/domain/leave-days";
 
 /**
- * Leave policy, per-person allowances and half-day requests. These rely on a database change that is applied separately
- * (docs/leave/proposed). Until it is there the database says the function or table doesn't exist; that one answer, and only
+ * Leave policy, per-person allowances and half-day requests. These rely on migration 0116 (applied 27/12/2026).
+ * Where it is missing the database says the function or table doesn't exist; that one answer, and only
  * that one, is read as "not available yet": the standard policy is shown read-only and requests stay full days. Any other
  * failure is an error, never a quiet fallback. Keys start ["tenant", tenantId, …] so switching business drops them.
  */
