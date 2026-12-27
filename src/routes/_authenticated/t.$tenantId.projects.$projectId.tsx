@@ -30,6 +30,7 @@ import { REGISTER_MODULES, REGISTERS } from "@/lib/domain/registers";
 import { ChangeRegister } from "@/components/drawings/change-register";
 import { DrawingRegister } from "@/components/drawings/drawing-register";
 import { ProjectFilesPanel } from "@/components/project-files/project-files-panel";
+import { SharePointFolder } from "@/components/projects/sharepoint-folder";
 import { fileModuleAccess, type FileModuleId, inProjectMenus } from "@/lib/domain/project-files";
 import { CommercialForecastCard } from "@/components/dashboard/commercial-forecast-card";
 import { MilestonesPanel } from "@/components/dashboard/milestones-panel";
@@ -303,6 +304,7 @@ function ProjectPage() {
               <div className="p-5"><ProjectDetailsCard bare {...props} /></div>
             </section>
           )}
+          <SharePointFolder tenantId={tenantId} projectId={projectId} canEdit={canManageProject} />
         </div>
       ) : null}
 
@@ -316,6 +318,7 @@ function ProjectPage() {
 
       {tab === "team" ? <TeamCard {...props} canAssign={assign && !archived} /> : null}
       {tab === "appointments" ? <AppointmentsPanel tenantId={tenantId} projectId={projectId} canManage={canManageProject} commercial={commercial} /> : null}
+      {fileTab?.id === "documents" ? <SharePointFolder variant="bar" tenantId={tenantId} projectId={projectId} canEdit={false} /> : null}
       {fileTab ? <ProjectFilesPanel key={fileTab.id} tenantId={tenantId} projectId={projectId} module={fileTab.id} canUpload={fileTab.access.canUpload && !archived} historicOnly={fileTab.access.historicOnly} timezone={timezone} focus={focus} /> : null}
       {tab === "drawings" && drawingsAccess.visible ? (
         <DrawingRegister tenantId={tenantId} projectId={projectId} timezone={timezone} canContribute={drawingsAccess.canUpload} canManage={canManageProject} historicOnly={drawingsAccess.historicOnly} changeModuleOn={inProjectMenus(changeAccess)} />

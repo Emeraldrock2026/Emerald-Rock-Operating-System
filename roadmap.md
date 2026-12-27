@@ -51,4 +51,10 @@
 ## Permanent Business Deletion
 
 - [x] Delete Permanently on a business's Platform Administration page (suspended businesses only, name typed exactly); applied as migration 0119 (adds only); rollback in docs/platform/rollback. 34 private database checks, 5 server rule tests, 6 screen scenarios.
-- [ ] Dan to try it in preview on a business he no longer needs. Not yet exercised against a real business.
+- [x] 27/12/2026: deletion records show Dan removed seven businesses; live Emerald Rock (5ee27623…) remains with no projects. Their 66 stored files are gone; 2 Emerald Rock branding images remain. The one-off reset proposal is no longer needed.
+
+## SharePoint Folder Link On Projects (Preview Only)
+
+- [x] Optional SharePoint Folder address per project (Details: add/change/remove/open; Documents: open). Address only; strict safety rules; degrades cleanly before the database update. 55 rule tests, 105 private database checks, 16 screen scenarios. See docs/sharepoint/README.md.
+- [ ] Waits on Dan: approval to apply docs/sharepoint/proposed/project_sharepoint_link.sql (additive). Until then saving is not possible.
+- [ ] After approval: apply unchanged, verify live, move the file reference, try one real folder link with Dan's Microsoft sign-in.

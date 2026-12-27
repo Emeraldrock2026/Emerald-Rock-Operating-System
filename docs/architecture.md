@@ -575,3 +575,7 @@ See docs/leave/half-days-migration.md and docs/river/activation.md. Shared schem
 - Disconnect calls `xero_disconnect_purge()` when present (removes every Xero-derived copy for that business, keeps OS records, audit, acceptances and counters); otherwise it removes what it always has.
 - River reads only sources named in `RIVER_READABLE_TABLES` / `RIVER_CALLABLE_FUNCTIONS`; `AI_FORBIDDEN_SOURCE` refuses Xero, cash, invoice and finance sources.
 - Applied record, rollback, drafts and evidence: `docs/xero/`. Private checks: `tests/db/local/xero_controls.py`.
+
+## SharePoint Folder link (proposed column, not yet applied)
+A project may hold one optional SharePoint folder address (`projects.sharepoint_folder_url`, proposed in `docs/sharepoint/proposed`). It is an address only: no Microsoft credentials, calls or copies. Rules live in `src/lib/domain/sharepoint-link.ts` and the `sharepoint_folder_url_ok()` constraint; reading follows `can_view_project`, changing follows `can_manage_project`; changes are audited. The column is read on its own (never in project lists), so a database without it only hides the feature. See `docs/sharepoint/README.md`.
+

@@ -89,3 +89,4 @@ use the editor.
 - PlanSure binaries use isolated MPXJ, never OS-hosted Java; consent, server tenant/project gates and hash-bound output are mandatory. Enable formats only after connected-host verification.
 
 - Businesses are deleted only via platform_delete_business() + deleteBusinessFlow (platform.server.ts); see docs/platform.
+- SharePoint links: address only; see docs/sharepoint.
