@@ -37,7 +37,7 @@ dver = lambda d: q(f"select version from library_documents where id='{d}'")
 SEC = """'[{"heading":"Purpose","hint":"","body":"ZZ body text"}]'::jsonb"""
 
 # ---- nothing existing changed; nothing reachable directly ----
-c.check("only Library functions and policies were added", "", "select (select count(*) from pg_proc where pronamespace='public'::regnamespace and proname not like 'library\\_%' and proname not like 'guard\\_library\\_%')||':'||(select count(*) from pg_policy where polname not like 'Library files:%')", before)
+c.check("only Library, guidance-card and River Library functions and policies were added", "", "select (select count(*) from pg_proc where pronamespace='public'::regnamespace and proname not like 'library\\_%' and proname not like 'guard\\_library\\_%' and proname not like 'crib\\_%' and proname not like 'river\\_library\\_%' and proname <> 'river_set_library')||':'||(select count(*) from pg_policy where polname not like 'Library files:%')", before)
 c.check("no business has Library rows until it is first opened", "", "select count(*) from library_settings", "0")
 for tbl in ["library_documents", "library_revisions", "library_events", "library_access", "library_types", "library_settings", "library_distribution", "library_acknowledgements"]:
     c.check(f"{tbl}: no direct read for signed-in people", U["owner"], f"select count(*) from {tbl}", "err:permission denied")

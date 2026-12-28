@@ -48,10 +48,12 @@ export function CribButton({ card, tenantId, onAskRiver, className, tone = "page
               <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">How To</h3>
               <ul className="mt-1 list-disc space-y-1 pl-5 text-foreground">{card.how.map((x) => <li key={x}>{x}</li>)}</ul>
             </section>
-            <section aria-label="Rules">
-              <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Rules</h3>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-foreground">{card.rules.map((x) => <li key={x}>{x}</li>)}</ul>
-            </section>
+            {card.rules.length ? (
+              <section aria-label="Rules">
+                <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Rules</h3>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-foreground">{card.rules.map((x) => <li key={x}>{x}</li>)}</ul>
+              </section>
+            ) : null}
             {card.links.length ? (
               <section aria-label="Related Pages">
                 <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Related Pages</h3>

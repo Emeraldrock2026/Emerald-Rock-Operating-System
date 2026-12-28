@@ -89,7 +89,7 @@ function OnboardingPage() {
   return (
     <div className="max-w-4xl">
       <PageHeader title="Client Onboarding" breadcrumb={only ? <Link to="/t/$tenantId/opportunities/$opportunityId" params={{ tenantId, opportunityId: only }} className="hover:underline">← Back To The Enquiry</Link> : <Link to="/t/$tenantId/projects" params={{ tenantId }} className="hover:underline">Project Register</Link>}
-        description="Invite a client to complete the onboarding form by a personal link. What they send is held here until you review and approve it; nothing reaches clients, contacts or opportunities before that, and nothing is emailed by the system."
+        description="Invite a client to complete the onboarding form. What they send is held here until you review and approve it; nothing is emailed by the system."
         actions={(!only || (!!enquiry && !rows.some((o) => !["revoked", "expired"].includes(o.status)))) ? <Button onClick={() => setStarting(true)}><UserPlus className="size-4" aria-hidden />{only ? "Start Onboarding For This Enquiry" : "Start Onboarding"}</Button> : undefined} />
       {only ? <p className="mb-3 text-sm text-foreground">This form is for <span className="font-medium">{enquiry?.title ?? "this enquiry"}</span>. Approval links it to the original enquiry and client; no second enquiry or reference is created.</p> : null}
       {list.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(list.error)}</p> : null}

@@ -235,7 +235,7 @@ function TeamPage() {
                 <ul className="mt-2 divide-y divide-border">{week.others.map((r) => <PersonRow key={r.id} row={r} />)}</ul>
               </section>
             ) : null}
-            <p className="text-xs text-muted-foreground">Available hours come from each person's own working pattern, with closure days from the working calendar approved leave and recorded sickness taken off. Free hours are added up day by day and are never offset by over-booking. Only availability is shown here, never the reason. Where someone is working is what they have set in their own Diary.</p>
+            <p className="text-xs text-muted-foreground">Only availability is shown here, never the reason; where someone is working is what they set in their own Diary. How the hours are worked out is on the guidance card beside the page title.</p>
           </div>
         )}
 

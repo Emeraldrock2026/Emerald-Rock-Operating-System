@@ -57,7 +57,7 @@ export function buildRiverPrompt(i: RiverPromptInput): RiverPrompt {
     });
   }
   // Only extracts already marked safe for a provider reach this point twice over: the caller filters, and this refuses the rest.
-  for (const e of (i.library ?? []).filter((x) => x.externalOk).slice(0, RIVER_LIMITS.librarySent)) {
+  for (const e of (i.library ?? []).filter((x) => x.externalOk && (x.classification === "public" || x.classification === "internal")).slice(0, RIVER_LIMITS.librarySent)) {
     const ref = `S${sources.length + 1}`;
     sources.push({ ref, kind: "library", label: libraryCite(e) + (e.title ? ` (${e.title})` : ""), docId: e.docId, revNo: e.revNo });
     blocks.push({

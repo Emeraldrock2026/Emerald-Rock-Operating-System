@@ -421,5 +421,11 @@ begin
     if not has_function_privilege('anon','public.library_overview(uuid)','EXECUTE') and not has_function_privilege('anon','public.library_document(uuid,uuid)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Library anonymous reads');end if;
     if not has_function_privilege('authenticated','public.library_can_read(uuid)','EXECUTE') and not has_function_privilege('authenticated','public.library_log(uuid,uuid,uuid,text,jsonb)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Library helper callable');end if;
   end if;
+  -- Guidance cards and River's Library scope: function-only tables, nothing for signed-out visitors, the scope helper not callable.
+  if to_regclass('public.crib_cards') is not null then
+    if not has_table_privilege('authenticated','public.crib_cards','SELECT') and not has_table_privilege('authenticated','public.crib_cards','UPDATE') and not has_table_privilege('authenticated','public.river_library_access','SELECT') and not has_table_privilege('authenticated','public.river_library_access','INSERT') then passes:=passes+1;else fails:=array_append(fails,'Guidance or River Library direct table access');end if;
+    if not has_function_privilege('anon','public.crib_cards(uuid)','EXECUTE') and not has_function_privilege('anon','public.river_library_search(uuid,text)','EXECUTE') and not has_function_privilege('anon','public.river_set_library(uuid,uuid,boolean)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Guidance or River Library anonymous access');end if;
+    if not has_function_privilege('authenticated','public.river_library_on(uuid)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'River Library helper callable');end if;
+  end if;
   raise exception 'RESULT passes=% fails=%', passes, fails;
 end $$;

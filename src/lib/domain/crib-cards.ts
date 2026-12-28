@@ -40,8 +40,8 @@ const CARDS: Record<string, Pick<CribCard, "title" | "how" | "rules" | "links" |
   },
   resources: {
     title: "Resources",
-    how: ["Book people to projects in hours per day; weeks start on Monday.", "Leave, bank holidays and shutdowns show as blocks. Clashes are kept and flagged, not removed."],
-    rules: ["Only the Planner changes bookings; other views are read-only.", "A standard chargeable day is 8 hours, adjusted for each person's working pattern."],
+    how: ["Book people to projects in hours per day; weeks start on Monday.", "Leave, bank holidays and shutdowns show as blocks. Clashes are kept and flagged, not removed.", "Team Workload takes available hours from each person's working pattern, less closure days, approved leave and recorded sickness."],
+    rules: ["Only the Planner changes bookings; other views are read-only.", "A standard chargeable day is 8 hours, adjusted for each person's working pattern.", "Free hours are added up day by day and are never offset by over-booking."],
     links: [{ label: "Team Workload", to: `${T}/team` }, { label: "Time", to: `${T}/time` }, { label: "Projects", to: `${T}/projects` }],
   },
   plan: {
@@ -60,8 +60,8 @@ const CARDS: Record<string, Pick<CribCard, "title" | "how" | "rules" | "links" |
   },
   time: {
     title: "Time",
-    how: ["Record your week in My Week, then submit it for approval.", "Add expenses with their receipts under Expenses."],
-    rules: ["Planned, worked, approved, billable, invoiced and paid are separate: approving time does not invoice it.", "You can only book time to projects you are assigned to."],
+    how: ["Record your week in My Week, then submit it for approval.", "Planned hours come from the resource plan; change them to what you actually worked.", "Add expenses with their receipts under Expenses."],
+    rules: ["Planned, worked, approved, billable, invoiced and paid are separate: approving time does not invoice it.", "Only approved time reaches the client worklog.", "You can only book time to projects you are assigned to."],
     links: [{ label: "Expenses", to: `${T}/time`, search: { view: "expenses" } }, { label: "My Space", to: `${T}/people/me` }, { label: "Planner", to: `${T}/planner` }],
   },
   business: {
@@ -96,8 +96,8 @@ const CARDS: Record<string, Pick<CribCard, "title" | "how" | "rules" | "links" |
   },
   client_onboarding: {
     title: "Client Onboarding",
-    how: ["Send the client their onboarding form, then review what comes back before approving.", "Approval clears the client for an appointment."],
-    rules: ["Verified client details change only through a reviewed proposal.", "Commercial terms stay separate from the client profile."],
+    how: ["Create the client's personal link and send it to them yourself, then review what comes back before approving.", "Approval clears the client for an appointment."],
+    rules: ["Nothing reaches clients, contacts or opportunities until you approve it.", "Verified client details change only through a reviewed proposal.", "Commercial terms stay separate from the client profile."],
     links: [{ label: "Opportunities", to: `${T}/opportunities` }, { label: "Clients", to: `${T}/clients` }, { label: "Approval & Signing", to: `${T}/signing` }],
   },
   proposals: {

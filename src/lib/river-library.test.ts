@@ -5,7 +5,7 @@ import { parseLibraryExtracts, riverStarters, type RiverLibraryExtract } from ".
 import { parseRiverGate, type RiverGate } from "./domain/river/controls";
 import { ASSIST_INSTRUCTIONS, buildAssistPrompt, buildRiverPrompt } from "./domain/river/prompt";
 import type { RiverProvider, RiverProviderRequest } from "./domain/river/provider";
-import { DOCUMENT_CONTROL_PROCEDURE } from "./domain/library-erc";
+import { EROP_0001 } from "./domain/library-erc";
 import { answerRiver, assistDraft, findInLibrary, libraryStill, type RiverReads } from "./river.server";
 import { riverSession } from "./river-session";
 
@@ -218,7 +218,7 @@ describe("Editable crib cards", () => {
 
 describe("The prewritten Document Control Procedure", () => {
   it("refers to the current edition and to guidance, and claims no certification or compliance", () => {
-    const text = JSON.stringify(DOCUMENT_CONTROL_PROCEDURE);
+    const text = JSON.stringify(EROP_0001);
     expect(text).toContain("ISO 9001:2026");
     expect(text).toContain("ISO 10013:2021");
     expect(text).not.toContain("9001:2015");

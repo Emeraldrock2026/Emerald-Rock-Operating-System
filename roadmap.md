@@ -130,4 +130,5 @@
 ## OS refinement
 - [x] Phase 1 (28/12/2026): slim lifecycle rail, masthead logo, floating River panel, lightbulb crib cards, bell as Action Centre.
 - [x] Library (28/12/2026): controlled documents with types, references, classification, workflow, files, exports, acknowledgements and retention review.
-- [ ] Next (waits on Dan): admin editing of crib cards, Library links on cards and River reading permitted Library content; move remaining long page descriptions into crib cards.
+- [x] Library integration (28/12/2026): editable crib cards with permitted Library links, River Library scope (off by default) with local look-up, Assist With River, ISO 9001:2026 references, dump-and-restore check.
+- [ ] Waits on Dan: switch River's Library access on per person in Control Centre if wanted; review card wording; confirm signed in. River AI answers and Assist still wait on the approved, verified usage cap.

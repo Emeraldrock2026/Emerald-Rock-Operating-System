@@ -87,7 +87,7 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
     try {
       const reply = await ask({ data: { tenantId, projectId, messages, ...(sharing && attachment ? { integrity: attachment.context, integrityConfirmed: true } : {}) }, signal: controller.signal });
       if (controller.signal.aborted) throw new Error("stopped");
-      if (reply.ok) riverSession.add(tenantId, userId, { role: "assistant", content: reply.text, sources: reply.sources, truncated: reply.truncated, provider: reply.provider, ...(reply.library.length ? { library: reply.library } : {}) });
+      if (reply.ok) riverSession.add(tenantId, userId, { role: "assistant", content: reply.text, sources: reply.sources, truncated: reply.truncated, provider: reply.provider, ...(reply.library?.length ? { library: reply.library } : {}) });
       else { riverSession.add(tenantId, userId, { role: "problem", content: reply.message }); riverSession.setDraft(tenantId, userId, text); }
     } catch {
       riverSession.add(tenantId, userId, { role: "problem", content: controller.signal.aborted ? RIVER_FAILURE.stopped : RIVER_FAILURE.unavailable });
@@ -139,7 +139,7 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
           {session.items.length === 0 ? (
             <div>
               <h2 className="font-display text-lg font-bold text-foreground">Hello, I'm River.</h2>
-              <p className="mt-1 max-w-prose text-sm text-muted-foreground">I can read what you choose to show me from {businessName || "this business"} and help you make sense of it: a project's position in the register, or the findings of a programme integrity check you have run. I can't change anything, and I only know what is listed under Context.</p>
+              <p className="mt-1 max-w-prose text-sm text-muted-foreground">I can read what you choose to show me from {businessName || "this business"} and help you make sense of it: a project's position in the register, or the findings of a programme integrity check you have run. I can't change anything, and I only know what is listed under Context.{libraryOn ? " Find In Library looks your words up in the current issued documents you may read." : ""}</p>
               <ul aria-label="Suggestions" className="mt-4 flex flex-wrap gap-2">
                 {suggestions.map((s) => <li key={s}><Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal text-left" disabled={!connected || busy} onClick={() => void send(s)}>{s}</Button></li>)}
               </ul>

@@ -2,6 +2,9 @@
 
 See [activation and security gates](activation.md). This supersedes the earlier all-active-member access and one-line activation instructions below: River now fails closed until verified owner identity and the proposed schema exist. Provider remains off, and unverified credit controls prevent calls even if its choice is changed. The prior Phase 1 details below describe the preserved read-only sources/adapter, not current permission or activation approval.
 
+Library access (28/12/2026): a separate owner-switched `library` scope, local look-up and Assist With River are described in
+`docs/library/README.md` under Integration. The provider remains off.
+
 # River — Phase 1 (read-only assistant)
 
 River is the assistant inside Emerald Rock OS. Phase 1 is deliberately small: it reads a narrow, allowlisted context as the
