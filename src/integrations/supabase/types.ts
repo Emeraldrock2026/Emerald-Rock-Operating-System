@@ -11479,6 +11479,10 @@ export type Database = {
         Returns: Json
       }
       plan_access: { Args: { _tenant: string }; Returns: boolean }
+      plan_appendix_snapshot: {
+        Args: { _opportunity: string; _tenant: string }
+        Returns: Json
+      }
       plan_archive: {
         Args: {
           _archived: boolean

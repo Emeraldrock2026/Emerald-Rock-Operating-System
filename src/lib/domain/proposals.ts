@@ -94,7 +94,7 @@ export function revisionCode(n: number): string {
 export const listItems = (text: string) => text.split("\n").map((s) => s.replace(/^[\s•*-]+/, "").trim()).filter(Boolean);
 
 /** The frozen copy a final PDF is built from; the database builds the same thing and refuses anything that differs. */
-export interface ProposalSnapshot { reference: string | null; revision: string; client_name: string; consultancy: string; content: ProposalContent; totals: ProposalTotals; valid_until: DateOnly }
+export interface ProposalSnapshot { /** Frozen programme appendix, if one was attached when the proposal was made. */ plan_appendix?: {id:string;programme_id:string;programme_version:number;programme_title:string;programme_revision:string;page_size:"A4"|"A3";pages:number;sha256:string}; reference: string | null; revision: string; client_name: string; consultancy: string; content: ProposalContent; totals: ProposalTotals; valid_until: DateOnly }
 export function buildSnapshot(v: { reference: string | null; revision: string; clientName: string; consultancy: string; content: ProposalContent }): ProposalSnapshot {
   return { reference: v.reference, revision: v.revision, client_name: v.clientName, consultancy: v.consultancy, content: v.content, totals: proposalTotals(v.content), valid_until: validUntil(v.content) };
 }

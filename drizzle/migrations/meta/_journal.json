@@ -904,6 +904,13 @@
       "when": 1798420151532,
       "tag": "0128_plan_programmes",
       "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1798443713025,
+      "tag": "0129_plan_proposal_snapshot",
+      "breakpoints": true
     }
   ]
 }

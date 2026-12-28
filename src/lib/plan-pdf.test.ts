@@ -1,0 +1,12 @@
+import {describe,it,expect} from "vitest";
+import {PDFDocument} from "pdf-lib";
+import {buildPlanPdf,PLAN_PAGE,PLAN_STRAPLINE,planFileName} from "./plan-pdf";
+import {emptyContent,type PlanContent} from "./domain/plan/content";
+import {newActivity} from "./domain/plan/ops";
+const base=():PlanContent=>({...emptyContent("2026-12-14"),title:"ZZ Dynamic Programme",client:"ZZ Client",projectName:"ZZ Project",projectRef:"ZZ-26-0001",notes:"ZZ Actual Assumption",activities:[newActivity("1","2026-12-14",{name:"ZZ Review Documents",responsibility:"ZZ Lead"}),newActivity("2","2026-12-21",{name:"ZZ Submission",kind:"milestone",duration:0})]});
+describe("Plan PDF",()=>{
+ it.each(["A4","A3"] as const)("makes a real %s landscape document with the actual programme on every page",async page=>{const c=base(),p=await buildPlanPdf(c,{page});const d=await PDFDocument.load(p.bytes);expect(d.getPage(0).getSize()).toEqual({width:PLAN_PAGE[page].w,height:PLAN_PAGE[page].h});expect(p.pages).toBe(1);const text=p.text.flat().join(" ");for(const t of [c.title,c.client.toUpperCase(),c.projectName,c.projectRef,c.notes,"ZZ Review Documents","ZZ Submission",...PLAN_STRAPLINE,"REVISION A","PAGE 1 OF 1"])expect(text).toContain(t);expect(text).not.toContain("Tender planning and logistics");});
+ it("fits a modest programme on one page without unreadable rows, then paginates larger ones",async()=>{const c=base();c.activities=Array.from({length:50},(_,i)=>newActivity(String(i),"2026-12-14",{name:`ZZ Activity ${i}`}));const p=await buildPlanPdf(c);expect(p.pages).toBeGreaterThan(1);expect(p.rowHeight).toBeGreaterThanOrEqual(16);expect(p.rowsPerPage.reduce((a,b)=>a+b,0)).toBe(50);for(let i=0;i<p.pages;i++){expect(p.text[i]?.join(" ")).toContain(`PAGE ${i+1} OF ${p.pages}`);for(const word of PLAN_STRAPLINE)expect(p.text[i]).toContain(word);}const small=await buildPlanPdf({...c,activities:c.activities.slice(0,16)});expect(small.pages).toBe(1);expect(small.rowHeight).toBeGreaterThanOrEqual(16);});
+ it("uses a readable timeline scale for long programmes",async()=>{const c=base();c.activities.push(newActivity("long","2029-01-04",{name:"ZZ Long Range",duration:15}));const p=await buildPlanPdf(c);expect(p.scale).toBe("month");expect(p.text.flat().join(" ")).toContain("2029");});
+ it("makes safe, dynamic filenames",()=>{expect(planFileName(base(),"A4")).toBe("ZZ-26-0001 - ZZ Dynamic Programme - Rev A.pdf");expect(planFileName({...base(),title:'../bad: / name'},"A3")).not.toContain('/');});
+});

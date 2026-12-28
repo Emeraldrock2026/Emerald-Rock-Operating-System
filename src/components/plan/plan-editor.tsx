@@ -23,11 +23,12 @@ import { planOptionsQuery } from "@/lib/plan-options";
 import { usePlanAutosave } from "@/lib/use-plan-autosave";
 import { buildPlanPdf, planFileName, sha256Hex, type PlanPdf } from "@/lib/plan-pdf";
 import { loadPlanFonts } from "@/lib/plan-fonts";
+import { PdfPreview } from "./pdf-preview";
 import { ActivityGrid } from "./activity-grid";
 import { downloadBytes } from "./plan-home";
 
 export function PlanPage({programmeId}:{programmeId:string}){
- const {tenantId,ctx}=useTenant();const today=todayIn(ctx.tenant?.timezone??"Europe/London");const q=useQuery(planQuery(tenantId,programmeId,today));
+ const {tenantId,ctx}=useTenant();const today=todayIn(ctx.tenant?.timezone??"Europe/London");const q=useQuery({...planQuery(tenantId,programmeId,today),refetchOnWindowFocus:false,refetchOnReconnect:false});
  if(q.isPending)return <p role="status" className="p-8 text-muted-foreground">Loading programme…</p>;
  if(q.error)return <div className="rounded-lg border border-destructive/40 p-6"><p role="alert">{friendlyError(q.error)}</p><Button variant="outline" onClick={()=>void q.refetch()}>Try Again</Button></div>;
  if(!q.data)return <div className="rounded-xl border border-border p-8"><h1 className="font-display text-2xl font-semibold">Programme Not Available</h1><p className="mt-2 text-muted-foreground">It may have been removed, or it isn't shared with you.</p><Button asChild className="mt-4"><Link to="/t/$tenantId/plan" params={{tenantId}}>Back To Plan</Link></Button></div>;
@@ -93,7 +94,7 @@ function Editor({record:r,reload}:{record:PlanRecord;reload:()=>unknown}){
    {r.opportunity_id&&canChange?<Button onClick={()=>attach.mutate()} disabled={attach.isPending||auto.status==="conflict"}><FilePlus className="size-4"/>{attach.isPending?"Attaching…":"Attach PDF To Proposal"}</Button>:null}
    {r.opportunity_id?<div className="w-full text-sm text-muted-foreground">{appendix.data?.programme_id===r.id?`Attached: ${appendix.data.programme_title}, Rev ${appendix.data.programme_revision}, saved version ${appendix.data.programme_version}. Editing this programme does not replace the attachment until you attach again. `:"Linked to a proposal; attach the PDF when you are ready. "}<Link to="/t/$tenantId/opportunities/$opportunityId/proposal" params={{tenantId,opportunityId:r.opportunity_id}} className="font-medium text-primary underline">Open Proposal</Link></div>:null}
   </section>
-  {preview?<Dialog open onOpenChange={setPreview}><DialogContent className="flex max-h-[95dvh] flex-col sm:max-w-6xl"><DialogHeader><DialogTitle>Programme PDF Preview</DialogTitle><DialogDescription>This is the actual PDF generated from the current programme, including unsaved changes. It updates as you edit. {pdf?.pages??0} {c.page} landscape pages.</DialogDescription></DialogHeader>{pdfUrl?<iframe title="Programme PDF Preview" src={pdfUrl} className="h-[68dvh] w-full rounded-lg border border-border bg-white"/>:<p>Building preview…</p>}<DialogFooter><Button variant="outline" onClick={()=>setPreview(false)}>Close</Button>{pdfUrl?<Button asChild variant="outline"><a href={pdfUrl} target="_blank" rel="noopener noreferrer">Open In New Tab</a></Button>:null}<Button onClick={()=>exportPdf.mutate()}>Download PDF</Button></DialogFooter></DialogContent></Dialog>:null}
+  {preview?<Dialog open onOpenChange={setPreview}><DialogContent className="flex max-h-[95dvh] flex-col sm:max-w-6xl"><DialogHeader><DialogTitle>Programme PDF Preview</DialogTitle><DialogDescription>This is the actual PDF generated from the current programme, including unsaved changes. It updates as you edit. {pdf?.pages??0} {c.page} landscape pages.</DialogDescription></DialogHeader>{pdfUrl?<PdfPreview bytes={pdf!.bytes}/>:<p>Building preview…</p>}<DialogFooter><Button variant="outline" onClick={()=>setPreview(false)}>Back To Programme</Button>{pdfUrl?<Button asChild variant="outline"><a href={pdfUrl} target="_blank" rel="noopener noreferrer">Open In New Tab</a></Button>:null}<Button onClick={()=>exportPdf.mutate()}>Download PDF</Button></DialogFooter></DialogContent></Dialog>:null}
   {links?<LinkDialog record={r} flush={auto.flush} content={c} onContent={change} onClose={()=>setLinks(false)} onSaved={()=>void reload()}/>:null}
  </div>;
 }

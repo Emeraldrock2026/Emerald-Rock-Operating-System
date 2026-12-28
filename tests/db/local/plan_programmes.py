@@ -4,7 +4,7 @@ import pathlib,sys
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from pg import Checks,fresh,must,ROOT
 applied=sorted((ROOT/'drizzle/migrations').glob('*plan_programmes*.sql'))
-MIG=[str(f.relative_to(ROOT)) for f in sorted((ROOT/'drizzle/migrations').glob('*.sql')) if int(f.name[:4])>115 and 'plan_programmes' not in f.name]
+MIG=[str(f.relative_to(ROOT)) for f in sorted((ROOT/'drizzle/migrations').glob('*.sql')) if int(f.name[:4])>115 and 'plan_programmes' not in f.name and 'plan_proposal_snapshot' not in f.name]
 FEATURE=str(applied[0].relative_to(ROOT)) if applied else 'docs/plan/proposed/plan_programmes.sql'
 ROLLBACK='docs/plan/rollback/plan_programmes_rollback.sql'
 FINGER="""select md5(string_agg(x, ';' order by x)) from (

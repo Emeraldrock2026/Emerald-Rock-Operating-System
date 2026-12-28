@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowDown, ArrowUp, Copy, GripVertical, IndentDecrease, IndentIncrease, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,7 +17,9 @@ export function ActivityGrid({content:c,change,selected,select,disabled}:Props){
  const cols=`36px 210px ${show.map(x=>`${widths[x]}px`).join(" ")}`, tableWidth=246+show.reduce((n,x)=>n+widths[x],0);
  const [dragRow,setDragRow]=useState<string|null>(null),[over,setOver]=useState<number|null>(null),[drag,setDrag]=useState<{id:string;mode:"move"|"left"|"right";start:number;finish:number;x:number;delta:number}|null>(null);
  const [linkFrom,setLinkFrom]=useState("");const dragRef=useRef(drag);dragRef.current=drag;
- const dayPx=c.scale==="day"?32:c.scale==="week"?14:4.5;
+ const scroll=useRef<HTMLDivElement>(null),[zoom,setZoom]=useState(1),zoomRef=useRef(1);
+ const dayPx=(c.scale==="day"?32:c.scale==="week"?14:4.5)*zoom;
+ useEffect(()=>{const el=scroll.current;if(!el)return;const wheel=(e:WheelEvent)=>{if(!e.ctrlKey)return;e.preventDefault();const old=zoomRef.current,dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?100:1),next=Math.max(0.5,Math.min(3,old*Math.exp(-dy*0.0015))),px=e.clientX-el.getBoundingClientRect().left;zoomRef.current=next;setZoom(next);requestAnimationFrame(()=>{el.scrollLeft=(el.scrollLeft+px)*(next/old)-px;});};el.addEventListener("wheel",wheel,{passive:false});return()=>el.removeEventListener("wheel",wheel);},[]);
  const start=s.startDay??toDay(c.start),finish=s.finishDay??start+28, lo=start-weekdayOf(start)-2,hi=Math.max(lo+35,finish+8),count=Math.min(15000,hi-lo+1),timelineW=count*dayPx;
  const dateInput=(row:ScheduledActivity,field:"start"|"finish")=><Input aria-label={`${field==="start"?"Start":"Finish"} ${row.name||"Untitled Activity"}`} type="date" value={fromDay((field==="start"?row.startDay:row.finishDay)??toDay(row.start))} disabled={disabled||row.kind==="summary"} onChange={e=>update(row.id,{field,value:e.target.value})} className="h-8 rounded-none border-transparent px-1 text-xs focus:border-ring"/>;
  const update=(id:string,e:ActivityEdit)=>change({...c,activities:edit(c.activities,id,e,c.calendar)},`${e.field}:${id}`);
@@ -47,11 +50,12 @@ export function ActivityGrid({content:c,change,selected,select,disabled}:Props){
   <Button variant="outline" size="sm" disabled={disabled||!selected} aria-label="Move Activity Up" onClick={()=>selected&&rows(move(c.activities,selected,c.activities.findIndex(a=>a.id===selected)-1))}><ArrowUp className="size-4"/></Button>
   <Button variant="outline" size="sm" disabled={disabled||!selected} aria-label="Move Activity Down" onClick={()=>{if(!selected)return;const i=c.activities.findIndex(a=>a.id===selected);rows(move(c.activities,selected,i+2));}}><ArrowDown className="size-4"/></Button>
   <Button variant="ghost" size="sm" disabled={disabled||!selected} aria-label="Remove Activity" onClick={()=>selected&&rows(remove(c.activities,selected))}><Trash2 className="size-4"/></Button>
-  <span className="ml-auto text-xs text-muted-foreground">Drag rows to reorder · Drag a bar to move · Drag its ends to resize</span>
+  <Button variant="ghost" size="sm" aria-label="Reset Timeline Zoom" onClick={()=>{zoomRef.current=1;setZoom(1);}}> {Math.round(zoom*100)}%</Button>
+ <span className="ml-auto text-xs text-muted-foreground">Drag rows to reorder · Drag a bar to move · Drag its ends to resize</span>
  </div>
- <div className="max-h-[65dvh] overflow-auto rounded-xl border border-border" aria-label="Programme Activities And Timeline" role="region">
+ <div ref={scroll} className="max-h-[65dvh] overflow-auto rounded-xl border border-border" aria-label="Programme Activities And Timeline" role="region">
  <div className="flex min-w-max items-start">
- <div style={{width:tableWidth}} className="sticky left-0 z-20 shrink-0 border-r border-border bg-card">
+ <div style={{width:tableWidth}} className="md:sticky md:left-0 z-20 shrink-0 border-r border-border bg-card">
   <div className="sticky top-0 z-30 grid items-center border-b border-border bg-muted px-0 text-[11px] font-semibold" style={{gridTemplateColumns:cols,height:HEAD}}><span/><span className="pl-2">Activity</span>{show.map(x=><span key={x} className="px-1">{COLUMN_LABEL[x]}</span>)}</div>
   {s.rows.map((r,i)=><div key={r.id} data-testid={`activity-row-${r.id}`} className={`grid items-center border-b border-border text-sm ${r.kind==="summary"?"bg-primary/8 font-semibold":"bg-card"} ${selected===r.id?"ring-1 ring-inset ring-primary":""} ${over===i?"border-t-2 border-t-primary":""}`} style={{gridTemplateColumns:cols,height:HEIGHT}}
    onClick={()=>select(r.id)} onDragOver={e=>{if(disabled)return;e.preventDefault();setOver(i);}} onDrop={e=>{e.preventDefault();if(dragRow)rows(move(c.activities,dragRow,i));setDragRow(null);setOver(null);}}>
@@ -85,7 +89,7 @@ export function ActivityGrid({content:c,change,selected,select,disabled}:Props){
  </div></div></div>
  {sel?<div className="mt-4 flex flex-wrap items-start gap-4 rounded-lg border border-border bg-card p-4 text-sm">
   <label className="grid gap-1.5 font-medium">Activity Type<Select value={sel.kind} onValueChange={v=>update(sel.id,{field:"kind",value:v as "task"|"summary"|"milestone"})} disabled={disabled}><SelectTrigger aria-label="Activity Type" className="w-44"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="task">Activity</SelectItem><SelectItem value="summary">Summary Heading</SelectItem><SelectItem value="milestone">Milestone</SelectItem></SelectContent></Select></label>
-  {sel.kind!=="summary"?<div className="grid min-w-0 flex-1 gap-2"><span className="font-medium">Finish-To-Start Links</span><div className="flex flex-wrap items-center gap-2"><Select value={linkFrom||"none"} onValueChange={v=>setLinkFrom(v==="none"?"":v)} disabled={disabled}><SelectTrigger aria-label="Predecessor Activity" className="w-60"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">Choose An Activity</SelectItem>{s.rows.filter(r=>r.id!==sel.id&&r.kind!=="summary"&&!sel.preds.includes(r.id)).map(r=><SelectItem key={r.id} value={r.id}>{r.name||"Untitled Activity"}</SelectItem>)}</SelectContent></Select><Button size="sm" variant="outline" disabled={disabled||!linkFrom} onClick={()=>{const v=link(c.activities,linkFrom,sel.id);if(v.problem){window.alert(v.problem);return;}rows(v.list);setLinkFrom("");}}>Add Link</Button></div>
+  {sel.kind!=="summary"?<div className="grid min-w-0 flex-1 gap-2"><span className="font-medium">Finish-To-Start Links</span><div className="flex flex-wrap items-center gap-2"><Select value={linkFrom||"none"} onValueChange={v=>setLinkFrom(v==="none"?"":v)} disabled={disabled}><SelectTrigger aria-label="Predecessor Activity" className="w-60"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">Choose An Activity</SelectItem>{s.rows.filter(r=>r.id!==sel.id&&r.kind!=="summary"&&!sel.preds.includes(r.id)).map(r=><SelectItem key={r.id} value={r.id}>{r.name||"Untitled Activity"}</SelectItem>)}</SelectContent></Select><Button size="sm" variant="outline" disabled={disabled||!linkFrom} onClick={()=>{const v=link(c.activities,linkFrom,sel.id);if(v.problem){toast.error(v.problem);return;}rows(v.list);setLinkFrom("");}}>Add Link</Button></div>
   {sel.preds.map(p=><div key={p} className="flex items-center gap-2 text-muted-foreground"><span>Follows {s.rows.find(r=>r.id===p)?.name||"Activity"}</span><Button variant="ghost" size="sm" disabled={disabled} onClick={()=>rows(unlink(c.activities,p,sel.id))}>Remove Link</Button></div>)}
   {sel.driven?<p className="text-xs text-muted-foreground">A predecessor sets this activity's start. Move or shorten the predecessor to start it earlier.</p>:null}</div>:<p className="mt-7 text-xs text-muted-foreground">A summary heading spans the indented activities beneath it. Its dates are worked out automatically.</p>}
  </div>:null}

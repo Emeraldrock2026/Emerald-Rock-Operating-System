@@ -25,6 +25,8 @@ import { agreementBlock } from "@/lib/domain/commission";
 import { WorkflowSummary } from "@/components/commission/workflow";
 import { agreementQuery, onboardingSnapshotQuery } from "@/lib/commission-data";
 import { prefillFromOnboarding, type CommissionContent, type MasterSettings } from "@/lib/domain/commission-schedule";
+import { planAppendixQuery, removeAppendix, planKey, type PlanAppendix } from "@/lib/plan-data";
+import { appendixSnapshot, appendProgrammePdf } from "@/lib/plan-proposal";
 
 const CARD = "rounded-lg border border-border bg-card p-4 sm:p-5";
 const H2 = "font-display text-lg font-bold text-foreground";
@@ -50,6 +52,8 @@ export async function loadBrand(t: Pick<Props["tenant"], "colour" | "logoPath" |
 export function ProposalEditor({ tenantId, opportunity: o, clientName, contactName, author, people, standard, master, onboardingId, draft, revisions, tenant }: Props) {
   const queryClient = useQueryClient();
   const today = todayIn(tenant.timezone);
+  const appendix = useQuery(planAppendixQuery(tenantId, o.id));
+  const detach = useMutation({ mutationFn:()=>removeAppendix(tenantId,o.id),onSuccess:()=>{void queryClient.invalidateQueries({queryKey:planKey(tenantId)});toast.success("Programme appendix removed. Issued copies are unchanged.");},onError:e=>toast.error(friendlyError(e)) });
   const open = isOpenStage(o.stage);
   // Every proposal uses the fee schedule. A new draft starts with it; a draft written before it is converted here and only changes in storage when saved.
   const scheduled = (d: ProposalDraft | null) => withSchedule(d?.content ?? prefill(o, { attention: contactName, authorName: author.name, authorRole: author.role, today }), master, o, d === null);
@@ -100,7 +104,7 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
   const live: ProposalContent | null = checked.ok ? checked.value : null;
   const totals = live ? proposalTotals(live) : null;
   const nextCode = revisionCode((revisions[0]?.revision_no ?? 0) + 1);
-  const snapshotOf = (content: ProposalContent) => buildSnapshot({ reference: o.reference, revision: nextCode, clientName, consultancy: tenant.businessName, content });
+  const snapshotOf = (content: ProposalContent) => ({ ...buildSnapshot({ reference: o.reference, revision: nextCode, clientName, consultancy: tenant.businessName, content }), ...(appendix.data ? {plan_appendix:appendixSnapshot(appendix.data)} : {}) });
   const block = agreementBlock(saved?.content.commission?.agreement, agreement.data ?? null);
   const problems = saved ? [...finaliseProblems(saved.content, { standard, reference: o.reference, open }), ...(block ? [block.text] : []), ...(saved.content.commission?.agreement && (agreement.isPending || agreement.error) ? ["The agreement status could not be checked yet. No final copy can be made until it is checked."] : [])] : [];
   const unchanged = !!saved && !!revisions[0]?.snapshot && sameDocument(revisions[0].snapshot, snapshotOf(saved.content));
@@ -129,7 +133,9 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
     mutationFn: async (): Promise<Preview> => {
       const snapshot = snapshotOf(validate());
       const pdf = await buildProposalPdf(snapshot, { draft: true, brand: await loadBrand(tenant) });
-      return { url: URL.createObjectURL(new Blob([pdf.bytes as BlobPart], { type: "application/pdf" })), pages: pdf.pages, fileName: proposalFileName(snapshot, true) };
+      if (appendix.isPending || appendix.error) throw new Error("The programme appendix could not be checked. Try again before making a PDF.");
+      const combined = appendix.data ? await appendProgrammePdf(pdf.bytes,appendix.data) : pdf;
+      return { url: URL.createObjectURL(new Blob([combined.bytes as BlobPart], { type: "application/pdf" })), pages: combined.pages, fileName: proposalFileName(snapshot, true) };
     },
     onSuccess: setPreview,
     onError: fail,
@@ -268,7 +274,12 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground" aria-label="Before this can be final">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
               ) : unchanged ? <p className="mt-1 text-sm text-muted-foreground">Nothing has changed since Rev {revisions[0]?.revision_code}, so there is nothing new to finalise.</p>
                 : <p className="mt-1 text-sm text-muted-foreground">Ready. A final copy is stored as Rev {nextCode} and can never be changed. It is not sent to anyone.</p>}
-            <Button className="mt-3 w-full" variant="outline" disabled={!open || !saved || problems.length > 0 || unchanged} onClick={() => setFinalising(true)}>Finalise As Rev {nextCode}</Button>
+            <Button className="mt-3 w-full" variant="outline" disabled={!open || !saved || problems.length > 0 || unchanged || appendix.isPending || !!appendix.error} onClick={() => setFinalising(true)}>Finalise As Rev {nextCode}</Button>
+          </section>
+
+          <section className={CARD} aria-label="Programme Appendix">
+            <h2 className={H2}>Programme Appendix</h2>
+            {appendix.isPending?<p className="mt-2 text-sm text-muted-foreground">Checking the programme attachment…</p>:appendix.error?<p role="alert" className="mt-2 text-sm text-destructive">The attachment could not be checked. Try again before finalising.</p>:appendix.data?<><p className="mt-2 text-sm">{appendix.data.programme_title} · Rev {appendix.data.programme_revision} · {appendix.data.pages} {appendix.data.page_size} landscape pages</p><p className="mt-1 text-xs text-muted-foreground">These actual programme pages are added to the draft preview and the next final copy. An issued copy keeps its own appendix forever.</p><div className="mt-3 flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/t/$tenantId/plan/$programmeId" params={{tenantId,programmeId:appendix.data.programme_id}}>Open Programme</Link></Button><Button size="sm" variant="ghost" disabled={detach.isPending} onClick={()=>detach.mutate()}>Remove Appendix</Button></div></>:<><p className="mt-2 text-sm text-muted-foreground">No programme attached. Create one in Plan, then attach its PDF when ready.</p><Button asChild size="sm" variant="outline" className="mt-3"><Link to="/t/$tenantId/plan" params={{tenantId}} search={{proposal:o.id}}>Create Programme</Link></Button></>}
           </section>
 
           <section className={CARD} aria-label="Final copies">
@@ -309,13 +320,13 @@ export function ProposalEditor({ tenantId, opportunity: o, clientName, contactNa
           </DialogContent>
         </Dialog>
       ) : null}
-      {finalising && saved ? <FinaliseDialog tenantId={tenantId} opportunityId={o.id} draft={saved} snapshot={snapshotOf(saved.content)} tenant={tenant} onClose={() => setFinalising(false)} onDone={() => { setFinalising(false); void refresh(); }} /> : null}
+      {finalising && saved ? <FinaliseDialog tenantId={tenantId} opportunityId={o.id} draft={saved} snapshot={snapshotOf(saved.content)} appendix={appendix.data??null} tenant={tenant} onClose={() => setFinalising(false)} onDone={() => { setFinalising(false); void refresh(); }} /> : null}
     </div>
   );
 }
 
-function FinaliseDialog({ tenantId, opportunityId, draft, snapshot, tenant, onClose, onDone }: {
-  tenantId: string; opportunityId: string; draft: ProposalDraft; snapshot: ReturnType<typeof buildSnapshot>; tenant: Props["tenant"]; onClose: () => void; onDone: () => void;
+function FinaliseDialog({ tenantId, opportunityId, draft, snapshot, appendix, tenant, onClose, onDone }: {
+  tenantId: string; opportunityId: string; draft: ProposalDraft; snapshot: ReturnType<typeof buildSnapshot>; appendix: PlanAppendix|null; tenant: Props["tenant"]; onClose: () => void; onDone: () => void;
 }) {
   const requestId = useRef(crypto.randomUUID());
   const [confirmed, setConfirmed] = useState(false);
@@ -329,7 +340,8 @@ function FinaliseDialog({ tenantId, opportunityId, draft, snapshot, tenant, onCl
       // Refuse before any final PDF is generated or stored, including a draft changed by someone else or an unconfirmed/newer agreement version.
       await checkFinalisable(tenantId, opportunityId, draft.version);
       const pdf = await buildProposalPdf(snapshot, { draft: false, brand: await loadBrand(tenant) });
-      return finaliseProposal(tenantId, opportunityId, { version: draft.version, snapshot, pdf: pdf.bytes, sha256: await sha256OfBytes(pdf.bytes), requestId: requestId.current });
+      const combined = appendix ? await appendProgrammePdf(pdf.bytes,appendix) : pdf;
+      return finaliseProposal(tenantId, opportunityId, { version: draft.version, snapshot, pdf: combined.bytes, sha256: await sha256OfBytes(combined.bytes), requestId: requestId.current });
     },
     onSuccess: (code) => { toast.success(`Rev ${code} stored. It has not been sent to anyone.`); onDone(); },
     onError: (e) => { if (!(e instanceof Error && e.message === CHECK_FORM)) { toast.error(friendlyError(e)); if (alive.current) onDone(); } },
