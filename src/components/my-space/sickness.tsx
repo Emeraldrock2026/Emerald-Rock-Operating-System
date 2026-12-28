@@ -1,60 +1,16 @@
-import { daysText, hoursAsDays } from "@/lib/domain/leave-days";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarDays } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cancelSickness, changeSickness, recordSickness, sicknessQuery } from "@/lib/absence-data";
-import { approvalSummaryQuery } from "@/lib/approvals-data";
-import { checkSickness, leaveSummary, rangeGB, sicknessEventText, sicknessProblemText, type SicknessRecord } from "@/lib/domain/absence";
+import { checkSickness, rangeGB, sicknessEventText, sicknessProblemText, type SicknessRecord } from "@/lib/domain/absence";
 import { formatDateGB, formatTimestamp } from "@/lib/domain/dates";
-import type { LeavePeriod, LeaveRequest } from "@/lib/domain/my-space";
+import type { LeaveRequest } from "@/lib/domain/my-space";
 import { CARD, Field, H3, HINT, Load, useSpaceWrite, type Viewer } from "./shared";
 
-const LINK = "inline-flex items-center gap-1 rounded font-display text-sm font-semibold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring";
-
-/** Entitlement, booked, pending and remaining for the period covering today, with the ways on from here. Nothing is assumed without a period. */
-export function LeaveSummaryCard({ v, periods, requests, dayHours = null }: { v: Viewer; periods: readonly LeavePeriod[]; requests: readonly LeaveRequest[]; dayHours?: number | null }) {
-  const approvals = useQuery({ ...approvalSummaryQuery(v.tenantId), enabled: v.isSelf });
-  const s = leaveSummary(periods, requests, v.today);
-  const shown = s.current ?? s.next;
-  const days = (hours: number) => hoursAsDays(hours, dayHours);
-  const figure = (label: string, hours: number, strong = false) => (
-    <div className="rounded-md border border-border bg-background p-3">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={`font-mono text-xl ${strong ? "font-bold" : "font-semibold"} ${hours < 0 ? "text-destructive" : "text-foreground"}`}>{hours} h</dd>
-      {days(hours) === null ? null : <dd className="font-mono text-xs text-muted-foreground">{daysText(days(hours) ?? 0)}</dd>}
-    </div>
-  );
-  return (
-    <section aria-labelledby="ls-h" className={`${CARD} space-y-3`}>
-      <h3 id="ls-h" className={H3}>Holiday Allowance</h3>
-      {shown ? (
-        <>
-          <p className="text-sm text-muted-foreground">{s.current ? "Current leave period" : "No leave period covers today. Next leave period"}: <span className="font-mono text-foreground">{formatDateGB(shown.period.starts_on)} – {formatDateGB(shown.period.ends_on)}</span>. Figures are in hours, as set by an Owner/Admin{dayHours ? `, with days at a full working day of ${dayHours} h` : ""}.</p>
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {figure("Entitlement", shown.balance.entitlement)}
-            {figure("Approved", shown.balance.booked)}
-            {figure("Pending", shown.balance.pending)}
-            {figure("Remaining", shown.balance.remaining, true)}
-          </dl>
-          <p className={HINT}>Remaining = entitlement − approved − pending. A pending request holds its hours until it is decided but doesn't block planned work. Sickness is never taken from this allowance.</p>
-        </>
-      ) : <p className="text-sm text-muted-foreground">No leave period covers today or is coming up, so no allowance is shown or assumed.{v.isAdmin ? " Add a period below." : " Ask an Owner/Admin to set one."}</p>}
-      <p className="flex flex-wrap gap-x-5 gap-y-2">
-        {v.isSelf && periods.length ? <a href="#request-leave" className={LINK}>Request Leave <ArrowRight className="size-4" aria-hidden /></a> : null}
-        <a href="#sickness" className={LINK}>{v.isSelf ? "Report Sickness" : "Record Sickness"} <ArrowRight className="size-4" aria-hidden /></a>
-        <Link to="/t/$tenantId/people/absence" params={{ tenantId: v.tenantId }} className={LINK}><CalendarDays className="size-4" aria-hidden /> Leave &amp; absence calendar</Link>
-        {v.isSelf && approvals.data?.approver ? <Link to="/t/$tenantId/approvals" params={{ tenantId: v.tenantId }} className={LINK}>Leave Approvals{approvals.data.leave ? ` (${approvals.data.leave} Waiting)` : ""} <ArrowRight className="size-4" aria-hidden /></Link> : null}
-      </p>
-    </section>
-  );
-}
-
-/** Full-day sickness: first and last day only. Recorded at once by the person or an Owner/Admin, never taken from holiday, no reason kept. */
+/** HR-only sickness history and corrections; no self-service form. The database rechecks every write. */
 export function SicknessSection({ v, requests }: { v: Viewer; requests: readonly LeaveRequest[] }) {
-  const q = useQuery(sicknessQuery(v.tenantId, v.employee.id));
+  const q = useQuery({ ...sicknessQuery(v.tenantId, v.employee.id), enabled: v.isAdmin && !v.isSelf });
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [edit, setEdit] = useState<{ id: string; version: number; from: string; to: string } | null>(null);
@@ -66,21 +22,22 @@ export function SicknessSection({ v, requests }: { v: Viewer; requests: readonly
   const cancel = useSpaceWrite(v, (r: SicknessRecord) => cancelSickness(v.tenantId, r.id, r.version), "Sickness record cancelled. Those days are available again.");
   const who = v.isSelf ? "you" : v.employee.full_name;
 
+  if (v.isSelf || !v.isAdmin) return <p className="text-sm">Unwell? Contact your line manager directly. They record sickness for you.</p>;
   return (
     <section id="sickness" aria-labelledby="sk-h" className={`${CARD} scroll-mt-24 space-y-3`}>
       <h3 id="sk-h" className={H3}>Sickness</h3>
-      <p className="text-sm text-muted-foreground">Give the first and last full day {v.isSelf ? "you were" : "this person was"} off sick. It is recorded straight away, needs no approval and is never taken from holiday. No reason or medical detail is asked for or kept; only {v.isSelf ? "you" : "the person"} and Owner/Admins can see it. Everyone else sees the days only as unavailable.</p>
+      <p className="text-sm text-muted-foreground">Give the first and last full day {v.isSelf ? "you were" : "this person was"} off sick. It is recorded straight away, needs no approval and is never taken from holiday. No reason or medical detail is asked for or kept; only the person and authorised HR can see the history. Everyone else sees the days only as unavailable.</p>
       <Load q={q} what="Sickness">{({ records, events }) => {
         const check = from && to ? checkSickness({ from, to, today: v.today, records, requests }) : null;
         const editCheck = edit ? checkSickness({ from: edit.from, to: edit.to, today: v.today, records, requests, except: edit.id }) : null;
         return (
           <>
             {v.employee.active ? (
-              <form className="space-y-3 border-b border-border pb-4" aria-label={v.isSelf ? "Report sickness" : "Record sickness"} onSubmit={(e) => { e.preventDefault(); if (check && !check.problem) record.mutate(); }}>
+              <form className="space-y-3 border-b border-border pb-4" aria-label={"Record sickness"} onSubmit={(e) => { e.preventDefault(); if (check && !check.problem) record.mutate(); }}>
                 <div className="grid gap-3 sm:grid-cols-[11rem_11rem_auto] sm:items-end">
                   <Field id="sk-f" label="First Day Off Sick"><Input id="sk-f" type="date" required value={from} onChange={(e) => { requestId.current = null; setFrom(e.target.value); if (!to) setTo(e.target.value); }} /></Field>
                   <Field id="sk-t" label="Last Day Off Sick"><Input id="sk-t" type="date" required value={to} onChange={(e) => { requestId.current = null; setTo(e.target.value); }} /></Field>
-                  <Button type="submit" disabled={record.isPending || !check || !!check.problem}>{record.isPending ? "Saving…" : v.isSelf ? "Report Sickness" : "Record Sickness"}</Button>
+                  <Button type="submit" disabled={record.isPending || !check || !!check.problem}>{record.isPending ? "Saving…" : "Record Sickness"}</Button>
                 </div>
                 {check?.problem ? <p role="alert" className="text-sm text-destructive">{sicknessProblemText(check, v.isSelf)}</p>
                   : check ? <p role="status" className="text-sm text-foreground">This records {who} as off sick for {rangeGB(from, to)}. Work already planned on those days is kept and flagged as a clash for whoever manages the plan.</p>

@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NotPermitted } from "@/components/app/not-permitted";
 import { PageHeader } from "@/components/app/page-header";
-import { AbsenceCalendarView } from "@/components/people/absence-calendar";
+import { CompanyAvailability } from "@/components/people/company-availability";
+import { LeaveOnBehalf } from "@/components/people/leave-on-behalf";
 import { calendarMonday } from "@/lib/domain/absence";
 import { isDateOnly, todayIn } from "@/lib/domain/dates";
 import { can } from "@/lib/domain/permissions";
@@ -15,9 +16,9 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/people/absence
   head: () => ({
     meta: [
       { title: "Leave & absence — Emerald Rock OS" },
-      { name: "description", content: "Who is off and when, week by week: approved holiday and recorded sickness, with reasons kept private." },
+      { name: "description", content: "Eight weeks of company availability, discreet absence marks and cover, with reasons kept private." },
       { property: "og:title", content: "Leave & absence — Emerald Rock OS" },
-      { property: "og:description", content: "Who is off and when, week by week: approved holiday and recorded sickness, with reasons kept private." },
+      { property: "og:description", content: "Eight weeks of company availability, discreet absence marks and cover, with reasons kept private." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -37,10 +38,11 @@ function AbsencePage() {
     <div className="max-w-[80rem]">
       <PageHeader
         title="Leave & Absence"
-        description="Who is off and when. Holiday is requested and sickness reported in My Space; this calendar only shows them."
+        description="Eight weeks of availability for all staff. Every absence uses the same discreet mark; private details stay private."
         breadcrumb={<><Link to="/t/$tenantId/people" params={{ tenantId }} className="underline-offset-4 hover:underline">People</Link> / Leave &amp; absence</>}
       />
-      <AbsenceCalendarView tenantId={tenantId} today={today} monday={calendarMonday(search.from, today)} onMonday={(next) => void navigate({ to: ".", search: { from: next } })} />
+      <LeaveOnBehalf tenantId={tenantId} />
+      <div className="mt-6"><CompanyAvailability tenantId={tenantId} today={today} monday={calendarMonday(search.from, today)} onMonday={(next) => void navigate({ to: ".", search: { from: next } })} /></div>
     </div>
   );
 }

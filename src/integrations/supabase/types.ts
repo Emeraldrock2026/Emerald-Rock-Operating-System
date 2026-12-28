@@ -2974,6 +2974,58 @@ export type Database = {
           },
         ]
       }
+      employee_leave_facts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          date_of_birth: string | null
+          employee_id: string
+          service_start: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          employee_id: string
+          service_start?: string | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          employee_id?: string
+          service_start?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_leave_facts_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_leave_facts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_onboarding_events: {
         Row: {
           action: string
@@ -5327,12 +5379,76 @@ export type Database = {
           },
         ]
       }
-      leave_periods: {
+      leave_checklists: {
         Row: {
           created_at: string
           created_by: string | null
           employee_id: string
+          handover_to: string
+          items: NonNullable<Json>
+          request_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          handover_to?: string
+          items?: NonNullable<Json>
+          request_id: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          handover_to?: string
+          items?: NonNullable<Json>
+          request_id?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_checklists_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "leave_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_checklists_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "leave_checklists_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leave_periods: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          days_source: string | null
+          employee_id: string
           ends_on: string
+          entitlement_days: number | null
           entitlement_hours: number
           id: string
           note: string
@@ -5346,8 +5462,10 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          days_source?: string | null
           employee_id: string
           ends_on: string
+          entitlement_days?: number | null
           entitlement_hours: number
           id?: string
           note?: string
@@ -5360,8 +5478,10 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          days_source?: string | null
           employee_id?: string
           ends_on?: string
+          entitlement_days?: number | null
           entitlement_hours?: number
           id?: string
           note?: string
@@ -5388,11 +5508,83 @@ export type Database = {
           },
         ]
       }
+      leave_policy_documents: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          pdf_name: string | null
+          pdf_path: string | null
+          pdf_size: number | null
+          released_at: string | null
+          released_by: string | null
+          released_by_name: string
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          version_no: number
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          pdf_name?: string | null
+          pdf_path?: string | null
+          pdf_size?: number | null
+          released_at?: string | null
+          released_by?: string | null
+          released_by_name?: string
+          status?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          version_no: number
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          pdf_name?: string | null
+          pdf_path?: string | null
+          pdf_size?: number | null
+          released_at?: string | null
+          released_by?: string | null
+          released_by_name?: string
+          status?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_policy_documents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leave_requests: {
         Row: {
+          birthday_on: string | null
+          client_request_id: string | null
           created_at: string
           created_by: string | null
           day_hours: NonNullable<Json>
+          days: number | null
           decided_at: string | null
           decided_by: string | null
           decision_note: string
@@ -5402,7 +5594,9 @@ export type Database = {
           hours: number
           id: string
           last_part: string
+          leave_type: string
           note: string
+          on_behalf: boolean
           period_id: string
           requested_at: string
           requested_by: string | null
@@ -5415,9 +5609,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          birthday_on?: string | null
+          client_request_id?: string | null
           created_at?: string
           created_by?: string | null
           day_hours?: NonNullable<Json>
+          days?: number | null
           decided_at?: string | null
           decided_by?: string | null
           decision_note?: string
@@ -5427,7 +5624,9 @@ export type Database = {
           hours: number
           id?: string
           last_part?: string
+          leave_type?: string
           note?: string
+          on_behalf?: boolean
           period_id: string
           requested_at?: string
           requested_by?: string | null
@@ -5439,9 +5638,12 @@ export type Database = {
           version?: number
         }
         Update: {
+          birthday_on?: string | null
+          client_request_id?: string | null
           created_at?: string
           created_by?: string | null
           day_hours?: NonNullable<Json>
+          days?: number | null
           decided_at?: string | null
           decided_by?: string | null
           decision_note?: string
@@ -5451,7 +5653,9 @@ export type Database = {
           hours?: number
           id?: string
           last_part?: string
+          leave_type?: string
           note?: string
+          on_behalf?: boolean
           period_id?: string
           requested_at?: string
           requested_by?: string | null
@@ -8630,10 +8834,14 @@ export type Database = {
       }
       tenant_leave_policies: {
         Row: {
+          birthday_leave: boolean
           created_at: string
           created_by: string | null
           full_time_days: number
           half_days: boolean
+          service_extra_days: number
+          service_max_days: number
+          service_step_years: number
           tenant_id: string
           updated_at: string
           updated_by: string | null
@@ -8642,10 +8850,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          birthday_leave?: boolean
           created_at?: string
           created_by?: string | null
           full_time_days?: number
           half_days?: boolean
+          service_extra_days?: number
+          service_max_days?: number
+          service_step_years?: number
           tenant_id: string
           updated_at?: string
           updated_by?: string | null
@@ -8653,10 +8865,14 @@ export type Database = {
           year_start_month?: number
         }
         Update: {
+          birthday_leave?: boolean
           created_at?: string
           created_by?: string | null
           full_time_days?: number
           half_days?: boolean
+          service_extra_days?: number
+          service_max_days?: number
+          service_step_years?: number
           tenant_id?: string
           updated_at?: string
           updated_by?: string | null
@@ -10787,6 +11003,10 @@ export type Database = {
         Returns: number
       }
       commission_waivable: { Args: { _key: string }; Returns: boolean }
+      company_availability: {
+        Args: { _from: string; _tenant: string; _to: string }
+        Returns: Json
+      }
       complete_client_follow_up: {
         Args: { _activity: string; _expected_version: number; _tenant: string }
         Returns: number
@@ -11270,6 +11490,35 @@ export type Database = {
         }
         Returns: number
       }
+      leave_annual_guard: {
+        Args: {
+          _days: number
+          _employee: string
+          _except: string
+          _from: string
+          _tenant: string
+          _to: string
+        }
+        Returns: undefined
+      }
+      leave_base: {
+        Args: { _employee: string; _tenant: string; _ye: string; _ys: string }
+        Returns: Json
+      }
+      leave_book: {
+        Args: {
+          _employee: string
+          _first: string
+          _from: string
+          _last: string
+          _note: string
+          _request: string
+          _tenant: string
+          _to: string
+          _type: string
+        }
+        Returns: Json
+      }
       leave_calendar_conflicts: {
         Args: { _tenant: string }
         Returns: {
@@ -11285,6 +11534,20 @@ export type Database = {
           version: number
         }[]
       }
+      leave_check: {
+        Args: {
+          _employee: string
+          _except: string
+          _first: string
+          _from: string
+          _hr: boolean
+          _last: string
+          _tenant: string
+          _to: string
+          _type: string
+        }
+        Returns: Record<string, unknown>
+      }
       leave_day_hours: {
         Args: { _employee: string; _from: string; _tenant: string; _to: string }
         Returns: {
@@ -11292,6 +11555,35 @@ export type Database = {
           has_pattern: boolean
           hours: number
         }[]
+      }
+      leave_entitlement: {
+        Args: {
+          _as_of: string
+          _day: string
+          _employee: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      leave_facts: {
+        Args: { _employee: string; _tenant: string }
+        Returns: Json
+      }
+      leave_move: {
+        Args: {
+          _first: string
+          _from: string
+          _last: string
+          _request: string
+          _tenant: string
+          _to: string
+          _version: number
+        }
+        Returns: Json
+      }
+      leave_overview: {
+        Args: { _employee: string; _on: string; _tenant: string }
+        Returns: Json
       }
       leave_part_on: {
         Args: {
@@ -11303,7 +11595,38 @@ export type Database = {
         }
         Returns: string
       }
+      leave_period_for: {
+        Args: {
+          _employee: string
+          _from: string
+          _strict: boolean
+          _tenant: string
+          _to: string
+        }
+        Returns: string
+      }
       leave_policy: { Args: { _tenant: string }; Returns: Json }
+      leave_policy_object_ok: {
+        Args: { _name: string; _write: boolean }
+        Returns: boolean
+      }
+      leave_reports: { Args: { _tenant: string }; Returns: Json }
+      leave_request_days: {
+        Args: { _day_hours: Json; _days: number }
+        Returns: number
+      }
+      leave_service: {
+        Args: { _as_of: string; _employee: string; _tenant: string }
+        Returns: number
+      }
+      leave_week: {
+        Args: { _employee: string; _on: string; _tenant: string }
+        Returns: number[]
+      }
+      leave_year_bounds: {
+        Args: { _day: string; _tenant: string }
+        Returns: Record<string, unknown>
+      }
       line_manager_of: {
         Args: { _employee: string; _kind: string; _tenant: string }
         Returns: boolean
@@ -11952,6 +12275,10 @@ export type Database = {
         }
         Returns: string
       }
+      release_leave_policy_doc: {
+        Args: { _tenant: string; _version: number }
+        Returns: Json
+      }
       remove_employee_rate: {
         Args: { _expected_version: number; _rate: string; _tenant: string }
         Returns: undefined
@@ -12210,6 +12537,24 @@ export type Database = {
           _request_id: string
           _tenant: string
           _variation: string
+        }
+        Returns: Json
+      }
+      save_leave_checklist: {
+        Args: {
+          _handover_to: string
+          _items: Json
+          _request: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      save_leave_policy_doc: {
+        Args: {
+          _body: string
+          _tenant: string
+          _title: string
+          _version: number
         }
         Returns: Json
       }
@@ -12484,6 +12829,16 @@ export type Database = {
         }
         Returns: number
       }
+      set_leave_facts: {
+        Args: {
+          _date_of_birth: string
+          _employee: string
+          _service_start: string
+          _tenant: string
+          _version: number
+        }
+        Returns: number
+      }
       set_leave_policy: {
         Args: {
           _days: number
@@ -12493,6 +12848,41 @@ export type Database = {
           _year_start_month: number
         }
         Returns: number
+      }
+      set_leave_policy_pdf: {
+        Args: {
+          _name: string
+          _path: string
+          _size: number
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      set_leave_rules: {
+        Args: {
+          _birthday_leave: boolean
+          _days: number
+          _half_days: boolean
+          _service_extra_days: number
+          _service_max_days: number
+          _service_step_years: number
+          _tenant: string
+          _version: number
+          _year_start_month: number
+        }
+        Returns: number
+      }
+      set_leave_year: {
+        Args: {
+          _days: number
+          _employee: string
+          _note: string
+          _on: string
+          _tenant: string
+          _version: number
+        }
+        Returns: string
       }
       set_line_manager: {
         Args: {
@@ -12613,6 +13003,10 @@ export type Database = {
         Returns: number
       }
       sickness_actor_name: { Args: { _tenant: string }; Returns: string }
+      sickness_can_manage: {
+        Args: { _absence: string; _tenant: string }
+        Returns: boolean
+      }
       sickness_check: {
         Args: {
           _employee: string

@@ -74,7 +74,7 @@ function ApprovalsPage() {
                   <h2 id="leave-h" className="text-sm font-semibold text-foreground">Leave Requests To Decide ({inbox.data.leave.length})</h2>
                   {inbox.data.leave.length === 0 ? <p className="text-sm text-muted-foreground">No leave requests are waiting.</p>
                     : <ul className="space-y-3">{inbox.data.leave.map((r) => <li key={`${r.id}:${r.version}`}><LeaveItem tenantId={tenantId} r={r} /></li>)}</ul>}
-                  <p className="text-xs text-muted-foreground">Approved leave makes the person unavailable in the planner on those days. Approving is refused if it would take the person over their leave entitlement.{admin ? "" : " Cancelling leave that is already booked stays with an Owner/Admin."}</p>
+                  <p className="text-xs text-muted-foreground">Approved leave makes the person unavailable in the planner on those days. Annual leave is checked in days; birthday and other leave never debit annual.{admin ? "" : " Cancelling leave that is already booked stays with an Owner/Admin."}</p>
                 </section>
                 <section aria-labelledby="sheets-h" className="space-y-3">
                   <h2 id="sheets-h" className="text-sm font-semibold text-foreground">Timesheets To Decide ({inbox.data.timesheets.length})</h2>
@@ -161,7 +161,7 @@ function useDecision<T>(tenantId: string, fn: (input: T) => PromiseLike<{ error:
     onSuccess: (input) => toast.success(done(input)),
     onError: (e) => toast.error(friendlyError(e)),
     // The decision changes the inbox and counts, the person's timesheet or leave, and who is available in the planner.
-    onSettled: () => Promise.all(["approvals", "time", "space", "calendar"].map((k) => qc.invalidateQueries({ queryKey: ["tenant", tenantId, k] }))),
+    onSettled: () => Promise.all(["approvals", "time", "space", "calendar", "leave-native", "leave-reports"].map((k) => qc.invalidateQueries({ queryKey: ["tenant", tenantId, k] }))),
   });
 }
 
@@ -205,13 +205,14 @@ function LeaveItem({ tenantId, r }: { tenantId: string; r: InboxLeave }) {
             {r.requested_at ? ` · asked ${formatTimestamp(r.requested_at, tz)}` : ""}
           </p>
         </div>
-        <span className="shrink-0 font-medium tabular-nums text-foreground">{hrs(r.hours)}</span>
+        <span className="shrink-0 font-medium tabular-nums text-foreground">{r.chargeDays ?? r.days.reduce((n, d) => n + (d.part === "am" || d.part === "pm" ? 0.5 : 1), 0)} days · {r.leaveType === "birthday" ? "Birthday" : "Annual"}</span>
       </div>
       {r.days.length ? (
-        <ul className="flex flex-wrap gap-1.5 px-4 pb-3 text-xs" aria-label="Working hours used each day">
-          {r.days.map((d) => <li key={d.date} className="rounded-md border px-2 py-1 tabular-nums text-muted-foreground">{dayLabelGB(d.date)}{d.part === "am" ? " · Morning" : d.part === "pm" ? " · Afternoon" : ""} · {hrs(d.hours)}</li>)}
+        <ul className="flex flex-wrap gap-1.5 px-4 pb-3 text-xs" aria-label="Leave days used each day">
+          {r.days.map((d) => <li key={d.date} className="rounded-md border px-2 py-1 tabular-nums text-muted-foreground">{dayLabelGB(d.date)}{d.part === "am" ? " · Morning" : d.part === "pm" ? " · Afternoon" : ""} · {d.part === "am" || d.part === "pm" ? "0.5 day" : "1 day"}</li>)}
         </ul>
       ) : null}
+      {r.moved ? <p className="px-4 pb-3 text-sm">Changed dates: a new approval is required.</p> : null}
       {r.note ? <p className="px-4 pb-3 text-sm text-foreground"><span className="text-muted-foreground">Note from {r.person}: </span>{r.note}</p> : null}
       <Decide id={r.id} refuseLabel="Decline" busy={decide.isPending} onDecide={(approve, reason) => decide.mutate({ approve, reason })} />
     </article>

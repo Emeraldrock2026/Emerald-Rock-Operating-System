@@ -53,7 +53,6 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
     { label: "My Diary", icon: NotebookPen, node: (c) => <button type="button" onClick={() => onSelect("diary")} className={QUICK}>{c}</button> },
     ...(a && can(a, "time.own") ? [{ label: "Timesheet", icon: Clock, node: (c: ReactNode) => <Link to="/t/$tenantId/time" params={{ tenantId }} className={QUICK}>{c}</Link> }] : []),
     { label: "Book Leave", icon: CalendarDays, node: (c) => <button type="button" onClick={() => onSelect("leave")} className={QUICK}>{c}</button> },
-    { label: "Report Sickness", icon: CalendarDays, node: (c) => <button type="button" onClick={() => onSelect("leave")} className={QUICK}>{c}</button> },
     { label: "Leave & Absence Calendar", icon: CalendarRange, node: (c) => <Link to="/t/$tenantId/people/absence" params={{ tenantId }} className={QUICK}>{c}</Link> },
     ...(canPlan ? [{ label: a && can(a, "allocations.view_all") ? "Planner" : "My Work", icon: CalendarRange, node: (c: ReactNode) => <Link to="/t/$tenantId/planner" params={{ tenantId }} className={QUICK}>{c}</Link> }] : []),
     { label: "Notifications", icon: BellRing, node: (c) => <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={QUICK}>{c}</Link> },

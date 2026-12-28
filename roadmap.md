@@ -117,3 +117,10 @@
 - [x] Add Legend Item (colour, label) before or after activities; edit, remove, reset; usable as bar colours; never recolours activities.
 - [x] Legend wraps in the PDF on A4/A3 with pagination making room; same in preview, downloads, home exports and new appendices.
 - [ ] Dan's real-account check of saving and attaching (isolated fixtures only so far).
+
+## Calendar-First Leave In Days (28/12/2026)
+- [ ] Private database checks; additive native-days and manager-only sickness rules; preserve legacy rights.
+- [ ] Calendar request/move, line-manager approvals, manager on-behalf records and private holiday checklist.
+- [ ] Sanitised eight-week availability calendar for all staff; days throughout leave and approvals.
+- [ ] Editable, versioned draft leave policy, explicit release and private PDF upload/download.
+- [ ] Regression, privacy and desktop/mobile checks; review, documentation and commit. No publication or live test writes.

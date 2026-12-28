@@ -5,3 +5,8 @@
 
 # Plan
 - Plan rules live in `domain/plan/`; writes use version-checked `plan_*` functions and proposal appendices freeze in finalisation, so later editing cannot change issued documents.
+
+# Leave
+- Native leave rules mirror the database in `domain/leave-native.ts`; all leave writes use authorised `leave_*` functions, so days, approvals and privacy cannot be bypassed by the screen.
+- Shared company availability uses only `company_availability`; keep raw leave, sickness, private facts and checklist reads out of shared views.
+- Create the private `leave-policies` bucket through the Storage API, never migration SQL; policy files and wording become staff-readable only on explicit release.

@@ -12,8 +12,8 @@ def run(name,migrations):
  result=re.search(r'RESULT passes=(\d+) fails=(\{.*\})',r.stderr)
  assert result,r.stderr
  print(name,result.group(0));return int(result[1]),result[2]
-a=run('erc_access_before_plan',[p for p in m if 'plan_programmes' not in p and 'plan_proposal_snapshot' not in p])
+a=run('erc_access_before_plan',[p for p in m if 'plan_programmes' not in p and 'plan_proposal_snapshot' not in p and 'leave_days_native' not in p and 'leave_review_guards' not in p])
 b=run('erc_access_after_plan',m)
 assert b[1]==a[1],(a,b)
-assert b[0]==a[0]+2,(a,b)
-print('PASS: Plan adds two access checks and no new failure; five historical expectations still fail unchanged.')
+assert b[0]==a[0]+8,(a,b)
+print('PASS: Plan and leave add eight access checks and no new failure; five historical expectations still fail unchanged.')

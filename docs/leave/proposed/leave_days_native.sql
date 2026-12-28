@@ -3,6 +3,23 @@
 -- planner, timesheets and finance capacity already read, so nothing else changes. Sickness is recorded only by a line manager or an
 -- Owner/Admin. Run as ONE transaction (the migration tool does).
 
+-- Refuse drift: these are the installed definitions privately replayed and compared with the live schema before this change.
+do $$
+declare r record;
+begin
+  for r in select * from (values
+    ('decide_leave', '96c1bd0fbff086e11b4945650ab764d7'), ('cancel_leave', 'ca282f99298ce044962052fb979d9818'),
+    ('record_sickness', '0fabe6892a0484d7286a1be57043a8c1'), ('change_sickness', 'ef76ff6b603f4c4c5c92a62804808964'),
+    ('cancel_sickness', 'e1bf7b2a2a586dcd453a90a2f67de2db'), ('guard_leave_period', 'c07d53d1229a89bc9b620978e1b223dc'),
+    ('request_leave', 'c9be782bd24fd955d8bf56687e84a8b0'), ('leave_policy', '54eaa44966a92ceeb09e52b85de24ae9'),
+    ('approval_inbox', '235e6a81481e6bec5209def391dcb101'), ('set_leave_policy', 'ed32c0fff952be3a3fbea73b6ef82d8d')) v(name, hash)
+  loop
+    if not exists(select 1 from pg_proc p where p.pronamespace='public'::regnamespace and p.proname=r.name and md5(pg_get_functiondef(p.oid))=r.hash) then
+      raise exception 'PREREQUISITE_CHANGED: % has changed; rebase before applying', r.name;
+    end if;
+  end loop;
+end $$;
+
 -- ============ 1. Enforced settings ============
 alter table public.tenant_leave_policies
   add column service_step_years smallint not null default 0 constraint tenant_leave_policies_step_check check (service_step_years between 0 and 50),

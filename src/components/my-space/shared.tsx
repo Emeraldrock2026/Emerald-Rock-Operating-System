@@ -62,6 +62,9 @@ export function useSpaceWrite<A = void>(v: Viewer, fn: (arg: A) => Promise<unkno
       void qc.invalidateQueries({ queryKey: ["tenant", v.tenantId, "space", v.employee.id] });
       // Approving or cancelling leave changes who is available in the plan.
       void qc.invalidateQueries({ queryKey: ["tenant", v.tenantId, "calendar"] });
+      void qc.invalidateQueries({ queryKey: ["tenant", v.tenantId, "leave-native"] });
+      void qc.invalidateQueries({ queryKey: ["tenant", v.tenantId, "approvals"] });
+      void qc.invalidateQueries({ queryKey: ["tenant", v.tenantId, "leave-reports"] });
     },
   });
 }

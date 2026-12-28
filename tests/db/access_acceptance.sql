@@ -405,5 +405,14 @@ begin
     if not has_table_privilege('authenticated','public.plan_programmes','INSERT') and not has_table_privilege('authenticated','public.plan_programmes','UPDATE') and not has_table_privilege('authenticated','public.plan_programmes','DELETE') then passes:=passes+1;else fails:=array_append(fails,'Plan direct writes');end if;
     if not has_function_privilege('anon','public.plan_create(uuid,uuid,text,text,text,uuid,uuid,jsonb)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Plan anonymous create');end if;
   end if;
+  -- Leave in days: dedicated paths, no raw colleague records or private-fact direct grants.
+  if to_regprocedure('public.leave_book(uuid,uuid,text,date,date,text,text,text,uuid)') is not null then
+    if not has_function_privilege('anon','public.leave_book(uuid,uuid,text,date,date,text,text,text,uuid)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Leave anonymous booking');end if;
+    if not has_table_privilege('authenticated','public.leave_requests','INSERT') and not has_table_privilege('authenticated','public.leave_requests','UPDATE') then passes:=passes+1;else fails:=array_append(fails,'Leave direct writes');end if;
+    if not has_table_privilege('authenticated','public.employee_leave_facts','SELECT') then passes:=passes+1;else fails:=array_append(fails,'Leave private-facts direct reads');end if;
+    if not has_table_privilege('authenticated','public.leave_policy_documents','UPDATE') then passes:=passes+1;else fails:=array_append(fails,'Leave policy direct writes');end if;
+    if not has_function_privilege('authenticated','public.leave_check(uuid,uuid,text,date,date,text,text,uuid,boolean)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Leave helper callable');end if;
+    if not has_function_privilege('anon','public.company_availability(uuid,date,date)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Leave anonymous company calendar');end if;
+  end if;
   raise exception 'RESULT passes=% fails=%', passes, fails;
 end $$;

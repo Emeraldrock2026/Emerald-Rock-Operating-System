@@ -3,8 +3,8 @@ import { ArrowUpRight, BadgeCheck, BarChart3, CalendarDays, ChevronRight, FileSi
 import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { formatDateGB } from "@/lib/domain/dates";
-import { leaveBalance, quarterOf, type SpaceSection } from "@/lib/domain/my-space";
-import { checkInsQuery, leaveQuery, reviewsQuery, trainingQuery } from "@/lib/my-space-data";
+import { quarterOf, type SpaceSection } from "@/lib/domain/my-space";
+import { checkInsQuery, reviewsQuery, trainingQuery } from "@/lib/my-space-data";
 import { CareerSection } from "./career";
 import { CvSection } from "./cv";
 import { DocumentsSection } from "./documents";
@@ -17,6 +17,7 @@ import { ReviewsSection } from "@/components/performance/reviews";
 import { DiarySection, ProfileSection, TrainingSection } from "./sections";
 import { CARD, type Viewer } from "./shared";
 import { EmployeeDashboard } from "./dashboard";
+import { leaveOverviewQuery } from "@/lib/leave-native-data";
 
 /** One person's space. Which sections exist depends only on whether the viewer is that person. */
 export function EmployeeSpace({ v, section, onSelect }: { v: Viewer; section: SpaceSection; onSelect: (s: SpaceSection) => void }) {
@@ -42,14 +43,14 @@ const TILE = "group inline-flex min-h-16 w-full items-center justify-center gap-
 
 /** The person at a glance: who they are, their leave, their development and their documents. Every figure is read, none assumed. */
 function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => void }) {
-  const leave = useQuery(leaveQuery(v.tenantId, v.employee.id));
+  const leave = useQuery(leaveOverviewQuery(v.tenantId, v.employee.id, v.today));
   const checkIns = useQuery(checkInsQuery(v.tenantId, v.employee.id));
   const reviews = useQuery(reviewsQuery(v.tenantId, v.employee.id));
   const training = useQuery(trainingQuery(v.tenantId, v.employee.id));
   const state = (q: { error: unknown; data: unknown }, line: () => ReactNode) => q.error ? <span className="text-destructive">Didn't load</span> : q.data === undefined ? "Loading…" : line();
   const now = quarterOf(v.today);
-  const period = leave.data?.periods.find((x) => x.starts_on <= v.today && x.ends_on >= v.today);
-  const balance = period ? leaveBalance(period, leave.data!.requests) : null;
+  const entitlement = leave.data?.entitlement.days;
+  const balance = entitlement === null || entitlement === undefined ? null : { entitlement: Number(entitlement), booked: Number(leave.data?.approved ?? 0), pending: Number(leave.data?.pending ?? 0), remaining: Number(entitlement) - Number(leave.data?.approved ?? 0) - Number(leave.data?.pending ?? 0) };
   const used = balance && balance.entitlement > 0 ? Math.min(100, Math.max(0, ((balance.booked + balance.pending) / balance.entitlement) * 100)) : 0;
   const development: { section: SpaceSection; icon: typeof CalendarDays; label: string; line: ReactNode }[] = [
     { section: "check-ins", icon: CalendarDays, label: "Next Check-in", line: state(checkIns, () => {
@@ -97,16 +98,16 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
           <div className="pt-5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h3 className="font-display text-xl font-bold text-foreground">Annual Leave</h3>
-              {balance ? <p className="font-display text-base font-semibold text-primary">{balance.remaining} h remaining</p> : null}
+              {balance ? <p className="font-display text-base font-semibold text-primary">{balance.remaining} days remaining</p> : null}
             </div>
             {leave.error ? <p className="mt-2 text-sm text-destructive">Leave didn't load.</p>
               : leave.data === undefined ? <p className="mt-2 text-sm text-muted-foreground">Loading…</p>
               : !balance ? <p className="mt-2 text-sm text-muted-foreground">No leave period is set for today; no allowance is assumed.</p> : (
                 <>
-                  <div className="mt-3 h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${balance.booked + balance.pending} of ${balance.entitlement} hours booked or pending`}>
+                  <div className="mt-3 h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${balance.booked + balance.pending} of ${balance.entitlement} days booked or pending`}>
                     <div className="h-full rounded-full bg-primary" style={{ width: `${used}%` }} />
                   </div>
-                  <p className="mt-2 text-sm text-muted-foreground">{balance.remaining} h remaining of {balance.entitlement} h ({balance.booked} h booked, {balance.pending} h pending)</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{balance.remaining} days remaining of {balance.entitlement} days ({balance.booked} days booked, {balance.pending} days pending)</p>
                 </>
               )}
             <button type="button" onClick={() => onSelect("leave")} className="mt-3 inline-flex items-center gap-1.5 rounded font-display text-base font-semibold text-primary underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring">View Bookings <ArrowUpRight className="size-4" aria-hidden /></button>

@@ -17,7 +17,7 @@ const SECTIONS: { value: SpaceSection; label: string; group: string }[] = [
   { value: "training", label: "Training & Development", group: "Development" },
   { value: "development", label: "Development Plan", group: "Development" },
   { value: "career", label: "Professional Profile", group: "Development" },
-  { value: "leave", label: "Annual Leave", group: "Day To Day" },
+  { value: "leave", label: "Leave", group: "Day To Day" },
   { value: "profile", label: "Personal Profile", group: "Records" },
   { value: "payslips", label: "Payslips", group: "Records" },
   { value: "contracts", label: "Employment Contracts", group: "Records" },

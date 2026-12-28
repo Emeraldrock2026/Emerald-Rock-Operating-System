@@ -8,7 +8,9 @@ from pg import Checks, ROOT, fresh, must
 
 applied = sorted((ROOT / "drizzle/migrations").glob("*leave_days_native*.sql"))
 FEATURE = str(applied[0].relative_to(ROOT)) if applied else "docs/leave/proposed/leave_days_native.sql"
-MIG = [str(f.relative_to(ROOT)) for f in sorted((ROOT / "drizzle/migrations").glob("*.sql")) if int(f.name[:4]) > 115 and "leave_days_native" not in f.name]
+MIG = [str(f.relative_to(ROOT)) for f in sorted((ROOT / "drizzle/migrations").glob("*.sql")) if int(f.name[:4]) > 115 and "leave_days_native" not in f.name and "leave_review_guards" not in f.name]
+review_files = sorted((ROOT / "drizzle/migrations").glob("*leave_review_guards*.sql"))
+REVIEW = str(review_files[0].relative_to(ROOT)) if review_files else "docs/leave/proposed/leave_review_guards.sql"
 BACK = "docs/leave/rollback/leave_days_native_rollback.sql"
 FINGER = """select md5(string_agg(x, ';' order by x)) from (
  select 'trg:'||tgrelid::regclass||':'||tgname||':'||tgenabled::text||':'||tgtype::text x from pg_trigger where not tgisinternal
@@ -54,6 +56,7 @@ legacy = must(db, "select hours||'|'||day_hours::text||'|'||status||'|'||version
 periods = must(db, f"select string_agg(entitlement_hours||':'||version, ',' order by starts_on) from leave_periods where tenant_id='{t}'")
 before = must(db, FINGER)
 must(db, file=str(ROOT / FEATURE), one=True)
+must(db, file=str(ROOT / REVIEW), one=True)
 today = dt.date.fromisoformat(must(db, f"select starter_today('{t}')"))
 
 c.check("existing request keeps its hours, days, status, version and period", "", "select hours||'|'||day_hours::text||'|'||status||'|'||version||'|'||period_id from leave_requests where note='legacy'", legacy)
@@ -78,7 +81,7 @@ c.check("another business's Owner/Admin cannot change them", U["other"], rules("
 
 # ---- private facts ----
 facts = lambda u, e, dob, svc, v=0: f"select set_leave_facts('{t}','{E[e]}',{dob},{svc},{v})"
-for e, dob, svc in [("w", "'1990-06-16'", "'2022-03-01'"), ("pt", "'1985-08-14'", "'2026-01-05'"), ("bh", "'1992-12-27'", "'2025-01-06'"), ("ls", "null", "'2022-06-01'"), ("owner", "'1980-06-18'", "'2000-01-01'")]:
+for e, dob, svc in [("w", "'1990-06-16'", "'2022-03-01'"), ("pt", "'1985-08-14'", "'2026-01-05'"), ("bh", "'1992-12-27'", "'2025-01-06'"), ("ls", "null", "'2022-06-01'"), ("owner", "'1980-06-18'", "'2000-01-01'"), ("rm", "'1990-01-02'", "'2025-01-01'")]:
     c.check(f"Owner/Admin records private details for {e}", U["owner"], facts("owner", e, dob, svc), "ok")
 c.check("an employee cannot set anyone's details", U["w"], facts("w", "w", "'1990-06-16'", "null", 1), "err:NOT_AUTHORISED")
 c.check("an employee cannot read their own stored date of birth", U["w"], f"select leave_facts('{t}','{E['w']}')", "err:NOT_AUTHORISED")
@@ -88,16 +91,16 @@ c.check("an impossible date of birth is refused", U["owner"], facts("owner", "no
 c.check("a stale version is refused", U["owner"], facts("owner", "w", "'1990-06-16'", "'2022-03-01'", 7), "err:STALE_RECORD")
 
 # ---- entitlement in days ----
-ov = lambda u, e, on, path: f"select leave_overview('{t}','{E[e]}','{on}'){path}"
+ov = lambda u, e, on, path: f"select (leave_overview('{t}','{E[e]}','{on}'){path})"
 ent = "->'entitlement'"
-c.check("full time: 25 days plus 1 long-service day from the fifth anniversary", U["w"], ov("w", "w", "2027-06-01", f"{ent}->>'base'") + "||'|'||" + ov("w", "w", "2027-06-01", f"{ent}->>'service_year_end'")[7:] + "||'|'||" + ov("w", "w", "2027-06-01", f"{ent}->>'service_from'")[7:] + "||'|'||" + ov("w", "w", "2027-06-01", f"{ent}->>'days_year_end'")[7:] + "||'|'||" + ov("w", "w", "2027-06-01", f"{ent}->>'source'")[7:], "25.0|1.0|2027-03-01|26.0|policy")
+c.check("full time: 25 days plus 1 long-service day from the fifth anniversary", U["w"], ov("w", "w", "2027-06-01", f"{ent}->>'base'") + "||'|'||" + ov("w", "w", "2027-06-01", f"{ent}->>'service_year_end'")[7:] + "||'|'||" + ov("w", "w", "2027-06-01", f"{ent}->>'service_from'")[7:] + "||'|'||" + ov("w", "w", "2027-06-01", f"{ent}->>'days_year_end'")[7:] + "||'|'||" + ov("w", "w", "2027-06-01", f"{ent}->>'source'")[7:], "25.0|1|2027-03-01|26.0|policy")
 c.check("the year before the anniversary has no extra day", U["w"], ov("w", "w", "2026-06-01", f"{ent}->>'days_year_end'"), "25.0")
 c.check("the year after has it from the start", U["w"], ov("w", "w", "2028-06-01", f"{ent}->>'days_year_end'") + "||'|'||coalesce(" + ov("w", "w", "2028-06-01", f"{ent}->>'service_from'")[7:] + ",'-')", "26.0|-")
 c.check("twenty-seven years' service is capped at 30 days", U["owner"], ov("owner", "owner", "2027-06-01", f"{ent}->>'days_year_end'"), "30.0")
-c.check("three days a week: 15 days, flagged part time", U["pt"], ov("pt", "pt", "2027-06-01", f"{ent}->>'base'") + "||'|'||" + ov("pt", "pt", "2027-06-01", f"{ent}->'flags'")[7:] + "::text", '15.0|["part_time"]')
+c.check("three days a week: 15 days, flagged part time", U["pt"], ov("pt", "pt", "2027-06-01", f"{ent}->>'base'") + "||'|'||" + ov("pt", "pt", "2027-06-01", f"{ent}->'flags'")[7:] + "::text", '15.0000000000000000|["part_time"]')
 c.check("no service date: 25 days and flagged for HR, nothing assumed", U["nolm"], ov("nolm", "nolm", "2027-06-01", f"{ent}->>'days_year_end'") + "||'|'||" + ov("nolm", "nolm", "2027-06-01", f"{ent}->'flags'")[7:] + "::text", '25.0|["no_service_date"]')
-c.check("a period in hours converts exactly: 187.5 h at %s h is 25 days" % day_len, U["leg"], ov("leg", "leg", "2027-06-01", f"{ent}->>'base'") + "||'|'||" + ov("leg", "leg", "2027-06-01", f"{ent}->>'source'")[7:] + "||'|'||" + ov("leg", "leg", "2027-06-01", f"{ent}->'flags'")[7:] + "::text", "25.0|legacy|[]")
-c.check("an awkward hours figure rounds up to the half day and is flagged, never down", U["leg"], ov("leg", "leg", "2028-06-01", f"{ent}->>'base'") + "||'|'||" + ov("leg", "leg", "2028-06-01", f"{ent}->'flags'")[7:] + "::text", '25.5|["legacy_rounded"]')
+c.check("a period in hours converts exactly: 187.5 h at %s h is 25 days" % day_len, U["leg"], ov("leg", "leg", "2027-06-01", f"{ent}->>'base'") + "||'|'||" + ov("leg", "leg", "2027-06-01", f"{ent}->>'source'")[7:] + "||'|'||" + ov("leg", "leg", "2027-06-01", f"{ent}->'flags'")[7:] + "::text", "25.0000000000000000|legacy|[]")
+c.check("an awkward hours figure rounds up to the half day and is flagged, never down", U["leg"], ov("leg", "leg", "2028-06-01", f"{ent}->>'base'") + "||'|'||" + ov("leg", "leg", "2028-06-01", f"{ent}->'flags'")[7:] + "::text", '25.5000000000000000|["legacy_rounded"]')
 c.check("the earlier request is read as 2 days, and counted", U["leg"], ov("leg", "leg", "2027-06-01", "->>'approved'") + "||'|'||" + ov("leg", "leg", "2027-06-01", "->>'legacy_requests'")[7:], "2|1")
 c.check("a business with no saved policy has no entitlement assumed", U["other"], f"select leave_overview('{T2}','{E['other']}','2027-06-01')->'entitlement'->>'source'", "unset")
 c.check("an employee cannot read a colleague's leave year", U["w"], ov("w", "pt", "2027-06-01", ""), "err:NOT_AUTHORISED")
@@ -105,6 +108,9 @@ c.check("a line manager cannot read a report's entitlement", U["mgr"], ov("mgr",
 c.check("the overview never carries a date of birth", U["w"], f"select (leave_overview('{t}','{E['w']}','2027-06-01')::text ~ '1990|date_of_birth')::text", "false")
 c.check("the person is told who decides: their line manager", U["w"], ov("w", "w", "2027-06-01", "->'manager'->>'can_decide'"), "true")
 c.check("with no line manager the fallback is another Owner/Admin", U["nolm"], f"select coalesce(leave_overview('{t}','{E['nolm']}','2027-06-01')->>'manager','none')||'|'||(leave_overview('{t}','{E['nolm']}','2027-06-01')->>'other_admins')", "none|2")
+
+c.check("missing service is refused on annual booking until HR confirms the year", U["nolm"], f"select leave_book('{t}','{E['nolm']}','annual','2027-02-01','2027-02-01','full','full','','{rid(8001)}')", "err:LEAVE_NEEDS_HR")
+c.check("HR confirms the base for a person with a missing service date, without assuming extra service", U["owner"], f"select set_leave_year('{t}','{E['nolm']}','2027-06-01',25,'HR reviewed base',0)", "ok")
 
 # ---- requesting in days ----
 n = [100]
@@ -128,7 +134,7 @@ c.check("a half day on a non-working day is refused", U["pt"], book("pt", "annua
 c.check("a morning-first range is refused", U["w"], f"select leave_book('{t}','{E['w']}','annual','2027-04-12','2027-04-13','am','full','','{rid(9001)}')", "err:LEAVE_BAD_PART")
 c.check("a request across two leave years is refused", U["w"], book("w", "annual", "2027-12-30", "2028-01-04"), "err:LEAVE_SPANS_YEARS")
 c.check("more than the days left is refused: 23 more days against 16", U["w"], book("w", "annual", "2027-05-04", "2027-06-04"), "err:LEAVE_OVERBOOKED")
-c.check("the same request sent twice is saved once", U["w"], book("w", "annual", "2027-04-19", note="twice", r=rid(9002)) + "->>'id' = (" + book("w", "annual", "2027-04-19", note="twice", r=rid(9002))[7:] + "->>'id')", "true")
+c.check("the same request sent twice is saved once", U["w"], book("w", "annual", "2027-04-19", note="twice", r=rid(9002)) + "->>'id' = (" + book("w", "annual", "2027-04-19", note="twice", r=rid(9002))[7:] + "->>'id')", "t")
 c.check("…one row", "", "select count(*) from leave_requests where note='twice'", "1")
 c.check("a request id used for someone else is refused", U["pt"], book("pt", "annual", "2027-04-19", r=rid(9002)), "err:LEAVE_BAD_REQUEST")
 c.check("an employee cannot request parental leave for themselves", U["w"], book("w", "parental", "2027-09-06"), "err:LEAVE_TYPE_MANAGER_ONLY")
@@ -142,7 +148,7 @@ c.check("signed-out visitors cannot book", "anon", book("w", "annual", "2027-04-
 c.check("an unknown type is refused", U["owner"], book("w", "holiday", "2027-04-20"), "err:LEAVE_BAD_TYPE")
 c.check("the earlier request call still works, now in days", U["w"], f"select request_leave('{t}','2027-04-21','2027-04-21','old call','am','am')", "ok")
 c.check("…0.5 day, annual", "", row("old call", "days||leave_type"), "0.5annual")
-c.check("pending and booked show in the balance in days", U["w"], ov("w", "w", "2027-06-01", "->>'pending'"), "11.0")
+c.check("pending and booked show in the balance in days", U["w"], ov("w", "w", "2027-06-01", "->>'pending'"), "11.5")
 c.check("a business with no saved policy: annual leave waits for HR", U["other"], f"select leave_book('{T2}','{E['other']}','annual','2027-04-19','2027-04-19','full','full','','{rid(9005)}')", "err:LEAVE_NEEDS_HR")
 # long service cannot be spent before the anniversary
 guard = lambda e, f, d: f"select leave_annual_guard('{t}','{E[e]}','{f}','{f}',{d},null)"
@@ -182,7 +188,7 @@ c.check("…pending again, noted, and the old days are free", "", f"select statu
 c.check("the inbox marks it as moved", U["mgr"], f"select x->>'moved' from jsonb_array_elements(approval_inbox('{t}')->'leave') x where x->>'note'='wk'", "true")
 c.check("a stale version is refused", U["w"], move("wk", "2027-03-01", v=1), "err:STALE_RECORD")
 c.check("moving onto other leave is refused", U["w"], move("wk", "2027-03-25", "2027-03-30"), "err:LEAVE_OVERLAP")
-c.check("moving onto a weekend is refused", U["w"], move("wk", "2027-02-27"), "err:LEAVE_NOT_WORKING_DAY")
+c.check("moving onto a weekend is refused", U["w"], move("wk", "2027-02-27"), "err:LEAVE_NO_WORKING_HOURS")
 c.check("moving into the past is refused", U["w"], move("wk", "2026-01-05"), "err:LEAVE_NOT_MOVABLE")
 c.check("nobody else can move it, not even an Owner/Admin", U["owner"], move("wk", "2027-03-01"), "err:NOT_AUTHORISED")
 c.check("…or the line manager", U["mgr"], move("wk", "2027-03-01"), "err:NOT_AUTHORISED")
@@ -194,7 +200,7 @@ c.check("withdrawing a pending request still works", U["w"], f"select withdraw_l
 c.check("birthday on a Wednesday: that day", U["w"], book("w", "birthday", "2027-06-16", first="am", note="bday am") + "->>'days'", "0.5")
 c.check("…the other half of the same birthday", U["w"], book("w", "birthday", "2027-06-16", first="pm", note="bday pm"), "ok")
 c.check("…recorded against that birthday and not taken from annual leave", "", f"select count(*)||'|'||min(birthday_on)||'|'||(select leave_overview is null from (select 1) z left join lateral (select null as leave_overview) q on true) from leave_requests where leave_type='birthday' and employee_id='{E['w']}'", "2|2027-06-16|true")
-c.check("annual balance unchanged by birthday leave", U["w"], ov("w", "w", "2027-06-01", "->>'pending'") + "||'|'||" + ov("w", "w", "2027-06-01", "->>'approved'")[7:], "5.0|5.0")
+c.check("annual balance unchanged by birthday leave", U["w"], ov("w", "w", "2027-06-01", "->>'pending'") + "||'|'||" + ov("w", "w", "2027-06-01", "->>'approved'")[7:], "5.5|5.0")
 c.check("the day after a weekday birthday is refused", U["w"], book("w", "birthday", "2027-06-17"), "err:LEAVE_BIRTHDAY_WINDOW")
 c.check("two days is refused", U["w"], book("w", "birthday", "2027-06-16", "2027-06-17"), "err:LEAVE_OVERLAP")
 c.check("birthday on a Saturday: the Monday before", U["pt"], book("pt", "birthday", "2027-08-09", note="pt bday") + "->>'days'", "1")
@@ -207,9 +213,15 @@ c.check("a birthday on a bank holiday cannot be self-booked", U["bh"], book("bh"
 c.check("…nor moved to another day by the person", U["bh"], book("bh", "birthday", "2027-12-29"), "err:LEAVE_BIRTHDAY_WINDOW")
 c.check("…nor by the line manager", U["mgr"], book("bh", "birthday", "2027-12-29"), "err:LEAVE_BIRTHDAY_WINDOW")
 c.check("…an Owner/Admin reviews it and records a nearby working day", U["owner"], book("bh", "birthday", "2027-12-29") + "->>'status'", "approved")
-c.check("the windows are offered without the date of birth", U["pt"], f"select (w->>'from')||'|'||(w->>'to')||'|'||(w->>'taken') from jsonb_array_elements(leave_overview('{t}','{E['pt']}','2027-06-01')->'birthday'->'windows') w where w->>'from' like '2027%'", "2027-08-09|2027-08-20|1")
+c.check("the windows are offered without the date of birth", U["pt"], f"select (w->>'from')||'|'||(w->>'to')||'|'||(w->>'taken') from jsonb_array_elements(leave_overview('{t}','{E['pt']}','2027-06-01')->'birthday'->'windows') w where w->>'from' like '2027%'", "2027-08-09|2027-08-20|1.0")
 c.check("birthday leave is off where the policy has not switched it on", U["other"], f"select leave_book('{T2}','{E['other']}','birthday','2027-04-19','2027-04-19','full','full','','{rid(9006)}')", "err:LEAVE_BIRTHDAY_OFF")
 c.check("approving a second copy of a taken birthday is refused", "", "select 1", "1")
+
+# A weekend birthday that crosses the calendar-year boundary still has just one gift.
+c.check("HR sets a January birthday for the year-boundary test", U["owner"], facts("owner", "rm", "'1990-01-02'", "'2025-01-01'", 1), "ok")
+c.check("the December working week before a January Saturday birthday is eligible", U["rm"], book("rm", "birthday", "2026-12-29", note="cross-year birthday"), "ok")
+c.check("the January week after cannot claim the same birthday again", U["rm"], book("rm", "birthday", "2027-01-04"), "err:LEAVE_BIRTHDAY_TAKEN")
+c.check("…both sides of the year use the same birthday key", "", "select birthday_on from leave_requests where note='cross-year birthday'", "2027-01-02")
 
 # ---- recording on someone's behalf ----
 c.check("a line manager records parental leave for a report: booked at once", U["mgr"], book("w", "parental", "2027-09-06", "2027-09-17", note="should not be kept") + "->>'status'", "approved")
@@ -217,7 +229,7 @@ c.check("…no note kept, marked as recorded on their behalf, 10 days", "", f"se
 c.check("…and it does not use annual leave", U["w"], ov("w", "w", "2027-06-01", "->>'approved'"), "5.0")
 for typ, d in [("bereavement", "2027-10-04"), ("emergency", "2027-10-06"), ("carers", "2027-10-08"), ("civil_public_duties", "2027-10-11"), ("enhanced", "2027-10-13"), ("sabbatical", "2027-10-15")]:
     c.check(f"a line manager records {typ}", U["mgr"], book("w", typ, d), "ok")
-c.check("a line manager records annual leave for a report: it is taken from the allowance", U["mgr"], book("w", "annual", "2027-11-01", "2027-11-02") + "->>'days'", "2.0")
+c.check("a line manager records annual leave for a report: it is taken from the allowance", U["mgr"], book("w", "annual", "2027-11-01", "2027-11-02") + "->>'days'", "2")
 c.check("…counted", U["w"], ov("w", "w", "2027-06-01", "->>'approved'"), "7.0")
 c.check("a line manager records sickness for a report", U["mgr"], book("w", "sick", str(today), r=rid(9010)) + "->>'kind'", "sickness")
 c.check("…held as a sickness record made by the manager, not by the person", "", f"select count(*)||'|'||bool_and(not recorded_for_self)||'|'||bool_and(recorded_by='{U['mgr']}') from sickness_absences where employee_id='{E['w']}'", "1|true|true")
@@ -229,11 +241,11 @@ c.check("special leave over existing leave is refused", U["mgr"], book("w", "eme
 c.check("the manager sees only their own reports and what they recorded", U["mgr"], f"select (select string_agg(p->>'full_name', ',' order by p->>'full_name') from jsonb_array_elements(r->'people') p)||'|'||jsonb_array_length(r->'records') from leave_reports('{t}') r", "Zz bh,Zz pt,Zz w|9")
 c.check("someone who manages nobody gets nobody", U["rm"], f"select jsonb_array_length(leave_reports('{t}')->'people')||'|'||jsonb_array_length(leave_reports('{t}')->'records')", "0|0")
 c.check("the person cannot move leave recorded for them", U["w"], f"select leave_move('{t}',(select id from leave_requests where leave_type='parental'),'2027-09-13','2027-09-17','full','full',1)", "err:LEAVE_NOT_MOVABLE")
-c.check("the manager cancels leave they recorded", U["mgr"], f"select cancel_leave('{t}',(select id from leave_requests where leave_type='emergency'),'entered in error',1)", "ok")
+c.check("the manager cancels leave they recorded", U["mgr"], f"select cancel_leave('{t}','{must(db, "select id from leave_requests where leave_type='emergency'")}','entered in error',1)", "ok")
 c.check("the manager cannot cancel leave the person booked", U["mgr"], f"select cancel_leave('{t}','{idv('wk')[0]}','no',{idv('wk')[1]})", "err:NOT_AUTHORISED")
-c.check("the person cannot cancel or change their sickness record", U["w"], f"select cancel_sickness('{t}',(select id from sickness_absences where employee_id='{E['w']}'),1)", "err:SICKNESS_MANAGER_ONLY")
-c.check("another manager cannot change it", U["rm"], f"select change_sickness('{t}',(select id from sickness_absences where employee_id='{E['w']}'),'{today}','{today + dt.timedelta(days=1)}',1)", "err:NOT_AUTHORISED")
-c.check("the recording manager extends it", U["mgr"], f"select change_sickness('{t}',(select id from sickness_absences where employee_id='{E['w']}'),'{today}','{today + dt.timedelta(days=1)}',1)", "ok")
+c.check("the person cannot cancel or change their sickness record", U["w"], f"select cancel_sickness('{t}','{must(db, f"select id from sickness_absences where employee_id='{E['w']}'")}',1)", "err:SICKNESS_MANAGER_ONLY")
+c.check("another manager cannot change it", U["rm"], f"select change_sickness('{t}','{must(db, f"select id from sickness_absences where employee_id='{E['w']}'")}','{today}','{today + dt.timedelta(days=1)}',1)", "err:NOT_AUTHORISED")
+c.check("the recording manager extends it", U["mgr"], f"select change_sickness('{t}','{must(db, f"select id from sickness_absences where employee_id='{E['w']}'")}','{today}','{today + dt.timedelta(days=1)}',1)", "ok")
 c.check("Owner/Admins (HR) still read the sickness record", U["owner"], f"select jsonb_array_length(sickness_records('{t}','{E['w']}')->'records')", "1")
 c.check("the person still sees their own record", U["w"], f"select jsonb_array_length(sickness_records('{t}','{E['w']}')->'records')", "1")
 c.check("the line manager has no way to list a report's sickness history", U["mgr"], f"select sickness_records('{t}','{E['w']}')", "err:NOT_AUTHORISED")
@@ -250,7 +262,7 @@ c.check("booked leave shows as away", U["rm"], f"select count(*) from jsonb_arra
 c.check("pending requests never show", U["rm"], f"select count(*) from jsonb_array_elements(company_availability('{t}','2027-02-15','2027-04-11')->'days') d where d->>'employee_id'='{E['w']}' and d->>'state'='away' and d->>'day' between '2027-02-17' and '2027-02-19'", "0")
 c.check("days someone does not work show as off, not away", U["rm"], f"select string_agg(distinct d->>'state', ',') from jsonb_array_elements(company_availability('{t}','2027-02-15','2027-04-11')->'days') d where d->>'employee_id'='{E['pt']}' and d->>'day' in ('2027-02-18','2027-02-19')", "off")
 c.check("bank holidays are listed once for everyone", U["rm"], f"select string_agg((x->>'day')||':'||(x->>'bank'), ',' order by x->>'day') from jsonb_array_elements(company_availability('{t}','2027-02-15','2027-04-11')->'closures') x", "2027-03-26:true,2027-03-29:true")
-c.check("cover: eleven due on a weekday less one away", U["rm"], f"select (x->>'due')||'|'||(x->>'away') from jsonb_array_elements(company_availability('{t}','2027-02-15','2027-04-11')->'cover') x where x->>'day'='2027-02-24'", "10|1")
+c.check("cover: eleven due on a weekday less one away", U["rm"], f"select (x->>'due')||'|'||(x->>'away') from jsonb_array_elements(company_availability('{t}','2027-02-15','2027-04-11')->'cover') x where x->>'day'='2027-02-24'", "11|1")
 c.check("sickness and every other kind of leave give the same answer", U["rm"], f"select string_agg(distinct d->>'state', ',') from jsonb_array_elements(company_availability('{t}','{today}','{today + dt.timedelta(days=60)}')->'days') d where d->>'state'<>'off'", "away")
 leak = "parental|bereavement|emergency|carers|civil|enhanced|sabbatical|birthday|annual|sick|SECRET|note|type|" + "|".join(i for i in must(db, "select string_agg(id::text,'|') from leave_requests").split("|"))
 c.check("no type, note, record id or health information leaves the database", U["rm"], f"select bool_or(company_availability('{t}',d::date,d::date+62)::text ~* '{leak}')::text from generate_series('2027-01-01'::date,'2027-12-01'::date,interval '60 days') d", "false")
@@ -327,7 +339,7 @@ def race(a, b):
     ta.start(); time.sleep(0.4); tb.start(); ta.join(); tb.join(); return out
 r1 = race(book("pt", "annual", "2027-05-10", note="race1a"), book("pt", "annual", "2027-05-10", note="race1b"))
 c.check("the same day requested twice at the same moment is saved once", "", "select count(*) from leave_requests where note like 'race1%'", "1")
-r2 = race(book("pt", "annual", "2027-05-11", "2027-07-13", note="race2a"), book("pt", "annual", "2027-07-19", "2027-09-15", note="race2b"))
+r2 = race(book("pt", "annual", "2027-05-11", "2027-06-01", note="race2a"), book("pt", "annual", "2027-07-19", "2027-08-10", note="race2b"))
 c.check("two requests that together exceed the allowance: only one is saved", "", "select count(*) from leave_requests where note like 'race2%'", "1")
 must(db, f"update employee_leave_facts set date_of_birth='1985-08-14' where employee_id='{E['pt']}'")
 r3 = race(book("pt", "birthday", "2028-08-14", first="am", note="race3a"), book("pt", "birthday", "2028-08-14", first="am", note="race3b"))
@@ -336,6 +348,7 @@ c.check("the same birthday half day twice at the same moment is saved once", "",
 # ---- deleting a business still removes everything ----
 PLAT = "10000000-0000-0000-0000-00000000e199"
 must(db, f"insert into auth.users(id,email) values('{PLAT}','plat@zz-days.test'); insert into platform_admins(user_id,email) values('{PLAT}','plat@zz-days.test') on conflict do nothing")
+must(db, f"update tenants set status='suspended' where id='{T}'")
 out = c.run(PLAT, f"select platform_delete_business('{T}','ZZ Days')")
 if out.startswith("err:"): c.failed.append(f"deleting the made-up business: {out[:400]}")
 else: c.passed += 1

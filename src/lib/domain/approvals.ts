@@ -32,7 +32,7 @@ export interface InboxTimesheet {
 }
 export interface InboxLeave {
   id: string; version: number; employee_id: string; person: string;
-  starts_on: DateOnly; ends_on: DateOnly; hours: number; days: { date: DateOnly; hours: number; part?: "full" | "am" | "pm" }[]; note: string; requested_at: string | null;
+  starts_on: DateOnly; ends_on: DateOnly; hours: number; chargeDays?: number; leaveType?: string; moved?: boolean; days: { date: DateOnly; hours: number; part?: "full" | "am" | "pm" }[]; note: string; requested_at: string | null;
 }
 export interface ApprovalInbox { admin: boolean; timeOn: boolean; timesheets: InboxTimesheet[]; leave: InboxLeave[] }
 
@@ -58,6 +58,7 @@ export function parseInbox(json: unknown): ApprovalInbox {
       id: str(r["id"]), version: count(r["version"]), employee_id: str(r["employee_id"]), person: str(r["person"]) || "Unknown person",
       starts_on: str(r["starts_on"]), ends_on: str(r["ends_on"]), hours: round2(num(r["hours"])),
       days: list(r["day_hours"]).map((d) => ({ date: str(d["date"]), hours: round2(num(d["hours"])), part: (d["part"] === "am" || d["part"] === "pm" ? d["part"] : "full") as "full" | "am" | "pm" })).filter((d) => d.date && d.hours > 0),
+      ...(r["days"] !== undefined ? { chargeDays: num(r["days"]), leaveType: str(r["leave_type"]), moved: r["moved"] === true } : {}),
       note: str(r["note"]).trim(), requested_at: str(r["requested_at"]) || null,
     })),
   };
