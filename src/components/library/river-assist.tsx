@@ -39,7 +39,7 @@ export function RiverAssist({ tenantId, docId, index, heading, body, textMayBeSe
       {textMayBeSent ? (
         <div className="flex items-start gap-2"><Checkbox id={`${id}-include`} checked={include && !tooLong} disabled={tooLong || !body.trim()} onCheckedChange={(v) => setInclude(v === true)} />
           <Label htmlFor={`${id}-include`} className="font-normal leading-snug">Include this section's current text{tooLong ? " (too long to include)" : ""}<span className="block text-xs text-muted-foreground">Off by default. Without it, River is given only the document type, this heading and your request.</span></Label></div>
-      ) : <p className="text-xs text-foreground"><strong>This document is Confidential or Restricted,</strong> so none of its text is sent. River is given only the document type, this heading and your request.</p>}
+      ) : <p className="text-xs text-foreground"><strong>This document is Confidential or Restricted,</strong> so none of its text is sent, not even this heading. River is given only the document type and your request.</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" className="h-11" disabled={busy || want.trim().length < 3 || !heading.trim()} onClick={() => void run()}>{busy ? "River Is Writing…" : "Suggest Wording"}</Button>
         <Button type="button" variant="ghost" className="h-11" disabled={busy} onClick={() => { setOpen(false); setResult(null); }}>Close</Button>

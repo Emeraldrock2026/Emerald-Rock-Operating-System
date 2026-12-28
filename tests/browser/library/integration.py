@@ -232,7 +232,7 @@ async def assist(browser):
         await page.goto(f"{B}/t/{T}/library?doc={d2['id']}",wait_until='domcontentloaded')
         await page.get_by_role('button',name='Assist With River',exact=True).click()
         box=page.get_by_role('group',name='Assist With River For Section 1',exact=True)
-        await expect(box).to_contain_text('This document is Confidential or Restricted, so none of its text is sent.')
+        await expect(box).to_contain_text('This document is Confidential or Restricted, so none of its text is sent, not even this heading.')
         await expect(box.get_by_role('checkbox')).to_have_count(0)
         await box.get_by_label('What Should This Section Cover?',exact=True).fill('Pricing approach'); await box.get_by_role('button',name='Suggest Wording',exact=True).click()
         await expect(box.get_by_role('group',name="River's Suggested Wording",exact=True)).to_be_visible()

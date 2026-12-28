@@ -277,7 +277,8 @@ export async function assistDraft(reads: RiverReads, provider: RiverProvider | n
   const controls = await reads.callControls(input.tenantId);
   if (!riverCallReady(controls)) return { ok: false, reason: "controls_unverified", message: "River cannot call AI until its approved usage controls and a genuine provider credit ceiling are verified. Nothing was sent." };
   const sectionText = draft.externalOk && input.sectionText !== null && input.sectionText.trim() ? input.sectionText : null;
-  const prompt = buildAssistPrompt({ documentType: draft.type, heading, instruction, sectionText });
+  // A Confidential or Restricted draft gives the provider nothing the author wrote in the document, its headings included.
+  const prompt = buildAssistPrompt({ documentType: draft.type, heading: draft.externalOk ? heading : "Not provided", instruction, sectionText });
   if (prompt.input.reduce((n, m) => n + m.content.length, prompt.instructions.length) > controls!.inputCharLimit!) return { ok: false, reason: "invalid_input", message: "That request is larger than the configured input limit. Shorten it, or leave the section text out." };
   const live = await reads.riverAccess(input.tenantId);
   if (!live.allowed || live.emergencyOff || !live.scopes.includes("library") || !(await reads.libraryDraft(input.tenantId, input.docId).catch(() => null))) return refuse;

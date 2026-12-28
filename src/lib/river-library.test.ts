@@ -153,6 +153,13 @@ describe("Assist With River in the document editor", () => {
     expect(await assistDraft(w.reads, m.provider, ask)).toMatchObject({ ok: true, sectionSent: false });
     expect(sentText(m)).not.toContain("ZZ-UNPUBLISHED");
     expect(sentText(m)).toContain("Not provided");
+    // Headings are draft wording too: a Confidential heading stays in the OS, an Internal one is still sent.
+    const w2 = world({ draft: { type: "Policies", externalOk: false } }), m2 = mock();
+    await assistDraft(w2.reads, m2.provider, { ...ask, heading: "ZZ-SECRET heading" });
+    expect(sentText(m2)).not.toContain("ZZ-SECRET heading");
+    const w3 = world(), m3 = mock();
+    await assistDraft(w3.reads, m3.provider, { ...ask, heading: "ZZ open heading" });
+    expect(sentText(m3)).toContain("ZZ open heading");
   });
   it("withholds the suggestion if access or the draft goes while River is writing, and rejects malformed requests before any call", async () => {
     const w = world(), m = mock(() => { w.state.draft = null; });

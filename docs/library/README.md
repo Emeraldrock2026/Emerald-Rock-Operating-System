@@ -72,8 +72,9 @@ References to standards are cross-references; nothing claims certification.
   and answers. Conversations are still tab memory only.
 - **Assist With River** (`assistRiverDraft`, `river_library_draft`): for the author, owner or an Owner/Admin of an open draft with
   the scope on. It returns suggested wording beside the section; it has no code path to save, submit, approve or publish. The
-  section's current text is sent only if the author ticks the box AND the document is Public or Internal; otherwise only the
-  document type, section heading and the author's request are sent.
+  section's current text is sent only if the author ticks the box AND the document is Public or Internal; otherwise no document text is sent: a Public or
+  Internal draft sends the document type, section heading and the author's request, and a Confidential or Restricted draft sends
+  only the document type and the request (not even the heading).
 
 ### Backup and restore
 - Verified privately (`tests/db/local/library_guidance.py`): a logical dump of the test database restored into a new one keeps every
