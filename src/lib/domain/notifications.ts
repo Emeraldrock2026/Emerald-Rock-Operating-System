@@ -13,12 +13,13 @@ export const TRAINING_WARNING_DAYS = 30;
 export interface ActionRow { id: string; description: string; owner: string; due_on: DateOnly | null; done: boolean }
 export interface TrainingRow { id: string; title: string; status: string; expires_on: DateOnly | null }
 
-export type NotificationKind = "timesheet_returned" | "timesheet_draft" | "action" | "training" | "approve_leave" | "approve_time" | "flag";
+export type NotificationKind = "timesheet_returned" | "timesheet_draft" | "action" | "training" | "approve_leave" | "approve_time" | "flag" | "library_approval" | "library_ack" | "library_review";
 export type Urgency = "overdue" | "soon" | "open";
 export type NotificationLink =
   | { to: "time"; week: DateOnly }
   | { to: "space"; section: "check-ins" | "training" }
-  | { to: "approvals" };
+  | { to: "approvals" }
+  | { to: "library" };
 
 export interface Notification {
   /** Unique per underlying record, so the same thing is never listed twice. */
@@ -102,6 +103,8 @@ export interface NotificationInput {
   summary?: ApprovalSummary | null | undefined;
   /** Open flags raised to this person by the people they currently line manage. */
   flagsOpen?: number | undefined;
+  /** Library items waiting on this person, as counted by the database. */
+  library?: { approvals: number; acknowledgements: number; reviews: number } | null | undefined;
 }
 
 /** One alert for flags raised to this person as a line manager; the flags themselves are listed on Notifications. */
@@ -109,9 +112,20 @@ export function flagNotifications(open: number | undefined): Notification[] {
   return open && open > 0 ? [{ key: "flags", kind: "flag", title: `${open} ${open === 1 ? "issue" : "issues"} flagged to you by your team`, detail: "Open Notifications to read and resolve", urgency: "open", date: null, link: { to: "approvals" } }] : [];
 }
 
+/** One alert per kind for Library documents waiting on this person; the Library's Approvals tab lists them. */
+export function libraryNotifications(l: NotificationInput["library"]): Notification[] {
+  if (!l) return [];
+  const one = (kind: "library_approval" | "library_ack" | "library_review", n: number, single: string, plural: string, urgency: Urgency): Notification[] => n > 0 ? [{
+    key: kind, kind, title: `${n} ${n === 1 ? single : plural}`, detail: "Open the Library to deal with it", urgency, date: null, link: { to: "library" },
+  }] : [];
+  return [...one("library_approval", l.approvals, "Library document is waiting for your decision", "Library documents are waiting for your decision", "open"),
+    ...one("library_ack", l.acknowledgements, "Library document to read and acknowledge", "Library documents to read and acknowledge", "open"),
+    ...one("library_review", l.reviews, "Library document is due for review", "Library documents are due for review", "soon")];
+}
+
 /** Everything for one person, most pressing group first, with no record listed twice. */
 export function buildNotifications(i: NotificationInput): Notification[] {
-  const all = [...timesheetNotifications(i.sheets ?? []), ...approvalNotifications(i.summary), ...flagNotifications(i.flagsOpen), ...actionNotifications(i.actions ?? [], i.today), ...trainingNotifications(i.training ?? [], i.today)];
+  const all = [...timesheetNotifications(i.sheets ?? []), ...approvalNotifications(i.summary), ...flagNotifications(i.flagsOpen), ...libraryNotifications(i.library), ...actionNotifications(i.actions ?? [], i.today), ...trainingNotifications(i.training ?? [], i.today)];
   const seen = new Set<string>();
   return all.filter((n) => (seen.has(n.key) ? false : (seen.add(n.key), true)));
 }
@@ -164,7 +178,7 @@ export function managerSentence(m: MyManager | null, timeOn: boolean): string {
   return what.length ? `Your line manager is ${m.name}. They can decide your ${what.join(" and ")}; an Owner/Admin can too.` : `Your line manager is ${m.name}. An Owner/Admin decides your leave and time.`;
 }
 
-const DECISIONS: readonly NotificationKind[] = ["approve_leave", "approve_time", "flag"];
+const DECISIONS: readonly NotificationKind[] = ["approve_leave", "approve_time", "flag", "library_approval"];
 const URGENCY_ORDER: Record<Urgency, number> = { overdue: 0, soon: 1, open: 2 };
 /**
  * The Action Centre order: things waiting on this person's decision first, then their own items by urgency.

@@ -414,5 +414,12 @@ begin
     if not has_function_privilege('authenticated','public.leave_check(uuid,uuid,text,date,date,text,text,uuid,boolean)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Leave helper callable');end if;
     if not has_function_privilege('anon','public.company_availability(uuid,date,date)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Leave anonymous company calendar');end if;
   end if;
+  -- Library: function-only tables, nothing for signed-out visitors, internal helpers not callable.
+  if to_regclass('public.library_documents') is not null then
+    if not has_table_privilege('authenticated','public.library_documents','SELECT') and not has_table_privilege('authenticated','public.library_revisions','SELECT') and not has_table_privilege('authenticated','public.library_events','SELECT') then passes:=passes+1;else fails:=array_append(fails,'Library direct reads');end if;
+    if not has_table_privilege('authenticated','public.library_revisions','UPDATE') and not has_table_privilege('authenticated','public.library_events','DELETE') then passes:=passes+1;else fails:=array_append(fails,'Library direct writes');end if;
+    if not has_function_privilege('anon','public.library_overview(uuid)','EXECUTE') and not has_function_privilege('anon','public.library_document(uuid,uuid)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Library anonymous reads');end if;
+    if not has_function_privilege('authenticated','public.library_can_read(uuid)','EXECUTE') and not has_function_privilege('authenticated','public.library_log(uuid,uuid,uuid,text,jsonb)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Library helper callable');end if;
+  end if;
   raise exception 'RESULT passes=% fails=%', passes, fails;
 end $$;

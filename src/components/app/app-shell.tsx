@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type * as React from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarRange, ChartGantt, Check, Clock, FolderKanban, Home, Layers, LogOut, Menu, Monitor, Moon, PoundSterling, Search, Settings, ShieldCheck, Sun, Target, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CalendarRange, ChartGantt, Check, Clock, FolderKanban, Home, Layers, LibraryBig, LogOut, Menu, Monitor, Moon, PoundSterling, Search, Settings, ShieldCheck, Sun, Target, UserRound, Users, type LucideIcon } from "lucide-react";
 import markAsset from "@/assets/emerald-rock-mark.png.asset.json";
 import { availableExports } from "@/lib/domain/exports";
 import { registerReturn } from "@/lib/register-return";
@@ -50,7 +50,7 @@ import { riverSession } from "@/lib/river-session";
 import { integritySession } from "@/lib/integrity-session";
 import { canUseProgrammeIntegrity } from "@/lib/domain/programme-integrity/access";
 
-const ICONS: Record<NavKey, LucideIcon> = { home: Home, opportunities: Target, projects: FolderKanban, resources: CalendarRange, plan: ChartGantt, integrity: ShieldCheck, time: Clock, business: Layers, people: Users, space: UserRound, settings: Settings };
+const ICONS: Record<NavKey, LucideIcon> = { home: Home, opportunities: Target, projects: FolderKanban, resources: CalendarRange, plan: ChartGantt, integrity: ShieldCheck, time: Clock, business: Layers, people: Users, library: LibraryBig, space: UserRound, settings: Settings };
 const AREA_LABEL: Partial<Record<Area, string>> = { opportunities: "Opportunities", projects: "Projects", resources: "Resources", time: "Time", people: "People", business: "Business", settings: "Settings" };
 const TAB_AREAS = ["opportunities", "projects", "resources", "time", "people", "business", "settings"] as const;
 /** The slim desktop rail: icons only, each named for screen readers and on hover or focus. */

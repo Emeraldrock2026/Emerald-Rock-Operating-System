@@ -39,7 +39,7 @@ async def owner(browser):
     try:
         await page.goto(f'{B}/t/{T}',wait_until='domcontentloaded')
         names,foot=await labels(page)
-        assert names==['Home','Opportunities','Projects','Resources','Plan','PlanSure','Time','Finance','People','My Space'],names
+        assert names==['Home','Opportunities','Projects','Resources','Plan','PlanSure','Time','Finance','People','Library','My Space'],names
         assert foot==['Settings'],foot
         passed('owner menu is in lifecycle order with Settings at the foot and no River item')
         if not PHONE:
@@ -120,7 +120,7 @@ async def others(browser):
     try:
         await page.goto(f'{B}/t/{T}',wait_until='domcontentloaded')
         names,foot=await labels(page)
-        assert names==['Home','My Projects','Resources','Plan','PlanSure','Time','Business','People','My Space'],names
+        assert names==['Home','My Projects','Resources','Plan','PlanSure','Time','Business','People','Library','My Space'],names
         passed('manager sees managed areas only: no Opportunities and no Finance')
     except Exception:
         await fail(page,errs); raise
@@ -130,7 +130,7 @@ async def others(browser):
     try:
         await page.goto(f'{B}/t/{T}/projects',wait_until='domcontentloaded')
         names,foot=await labels(page)
-        assert names==['Home','My Projects','My Work','Plan','PlanSure','Time','My Space'] and foot==['Settings'],(names,foot)
+        assert names==['Home','My Projects','My Work','Plan','PlanSure','Time','Library','My Space'] and foot==['Settings'],(names,foot)
         await expect(page.get_by_role('button',name='Open River',exact=True)).to_have_count(0)
         await page.get_by_role('button',name='Guidance For Projects',exact=True).click()
         card=page.get_by_role('group',name='Crib Card: Projects',exact=True)

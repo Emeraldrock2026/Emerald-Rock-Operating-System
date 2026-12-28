@@ -8,7 +8,8 @@ from pg import Checks, ROOT, fresh, must
 
 applied = sorted((ROOT / "drizzle/migrations").glob("*library_documents*.sql"))
 FEATURE = str(applied[0].relative_to(ROOT)) if applied else "docs/library/proposed/library_documents.sql"
-MIG = [str(f.relative_to(ROOT)) for f in sorted((ROOT / "drizzle/migrations").glob("*.sql")) if int(f.name[:4]) > 115 and "library_documents" not in f.name]
+MIG = [str(f.relative_to(ROOT)) for f in sorted((ROOT / "drizzle/migrations").glob("*.sql")) if int(f.name[:4]) > 115 and "_library_" not in f.name]
+LATER = [str(f.relative_to(ROOT)) for f in sorted((ROOT / "drizzle/migrations").glob("*_library_*.sql")) if "library_documents" not in f.name]
 T, T2 = "00000000-0000-0000-0000-00000000b101", "00000000-0000-0000-0000-00000000b102"
 KEYS = ["owner", "admin2", "mgr", "rm2", "emp", "emp2", "susp", "other"]
 U = {k: f"10000000-0000-0000-0000-00000000b1{n:02d}" for n, k in enumerate(KEYS, 1)}
@@ -16,6 +17,7 @@ ROLE = {"owner": "owner_admin", "admin2": "owner_admin", "mgr": "resource_manage
 db = fresh("erc_library", *MIG)
 before = must(db, "select count(*)||':'||(select count(*) from pg_policy) from pg_proc where pronamespace='public'::regnamespace")
 must(db, file=str(ROOT / FEATURE), one=True)
+for f in LATER: must(db, file=str(ROOT / f), one=True)
 must(db, f"""
 insert into storage.buckets(id,name) values('library-files','library-files') on conflict do nothing;
 insert into auth.users(id,email) values {",".join(f"('{v}','{k}@zz-lib.test')" for k, v in U.items())};

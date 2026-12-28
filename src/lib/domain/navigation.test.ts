@@ -18,30 +18,30 @@ describe("Primary menu", () => {
     expect(labels(null)).toEqual(["Home"]);
   });
   it("gives a director every area in lifecycle order, with Settings last", () => {
-    expect(labels(ctx("owner_admin"))).toEqual(["Home", "Opportunities", "Projects", "Resources", "Plan", "Time", "Finance", "People", "My Space", "Settings"]);
-    expect(labels(ctx("owner_admin", [...ALL, "programmes"]))).toEqual(["Home", "Opportunities", "Projects", "Resources", "Plan", "PlanSure", "Time", "Finance", "People", "My Space", "Settings"]);
+    expect(labels(ctx("owner_admin"))).toEqual(["Home", "Opportunities", "Projects", "Resources", "Plan", "Time", "Finance", "People", "Library", "My Space", "Settings"]);
+    expect(labels(ctx("owner_admin", [...ALL, "programmes"]))).toEqual(["Home", "Opportunities", "Projects", "Resources", "Plan", "PlanSure", "Time", "Finance", "People", "Library", "My Space", "Settings"]);
     expect(mainNav(ctx("owner_admin")).find((i) => i.key === "business")?.to).toBe("/t/$tenantId/finance");
     // River is never a menu item: it floats beside the page for the people its own gate allows.
     expect(mainNav(ctx("owner_admin")).some((i) => i.label === "River")).toBe(false);
     expect(NAV_GROUPS.flat()).not.toContain("settings");
   });
   it("gives managers the same areas, with only their assigned projects; Business stays because My Business is already theirs", () => {
-    expect(labels(ctx("resource_manager"))).toEqual(["Home", "My Projects", "Resources", "Plan", "Time", "Business", "People", "My Space", "Settings"]);
+    expect(labels(ctx("resource_manager"))).toEqual(["Home", "My Projects", "Resources", "Plan", "Time", "Business", "People", "Library", "My Space", "Settings"]);
     // A title or commercial grant never adds the pipeline or Finance: only the database gates do.
-    expect(labels(ctx("resource_manager", ALL, true))).toEqual(["Home", "My Projects", "Resources", "Plan", "Time", "Business", "People", "My Space", "Settings"]);
+    expect(labels(ctx("resource_manager", ALL, true))).toEqual(["Home", "My Projects", "Resources", "Plan", "Time", "Business", "People", "Library", "My Space", "Settings"]);
     expect(mainNav(ctx("resource_manager")).find((i) => i.key === "business")?.to).toBe("/t/$tenantId/overview");
   });
   it("gives an employee only their own areas", () => {
-    expect(labels(ctx("employee"))).toEqual(["Home", "My Projects", "My Work", "Plan", "Time", "My Space", "Settings"]);
+    expect(labels(ctx("employee"))).toEqual(["Home", "My Projects", "My Work", "Plan", "Time", "Library", "My Space", "Settings"]);
     expect(canSeeBusiness(ctx("employee"))).toBe(false);
     expect(canSeeTeam(ctx("employee"))).toBe(false);
   });
   it("adds My Team for an employee only when the database says they manage someone", () => {
-    expect(labels(ctx("employee"), true)).toEqual(["Home", "My Projects", "My Work", "Plan", "Time", "My Team", "My Space", "Settings"]);
+    expect(labels(ctx("employee"), true)).toEqual(["Home", "My Projects", "My Work", "Plan", "Time", "My Team", "Library", "My Space", "Settings"]);
   });
   it("drops areas whose module is switched off", () => {
-    expect(labels(ctx("owner_admin", ["clients_projects"]))).toEqual(["Home", "Projects", "Plan", "Business", "People", "My Space", "Settings"]);
-    expect(labels(ctx("employee", ["timesheets"]))).toEqual(["Home", "Time", "My Space", "Settings"]);
+    expect(labels(ctx("owner_admin", ["clients_projects"]))).toEqual(["Home", "Projects", "Plan", "Business", "People", "Library", "My Space", "Settings"]);
+    expect(labels(ctx("employee", ["timesheets"]))).toEqual(["Home", "Time", "Library", "My Space", "Settings"]);
     expect(mainNav(ctx("employee", ["timesheets"])).find((i) => i.key === "time")?.to).toBe("/t/$tenantId/time");
     expect(canSeeTeam(ctx("resource_manager", ["clients_projects", "timesheets"]))).toBe(false);
   });
@@ -81,7 +81,7 @@ describe("Area tabs", () => {
     }
     expect(entry(null)).toBeUndefined();
     const o = ctx("owner_admin", withProgrammes);
-    expect(mainNav(o).map((i) => i.key)).toEqual(["home", "opportunities", "projects", "resources", "plan", "integrity", "time", "business", "people", "space", "settings"]);
+    expect(mainNav(o).map((i) => i.key)).toEqual(["home", "opportunities", "projects", "resources", "plan", "integrity", "time", "business", "people", "library", "space", "settings"]);
     // It is its own area with no way "back" to the register: it does not depend on a project.
     expect(areaOf("/integrity", o)).toBe("integrity");
     expect(backLink("/integrity")).toBeNull();

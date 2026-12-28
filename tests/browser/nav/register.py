@@ -104,7 +104,7 @@ async def main():
             tabs=page.get_by_role("navigation",name="Projects tabs")
             # 1. Director: six areas, Projects highlighted, one register with no competing tab strip; other tools behind More
             await page.goto(f"{B}/t/{T}/projects"); await expect(page.get_by_role("heading",name="Project Register",level=1)).to_be_visible(timeout=60000)
-            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","Opportunities","Projects","Resources","Plan","Finance","People","My Space"])
+            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","Opportunities","Projects","Resources","Plan","Finance","People","Library","My Space"])
             await expect(nav.get_by_role("link",name="Projects",exact=True)).to_have_attribute("aria-current","page"); await close()
             await expect(tabs).to_have_count(0); main_=page.get_by_role("main")
             await expect(main_.get_by_role("button",name="New Projects")).to_have_count(1); await expect(main_.get_by_role("button",name="New Project",exact=True)).to_have_count(0)
@@ -220,7 +220,7 @@ async def main():
             await expect(tabs).to_have_count(0); await main_.get_by_role("button",name="More project tools").click(); await expect(page.get_by_role("menuitem")).to_have_text(["Clients"]); await page.keyboard.press("Escape"); await expect(page.get_by_role("menu")).to_have_count(0)
             await expect(page.get_by_role("status",name="Win rate")).to_have_count(0); await expect(page.get_by_role("button",name="New Projects")).to_have_count(0); await expect(page.get_by_role("button",name="New Project",exact=True)).to_have_count(0)
             await expect(rows.filter(has_text="From enquiry")).to_have_count(0); assert "opportunities" not in S.calls, S.calls
-            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","Resources","Plan","Business","People","My Space"]); await close()
+            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","Resources","Plan","Business","People","Library","My Space"]); await close()
             await page.goto(f"{B}/t/{T}/opportunities"); await expect(page.get_by_role("main").get_by_text("The Pipeline Is For Owner/Admins")).to_be_visible(timeout=40000); assert "opportunities" not in S.calls, S.calls
             await page.goto(f"{B}/t/{T}/opportunities/{O2}"); await expect(page.get_by_role("main").get_by_text("Enquiries Are For Owner/Admins")).to_be_visible(timeout=40000); assert "opportunities" not in S.calls and "receive_enquiry" not in S.calls, S.calls
             await page.goto(f"{B}/t/{T}/projects/{P1}"); await sec.get_by_role("button",name="Project Team").click(timeout=60000)
@@ -230,7 +230,7 @@ async def main():
             # 10. Employee: own areas only, own projects, nothing about clients, people or the pipeline requested
             S.role="employee"; S.calls.clear()
             await page.goto(f"{B}/t/{T}/projects"); await expect(page.get_by_role("heading",name="My Projects",level=1)).to_be_visible(timeout=60000); await expect(rows).to_have_count(1)
-            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","My Work","Plan","My Space"]); await close()
+            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","My Work","Plan","Library","My Space"]); await close()
             await expect(tabs).to_have_count(0); await expect(page.get_by_role("button",name="New Projects")).to_have_count(0); await expect(page.get_by_role("button",name="New Project",exact=True)).to_have_count(0)
             assert "opportunities" not in S.calls and "clients" not in S.calls, S.calls
             # Photos is still off for this project: no tab for a team member, and a direct link says so instead of showing photos

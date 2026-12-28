@@ -129,4 +129,5 @@
 
 ## OS refinement
 - [x] Phase 1 (28/12/2026): slim lifecycle rail, masthead logo, floating River panel, lightbulb crib cards, bell as Action Centre.
-- [ ] Phase 2 (waits on Dan): Library menu item, admin editing of crib cards, Library links on cards; move remaining long page descriptions into crib cards page by page.
+- [x] Library (28/12/2026): controlled documents with types, references, classification, workflow, files, exports, acknowledgements and retention review.
+- [ ] Next (waits on Dan): admin editing of crib cards, Library links on cards and River reading permitted Library content; move remaining long page descriptions into crib cards.

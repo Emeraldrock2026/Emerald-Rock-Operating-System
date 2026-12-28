@@ -6,10 +6,10 @@ import { canUseProgrammeIntegrity } from "./programme-integrity/access";
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
  * the database remains the source of truth for the data behind each one.
  */
-export type NavKey = "home" | "opportunities" | "projects" | "resources" | "plan" | "integrity" | "time" | "business" | "people" | "space" | "settings";
+export type NavKey = "home" | "opportunities" | "projects" | "resources" | "plan" | "integrity" | "time" | "business" | "people" | "library" | "space" | "settings";
 export type NavPath =
   | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
-  | "/t/$tenantId/time" | "/t/$tenantId/plan" | "/t/$tenantId/integrity" | "/t/$tenantId/river" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
+  | "/t/$tenantId/time" | "/t/$tenantId/library" | "/t/$tenantId/plan" | "/t/$tenantId/integrity" | "/t/$tenantId/river" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
 export interface NavEntry { key: NavKey; label: string; to: NavPath }
 
 /** My Business is for Owner/Admins and managers: the people who can see everyone in the business. */
@@ -55,13 +55,15 @@ export function mainNav(access: MembershipContext | null, approver = false): Nav
   if (canSeeFinance(access)) items.push({ key: "business", label: "Finance", to: "/t/$tenantId/finance" });
   else if (canSeeBusiness(access)) items.push({ key: "business", label: "Business", to: "/t/$tenantId/overview" });
   if (active && (everyone || approver)) items.push({ key: "people", label: everyone ? "People" : "My Team", to: "/t/$tenantId/people" });
+  // Library: controlled documents. Open to every active member; the database decides which documents each person sees.
+  if (active) items.push({ key: "library", label: "Library", to: "/t/$tenantId/library" });
   if (can(access, "hr.own")) items.push({ key: "space", label: "My Space", to: "/t/$tenantId/people/me" });
   if (active) items.push({ key: "settings", label: "Settings", to: "/t/$tenantId/settings" });
   return items;
 }
 
 /** How the menu is grouped, with a divider between groups; Settings sits apart at the foot. */
-export const NAV_GROUPS: readonly (readonly NavKey[])[] = [["home"], ["opportunities", "projects", "resources", "plan", "integrity"], ["time", "business"], ["people", "space"]];
+export const NAV_GROUPS: readonly (readonly NavKey[])[] = [["home"], ["opportunities", "projects", "resources", "plan", "integrity"], ["time", "business"], ["people", "library", "space"]];
 
 /** The part of the app a page belongs to; it decides the highlighted menu item and the tabs above the page. */
 export type Area = NavKey | "river" | "notifications";
@@ -78,6 +80,7 @@ export function areaOf(path: string, access: MembershipContext | null): Area {
     case "time": return "time";
     case "plan": return "plan";
     case "integrity": return "integrity";
+    case "library": return "library";
     case "river": return "river";
     case "people": return second === "me" ? "space" : "people";
     case "overview": case "finance": return "business";

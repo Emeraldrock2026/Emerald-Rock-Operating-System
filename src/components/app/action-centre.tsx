@@ -49,6 +49,7 @@ export function ActionCentre({ tenantId, mine, approvals, buttonClass }: { tenan
                 <li key={n.key}>
                   {n.link.to === "time" ? <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ week: n.link.week }} className={ROW} onClick={close}>{body(n)}</Link>
                     : n.link.to === "space" ? <Link to="/t/$tenantId/people/me" params={{ tenantId }} search={{ section: n.link.section }} className={ROW} onClick={close}>{body(n)}</Link>
+                    : n.link.to === "library" ? <Link to="/t/$tenantId/library" params={{ tenantId }} search={{ tab: "approvals" }} className={ROW} onClick={close}>{body(n)}</Link>
                     : <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={ROW} onClick={close}>{body(n)}</Link>}
                 </li>
               ))}

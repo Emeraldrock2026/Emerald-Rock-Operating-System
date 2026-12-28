@@ -71,6 +71,12 @@ const CARDS: Record<string, Omit<CribCard, "key">> = {
     rules: ["HR records are visible only to the person and authorised HR.", "A line manager approves for their own reports only; it gives no other access.", "Sickness is reported to the line manager, who records it privately."],
     links: [{ label: "Leave & Absence", to: `${T}/people/absence` }, { label: "Training", to: `${T}/people/training` }, { label: "Performance", to: `${T}/people/performance` }],
   },
+  library: {
+    title: "Library",
+    how: ["Browse shows the current approved documents you may read. Open one to read it or download it as Word or PDF.", "To change a document, start a new revision: draft, review, approve, then publish."],
+    rules: ["Only the current revision is for use; earlier ones are kept for the record and cannot be changed.", "A draft is seen only by the people assigned to it and Owner/Admins.", "Completed HR and project records stay in their own modules, not here."],
+    links: [{ label: "Leave & Absence", to: `${T}/people/absence` }, { label: "My Space", to: `${T}/people/me` }, { label: "Projects", to: `${T}/projects` }],
+  },
   space: {
     title: "My Space",
     how: ["Your diary, leave, development and records, grouped Day To Day, Development and Records.", "Request leave by choosing dates on the calendar; your line manager decides it."],

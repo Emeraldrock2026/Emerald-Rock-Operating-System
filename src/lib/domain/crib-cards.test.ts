@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CRIB_KEYS, cribFor, cribKey } from "./crib-cards";
-import { actionCentreItems, type Notification } from "./notifications";
+import { actionCentreItems, libraryNotifications, type Notification } from "./notifications";
 import { riverStarters } from "./river/context";
 
 const T = "/t/$tenantId";
@@ -34,6 +34,12 @@ describe("Action Centre order", () => {
     const list = [n("draft", "timesheet_draft", "open"), n("returned", "timesheet_returned", "overdue"), n("leave", "approve_leave", "open"), n("train", "training", "soon"), n("time", "approve_time", "open"), n("flags", "flag", "open")];
     expect(actionCentreItems(list).map((x) => x.key)).toEqual(["leave", "time", "flags", "returned", "train", "draft"]);
     expect(actionCentreItems([])).toEqual([]);
+    // A Library decision waiting on the person ranks with the other decisions; reading and reviews follow by urgency.
+    const lib = libraryNotifications({ approvals: 2, acknowledgements: 1, reviews: 0 });
+    expect(lib.map((x) => [x.kind, x.title, x.link.to])).toEqual([["library_approval", "2 Library documents are waiting for your decision", "library"], ["library_ack", "1 Library document to read and acknowledge", "library"]]);
+    expect(actionCentreItems([n("train", "training", "soon"), ...lib]).map((x) => x.key)).toEqual(["library_approval", "train", "library_ack"]);
+    expect(libraryNotifications({ approvals: 0, acknowledgements: 0, reviews: 0 })).toEqual([]);
+    expect(libraryNotifications(null)).toEqual([]);
     expect(list.map((x) => x.key)).toEqual(["draft", "returned", "leave", "train", "time", "flags"]);
   });
 });

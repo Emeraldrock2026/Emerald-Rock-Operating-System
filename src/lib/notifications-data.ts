@@ -4,6 +4,7 @@ import { approvalSummaryQuery } from "@/lib/approvals-data";
 import { myOpenSheetsQuery } from "@/lib/home-data";
 import { myEmployeeQuery } from "@/lib/time-data";
 import { flagInboxQuery } from "@/lib/diary-data";
+import { librarySummaryQuery } from "@/lib/library-data";
 import { openFlags } from "@/lib/domain/flags";
 import { todayIn } from "@/lib/domain/dates";
 import { can } from "@/lib/domain/permissions";
@@ -78,14 +79,16 @@ export function useMyNotifications(ctx: TenantContext, tenantId: string, userId:
   // Flags raised to this person as someone's current line manager; the database returns none to anyone else.
   const flags = useQuery({ ...flagInboxQuery(tenantId), enabled: !!id, retry: false });
   const flagsOpen = flags.data ? openFlags(flags.data) : 0;
-  const list = buildNotifications({ today, sheets: sheets.data, actions: actions.data, training: training.data, summary: summary.data, flagsOpen });
-  const failed = [me.error ? "your person record" : "", sheets.error ? "your timesheets" : "", actions.error ? "your check-in actions" : "", training.error ? "your training reminders" : "", summary.error ? "approvals" : "", flags.error ? "flags from your team" : ""].filter(Boolean);
+  // Library items waiting on this person; the database counts only documents they may act on.
+  const library = useQuery({ ...librarySummaryQuery(tenantId), enabled: usable });
+  const list = buildNotifications({ today, sheets: sheets.data, actions: actions.data, training: training.data, summary: summary.data, flagsOpen, library: library.data });
+  const failed = [me.error ? "your person record" : "", sheets.error ? "your timesheets" : "", actions.error ? "your check-in actions" : "", training.error ? "your training reminders" : "", summary.error ? "approvals" : "", flags.error ? "flags from your team" : "", library.error ? "the Library" : ""].filter(Boolean);
   return {
     list, count: notificationCount(list, summary.data, flagsOpen), summary: summary.data, sheets: sheets.data ?? [],
     employeeId: me.isPending && usable ? undefined : (id ?? null),
     inactive: !!me.data && !me.data.active,
     loading: usable && (me.isPending || summary.isPending || (!!id && (actions.isPending || training.isPending || (canTime && sheets.isPending)))),
     failed,
-    retry: () => { for (const q of [me, sheets, actions, training, summary, flags]) if (q.error) void q.refetch(); },
+    retry: () => { for (const q of [me, sheets, actions, training, summary, flags, library]) if (q.error) void q.refetch(); },
   };
 }

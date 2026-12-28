@@ -13,3 +13,7 @@
 
 # Guidance And River Panel
 - Crib card content lives in `domain/crib-cards.ts` with links limited to the person's own menu (`cribFor`); River is never a menu item and the floating panel reuses the gated `RiverChat`, so guidance and the assistant never widen access.
+
+# Library
+- Library tables are function-only (`library_*`, migration 0132); screens mirror the steps in `domain/library.ts` but the database decides, so drafts, history and restricted documents never reach people outside them.
+- Released revisions and `library_events` are guarded as immutable; change a published document only through a new revision.

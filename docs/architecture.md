@@ -606,3 +606,6 @@ Outlook uses the supported App User Connector. `app_user_connections` is server-
 `plan_programmes` holds tenant-scoped programme/template documents with request idempotency and optimistic versioning (0128). `plan_*` security-definer actions check active membership, current linked project/proposal permissions and stale version under row locks; authenticated users have SELECT only. Independent documents are author-managed; project access is rechecked after team changes. Templates are unlinked. Rules live in `src/lib/domain/plan/` and the editor shares them with `plan-pdf.ts`.
 
 `plan_proposal_appendices` registers one private generated programme PDF per draft proposal. Storage remains governed by the existing proposal policy. `finalise_proposal` freezes the appendix in its basis/snapshot and records `plan_appendix_issues` transactionally (0129); issued files never follow later edits. PDF pages are copied after the proposal pages in preview and finalisation. No commercial, resource, integrity or CPM subsystem added.
+
+## Library (controlled documents)
+Function-only tables and a private `library-files` bucket (migrations 0132–0133). Access, workflow, immutability and retention rules are in `docs/library/README.md`.

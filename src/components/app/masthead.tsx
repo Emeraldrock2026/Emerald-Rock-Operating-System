@@ -57,6 +57,7 @@ export function mastheadFor(path: string, section: string | undefined, labels: P
       if (path.split("/").filter(Boolean)[1] === "me") return { title: "My Space", art: "people" };
       return { title: labels["people"] ?? "People", art: "people" };
     case "integrity": return { title: "PlanSure", art: "projects" };
+    case "library": return { title: "Library", art: "training" };
     case "river": return { title: "River", art: "projects" };
     case "plan": return { title: "Plan", art: "diary" };
     case "projects": return { title: "Projects", art: money ? "finance" : "projects" };
