@@ -1,12 +1,13 @@
 /** Capability facts from the authenticated database. No owner is inferred from an email, name or the Owner/Admin role. */
-export type RiverScope = "projects" | "integrity";
+/** "library" is separate from the other two: the owner switches it on person by person, and it is off for everyone until then. */
+export type RiverScope = "projects" | "integrity" | "library";
 export interface RiverGate { ready: boolean; owner: boolean; ownerEstablished: boolean; allowed: boolean; emergencyOff: boolean; scopes: RiverScope[] }
 export const RIVER_CLOSED: RiverGate = { ready: false, owner: false, ownerEstablished: false, allowed: false, emergencyOff: false, scopes: [] };
 export function parseRiverGate(raw: unknown): RiverGate {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return RIVER_CLOSED;
   const o = raw as Record<string, unknown>;
   if (o["ready"] !== true || typeof o["owner"] !== "boolean" || typeof o["allowed"] !== "boolean" || typeof o["emergencyOff"] !== "boolean" || typeof o["ownerEstablished"] !== "boolean" || !Array.isArray(o["scopes"])) return RIVER_CLOSED;
-  const scopes = o["scopes"].filter((s): s is RiverScope => s === "projects" || s === "integrity");
+  const scopes = o["scopes"].filter((s): s is RiverScope => s === "projects" || s === "integrity" || s === "library");
   const established = o["ownerEstablished"] === true;
   return { ready: true, owner: established && o["owner"] === true, ownerEstablished: established, emergencyOff: o["emergencyOff"] === true,
     allowed: established && o["allowed"] === true && o["emergencyOff"] !== true && scopes.length > 0, scopes: established ? scopes : [] };

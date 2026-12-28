@@ -318,6 +318,8 @@ const FRIENDLY: Record<string, string> = {
   LEAVE_BAD_REQUEST: "The request could not be identified. Try again.",
   LEAVE_NOT_MOVABLE: "Only your own future Annual or Birthday requests that are pending or booked can be moved. Contact your manager for other changes.",
   LIBRARY_NOT_FOUND: "That document isn't available to you.",
+  CRIB_INVALID: "Check the title, the lines and the linked documents, then try again.",
+  RIVER_TARGET: "Choose an active member of this business.",
   LIBRARY_INVALID: "Check what you entered and try again.",
   LIBRARY_NOT_DRAFT: "Only a draft of an active document can be edited.",
   LIBRARY_CHANGE_NEEDED: "Describe what has changed before submitting.",

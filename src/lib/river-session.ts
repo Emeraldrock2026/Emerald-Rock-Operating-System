@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { RiverSource } from "./domain/river/context";
+import type { RiverLibraryExtract, RiverSource } from "./domain/river/context";
 import type { RiverContext } from "./domain/programme-integrity/session";
 
 /**
@@ -7,8 +7,9 @@ import type { RiverContext } from "./domain/programme-integrity/session";
  * It belongs to one person in one business and is dropped on sign-out, on switching business, on reload and on Clear chat.
  */
 export interface RiverChatItem {
-  id: number; role: "user" | "assistant" | "problem"; content: string;
-  sources?: RiverSource[]; truncated?: boolean; provider?: string;
+  /** "library" is a local look-up: `content` is what was looked for and `library` the extracts found. No AI wrote it. */
+  id: number; role: "user" | "assistant" | "problem" | "library"; content: string;
+  sources?: RiverSource[]; truncated?: boolean; provider?: string; library?: RiverLibraryExtract[];
 }
 export interface RiverAttachment { context: RiverContext; label: string; confirmed: boolean }
 interface State { owner: string | null; items: RiverChatItem[]; attachment: RiverAttachment | null; draft: string }
@@ -37,6 +38,23 @@ export const riverSession = {
     set({ ...mine(tenantId, userId), attachment: { context, label: context.payload.programme.name || "Unnamed programme", confirmed: false } });
   },
   confirm(tenantId: string, userId: string) { const s = mine(tenantId, userId); if (s.attachment) set({ ...s, attachment: { ...s.attachment, confirmed: true } }); },
+  /**
+   * Clears anything drawn from a Library document the person may no longer read at that revision: stale extracts go, and an
+   * answer that used one is removed whole. `still` maps each readable document to its current revision number.
+   */
+  pruneLibrary(tenantId: string, userId: string, still: Readonly<Record<string, number>>) {
+    if (state.owner !== key(tenantId, userId)) return;
+    const live = (e: RiverLibraryExtract) => still[e.docId] === e.revNo;
+    let changed = false;
+    const items = state.items.flatMap((it): RiverChatItem[] => {
+      if (!it.library?.length || it.library.every(live)) return [it];
+      changed = true;
+      if (it.role !== "library") return [{ id: it.id, role: "problem", content: "An answer was cleared because a Library document it used has changed or is no longer available to you." }];
+      const kept = it.library.filter(live);
+      return kept.length ? [{ ...it, library: kept }] : [];
+    });
+    if (changed) set({ ...state, items });
+  },
   detach(tenantId: string, userId: string) { set({ ...mine(tenantId, userId), attachment: null }); },
 };
 

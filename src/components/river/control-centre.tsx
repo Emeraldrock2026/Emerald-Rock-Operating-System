@@ -8,7 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { friendlyError } from "@/lib/db-errors";
 import type { RiverControlPerson, RiverScope } from "@/lib/domain/river/controls";
-import { getRiverControl, setRiverGrant, setRiverSettings } from "@/lib/river-control.functions";
+import { getRiverControl, getRiverLibraryPeople, setRiverGrant, setRiverLibrary, setRiverSettings } from "@/lib/river-control.functions";
+import { Switch } from "@/components/ui/switch";
+/** The two scopes granted here; River's Library access has its own switch below. */
+type GrantScope=Exclude<RiverScope,"library">;
 const CARD="rounded-lg border border-border bg-card p-5 space-y-3";
 export function RiverControlCentre({tenantId}:{tenantId:string}) {
  const read=useServerFn(getRiverControl), save=useServerFn(setRiverSettings), qc=useQueryClient();
@@ -36,11 +39,25 @@ export function RiverControlCentre({tenantId}:{tenantId:string}) {
    </form>
   </section>
   <section className={CARD} aria-label="River Access Grants"><h2 className="font-semibold">Per-Person Access</h2><p className="text-sm text-muted-foreground">Only the verified owner has access by default. Other admins, directors, managers and employees need an explicit grant. Grants never widen project access and never include HR, payroll, finance, files or actions.</p>{view.people.length?view.people.map(p=><GrantRow key={`${p.userId}:${p.version}`} tenantId={tenantId} p={p} refresh={refresh}/>):<p className="text-sm">No other active members are available.</p>}</section>
+  <LibraryAccess tenantId={tenantId} people={view.people} refresh={refresh}/>
   <section className={CARD} aria-label="River Control Audit"><h2 className="font-semibold">Control Audit</h2><p className="text-xs text-muted-foreground">Identifiers and action only; no questions, replies or programme excerpts are recorded.</p>{view.events.length?<ul className="text-xs space-y-2">{view.events.map((e,i)=><li key={i} className="break-all">{e.action} · {e.occurred_at} · {e.target_user_id??"Settings"}</li>)}</ul>:<p className="text-sm">No control changes recorded.</p>}</section>
  </div>;
 }
 function GrantRow({tenantId,p,refresh}:{tenantId:string;p:RiverControlPerson;refresh:()=>void}) {
- const save=useServerFn(setRiverGrant), [scopes,setScopes]=useState<RiverScope[]>(p.scopes);
- const mutation=useMutation({mutationFn:(ss:RiverScope[])=>save({data:{tenantId,userId:p.userId,scopes:ss,version:p.version}}),onSuccess:()=>toast.success("River access updated."),onError:e=>toast.error(friendlyError(e)),onSettled:refresh});
+ const save=useServerFn(setRiverGrant), [scopes,setScopes]=useState<GrantScope[]>(p.scopes.filter((x):x is GrantScope=>x!=="library"));
+ const mutation=useMutation({mutationFn:(ss:GrantScope[])=>save({data:{tenantId,userId:p.userId,scopes:ss,version:p.version}}),onSuccess:()=>toast.success("River access updated."),onError:e=>toast.error(friendlyError(e)),onSettled:refresh});
  return <div className="border-t border-border pt-3 space-y-2" aria-label={`River Access For ${p.label}`}><p className="font-medium break-words">{p.label} <span className="text-xs text-muted-foreground">({p.role})</span></p><div className="flex flex-wrap gap-3">{(["projects","integrity"] as const).map(s=><div key={s} className="flex items-center gap-2"><Checkbox id={`${p.userId}-${s}`} checked={scopes.includes(s)} onCheckedChange={on=>setScopes(on?[...scopes,s]:scopes.filter(x=>x!==s))}/><Label htmlFor={`${p.userId}-${s}`}>{s==="projects"?"Read-Only Projects":"Programme Integrity"}</Label></div>)}</div><div className="flex flex-wrap gap-2"><Button size="sm" disabled={mutation.isPending} onClick={()=>mutation.mutate(scopes)}>Save Access</Button>{p.scopes.length?<Button size="sm" variant="outline" disabled={mutation.isPending} onClick={()=>mutation.mutate([])}>Revoke Access</Button>:null}</div></div>;
+}
+
+/** River's separate Library access: off for everyone, the owner included, until the owner switches it on person by person. */
+function LibraryAccess({tenantId,people,refresh}:{tenantId:string;people:RiverControlPerson[];refresh:()=>void}) {
+ const read=useServerFn(getRiverLibraryPeople), save=useServerFn(setRiverLibrary);
+ const q=useQuery({queryKey:["tenant",tenantId,"river","library-people"],queryFn:()=>read({data:{tenantId}}),retry:false,staleTime:0});
+ const set=useMutation({mutationFn:(v:{userId:string;on:boolean})=>save({data:{tenantId,...v}}),onSuccess:(_,v)=>toast.success(v.on?"Library access switched on for River.":"Library access switched off for River."),onError:e=>toast.error(friendlyError(e)),onSettled:refresh});
+ const data=q.data?.ok?q.data:null;
+ return <section className={CARD} aria-label="River Library Access"><h2 className="font-semibold">Library Access</h2>
+  <p className="text-sm text-muted-foreground">Off for everyone until you switch it on, including for you. With it on, River can look up short extracts of current issued Library documents that the person may already read. It never reads drafts, earlier revisions, withdrawn documents or attached files, and Confidential and Restricted text is never given to an AI service. Switching it off takes effect straight away.</p>
+  {!data?<p className="text-sm">{q.isPending?"Checking Library access…":"Library access couldn't be read. Nothing was changed."}</p>:
+   <ul className="divide-y divide-border">{[{userId:data.me,label:"You (verified owner)",role:"owner_admin"},...people].map(p=>{const on=data.people.includes(p.userId);return <li key={p.userId} className="flex min-h-12 items-center justify-between gap-3 py-2"><Label htmlFor={`river-library-${p.userId}`} className="min-w-0 break-words font-normal">{p.label}</Label><Switch id={`river-library-${p.userId}`} checked={on} disabled={set.isPending} onCheckedChange={v=>set.mutate({userId:p.userId,on:v})}/></li>;})}</ul>}
+ </section>;
 }

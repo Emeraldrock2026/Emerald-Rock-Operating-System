@@ -16,6 +16,18 @@ export const setRiverGrant = createServerFn({method:"POST"}).middleware([require
  if(r.error) throw new Error(r.error.message);
  return {ok:true};
 });
+const library = tenant.extend({ userId: z.string().uuid(), on: z.boolean() });
+/** Who has River's separate Library access. Owner only; the database checks the verified owner each time. */
+export const getRiverLibraryPeople = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: z.input<typeof tenant>) => tenant.parse(d)).handler(async ({ data, context }) => {
+ const r = await context.supabase.rpc("river_library_people" as never, { _tenant: data.tenantId } as never);
+ if (r.error) return { ok: false as const };
+ return { ok: true as const, me: context.userId, people: (Array.isArray(r.data) ? (r.data as unknown[]) : []).filter((x): x is string => typeof x === "string") };
+});
+export const setRiverLibrary = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: z.input<typeof library>) => library.parse(d)).handler(async ({ data, context }) => {
+ const r = await context.supabase.rpc("river_set_library" as never, { _tenant: data.tenantId, _user: data.userId, _on: data.on } as never);
+ if (r.error) throw new Error(r.error.message);
+ return { ok: true };
+});
 export const setRiverSettings = createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((d:z.input<typeof settings>)=>settings.parse(d)).handler(async({data,context})=>{
  const r=await context.supabase.rpc("river_set_settings" as never,{_tenant:data.tenantId,_off:data.off,_requests:data.requests,_input:data.input,_output:data.output,_budget:data.budget,_version:data.version} as never);
  if(r.error) throw new Error(r.error.message);

@@ -84,7 +84,7 @@ describe("a conversation from the browser", () => {
   });
 });
 
-const access = { business: "ZZ Test Business", role: "Employee", modulesOn: ["Clients & Projects"], projectCount: 1, projectListCut: false, integrityAllowed: true };
+const access = { business: "ZZ Test Business", role: "Employee", modulesOn: ["Clients & Projects"], projectCount: 1, projectListCut: false, integrityAllowed: true, libraryAllowed: false };
 const project = { id: P, reference: "ZZ-26-0001", name: "ZZ Hawthorn Quay MSCP", status: "Active", stage: "Stage 6 of 8 · Delivery", onHold: false, nextAction: "Issue programme review", nextActionDue: "2026-12-30", programmesOn: true };
 describe("the request sent to the model", () => {
   it("keeps the standing instructions fixed and puts every record value inside one data block", () => {

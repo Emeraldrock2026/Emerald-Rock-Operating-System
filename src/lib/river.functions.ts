@@ -4,8 +4,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { riverSourceAllowed } from "./domain/river/access";
 import { parseRiverControls, parseRiverGate, RIVER_CLOSED } from "./domain/river/controls";
-import { riverMessagesSchema } from "./domain/river/context";
-import { answerRiver, gatewayProvider, RIVER_PROVIDER, riverContextView, type RiverReads } from "./river.server";
+import { libraryStillCurrent, parseLibraryExtracts, RIVER_LIMITS, riverMessagesSchema } from "./domain/river/context";
+import { answerRiver, assistDraft, findInLibrary, gatewayProvider, libraryStill, RIVER_PROVIDER, riverContextView, type RiverReads } from "./river.server";
 
 /** The signed-in person's own restricted client. Only `from().select()` and named capability and access checks are ever used on it. */
 interface CallerClient {
@@ -56,6 +56,9 @@ function reads(unguarded: CallerClient, userId: string): RiverReads {
     modulesOn: async (t) => { const rows = ok(await sb.from("tenant_modules" as never).select("module_id, enabled").eq("tenant_id", t)); return (Array.isArray(rows) ? rows : []).flatMap((x) => { const r = obj(x); return r && r["enabled"] === true ? [str(r["module_id"])] : []; }); },
     projects: async (t, limit) => { const rows = ok(await sb.from("projects" as never).select("id, reference, name, status").eq("tenant_id", t).order("reference").order("id").limit(limit)); return (Array.isArray(rows) ? rows : []).flatMap((x) => projectRow(x) ?? []); },
     project: async (t, p) => projectRow(ok(await sb.from("projects" as never).select("id, reference, name, status").eq("tenant_id", t).eq("id", p).maybeSingle())),
+    librarySearch: async (t, query) => { const r = await sb.rpc("river_library_search" as never, { _tenant: t, _query: query } as never); return r.error ? null : parseLibraryExtracts(r.data); },
+    libraryCurrent: async (t, ids) => { const r = await sb.rpc("river_library_current" as never, { _tenant: t, _docs: ids } as never); return r.error ? {} : libraryStillCurrent(r.data); },
+    libraryDraft: async (t, d) => { const r = await sb.rpc("river_library_draft" as never, { _tenant: t, _doc: d } as never); const o = r.error ? null : obj(r.data); return o ? { type: str(o["type"]), externalOk: o["external_ok"] === true } : null; },
     workflow: async (t, p) => {
       // The same function the register uses; it already hides next actions the person may not see.
       const rows = ok(await sb.rpc("commission_overview" as never, { _tenant: t } as never));
@@ -84,4 +87,30 @@ export const askRiver = createServerFn({ method: "POST" })
     let signal: AbortSignal | undefined;
     try { signal = getRequest().signal; } catch { signal = undefined; }
     return answerRiver(reads(context.supabase as unknown as CallerClient, context.userId), provider, { tenantId: data.tenantId, projectId: data.projectId, messages: data.messages, integrity: data.integrity ?? null, integrityConfirmed: data.integrityConfirmed }, signal);
+  });
+
+const currentProvider = () => (RIVER_PROVIDER === "lovable-ai" && process.env["LOVABLE_API_KEY"] ? gatewayProvider() : null);
+const findSchema = z.object({ tenantId: uuid, query: z.string().max(RIVER_LIMITS.messageChars) });
+/** Looks words up in the Library as the signed-in person and returns the matching extracts. No AI provider is called. */
+export const findRiverLibrary = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: z.input<typeof findSchema>) => findSchema.parse(input))
+  .handler(async ({ data, context }) => findInLibrary(reads(context.supabase as unknown as CallerClient, context.userId), data));
+
+const stillSchema = z.object({ tenantId: uuid, docIds: z.array(uuid).max(50) });
+/** Which Library documents already on the person's screen they may still read. Anything missing is cleared by the page. */
+export const checkRiverLibrary = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: z.input<typeof stillSchema>) => stillSchema.parse(input))
+  .handler(async ({ data, context }) => libraryStill(reads(context.supabase as unknown as CallerClient, context.userId), data));
+
+const assistSchema = z.object({ tenantId: uuid, docId: uuid, heading: z.string().max(400), instruction: z.string().max(2000), sectionText: z.string().max(RIVER_LIMITS.assistSection).nullable().default(null) });
+/** Suggested wording for one section of a draft. Returns text for a person to review; it never saves, submits, approves or publishes. */
+export const assistRiverDraft = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: z.input<typeof assistSchema>) => assistSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    let signal: AbortSignal | undefined;
+    try { signal = getRequest().signal; } catch { signal = undefined; }
+    return assistDraft(reads(context.supabase as unknown as CallerClient, context.userId), currentProvider(), data, signal);
   });

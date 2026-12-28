@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { RiverAssist } from "./river-assist";
+import { useRiverGate } from "@/lib/river-access-data";
 import { friendlyError } from "@/lib/db-errors";
 import { CLASSIFICATIONS, classificationLabel, EVENT_LABEL, parseTags, revLabel, STATUS_LABEL, STEP_LABEL, stepsFor, submitProblem, tagsText, type DocDetail, type Overview, type Revision, type Section, type Step } from "@/lib/domain/library";
 import { ERC_LIBRARY_TENANT } from "@/lib/domain/library-erc";
@@ -159,6 +161,8 @@ function Working({ tenantId, d, o, r, meta, onDone, hints }: { tenantId: string;
   const [title, setTitle] = useState(r.title), [content, setContent] = useState<Section[]>(r.content), [change, setChange] = useState(r.change_description), [note, setNote] = useState("");
   const dirty = title !== r.title || change !== r.change_description || JSON.stringify(content) !== JSON.stringify(r.content);
   const input = useRef<HTMLInputElement>(null);
+  const gate = useRiverGate(tenantId, d.me);
+  const riverOn = editable && gate.data?.allowed === true && gate.data.scopes.includes("library");
   // Leaving with unsaved wording asks first, so a draft is not lost by accident.
   useEffect(() => { if (!dirty) return; const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); }; window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [dirty]);
   const ok = (msg: string) => () => { toast.success(msg); onDone(); }, bad = (e: unknown) => toast.error(friendlyError(e));
@@ -186,6 +190,9 @@ function Working({ tenantId, d, o, r, meta, onDone, hints }: { tenantId: string;
               {hint(s.heading) ?? s.hint ? <p className="mt-1.5 text-xs text-muted-foreground">{hint(s.heading) ?? s.hint}</p> : null}
               <Label htmlFor={`sec-b-${i}`} className="sr-only">Section {i + 1} Text</Label>
               <Textarea id={`sec-b-${i}`} className="mt-2" rows={Math.min(16, Math.max(4, (s.body ?? "").split("\n").length + 1))} value={s.body ?? ""} maxLength={30000} onChange={(e) => setContent(content.map((x, j) => (j === i ? { ...x, body: e.target.value } : x)))} />
+              {/* Offered only when the owner has switched River's Library access on for this person; the server rechecks on every request. */}
+              {riverOn ? <RiverAssist tenantId={tenantId} docId={d.id} index={i} heading={s.heading} body={s.body ?? ""} textMayBeSent={d.classification === "public" || d.classification === "internal"}
+                onUse={(text, mode) => setContent(content.map((x, j) => (j === i ? { ...x, body: (mode === "replace" || !(x.body ?? "").trim() ? text : `${x.body}\n\n${text}`).slice(0, 30000) } : x)))} /> : null}
             </div>
           ))}
           <Button type="button" variant="outline" className="h-10" disabled={content.length >= 60} onClick={() => setContent([...content, { heading: "New Section", body: "" }])}><Plus aria-hidden /> Add Section</Button>
@@ -267,7 +274,7 @@ function Control({ tenantId, d, o, external, onDone }: { tenantId: string; d: Do
           {cls === "confidential" || cls === "restricted" ? checks(cls === "restricted" ? "Individuals Who May Read It" : "People Who May Read It", users, setUsers) : null}
           {checks("Must Read And Acknowledge Each Revision", dist, setDist)}
           {d.distribution.length ? <p className="text-xs text-muted-foreground">Current revision acknowledged by {d.distribution.filter((x) => x.acknowledged_at).length} of {d.distribution.length}: {d.distribution.map((x) => `${x.name} (${x.acknowledged_at ? uk(x.acknowledged_at) : "not yet"})`).join(", ")}.</p> : null}
-          <div className="space-y-1.5"><Label htmlFor="dc-tags">Standards And Clauses</Label><Textarea id="dc-tags" rows={3} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="ISO 9001:2015 | 7.5" />
+          <div className="space-y-1.5"><Label htmlFor="dc-tags">Standards And Clauses</Label><Textarea id="dc-tags" rows={3} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="ISO 9001:2026 | 7.5" />
             <p className="text-xs text-muted-foreground">One per line: Standard | Clause. They appear in the register export. Tagging a clause is a cross-reference, not a claim of certification.</p></div>
           {external ? (
             <div className="grid gap-4 sm:grid-cols-3">

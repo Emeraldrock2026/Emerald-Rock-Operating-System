@@ -10,6 +10,7 @@ import { registerReturn } from "@/lib/register-return";
 import { parseReturn, returnSearch } from "@/lib/domain/project-register";
 import { activeTab, areaOf, areaTabs, backLink, projectTools, type BackEntry, canSeeApprovals, canSeeFinance, financeNav, mainNav, NAV_GROUPS, timeNav, type Area, type NavEntry, type NavKey, type TabEntry } from "@/lib/domain/navigation";
 import { cribFor } from "@/lib/domain/crib-cards";
+import { cribCardsQuery } from "@/lib/crib-data";
 import { canUseRiver } from "@/lib/domain/river/access";
 import { riverPanel } from "@/lib/river-panel";
 import { RiverDock } from "@/components/river/river-dock";
@@ -159,7 +160,9 @@ export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { 
   // Crib card links are limited to the addresses this person's own menu, tabs and tools already contain.
   const usable = !!ctx.access && ctx.access.status === "active" && ctx.access.tenantActive;
   const allowedTo = new Set<string>([...items.map((i) => i.to), ...TAB_AREAS.flatMap((a) => areaTabs(a, ctx.access, flags).map((t) => t.to)), ...projectTools(ctx.access).map((t) => t.to), ...(usable ? ["/t/$tenantId/day"] : [])]);
-  const crib = usable ? cribFor(area, active.path, allowedTo) : null;
+  // A business's own wording for its cards, with only the linked Library documents this person may read.
+  const cribOwn = useQuery({ ...cribCardsQuery(tenantId), enabled: usable });
+  const crib = usable ? cribFor(area, active.path, allowedTo, active.search, cribOwn.data?.cards ?? {}) : null;
   const askRiver = useCallback((prompt: string | undefined) => {
     // The suggested question is only placed in the box, and never over something the person has already typed.
     if (prompt && !riverSession.read(tenantId, user.id).draft.trim()) riverSession.setDraft(tenantId, user.id, prompt);
@@ -181,7 +184,7 @@ export function AppShell({ ctx, user, children }: { ctx: TenantContext; user: { 
   const rail = (onNavigate: () => void, compact: boolean) => (
     <Rail ctx={ctx} tenant={tenant} user={user} standard={standard} items={items} area={area} onNavigate={onNavigate} compact={compact} />
   );
-  const cribNode = crib ? <CribButton card={crib} tenantId={tenantId} tone="masthead" onAskRiver={riverOn ? askRiver : undefined} /> : null;
+  const cribNode = crib ? <CribButton key={crib.key} card={crib} tenantId={tenantId} tone="masthead" onAskRiver={riverOn ? askRiver : undefined} canEdit={cribOwn.data?.admin === true} selected={cribOwn.data?.cards[crib.key]?.selected ?? null} /> : null;
 
   return (
     <SectionNavContext.Provider value={sectionNav}>

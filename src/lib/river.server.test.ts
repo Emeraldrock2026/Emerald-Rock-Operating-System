@@ -27,6 +27,10 @@ function world(o: { status?: string; tenantStatus?: string; role?: string; modul
     canViewProject: async (t, p) => { log.push("canViewProject"); return here(t) && p === MINE; },
     programmesOn: async () => { log.push("programmesOn"); return o.programmesOnProject ?? true; },
     workflow: async (t, p) => { log.push("workflow"); return here(t) && p === MINE ? { stage: "delivery", on_hold: false, action: "Issue programme review", due: "2026-12-30" } : null; },
+    // The Library scope is off in this made-up business unless a test switches it on, exactly as it ships.
+    librarySearch: async () => { log.push("librarySearch"); return null; },
+    libraryCurrent: async () => { log.push("libraryCurrent"); return {}; },
+    libraryDraft: async () => { log.push("libraryDraft"); return null; },
   };
   return { reads, log };
 }
@@ -153,9 +157,9 @@ describe("River's server code", () => {
   });
   it("reads only four tables' display fields and named access checks, and writes only its own usage record through two named functions", () => {
     expect([...fns.matchAll(/from\("([a-z_]+)" as never\)/g)].map((m) => m[1]).sort()).toEqual(["projects", "projects", "tenant_memberships", "tenant_modules", "tenants"]);
-    expect([...fns.matchAll(/flag\("([a-z_]+)"|rpc\("([a-z_]+)" as never/g)].map((m) => m[1] ?? m[2]).sort()).toEqual(["can_view_project", "commission_overview", "is_active_member", "project_module_active", "river_access", "river_call_controls", "river_close_call", "river_reserve_call"]);
-    expect(fns.match(/createServerFn/g)).toHaveLength(3);
-    expect(fns.match(/\.middleware\(\[requireSupabaseAuth\]\)/g)).toHaveLength(2);
+    expect([...fns.matchAll(/flag\("([a-z_]+)"|rpc\("([a-z_]+)" as never/g)].map((m) => m[1] ?? m[2]).sort()).toEqual(["can_view_project", "commission_overview", "is_active_member", "project_module_active", "river_access", "river_call_controls", "river_close_call", "river_library_current", "river_library_draft", "river_library_search", "river_reserve_call"]);
+    expect(fns.match(/createServerFn/g)).toHaveLength(6);
+    expect(fns.match(/\.middleware\(\[requireSupabaseAuth\]\)/g)).toHaveLength(5);
     expect(fns).not.toMatch(/data\.(role|userId|access|modules)/);
   });
   it("ships switched off, with no key in the code", () => {

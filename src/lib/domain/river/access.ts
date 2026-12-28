@@ -30,6 +30,7 @@ export const RIVER_NEVER_SEES = [
   "Anything read from Xero, and cash figures that include it",
   "Client contacts, enquiries, proposals and pipeline",
   "Stored files, drawings and the programme files you upload",
+  "Library drafts, superseded, withdrawn and archived documents, attached files, and any document you may not read yourself",
   "Settings, users and other administration",
 ] as const;
 
@@ -42,6 +43,7 @@ export const RIVER_READABLE_TABLES = ["tenants", "tenant_memberships", "tenant_m
 export const RIVER_CALLABLE_FUNCTIONS = [
   "river_access", "river_call_controls", "river_reserve_call", "river_close_call",
   "is_active_member", "can_view_project", "project_module_active", "commission_overview",
+  "river_library_search", "river_library_current", "river_library_draft",
 ] as const;
 /** Sources that must never reach an AI feature, directly or through a total worked out from them. */
 export const AI_FORBIDDEN_SOURCE = /^(xero_|select_xero_|set_xero_|remove_xero_|cash_|issued_invoice|invoice_|final_invoice|finance_|project_financial|director_)/;

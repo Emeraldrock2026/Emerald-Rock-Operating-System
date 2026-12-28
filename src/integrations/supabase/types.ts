@@ -2274,6 +2274,42 @@ export type Database = {
           },
         ]
       }
+      crib_cards: {
+        Row: {
+          card_key: string
+          content: NonNullable<Json>
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          card_key: string
+          content: NonNullable<Json>
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          card_key?: string
+          content?: NonNullable<Json>
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crib_cards_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       development_goals: {
         Row: {
           created_at: string
@@ -8874,6 +8910,36 @@ export type Database = {
           },
         ]
       }
+      river_library_access: {
+        Row: {
+          granted_at: string
+          granted_by: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          granted_by: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "river_library_access_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       river_settings: {
         Row: {
           emergency_off: boolean
@@ -11571,6 +11637,21 @@ export type Database = {
         }
         Returns: string
       }
+      crib_card_reset: {
+        Args: { _key: string; _tenant: string }
+        Returns: undefined
+      }
+      crib_card_save: {
+        Args: {
+          _content: Json
+          _key: string
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      crib_cards: { Args: { _tenant: string }; Returns: Json }
+      crib_content_ok: { Args: { _c: Json }; Returns: boolean }
       current_employee_id: { Args: { _tenant: string }; Returns: string }
       decide_expense: {
         Args: {
@@ -12979,6 +13060,20 @@ export type Database = {
       }
       river_access: { Args: { _tenant: string }; Returns: Json }
       river_control_view: { Args: { _tenant: string }; Returns: Json }
+      river_library_current: {
+        Args: { _docs: string[]; _tenant: string }
+        Returns: Json
+      }
+      river_library_draft: {
+        Args: { _doc: string; _tenant: string }
+        Returns: Json
+      }
+      river_library_on: { Args: { _tenant: string }; Returns: boolean }
+      river_library_people: { Args: { _tenant: string }; Returns: Json }
+      river_library_search: {
+        Args: { _query: string; _tenant: string }
+        Returns: Json
+      }
       river_owner: { Args: { _tenant: string }; Returns: boolean }
       river_set_grant: {
         Args: {
@@ -12987,6 +13082,10 @@ export type Database = {
           _user: string
           _version: number
         }
+        Returns: undefined
+      }
+      river_set_library: {
+        Args: { _on: boolean; _tenant: string; _user: string }
         Returns: undefined
       }
       river_set_settings: {

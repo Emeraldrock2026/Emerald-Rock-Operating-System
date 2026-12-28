@@ -28,7 +28,7 @@ export function RiverDock({ tenantId, userId, businessName, path, area }: { tena
   useEffect(() => { if (open) setProjectId(here); }, [open, here]);
   // A panel left open never follows the person to another business or the full page.
   useEffect(() => () => riverPanel.close(), [tenantId, userId]);
-  const starters = useCallback((i: { project: boolean; integrity: boolean }) => riverStarters({ ...i, area }), [area]);
+  const starters = useCallback((i: { project: boolean; integrity: boolean; library?: boolean }) => riverStarters({ ...i, area }), [area]);
   const onFullPage = area === "river";
   useEffect(() => { if (onFullPage) riverPanel.close(); }, [onFullPage]);
   if (onFullPage) return null;

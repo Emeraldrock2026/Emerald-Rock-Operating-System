@@ -3,10 +3,10 @@ import { isModuleId, MODULES, type ModuleId } from "./domain/modules";
 import type { MembershipContext, MembershipStatus, TenantRole } from "./domain/permissions";
 import { PROJECT_STATUS_LABEL, type ProjectStatus } from "./domain/projects";
 import { canAttachIntegrity, canUseRiver } from "./domain/river/access";
-import { ATTACHMENT_REFUSAL, clipText, readIntegrityAttachment, RIVER_LIMITS, type IntegrityAttachment, type RiverAccessFacts, type RiverMessage, type RiverProjectFacts, type RiverSource } from "./domain/river/context";
+import { ATTACHMENT_REFUSAL, clipText, readIntegrityAttachment, RIVER_LIMITS, type IntegrityAttachment, type RiverAccessFacts, type RiverLibraryExtract, type RiverMessage, type RiverProjectFacts, type RiverSource } from "./domain/river/context";
 import { RIVER_CLOSED, riverCallReady, type RiverGate, type RiverControls, type RiverReservation, type RiverCallOutcome } from "./domain/river/controls";
 import { riverMessagesSchema } from "./domain/river/context";
-import { buildRiverPrompt } from "./domain/river/prompt";
+import { buildAssistPrompt, buildRiverPrompt } from "./domain/river/prompt";
 import { RIVER_FAILURE, type RiverFailure, type RiverProvider, type RiverProviderRequest, type RiverProviderResult, type RiverUsage } from "./domain/river/provider";
 
 /**
@@ -82,6 +82,12 @@ export interface RiverReads {
   canViewProject(tenantId: string, projectId: string): Promise<boolean>;
   programmesOn(tenantId: string, projectId: string): Promise<boolean>;
   workflow(tenantId: string, projectId: string): Promise<{ stage: string; on_hold: boolean; action: string; due: string | null } | null>;
+  /** Sections of current issued documents this person may read that match their words; null when the database refuses. */
+  librarySearch(tenantId: string, query: string): Promise<RiverLibraryExtract[] | null>;
+  /** Of these documents, the ones this person may still read, with their current revision number. */
+  libraryCurrent(tenantId: string, docIds: string[]): Promise<Record<string, number>>;
+  /** Whether this person may ask for wording on this document's open draft, and whether its text may go to a provider. */
+  libraryDraft(tenantId: string, docId: string): Promise<{ type: string; externalOk: boolean } | null>;
 }
 export interface RiverProjectRow { id: string; reference: string; name: string; status: string }
 
@@ -134,7 +140,7 @@ async function loadFacts(reads: RiverReads, scope: Scope, tenantId: string): Pro
     projects,
     access: {
       business: scope.business, role: ROLE_LABEL[scope.role], modulesOn: [...scope.access.enabledModules].map((m) => MODULES[m].name).sort(),
-      projectCount: projects.length, projectListCut: rows.length > RIVER_LIMITS.projects, integrityAllowed: canAttachIntegrity(scope.access, scope.gate),
+      projectCount: projects.length, projectListCut: rows.length > RIVER_LIMITS.projects, integrityAllowed: canAttachIntegrity(scope.access, scope.gate), libraryAllowed: scope.gate.scopes.includes("library"),
     },
   };
 }
@@ -155,8 +161,8 @@ export async function riverContextView(reads: RiverReads, input: { tenantId: str
 
 export interface RiverAskInput { tenantId: string; projectId: string | null; messages: RiverMessage[]; integrity: unknown; integrityConfirmed: boolean }
 export type RiverAnswer =
-  | { ok: true; text: string; truncated: boolean; sources: RiverSource[]; provider: string }
-  | { ok: false; reason: RiverFailure | RiverRefusal | "attachment" | "unconfirmed" | "controls_unverified" | "limit_reached" | "invalid_input"; message: string };
+  | { ok: true; text: string; truncated: boolean; sources: RiverSource[]; provider: string; library: RiverLibraryExtract[] }
+  | { ok: false; reason: RiverFailure | RiverRefusal | "attachment" | "unconfirmed" | "controls_unverified" | "limit_reached" | "invalid_input" | "library_changed"; message: string };
 
 /**
  * One question, one answer. Order matters: who is asking, then the project, then the attachment, and only then the provider.
@@ -186,12 +192,16 @@ export async function answerRiver(reads: RiverReads, provider: RiverProvider | n
   const controls = await reads.callControls(input.tenantId);
   if (!riverCallReady(controls)) return { ok: false, reason: "controls_unverified", message: "River cannot call AI until its approved usage controls and a genuine provider credit ceiling are verified. Nothing was sent." };
   const facts = await loadFacts(reads, scope, input.tenantId);
-  const prompt = buildRiverPrompt({ access: facts.access, project, integrity, messages: input.messages });
+  // With the Library scope on, the person's own question is looked up locally first. Only Public and Internal extracts go on
+  // to the provider; Confidential and Restricted ones come back to the person's screen and nowhere else.
+  const found = scope.gate.scopes.includes("library") ? (await reads.librarySearch(input.tenantId, input.messages[input.messages.length - 1]!.content).catch(() => null)) ?? [] : [];
+  const sent = found.filter((e) => e.externalOk).slice(0, RIVER_LIMITS.librarySent);
+  const prompt = buildRiverPrompt({ access: facts.access, project, integrity, messages: input.messages, library: sent });
   const chars = prompt.input.reduce((n, m) => n + m.content.length, prompt.instructions.length);
   if (chars > controls!.inputCharLimit!) return { ok: false, reason: "invalid_input", message: "The selected context is larger than the configured input limit. Remove the attachment or shorten the conversation." };
   // Revalidate at the last possible point before sending, and again before returning: a revocation never releases an answer.
   const live = await reads.riverAccess(input.tenantId);
-  if (!live.allowed || live.emergencyOff || (input.projectId && !live.scopes.includes("projects") && !live.scopes.includes("integrity")) || (integrity && !live.scopes.includes("integrity"))) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
+  if (!live.allowed || live.emergencyOff || (input.projectId && !live.scopes.includes("projects") && !live.scopes.includes("integrity")) || (integrity && !live.scopes.includes("integrity")) || (sent.length > 0 && !live.scopes.includes("library"))) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
   // No reservation, no call: the database decides, under one lock per business, whether this month's limits have room.
   const reserved = await reads.reserveCall(input.tenantId).catch((): RiverReservation => ({ ok: false, reason: "controls_unverified" }));
   if (!reserved.ok) return reserved.reason === "limit_reached"
@@ -205,6 +215,83 @@ export async function answerRiver(reads: RiverReads, provider: RiverProvider | n
   await close(result.ok ? "answered" : result.reason === "not_connected" || result.reason === "credits" || result.reason === "busy" || result.reason === "blocked" ? "unsent" : result.reason === "filtered" || result.reason === "empty" ? "failed" : "unknown", result.ok ? result.usage ?? null : null);
   const after = await reads.riverAccess(input.tenantId);
   if (!after.allowed || after.emergencyOff || (input.projectId && ((!after.scopes.includes("projects") && !after.scopes.includes("integrity")) || !(await reads.canViewProject(input.tenantId, input.projectId)))) || (integrity && !after.scopes.includes("integrity"))) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
+  // An answer that drew on a document is released only while every such document is still current and readable for this person.
+  if (found.length) {
+    if (!after.scopes.includes("library")) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
+    const still = await reads.libraryCurrent(input.tenantId, [...new Set(found.map((e) => e.docId))]).catch((): Record<string, number> => ({}));
+    if (found.some((e) => still[e.docId] !== e.revNo)) return { ok: false, reason: "library_changed", message: LIBRARY_REFUSAL.changed };
+  }
   if (!result.ok) return { ok: false, reason: result.reason, message: RIVER_FAILURE[result.reason] };
-  return { ok: true, text: clipText(result.text, RIVER_LIMITS.replyChars), truncated: result.truncated, sources: prompt.sources, provider: provider.label };
+  return { ok: true, text: clipText(result.text, RIVER_LIMITS.replyChars), truncated: result.truncated, sources: prompt.sources, provider: provider.label, library: found };
+}
+
+export const LIBRARY_REFUSAL = {
+  off: "River's Library access isn't switched on for you. Only the verified business owner can switch it on, person by person.",
+  changed: "A Library document changed or was withdrawn while River was answering, so the answer was not shown. Ask again to use what is current.",
+  draft: "River can only help the author, the owner or an Owner/Admin with an open draft, and only with River's Library access switched on for them.",
+} as const;
+
+export type RiverLibraryFind = { ok: true; query: string; extracts: RiverLibraryExtract[] } | { ok: false; reason: "no_access" | "library_off" | "invalid_input"; message: string };
+/**
+ * Local retrieval only: the database finds matching sections of current issued documents as the signed-in person and they are
+ * shown as they are. No AI provider is involved, nothing is sent anywhere and nothing is written.
+ */
+export async function findInLibrary(reads: RiverReads, input: { tenantId: string; query: string }): Promise<RiverLibraryFind> {
+  const query = clipText(input.query.trim(), 400);
+  if (query.length < 3) return { ok: false, reason: "invalid_input", message: "Type a few words to look for." };
+  const scope = await loadScope(reads, input.tenantId);
+  if (!scope) return { ok: false, reason: "no_access", message: RIVER_REFUSAL.no_access };
+  if (!scope.gate.scopes.includes("library")) return { ok: false, reason: "library_off", message: LIBRARY_REFUSAL.off };
+  const extracts = await reads.librarySearch(input.tenantId, query).catch(() => null);
+  if (extracts === null) return { ok: false, reason: "library_off", message: LIBRARY_REFUSAL.off };
+  return { ok: true, query, extracts };
+}
+
+/** What is still current for this person among documents already on their screen. Empty when access has gone, which clears them all. */
+export async function libraryStill(reads: RiverReads, input: { tenantId: string; docIds: string[] }): Promise<Record<string, number>> {
+  const scope = await loadScope(reads, input.tenantId);
+  if (!scope || !scope.gate.scopes.includes("library") || !input.docIds.length) return {};
+  return reads.libraryCurrent(input.tenantId, input.docIds.slice(0, 50)).catch((): Record<string, number> => ({}));
+}
+
+export interface RiverAssistInput { tenantId: string; docId: string; heading: string; instruction: string; sectionText: string | null }
+export type RiverAssist =
+  | { ok: true; text: string; truncated: boolean; provider: string; sectionSent: boolean }
+  | { ok: false; reason: RiverFailure | "no_access" | "controls_unverified" | "limit_reached" | "invalid_input"; message: string };
+/**
+ * Suggested wording for one section of a draft, for a person to read and place themselves. The same order as a question: who is
+ * asking, whether they may edit this draft, then the usage controls, and only then the provider. The section's current text is
+ * sent only when the author chose to include it AND the document is Public or Internal; a Confidential or Restricted draft's
+ * text never leaves the OS. Nothing is saved by this: the only write is River's own usage record.
+ */
+export async function assistDraft(reads: RiverReads, provider: RiverProvider | null, input: RiverAssistInput, signal?: AbortSignal): Promise<RiverAssist> {
+  const refuse = { ok: false as const, reason: "no_access" as const, message: LIBRARY_REFUSAL.draft };
+  const heading = input.heading.trim(), instruction = input.instruction.trim();
+  if (!heading || heading.length > RIVER_LIMITS.assistHeading || instruction.length < 3 || instruction.length > RIVER_LIMITS.assistInstruction || (input.sectionText?.length ?? 0) > RIVER_LIMITS.assistSection)
+    return { ok: false, reason: "invalid_input", message: "Give the section a heading and say briefly what you want it to cover." };
+  const scope = await loadScope(reads, input.tenantId);
+  if (!scope || !scope.gate.scopes.includes("library")) return refuse;
+  const draft = await reads.libraryDraft(input.tenantId, input.docId).catch(() => null);
+  if (!draft) return refuse;
+  if (!provider) return { ok: false, reason: "not_connected", message: RIVER_FAILURE.not_connected };
+  const controls = await reads.callControls(input.tenantId);
+  if (!riverCallReady(controls)) return { ok: false, reason: "controls_unverified", message: "River cannot call AI until its approved usage controls and a genuine provider credit ceiling are verified. Nothing was sent." };
+  const sectionText = draft.externalOk && input.sectionText !== null && input.sectionText.trim() ? input.sectionText : null;
+  const prompt = buildAssistPrompt({ documentType: draft.type, heading, instruction, sectionText });
+  if (prompt.input.reduce((n, m) => n + m.content.length, prompt.instructions.length) > controls!.inputCharLimit!) return { ok: false, reason: "invalid_input", message: "That request is larger than the configured input limit. Shorten it, or leave the section text out." };
+  const live = await reads.riverAccess(input.tenantId);
+  if (!live.allowed || live.emergencyOff || !live.scopes.includes("library") || !(await reads.libraryDraft(input.tenantId, input.docId).catch(() => null))) return refuse;
+  const reserved = await reads.reserveCall(input.tenantId).catch((): RiverReservation => ({ ok: false, reason: "controls_unverified" }));
+  if (!reserved.ok) return reserved.reason === "limit_reached"
+    ? { ok: false, reason: "limit_reached", message: "River has reached this month's approved limit, so nothing was sent. The business owner can review the limit in Control Centre." }
+    : { ok: false, reason: "controls_unverified", message: "River cannot call AI until its approved usage controls and a genuine provider credit ceiling are verified. Nothing was sent." };
+  const close = (outcome: RiverCallOutcome, usage: RiverUsage | null) => reads.closeCall(reserved.id, outcome, usage).catch(() => undefined);
+  let result: RiverProviderResult;
+  try { result = await provider.generate({ instructions: prompt.instructions, input: prompt.input, maxOutputTokens: Math.min(RIVER_LIMITS.outputTokens, controls!.outputTokenLimit!) }, signal); }
+  catch { await close("unknown", null); return { ok: false, reason: "unavailable", message: RIVER_FAILURE.unavailable }; }
+  await close(result.ok ? "answered" : result.reason === "not_connected" || result.reason === "credits" || result.reason === "busy" || result.reason === "blocked" ? "unsent" : result.reason === "filtered" || result.reason === "empty" ? "failed" : "unknown", result.ok ? result.usage ?? null : null);
+  const after = await reads.riverAccess(input.tenantId);
+  if (!after.allowed || after.emergencyOff || !after.scopes.includes("library") || !(await reads.libraryDraft(input.tenantId, input.docId).catch(() => null))) return refuse;
+  if (!result.ok) return { ok: false, reason: result.reason, message: RIVER_FAILURE[result.reason] };
+  return { ok: true, text: clipText(result.text, RIVER_LIMITS.replyChars), truncated: result.truncated, provider: provider.label, sectionSent: sectionText !== null };
 }
