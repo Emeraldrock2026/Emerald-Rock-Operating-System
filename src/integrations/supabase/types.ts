@@ -5690,6 +5690,421 @@ export type Database = {
           },
         ]
       }
+      library_access: {
+        Row: {
+          document_id: string
+          id: string
+          role: Database["public"]["Enums"]["tenant_role"] | null
+          tenant_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          document_id: string
+          id?: string
+          role?: Database["public"]["Enums"]["tenant_role"] | null
+          tenant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          document_id?: string
+          id?: string
+          role?: Database["public"]["Enums"]["tenant_role"] | null
+          tenant_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_access_tenant_id_document_id_fkey"
+            columns: ["tenant_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "library_documents"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      library_acknowledgements: {
+        Row: {
+          acknowledged_at: string
+          revision_id: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string
+          revision_id: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          acknowledged_at?: string
+          revision_id?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_acknowledgements_tenant_id_revision_id_fkey"
+            columns: ["tenant_id", "revision_id"]
+            isOneToOne: false
+            referencedRelation: "library_revisions"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      library_distribution: {
+        Row: {
+          document_id: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          document_id: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          document_id?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_distribution_tenant_id_document_id_fkey"
+            columns: ["tenant_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "library_documents"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      library_documents: {
+        Row: {
+          approver_id: string | null
+          author_id: string
+          classification: string
+          client_request_id: string | null
+          created_at: string
+          created_by: string
+          current_revision_id: string | null
+          id: string
+          owner_id: string
+          reference: string
+          retention_review_on: string | null
+          review_due: string | null
+          reviewer_id: string | null
+          source: NonNullable<Json>
+          state: string
+          state_note: string
+          tags: NonNullable<Json>
+          tenant_id: string
+          title: string
+          type_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          approver_id?: string | null
+          author_id: string
+          classification?: string
+          client_request_id?: string | null
+          created_at?: string
+          created_by: string
+          current_revision_id?: string | null
+          id?: string
+          owner_id: string
+          reference: string
+          retention_review_on?: string | null
+          review_due?: string | null
+          reviewer_id?: string | null
+          source?: NonNullable<Json>
+          state?: string
+          state_note?: string
+          tags?: NonNullable<Json>
+          tenant_id: string
+          title: string
+          type_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          approver_id?: string | null
+          author_id?: string
+          classification?: string
+          client_request_id?: string | null
+          created_at?: string
+          created_by?: string
+          current_revision_id?: string | null
+          id?: string
+          owner_id?: string
+          reference?: string
+          retention_review_on?: string | null
+          review_due?: string | null
+          reviewer_id?: string | null
+          source?: NonNullable<Json>
+          state?: string
+          state_note?: string
+          tags?: NonNullable<Json>
+          tenant_id?: string
+          title?: string
+          type_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_documents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_documents_tenant_id_type_id_fkey"
+            columns: ["tenant_id", "type_id"]
+            isOneToOne: false
+            referencedRelation: "library_types"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      library_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string
+          at: string
+          detail: NonNullable<Json>
+          document_id: string | null
+          id: number
+          revision_id: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name?: string
+          at?: string
+          detail?: NonNullable<Json>
+          document_id?: string | null
+          id?: never
+          revision_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string
+          at?: string
+          detail?: NonNullable<Json>
+          document_id?: string | null
+          id?: never
+          revision_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_revisions: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          change_description: string
+          content: NonNullable<Json>
+          content_hash: string | null
+          created_at: string
+          created_by: string
+          document_id: string
+          file_name: string | null
+          file_path: string | null
+          file_size: number | null
+          id: string
+          issued_on: string | null
+          published_at: string | null
+          published_by: string | null
+          rev_no: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          change_description?: string
+          content?: NonNullable<Json>
+          content_hash?: string | null
+          created_at?: string
+          created_by: string
+          document_id: string
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          issued_on?: string | null
+          published_at?: string | null
+          published_by?: string | null
+          rev_no: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          tenant_id: string
+          title: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          change_description?: string
+          content?: NonNullable<Json>
+          content_hash?: string | null
+          created_at?: string
+          created_by?: string
+          document_id?: string
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          issued_on?: string | null
+          published_at?: string | null
+          published_by?: string | null
+          rev_no?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_revisions_tenant_id_document_id_fkey"
+            columns: ["tenant_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "library_documents"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      library_settings: {
+        Row: {
+          allow_author_approval: boolean
+          creators: string
+          escalation_days: number
+          prefix: string
+          reminder_days: number
+          tenant_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          allow_author_approval?: boolean
+          creators?: string
+          escalation_days?: number
+          prefix: string
+          reminder_days?: number
+          tenant_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          allow_author_approval?: boolean
+          creators?: string
+          escalation_days?: number
+          prefix?: string
+          reminder_days?: number
+          tenant_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_types: {
+        Row: {
+          active: boolean
+          code: string
+          external: boolean
+          id: string
+          name: string
+          next_no: number
+          retention_years: number
+          review_months: number
+          sections: NonNullable<Json>
+          sort: number
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          external?: boolean
+          id?: string
+          name: string
+          next_no?: number
+          retention_years?: number
+          review_months?: number
+          sections?: NonNullable<Json>
+          sort?: number
+          tenant_id: string
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          external?: boolean
+          id?: string
+          name?: string
+          next_no?: number
+          retention_years?: number
+          review_months?: number
+          sections?: NonNullable<Json>
+          sort?: number
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_types_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       line_managers: {
         Row: {
           approve_leave: boolean
@@ -11626,6 +12041,170 @@ export type Database = {
       leave_year_bounds: {
         Args: { _day: string; _tenant: string }
         Returns: Record<string, unknown>
+      }
+      library_acknowledge: {
+        Args: { _rev: string; _tenant: string }
+        Returns: Json
+      }
+      library_assign: {
+        Args: { _doc: string; _patch: Json; _tenant: string; _version: number }
+        Returns: Json
+      }
+      library_can_read: { Args: { _doc: string }; Returns: boolean }
+      library_can_read_revision: { Args: { _rev: string }; Returns: boolean }
+      library_content_ok: { Args: { _content: Json }; Returns: boolean }
+      library_controller: { Args: { _doc: string }; Returns: boolean }
+      library_create: {
+        Args: {
+          _classification: string
+          _content: Json
+          _request: string
+          _tenant: string
+          _title: string
+          _type: string
+        }
+        Returns: Json
+      }
+      library_default_types: { Args: Record<PropertyKey, never>; Returns: Json }
+      library_document: {
+        Args: { _doc: string; _tenant: string }
+        Returns: Json
+      }
+      library_document_action: {
+        Args: {
+          _action: string
+          _doc: string
+          _note: string
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      library_draft_for: {
+        Args: { _rev: string; _tenant: string; _version: number }
+        Returns: {
+          approved_at: string | null
+          approved_by: string | null
+          change_description: string
+          content: NonNullable<Json>
+          content_hash: string | null
+          created_at: string
+          created_by: string
+          document_id: string
+          file_name: string | null
+          file_path: string | null
+          file_size: number | null
+          id: string
+          issued_on: string | null
+          published_at: string | null
+          published_by: string | null
+          rev_no: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "library_revisions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      library_ensure: { Args: { _tenant: string }; Returns: undefined }
+      library_insider: { Args: { _doc: string }; Returns: boolean }
+      library_log: {
+        Args: {
+          _action: string
+          _detail: Json
+          _doc: string
+          _rev: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      library_may_create: { Args: { _tenant: string }; Returns: boolean }
+      library_member_ok: {
+        Args: { _tenant: string; _user: string }
+        Returns: boolean
+      }
+      library_object_ok: {
+        Args: { _name: string; _write: boolean }
+        Returns: boolean
+      }
+      library_object_removable: { Args: { _name: string }; Returns: boolean }
+      library_overview: { Args: { _tenant: string }; Returns: Json }
+      library_person: {
+        Args: { _tenant: string; _user: string }
+        Returns: string
+      }
+      library_revision: {
+        Args: { _rev: string; _tenant: string }
+        Returns: Json
+      }
+      library_save_draft: {
+        Args: {
+          _change: string
+          _content: Json
+          _rev: string
+          _tenant: string
+          _title: string
+          _version: number
+        }
+        Returns: Json
+      }
+      library_set_file: {
+        Args: {
+          _name: string
+          _path: string
+          _rev: string
+          _size: number
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      library_settings_save: {
+        Args: {
+          _allow: boolean
+          _creators: string
+          _escalation: number
+          _prefix: string
+          _reminder: number
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      library_summary: { Args: { _tenant: string }; Returns: Json }
+      library_transition: {
+        Args: {
+          _action: string
+          _note: string
+          _rev: string
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      library_type_save: {
+        Args: {
+          _active: boolean
+          _code: string
+          _external: boolean
+          _id: string
+          _name: string
+          _retention_years: number
+          _review_months: number
+          _sections: Json
+          _tenant: string
+        }
+        Returns: Json
       }
       line_manager_of: {
         Args: { _employee: string; _kind: string; _tenant: string }

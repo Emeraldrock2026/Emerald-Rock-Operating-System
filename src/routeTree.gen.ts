@@ -30,6 +30,7 @@ import { Route as AuthenticatedTTenantIdEventsRouteImport } from './routes/_auth
 import { Route as AuthenticatedTTenantIdExportsRouteImport } from './routes/_authenticated/t.$tenantId.exports'
 import { Route as AuthenticatedTTenantIdFinanceRouteImport } from './routes/_authenticated/t.$tenantId.finance'
 import { Route as AuthenticatedTTenantIdIntegrityRouteImport } from './routes/_authenticated/t.$tenantId.integrity'
+import { Route as AuthenticatedTTenantIdLibraryRouteImport } from './routes/_authenticated/t.$tenantId.library'
 import { Route as AuthenticatedTTenantIdNewsRouteImport } from './routes/_authenticated/t.$tenantId.news'
 import { Route as AuthenticatedTTenantIdOnboardingRouteImport } from './routes/_authenticated/t.$tenantId.onboarding'
 import { Route as AuthenticatedTTenantIdOpportunitiesRouteImport } from './routes/_authenticated/t.$tenantId.opportunities'
@@ -189,6 +190,12 @@ const AuthenticatedTTenantIdIntegrityRoute =
   AuthenticatedTTenantIdIntegrityRouteImport.update({
     id: '/integrity',
     path: '/integrity',
+    getParentRoute: () => AuthenticatedTTenantIdRoute,
+  } as any)
+const AuthenticatedTTenantIdLibraryRoute =
+  AuthenticatedTTenantIdLibraryRouteImport.update({
+    id: '/library',
+    path: '/library',
     getParentRoute: () => AuthenticatedTTenantIdRoute,
   } as any)
 const AuthenticatedTTenantIdNewsRoute =
@@ -475,6 +482,7 @@ export interface FileRoutesByFullPath {
   '/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/t/$tenantId/finance': typeof AuthenticatedTTenantIdFinanceRoute
   '/t/$tenantId/integrity': typeof AuthenticatedTTenantIdIntegrityRoute
+  '/t/$tenantId/library': typeof AuthenticatedTTenantIdLibraryRoute
   '/t/$tenantId/news': typeof AuthenticatedTTenantIdNewsRoute
   '/t/$tenantId/onboarding': typeof AuthenticatedTTenantIdOnboardingRoute
   '/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
@@ -540,6 +548,7 @@ export interface FileRoutesByTo {
   '/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/t/$tenantId/finance': typeof AuthenticatedTTenantIdFinanceRoute
   '/t/$tenantId/integrity': typeof AuthenticatedTTenantIdIntegrityRoute
+  '/t/$tenantId/library': typeof AuthenticatedTTenantIdLibraryRoute
   '/t/$tenantId/news': typeof AuthenticatedTTenantIdNewsRoute
   '/t/$tenantId/onboarding': typeof AuthenticatedTTenantIdOnboardingRoute
   '/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
@@ -607,6 +616,7 @@ export interface FileRoutesById {
   '/_authenticated/t/$tenantId/exports': typeof AuthenticatedTTenantIdExportsRoute
   '/_authenticated/t/$tenantId/finance': typeof AuthenticatedTTenantIdFinanceRoute
   '/_authenticated/t/$tenantId/integrity': typeof AuthenticatedTTenantIdIntegrityRoute
+  '/_authenticated/t/$tenantId/library': typeof AuthenticatedTTenantIdLibraryRoute
   '/_authenticated/t/$tenantId/news': typeof AuthenticatedTTenantIdNewsRoute
   '/_authenticated/t/$tenantId/onboarding': typeof AuthenticatedTTenantIdOnboardingRoute
   '/_authenticated/t/$tenantId/opportunities': typeof AuthenticatedTTenantIdOpportunitiesRoute
@@ -675,6 +685,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/exports'
     | '/t/$tenantId/finance'
     | '/t/$tenantId/integrity'
+    | '/t/$tenantId/library'
     | '/t/$tenantId/news'
     | '/t/$tenantId/onboarding'
     | '/t/$tenantId/opportunities'
@@ -740,6 +751,7 @@ export interface FileRouteTypes {
     | '/t/$tenantId/exports'
     | '/t/$tenantId/finance'
     | '/t/$tenantId/integrity'
+    | '/t/$tenantId/library'
     | '/t/$tenantId/news'
     | '/t/$tenantId/onboarding'
     | '/t/$tenantId/opportunities'
@@ -806,6 +818,7 @@ export interface FileRouteTypes {
     | '/_authenticated/t/$tenantId/exports'
     | '/_authenticated/t/$tenantId/finance'
     | '/_authenticated/t/$tenantId/integrity'
+    | '/_authenticated/t/$tenantId/library'
     | '/_authenticated/t/$tenantId/news'
     | '/_authenticated/t/$tenantId/onboarding'
     | '/_authenticated/t/$tenantId/opportunities'
@@ -1012,6 +1025,13 @@ declare module '@tanstack/react-router' {
       path: '/integrity'
       fullPath: '/t/$tenantId/integrity'
       preLoaderRoute: typeof AuthenticatedTTenantIdIntegrityRouteImport
+      parentRoute: typeof AuthenticatedTTenantIdRoute
+    }
+    '/_authenticated/t/$tenantId/library': {
+      id: '/_authenticated/t/$tenantId/library'
+      path: '/library'
+      fullPath: '/t/$tenantId/library'
+      preLoaderRoute: typeof AuthenticatedTTenantIdLibraryRouteImport
       parentRoute: typeof AuthenticatedTTenantIdRoute
     }
     '/_authenticated/t/$tenantId/news': {
@@ -1351,6 +1371,7 @@ interface AuthenticatedTTenantIdRouteChildren {
   AuthenticatedTTenantIdExportsRoute: typeof AuthenticatedTTenantIdExportsRoute
   AuthenticatedTTenantIdFinanceRoute: typeof AuthenticatedTTenantIdFinanceRoute
   AuthenticatedTTenantIdIntegrityRoute: typeof AuthenticatedTTenantIdIntegrityRoute
+  AuthenticatedTTenantIdLibraryRoute: typeof AuthenticatedTTenantIdLibraryRoute
   AuthenticatedTTenantIdNewsRoute: typeof AuthenticatedTTenantIdNewsRoute
   AuthenticatedTTenantIdOnboardingRoute: typeof AuthenticatedTTenantIdOnboardingRoute
   AuthenticatedTTenantIdOpportunitiesRoute: typeof AuthenticatedTTenantIdOpportunitiesRoute
@@ -1405,6 +1426,7 @@ const AuthenticatedTTenantIdRouteChildren: AuthenticatedTTenantIdRouteChildren =
     AuthenticatedTTenantIdExportsRoute: AuthenticatedTTenantIdExportsRoute,
     AuthenticatedTTenantIdFinanceRoute: AuthenticatedTTenantIdFinanceRoute,
     AuthenticatedTTenantIdIntegrityRoute: AuthenticatedTTenantIdIntegrityRoute,
+    AuthenticatedTTenantIdLibraryRoute: AuthenticatedTTenantIdLibraryRoute,
     AuthenticatedTTenantIdNewsRoute: AuthenticatedTTenantIdNewsRoute,
     AuthenticatedTTenantIdOnboardingRoute:
       AuthenticatedTTenantIdOnboardingRoute,
