@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { XeroPilot } from "@/components/finance/xero-pilot";
 import { NotPermitted } from "@/components/app/not-permitted";
@@ -60,7 +60,14 @@ function XeroSettings() {
   const drop = useServerFn(disconnectXero);
   const accept = useServerFn(acceptXeroPolicy);
   const [agreed, setAgreed] = useState(false);
-  const setup = useQuery({ queryKey: [...xeroKey(tenantId), "setup"], staleTime: 0, gcTime: 0, queryFn: () => readSetup({ data: { tenantId } }) });
+  const setup = useQuery({ queryKey: [...xeroKey(tenantId), "setup"], staleTime: 0, gcTime: 0, refetchOnWindowFocus: "always", refetchOnReconnect: "always", queryFn: () => readSetup({ data: { tenantId } }) });
+  // Where this page is actually open. Read after mount, so the first paint never guesses.
+  const [where, setWhere] = useState<{ origin: string; embedded: boolean } | null>(null);
+  useEffect(() => {
+    let embedded = true;
+    try { embedded = window.self !== window.top; } catch { embedded = true; }
+    setWhere({ origin: window.location.origin, embedded });
+  }, []);
   // The database's own record of the verified owner. Anything else, a missing answer included, is treated as not the owner.
   const isOwner = setup.data?.ok === true && (setup.data as { owner?: boolean }).owner === true;
   const connection = useQuery({ ...xeroConnectionQuery(tenantId), enabled: isOwner });
@@ -105,13 +112,29 @@ function XeroSettings() {
   const s = state?.setup ?? null;
   const here = typeof window === "undefined" ? "" : `${window.location.origin}${XERO_CALLBACK_PATH}`;
   const configured = !!s && !s.missing.length && !s.redirectProblem;
+  // An answer without the reason (an older server during an update) is read from the yes/no alone: never more open.
+  const release: "open" | "off" | "address" = !state ? "off" : state.released ? "open" : (state as { release?: string }).release === "address" ? "address" : "off";
+  // The dedicated address is taken only from the saved callback, and only when that is a clean https callback of this app.
+  const dedicated = ((): string | null => {
+    if (!s?.redirectUri || s.redirectProblem) return null;
+    try {
+      const u = new URL(s.redirectUri);
+      return u.protocol === "https:" && u.pathname === XERO_CALLBACK_PATH && !u.search && !u.hash && !u.username && !u.password ? u.origin : null;
+    } catch { return null; }
+  })();
+  const elsewhere = !!where && !!dedicated && where.origin !== dedicated;
+  const embedded = !!where?.embedded;
+  const dedicatedLink = dedicated && /^[0-9a-f-]{36}$/i.test(tenantId) ? `${dedicated}/t/${tenantId}/settings/xero` : null;
+  const openThere = !!dedicatedLink && release !== "off" && (release === "address" || elsewhere || embedded);
   const published = !!state && state.policy.status === "published" && state.policy.publishedInDatabase;
   // An answer without the identity part (an older server during an update) is treated as not saved: closed, never open.
   const identity = (state as { identity?: { saved: boolean; namedPerson: boolean; namedBusiness: boolean } } | null)?.identity ?? { saved: false, namedPerson: false, namedBusiness: false };
   const named = identity.saved && identity.namedPerson && identity.namedBusiness;
-  const ready = configured && !!state && state.released && state.controlsInstalled && state.policy.accepted && named;
+  const ready = configured && !!state && state.released && state.controlsInstalled && state.policy.accepted && named && !embedded;
   const waiting = !state ? [] : [
-    ...(state.released ? [] : ["the connection has not been released for use"]),
+    ...(release === "off" ? ["the connection has not been released for use"] : []),
+    ...(release === "address" ? ["it is released for the dedicated Xero preview address only, and this page was not opened there"] : []),
+    ...(release === "open" && embedded ? ["Xero's sign-in cannot run inside another page's frame"] : []),
     ...(state.controlsInstalled ? [] : ["the safeguards are not yet in the database"]),
     ...(identity.saved ? [] : ["the verified business and Xero organisation are not saved on the server"]),
     ...(identity.saved && !named ? ["the connection is limited to one named owner in one verified business"] : []),
@@ -126,7 +149,7 @@ function XeroSettings() {
     { label: "Safeguards In The Database", done: state.controlsInstalled, note: "Request limits, audit trail and acceptance records." },
     { label: "Privacy Notice And Terms Published", done: published, note: published ? `Version ${state.policy.version}.` : `Version ${state.policy.version} is awaiting approval.` },
     { label: "Your Own Acceptance Recorded", done: state.policy.accepted, note: "Personal to you and this business; never recorded for you." },
-    { label: "Connection Released For Use", done: state.released, note: "A separate decision, made on the server." },
+    { label: "Connection Released For Use", done: state.released, note: release === "address" ? "Released, but only for the dedicated Xero preview address. This page was not opened there." : "A separate decision, made on the server." },
     { label: "Signed In And Organisation Confirmed", done: c?.status === "connected", note: "Sign in at Xero, tick only this business's organisation, then confirm it here." },
     { label: "First Refresh Read", done: !!c?.lastSuccessAt, note: "In Finance > Xero Reconciliation. Refreshing is always manual." },
   ];
@@ -173,6 +196,14 @@ function XeroSettings() {
               <p className="text-muted-foreground">You will sign in at Xero and tick one organisation. This app asks only to read invoices and payments ({XERO_SCOPES.replace("offline_access ", "")}) and to stay connected.</p>
               <Button disabled={!ready || connect.isPending} onClick={() => connect.mutate()}>{connect.isPending ? "Opening Xero…" : "Connect To Xero"}</Button>
               {!ready && waiting.length ? <p className="text-muted-foreground">Connecting is switched off because {waiting.join("; ")}.</p> : null}
+              {openThere && dedicatedLink ? (
+                <div role="note" aria-label="Dedicated Xero preview" className="space-y-2 rounded-md border border-border bg-muted/40 p-3">
+                  <p className="text-foreground">{embedded ? "This page is open inside another page's frame." : "This page is not open at the dedicated Xero preview address."} The connection works only in its own tab at that address. You may be asked to sign in there once; the link returns you to this page.</p>
+                  <Button asChild size="sm" variant="outline"><a href={dedicatedLink} target="_blank" rel="noopener noreferrer">Open Dedicated Xero Preview</a></Button>
+                  <p className="break-all text-xs text-muted-foreground">{dedicatedLink}</p>
+                </div>
+              ) : null}
+              {!ready ? <Button variant="ghost" size="sm" disabled={setup.isFetching} onClick={() => void again()}>{setup.isFetching ? "Checking…" : "Check Again"}</Button> : null}
             </div>
           ) : c.status === "pending" ? (
             <div className="mt-3 space-y-3 text-sm">
@@ -213,7 +244,7 @@ function XeroSettings() {
         <p className="mt-2 text-sm text-muted-foreground">Signing in to Xero, choosing an organisation and refreshing are refused by the server until all five are in place. Disconnecting is always available to the verified owner, and to nobody else.</p>
         {state ? (
           <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-            <div><dt className="text-xs text-muted-foreground">Release</dt><dd className="mt-1">{state.released ? <StatusBadge tone="ok">Released</StatusBadge> : <StatusBadge tone="paused">Not Released</StatusBadge>}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Release</dt><dd className="mt-1">{state.released ? <StatusBadge tone="ok">Released</StatusBadge> : release === "address" ? <StatusBadge tone="paused">Released For Another Address</StatusBadge> : <StatusBadge tone="paused">Not Released</StatusBadge>}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Safeguards In The Database</dt><dd className="mt-1">{state.controlsInstalled ? <StatusBadge tone="ok">Installed</StatusBadge> : <StatusBadge tone="paused">Not Installed</StatusBadge>}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Verified Business, Owner And Organisation</dt><dd className="mt-1">{named ? <StatusBadge tone="ok">Matched</StatusBadge> : identity.saved ? <StatusBadge tone="paused">Not You Or Not This Business</StatusBadge> : <StatusBadge tone="paused">Not Saved</StatusBadge>}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Privacy Notice And Terms</dt><dd className="mt-1">{published ? <StatusBadge tone="ok">Published</StatusBadge> : <StatusBadge tone="paused">Awaiting Approval</StatusBadge>}</dd></div>

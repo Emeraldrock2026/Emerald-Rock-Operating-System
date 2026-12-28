@@ -6,7 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isPreviewHost } from "@/lib/domain/programme-integrity/native";
 import { chooseOrganisation, completeAuthorisation, consumeState, disconnect, refresh, setup, startAuthorisation, type SyncResult } from "@/lib/xero.server";
-import { XeroError, xeroReleased, type XeroSetup } from "@/lib/xero/oauth";
+import { platformPreviewHost, XeroError, xeroReleaseState, type XeroReleaseState, type XeroSetup } from "@/lib/xero/oauth";
 import { identityReadiness, identityRefusal, type IdentityReadiness } from "@/lib/xero/identity";
 import { XERO_POLICY, xeroAssentProblem, xeroPolicySha256, type XeroPolicyStatus } from "@/lib/xero/policy";
 
@@ -31,18 +31,21 @@ type Caller = SupabaseClient<Database>;
 interface Gate { policyVersion: string | null; contentSha256: string | null; assented: boolean }
 
 /**
- * For the supervised test value, the request must be to the one preview address registered as the Xero callback:
- * a preview host, and exactly the host in XERO_REDIRECT_URI. No other preview-style address counts.
+ * For the supervised test value, the request must be to the one preview address registered as the Xero callback and
+ * no other (xeroReleaseState in xero/oauth.ts). The preview's server receives requests on a local hop behind the
+ * platform's proxy, so the public host is established from the platform's own start-up settings plus the browser's
+ * Origin, never from a forwarded header. Anything unreadable refuses.
  */
-function released(): boolean {
-  let preview = false;
+function releaseState(): XeroReleaseState {
+  const env = process.env as Record<string, string | undefined>;
   try {
-    const host = new URL(getRequest().url).hostname.toLowerCase();
-    preview = isPreviewHost(host) && !host.startsWith("live--") && host === new URL(process.env["XERO_REDIRECT_URI"] ?? "").hostname.toLowerCase();
-  } catch { preview = false; }
-  return xeroReleased(process.env["XERO_RELEASE"], preview);
+    const request = getRequest();
+    return xeroReleaseState({ setting: env["XERO_RELEASE"], requestUrl: request.url, redirectUri: env["XERO_REDIRECT_URI"], origin: request.headers.get("origin"),
+      forwardedHost: request.headers.get("x-forwarded-host"), platformPreviewHost: platformPreviewHost(env) }, isPreviewHost);
+  } catch { return env["XERO_RELEASE"] === "approved" ? "open" : env["XERO_RELEASE"] === "preview-uat" ? "address" : "off"; }
 }
-function requireRelease(): void { if (!released()) throw new XeroError("XERO_NOT_RELEASED"); }
+const released = (): boolean => releaseState() === "open";
+function requireRelease(): void { const s = releaseState(); if (s !== "open") throw new XeroError(s === "address" ? "XERO_WRONG_ADDRESS" : "XERO_NOT_RELEASED"); }
 
 /** May open Settings > Xero at all: an active Owner/Admin of the business with Commercial on. Shows readiness only. */
 async function viewGuard(supabase: Caller, tenantId: string): Promise<void> {
@@ -89,6 +92,8 @@ async function outcome<T extends object>(run: () => Promise<T>): Promise<XeroOut
 
 export interface XeroReadiness {
   setup: XeroSetup; released: boolean; controlsInstalled: boolean; identity: IdentityReadiness;
+  /** Why not released, when it is not: the switch is off, or this is not the one address it was released for. */
+  release: XeroReleaseState;
   /** The database records this person as the verified owner of this business. Only that person manages Xero. */
   owner: boolean;
   policy: { version: string; status: XeroPolicyStatus; publishedInDatabase: boolean; accepted: boolean };
@@ -102,7 +107,7 @@ export const xeroSetupState = createServerFn({ method: "POST" })
     const gate = await readGate(context.supabase, data.tenantId);
     const sha = await xeroPolicySha256();
     return {
-      setup: setup(), released: released(), controlsInstalled: gate !== null, owner: await isOwner(context.supabase, data.tenantId),
+      setup: setup(), released: released(), release: releaseState(), controlsInstalled: gate !== null, owner: await isOwner(context.supabase, data.tenantId),
       identity: identityReadiness(process.env as Record<string, string | undefined>, context.userId, data.tenantId),
       policy: { version: XERO_POLICY.version, status: XERO_POLICY.status, publishedInDatabase: !!gate && gate.policyVersion === XERO_POLICY.version && gate.contentSha256 === sha, accepted: xeroAssentProblem(XERO_POLICY, sha, gate) === null },
     };

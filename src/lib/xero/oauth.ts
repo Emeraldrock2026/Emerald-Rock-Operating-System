@@ -40,6 +40,57 @@ export function xeroReleased(setting: string | undefined, hostIsPreview: boolean
   return mode === "approved" || (mode === "preview-uat" && hostIsPreview);
 }
 
+export type XeroReleaseState = "open" | "off" | "address";
+export interface XeroReleaseEvidence {
+  /** The server setting XERO_RELEASE. */
+  setting: string | undefined;
+  /** The address the server itself received the request on. Behind the preview's proxy this is the local hop. */
+  requestUrl: string;
+  /** The saved callback address (XERO_REDIRECT_URI). */
+  redirectUri: string | undefined;
+  /** The browser's Origin header, or null. */
+  origin: string | null;
+  /** X-Forwarded-Host, or null. Only ever used to refuse, never to allow. */
+  forwardedHost: string | null;
+  /** The preview address the hosting platform gave this server process at start-up, or null when it is not the preview's own server. */
+  platformPreviewHost: string | null;
+}
+const LOCAL = new Set(["localhost", "127.0.0.1"]);
+/**
+ * The preview address this process was started for, from the platform's own start-up settings, and only when they say
+ * this is the preview's server. The published site's server has none of these, so it can never claim to be the preview.
+ */
+export function platformPreviewHost(env: Record<string, string | undefined>): string | null {
+  if (env["LOVABLE_SANDBOX"] !== "1" || env["LOVABLE_DEV_SERVER"] !== "true") return null;
+  const h = (env["LOVABLE_PREVIEW_HOST"] ?? "").trim().toLowerCase();
+  return /^[a-z0-9.-]+$/.test(h) && !LOCAL.has(h) ? h : null;
+}
+/**
+ * Whether the gated steps may run for this request, and if not, why: the switch is off, or this is not the dedicated
+ * address. "approved" opens every address. "preview-uat" opens exactly one: the preview host saved as the callback.
+ * A request counts as being to that host in one of two ways only:
+ *  - the server received it on that host directly; or
+ *  - the server received it on its local hop behind the preview's proxy (the preview's server refuses requests that
+ *    name the public host itself), the platform started this process as the preview's server for exactly that host,
+ *    and the browser's Origin header is exactly that address. A missing Origin refuses.
+ * Headers can only narrow: an Origin or X-Forwarded-Host that names anything else refuses in both cases, and no header
+ * is ever enough to open an address by itself.
+ */
+export function xeroReleaseState(e: XeroReleaseEvidence, isPreview: (hostname: string) => boolean): XeroReleaseState {
+  const mode = xeroReleaseMode(e.setting);
+  if (mode === "off") return "off";
+  if (mode === "approved") return "open";
+  let cb: URL, req: URL;
+  try { cb = new URL(e.redirectUri ?? ""); req = new URL(e.requestUrl); } catch { return "address"; }
+  const cbHost = cb.hostname.toLowerCase(), reqHost = req.hostname.toLowerCase();
+  if (!isPreview(cbHost) || cbHost.startsWith("live--")) return "address";
+  if (e.origin !== null && e.origin !== cb.origin) return "address";
+  if (e.forwardedHost !== null && e.forwardedHost.trim().toLowerCase() !== cb.host.toLowerCase()) return "address";
+  if (reqHost === cbHost) return "open";
+  const behindPreviewProxy = LOCAL.has(reqHost) && !LOCAL.has(cbHost) && e.platformPreviewHost === cbHost && e.origin === cb.origin;
+  return behindPreviewProxy ? "open" : "address";
+}
+
 /** Xero's Retry-After in whole seconds, kept between one minute and one day; null when it gave none we can read. */
 export function retryAfterSeconds(res: { headers?: { get(name: string): string | null } }): number | null {
   const raw = res.headers?.get("retry-after") ?? res.headers?.get("Retry-After") ?? null;

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { isPreviewHost } from "@/lib/domain/programme-integrity/native";
 import { AI_FORBIDDEN_SOURCE, RIVER_CALLABLE_FUNCTIONS, RIVER_NEVER_SEES, RIVER_READABLE_TABLES, riverSourceAllowed } from "@/lib/domain/river/access";
 import { RIVER_INSTRUCTIONS } from "@/lib/domain/river/prompt";
-import { retryAfterSeconds, XERO_SCOPES, xeroReleased, xeroReleaseMode } from "./oauth";
+import { platformPreviewHost, retryAfterSeconds, XERO_SCOPES, xeroReleased, xeroReleaseMode, xeroReleaseState, type XeroReleaseEvidence } from "./oauth";
 import { XERO_POLICY, xeroAssentProblem, xeroPolicyOpenItems, xeroPolicySha256, xeroPolicyText, type XeroPolicy } from "./policy";
 import { XERO_STALE_HOURS } from "@/lib/domain/xero-sync";
 
@@ -41,7 +41,55 @@ describe("Xero release gate rule", () => {
     expect(d.includes("await guard(")).toBe(true);
   });
   it("the supervised test value is tied to the one preview address registered as the callback", () => {
-    expect(src("src/lib/xero.functions.ts")).toContain('preview = isPreviewHost(host) && !host.startsWith("live--") && host === new URL(process.env["XERO_REDIRECT_URI"] ?? "").hostname.toLowerCase();');
+    const f = src("src/lib/xero.functions.ts");
+    expect(f).toContain("return xeroReleaseState({ setting: env[\"XERO_RELEASE\"], requestUrl: request.url, redirectUri: env[\"XERO_REDIRECT_URI\"], origin: request.headers.get(\"origin\"),");
+    expect(f).toContain("platformPreviewHost: platformPreviewHost(env) }, isPreviewHost);");
+    // The server never reads a forwarded header to decide where a request came to, except to hand it to the rule that can only refuse.
+    expect(f.match(/x-forwarded/g)).toHaveLength(1);
+    expect(f).not.toMatch(/referer/i);
+  });
+  describe("release for the dedicated preview address", () => {
+    const HOST = "id-preview--33227cd4-f4b1-569a-b159-ba78dade449c.lovable.app", ORIGIN = `https://${HOST}`, CB = `${ORIGIN}/xero/callback`;
+    const PLATFORM = { LOVABLE_SANDBOX: "1", LOVABLE_DEV_SERVER: "true", LOVABLE_PREVIEW_HOST: HOST };
+    // What the preview's own server receives for a page opened at the dedicated address: the local hop, the browser's Origin.
+    const hosted = { setting: "preview-uat", requestUrl: "http://localhost:8080/_serverFn/x", redirectUri: CB, origin: ORIGIN, forwardedHost: null, platformPreviewHost: platformPreviewHost(PLATFORM) };
+    const ask = (o: Partial<XeroReleaseEvidence> = {}) => xeroReleaseState({ ...hosted, ...o }, isPreviewHost);
+    it("opens for the preview's own server reached from the dedicated address, with or without the proxy's forwarded host", () => {
+      expect(ask()).toBe("open");
+      expect(ask({ forwardedHost: HOST })).toBe("open");
+      expect(ask({ requestUrl: `${ORIGIN}/_serverFn/x`, platformPreviewHost: null })).toBe("open");
+    });
+    it("says the switch is off, not that the address is wrong, when nothing is released", () => {
+      for (const setting of [undefined, "", "Preview-UAT", "preview", "true", "preview-uat "]) expect([setting, ask({ setting })]).toEqual([setting, "off"]);
+    });
+    it("refuses every other address, naming the address as the reason", () => {
+      const other = "id-preview--00000000-0000-0000-0000-000000000000.lovable.app";
+      const cases: [string, Partial<XeroReleaseEvidence>][] = [
+        ["the published site", { requestUrl: "https://emerald-crew-compass.lovable.app/_serverFn/x", origin: "https://emerald-crew-compass.lovable.app", platformPreviewHost: null }],
+        ["a custom domain", { requestUrl: "https://os.emeraldrockgroup.com/_serverFn/x", origin: "https://os.emeraldrockgroup.com", platformPreviewHost: null }],
+        ["the published site's server forging every header", { requestUrl: "https://emerald-crew-compass.lovable.app/_serverFn/x", origin: ORIGIN, forwardedHost: HOST, platformPreviewHost: null }],
+        ["a local server that is not the platform's preview, forging every header", { origin: ORIGIN, forwardedHost: HOST, platformPreviewHost: null }],
+        ["the editor's frame or any other page calling the preview's server", { origin: "https://33227cd4-f4b1-569a-b159-ba78dade449c.lovableproject.com" }],
+        ["another project's preview page", { origin: `https://${other}` }],
+        ["no Origin at all", { origin: null }],
+        ["Origin with the wrong scheme", { origin: `http://${HOST}` }],
+        ["a forwarded host for another address", { forwardedHost: other }],
+        ["a forwarded host list", { forwardedHost: `${HOST}, ${other}` }],
+        ["a draft's preview server", { platformPreviewHost: "id-preview-6--33227cd4-f4b1-569a-b159-ba78dade449c.lovable.app" }],
+        ["a branded live preview as the callback", { redirectUri: "https://live--33227cd4-f4b1-569a-b159-ba78dade449c.erc.lovable.app/xero/callback", origin: "https://live--33227cd4-f4b1-569a-b159-ba78dade449c.erc.lovable.app", platformPreviewHost: "live--33227cd4-f4b1-569a-b159-ba78dade449c.erc.lovable.app" }],
+        ["a callback that is not a preview address", { redirectUri: "https://emerald-crew-compass.lovable.app/xero/callback", origin: "https://emerald-crew-compass.lovable.app", platformPreviewHost: "emerald-crew-compass.lovable.app" }],
+        ["no callback saved", { redirectUri: undefined }],
+        ["an unreadable request address", { requestUrl: "" }],
+      ];
+      for (const [label, o] of cases) expect([label, ask(o)]).toEqual([label, "address"]);
+    });
+    it("takes the preview address only from the platform's start-up settings for its own preview server", () => {
+      expect(platformPreviewHost(PLATFORM)).toBe(HOST);
+      for (const env of [{}, { LOVABLE_PREVIEW_HOST: HOST }, { ...PLATFORM, LOVABLE_SANDBOX: undefined }, { ...PLATFORM, LOVABLE_DEV_SERVER: "false" }, { ...PLATFORM, LOVABLE_PREVIEW_HOST: "localhost" }, { ...PLATFORM, LOVABLE_PREVIEW_HOST: "https://x/y" }]) expect(platformPreviewHost(env)).toBeNull();
+    });
+    it("approved opens every address, and that value is never what the supervised test uses", () => {
+      expect(ask({ setting: "approved", requestUrl: "https://emerald-crew-compass.lovable.app/x", origin: null, platformPreviewHost: null })).toBe("open");
+    });
   });
   it("asks Xero for the three read-only permissions and nothing else", () => {
     expect(XERO_SCOPES).toBe("offline_access accounting.invoices.read accounting.payments.read");

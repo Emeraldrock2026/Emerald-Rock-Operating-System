@@ -2,6 +2,7 @@
 
 - Gated steps (start, callback, choose, refresh) check `XERO_RELEASE` first, then the verified identity from server settings, then `guard` (`finance_admin` and the database's verified owner, `xero_named_reader`), then policy acceptance. Disconnect needs `guard` only, so the verified owner can always remove a connection and nobody else can. Only `xeroSetupState` uses the wider `viewGuard`, and it returns yes/no values, never Xero data.
 - Everything from Xero is owner-only in the database too (0126, 0127): restrictive read policies on every `xero_*` table with a policy, `xero_owner_guard()` in the functions that manage Xero, and `cash_position()` withholds its Xero part (`restricted: true`) from anyone else. A new table or function that holds or returns Xero data must follow the same rule, with a check in `tests/db/local/xero_owner_only.py`.
+- `preview-uat` opens exactly the preview host saved as the callback (`xeroReleaseState` in `oauth.ts`). The preview's server receives requests on a local hop, so the public host comes from the platform's start-up settings plus the browser's Origin; forwarded headers may only refuse, never allow.
 - Every call to Xero goes through `metered()` in `xero.server.ts`, so it is counted before it is sent; missing database controls refuse rather than run unmetered.
 - AI code never names Xero, cash or invoice sources (`riverSourceAllowed` in `domain/river/access.ts`), because Xero's terms forbid giving API data to models.
 - Audit lines carry codes and counts only; never log or store what Xero or the caller sent.

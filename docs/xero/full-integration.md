@@ -10,6 +10,18 @@ address, and the identity settings. `XERO_PILOT_RELEASE` remains absent. The pub
 stay refused, the app was not deployed, and nothing was sent to Xero: no sign-in, no consent, no read. Connecting and
 refreshing remain Dan's own actions. The hosting provider's and Xero's replies remain outstanding.**
 
+**Fix on 28/12/2026 (00:45 UTC): step 6 stayed "Next" after the release.** Cause, shown by requests to the running
+preview server: it receives every request on a local address behind the platform's proxy (it refuses requests that
+name the public host), so the old rule, which compared the address the server received with the callback host, could
+never match there. The rule now opens only when the platform's own start-up settings say this process is the preview's
+server for exactly the callback host and the browser's Origin is exactly that address, or when the server received the
+request on that host directly. A forwarded header can only refuse. The published site's server has no such start-up
+settings and stays refused. Settings > Xero now says whether the switch is off or the page is at another address,
+offers a new-tab link to the same page at the dedicated address, rechecks when the tab is returned to and has Check
+Again. Limitation: not observed on Dan's own signed-in session; Origin is a browser guarantee, not proof against a
+non-browser caller, who would still need Dan's sign-in and every other gate. The restricted pilot uses the older
+address rule and remains off.
+
 **Earlier on 28/12/2026: notice version `2026-12-27-3` is published on Dan's explicit instruction (section 4, step 3),
 exactly as he reviewed it, and recorded once in the database. It has been accepted by nobody. Both release switches
 are absent, Xero is not connected, nothing was sent to Xero, no financial record was read and the app was not

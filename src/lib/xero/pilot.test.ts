@@ -180,7 +180,7 @@ describe("restricted pilot: isolation in the code", () => {
   it("the ordinary connection's gates are unchanged and never look at the pilot", () => {
     const ordinary = src("src/lib/xero.functions.ts");
     expect(/pilot/i.test(ordinary)).toBe(false);
-    expect(ordinary).toContain('return xeroReleased(process.env["XERO_RELEASE"], preview);');
+    expect(ordinary).toContain('return xeroReleaseState({ setting: env["XERO_RELEASE"]');
     expect(/PILOT/.test(src("src/lib/xero.server.ts"))).toBe(false);
   });
   it("the applied storage is server-only, additive and has an undo file", () => {

@@ -13,8 +13,9 @@ OK=0
 def passed(s):
  global OK
  OK+=1;print('PASS',s,flush=True)
-def readiness(released=False,controls=False,published=False,accepted=False,identity=(True,True,True),owner=True):
- return {'ok':True,'owner':owner,'setup':{'missing':[],'redirectUri':'http://localhost:8080/xero/callback','redirectProblem':None},'released':released,'controlsInstalled':controls,'identity':{'saved':identity[0],'namedPerson':identity[1],'namedBusiness':identity[2]},
+DEDICATED='https://id-preview--33227cd4-f4b1-569a-b159-ba78dade449c.lovable.app'
+def readiness(released=False,controls=False,published=False,accepted=False,identity=(True,True,True),owner=True,release=None,callback='http://localhost:8080/xero/callback'):
+ return {'ok':True,'owner':owner,'setup':{'missing':[],'redirectUri':callback,'redirectProblem':None},'release':release or ('open' if released else 'off'),'released':released,'controlsInstalled':controls,'identity':{'saved':identity[0],'namedPerson':identity[1],'namedBusiness':identity[2]},
   'policy':{'version':'2026-12-27-3','status':'published' if published else 'awaiting-approval','publishedInDatabase':published,'accepted':accepted}}
 # Server actions are addressed by an opaque id. The page's first call is always the readiness question; the callback's call
 # carries a code; any other id is the one action the scenario performs (named by the scenario).
@@ -138,6 +139,53 @@ async def main():
    await expect(page.get_by_text('Connecting is switched off because the connection has not been released for use')).to_be_visible()
    await no_overflow(page)
    passed('published with release off: Published / Not Released shown, wording readable, never pre-ticked, acceptance only after the tick and sent once, Connect To Xero stays off')
+  except Exception:
+   print(await page.locator('body').aria_snapshot());raise
+  finally: await ctx.close()
+  # 3-address. Released for the dedicated preview only, and this page is open somewhere else: a different reason, a link to the exact page, and a recheck.
+  answers={'xeroSetupState':readiness(False,True,True,True,release='address',callback=DEDICATED+'/xero/callback')}
+  ctx,page,calls,outside=await page_for(browser,answers)
+  try:
+   await page.goto(URL)
+   box=page.get_by_role('region',name='Release and safeguards')
+   await expect(box.get_by_text('Released For Another Address',exact=True)).to_be_visible()
+   await expect(box.get_by_text('Not Released',exact=True)).to_have_count(0)
+   connect=page.get_by_role('button',name='Connect To Xero',exact=True)
+   await expect(connect).to_be_disabled()
+   await expect(page.get_by_text('Connecting is switched off because it is released for the dedicated Xero preview address only, and this page was not opened there.')).to_be_visible()
+   await expect(page.get_by_text('the connection has not been released for use')).to_have_count(0)
+   await expect(page.get_by_role('region',name='Setup steps').get_by_role('listitem').filter(has_text='6. Connection Released For Use')).to_contain_text('only for the dedicated Xero preview address')
+   link=page.get_by_role('note',name='Dedicated Xero preview').get_by_role('link',name='Open Dedicated Xero Preview',exact=True)
+   assert await link.get_attribute('href')==f'{DEDICATED}/t/{T}/settings/xero',await link.get_attribute('href')
+   assert await link.get_attribute('target')=='_blank' and 'noopener' in (await link.get_attribute('rel') or '')
+   passed('released for another address: its own reason and badge, Connect off, and a new-tab link to exactly this Settings page at the saved callback address')
+   # Coming back to the tab asks again without a reload; so does Check Again. The newest answer wins.
+   before=len([c for c in calls if c[0]=='xeroSetupState'])
+   await page.evaluate("window.dispatchEvent(new Event('visibilitychange'))")
+   for _ in range(50):
+    if len([c for c in calls if c[0]=='xeroSetupState'])>before: break
+    await page.evaluate('new Promise(r=>requestAnimationFrame(()=>r(1)))')
+   assert len([c for c in calls if c[0]=='xeroSetupState'])>before,calls
+   answers['xeroSetupState']=readiness(True,True,True,True,callback=DEDICATED+'/xero/callback')
+   await page.get_by_role('button',name='Check Again',exact=True).click()
+   await expect(box.get_by_text('Released',exact=True)).to_be_visible()
+   await expect(connect).to_be_enabled()
+   await expect(page.get_by_role('button',name='Check Again')).to_have_count(0)
+   assert len([c for c in calls if c[0]=='xeroSetupState'])>=3 and not outside,(calls,outside)
+   passed('returning to the tab and Check Again each ask the server again; a newer answer replaces the old one without a reload; nothing went to Xero')
+   await no_overflow(page)
+   await page.screenshot(path=str(OUT/f'address-{W}.png'))
+  except Exception:
+   print(await page.locator('body').aria_snapshot());raise
+  finally: await ctx.close()
+  # 3-other. Switch off but a dedicated address saved: no link is offered, because opening it would not help.
+  ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':readiness(False,True,True,True,callback=DEDICATED+'/xero/callback')})
+  try:
+   await page.goto(URL)
+   await expect(page.get_by_text('Connecting is switched off because the connection has not been released for use.')).to_be_visible()
+   await expect(page.get_by_role('link',name='Open Dedicated Xero Preview')).to_have_count(0)
+   await expect(page.get_by_role('button',name='Check Again',exact=True)).to_be_visible()
+   passed('switch off: the plain not-released reason, no dedicated-address link, Check Again offered')
   except Exception:
    print(await page.locator('body').aria_snapshot());raise
   finally: await ctx.close()
