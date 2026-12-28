@@ -6,7 +6,7 @@ import type { XeroInvoice, XeroPayment } from "@/lib/domain/xero-sync";
 
 /**
  * What the browser may read about Xero: the connection's state and the read-only copies, all refused by the
- * database unless the person is an Owner/Admin with Commercial on. Tokens live in tables no signed-in user can read.
+ * database unless the person is the business's verified owner (and an Owner/Admin with Commercial on). Tokens live in tables no signed-in user can read.
  */
 const PRIVATE = { staleTime: 0, gcTime: 0 } as const;
 export const xeroKey = (tenantId: string) => [...financeKey(tenantId), "xero"] as const;
@@ -60,7 +60,7 @@ export const xeroCopyQuery = (tenantId: string, runId: string) =>
 
 /** Plain words for each failure code. Codes carry no token, secret or reply from Xero. */
 const XERO_PROBLEM: Record<string, string> = {
-  NOT_AUTHORISED: "Only an Owner/Admin with Commercial switched on can use the Xero connection.",
+  NOT_AUTHORISED: "Only the verified owner of this business, as an Owner/Admin with Commercial switched on, can use the Xero connection.",
   XERO_NOT_CONFIGURED: "Xero isn't set up for this app yet. Follow the setup steps in Settings > Xero.",
   XERO_ALREADY_CONNECTED: "This business is already connected to a Xero organisation. Disconnect it first to connect another.",
   XERO_STATE_INVALID: "That Xero sign-in link wasn't started by you for this business, or was already used. Start again from Settings > Xero.",

@@ -223,6 +223,27 @@ async def refused(page,w):
  await expect(page.get_by_text('Finance Is For Owner/Admins')).to_be_visible()
  assert not [r for r in w.reads if r.startswith('xero_')],w.reads
  passed('Resource Manager: refused on the page and no Xero table is asked for')
+async def second_admin(page,w):
+ await expect(page.get_by_text('Xero Is For The Verified Owner Only',exact=True)).to_be_visible()
+ await expect(page.get_by_role('button',name='Refresh From Xero')).to_have_count(0)
+ await expect(page.get_by_role('tab')).to_have_count(0)
+ body=await page.locator('body').inner_text()
+ for leak in ['ZZ Fictional Organisation','INV-001','£']: assert leak not in body,leak
+ passed('a second Owner/Admin: told Xero is for the verified owner only; no figure, organisation, tab or Refresh button')
+async def second_admin_cash(page,w):
+ await page.goto(f'http://localhost:8080/t/{T}/finance?view=cash')
+ await expect(page.get_by_text("Balances from Xero are shown only to the business's verified owner")).to_be_visible()
+ body=await page.locator('body').inner_text()
+ assert 'ZZ Fictional Organisation' not in body
+ await expect(page.get_by_role('button',name='Expected Date')).to_have_count(0)
+ passed('a second Owner/Admin in the cash forecast: told Xero balances are withheld; none shown and none can be changed')
+def withheld():
+ # What the database gives anyone who is not the verified owner: no Xero rows at all, and a forecast marked as withheld.
+ w=world(None)
+ c=cash(); c['xero']={'status':None,'organisation':None,'last_success_at':None,'last_error':None,'paid_after_balance':None,'items':[],'restricted':True}
+ w.rpcs['cash_position']=lambda b:c
+ for t in ['xero_sync_runs','xero_invoice_snapshots','xero_payment_snapshots']: w.tables[t]=lambda q,u:[]
+ return w
 async def main():
  async with async_playwright() as p:
   browser=await p.chromium.launch(headless=True)
@@ -236,6 +257,8 @@ async def main():
   await scenario(browser,'stale',world(connection(age_hours=30,error='XERO_RATE_LIMIT')),stale,'invoices')
   await scenario(browser,'empty',world(connection(),invoices=[],payments=[],manual_rows=[]),empty_copy)
   await scenario(browser,'refused',world(connection(),role='resource_manager'),refused)
+  await scenario(browser,'second-admin',withheld(),second_admin)
+  await scenario(browser,'second-admin-cash',withheld(),second_admin_cash)
   await browser.close()
  print(f'{OK} checks passed at {W}')
 asyncio.run(main())

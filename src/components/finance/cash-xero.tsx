@@ -20,6 +20,9 @@ export function XeroCashSection({ tenantId, timeZone, position: p, forecast: f }
   const x = p.xero ?? null;
   const items = x?.items ?? [];
   const reconciliation = <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "xero" }} className="font-semibold text-primary underline underline-offset-2">Xero Reconciliation</Link>;
+  if (x?.restricted) {
+    return <p role="note" className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Balances from Xero are shown only to the business's verified owner, so none are included in the forecast you see here. The rest of the forecast is unaffected.</p>;
+  }
   if (!items.length) {
     return <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No Xero balances are in the forecast. Nothing from Xero is counted unless you choose it, invoice by invoice, in {reconciliation}.</p>;
   }

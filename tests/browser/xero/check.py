@@ -13,9 +13,9 @@ OK=0
 def passed(s):
  global OK
  OK+=1;print('PASS',s,flush=True)
-def readiness(released=False,controls=False,published=False,accepted=False,identity=(True,True,True)):
- return {'ok':True,'setup':{'missing':[],'redirectUri':'http://localhost:8080/xero/callback','redirectProblem':None},'released':released,'controlsInstalled':controls,'identity':{'saved':identity[0],'namedPerson':identity[1],'namedBusiness':identity[2]},
-  'policy':{'version':'2026-12-27-2','status':'published' if published else 'awaiting-approval','publishedInDatabase':published,'accepted':accepted}}
+def readiness(released=False,controls=False,published=False,accepted=False,identity=(True,True,True),owner=True):
+ return {'ok':True,'owner':owner,'setup':{'missing':[],'redirectUri':'http://localhost:8080/xero/callback','redirectProblem':None},'released':released,'controlsInstalled':controls,'identity':{'saved':identity[0],'namedPerson':identity[1],'namedBusiness':identity[2]},
+  'policy':{'version':'2026-12-27-3','status':'published' if published else 'awaiting-approval','publishedInDatabase':published,'accepted':accepted}}
 # Server actions are addressed by an opaque id. The page's first call is always the readiness question; the callback's call
 # carries a code; any other id is the one action the scenario performs (named by the scenario).
 # The restricted pilot's own actions are recognised by address; here they are never answered, so its panel stays hidden.
@@ -68,9 +68,9 @@ async def main():
    await expect(terms.get_by_role('note')).to_contain_text("Accepting any other Xero notice in this app does not count as accepting this one.")
    await expect(terms.get_by_role('checkbox')).to_have_count(0)
    await expect(page.get_by_role('button',name='Record My Acceptance')).to_have_count(0)
-   await terms.get_by_text('Read The Proposed Wording (Version 2026-12-27-2)').click()
+   await terms.get_by_text('Read The Proposed Wording (Version 2026-12-27-3)').click()
    await expect(terms.get_by_text('operated by EMERALD ROCK CONSULTANCY LIMITED',exact=False)).to_be_visible()
-   await expect(terms.get_by_text('never given to River',exact=False)).to_be_visible()
+   await expect(terms.get_by_text('does not give data read from Xero',exact=False)).to_be_visible()
    await expect(terms.get_by_text('assessed and documented legitimate interests',exact=False)).to_be_visible()
    await expect(terms.get_by_text('Information Commissioner',exact=False)).to_be_visible()
    await expect(terms.get_by_text('[',exact=False)).to_have_count(0)
@@ -113,6 +113,25 @@ async def main():
   except Exception:
    print(await page.locator('body').aria_snapshot());raise
   finally: await ctx.close()
+  # 3a. A second Owner/Admin with Commercial on (not the verified owner), or an answer that does not say: nothing to manage, nothing read.
+  for label,answer in [('a second Owner/Admin',readiness(True,True,True,True,owner=False)),('an answer that does not say who the owner is',{k:v for k,v in readiness(True,True,True,True).items() if k!='owner'})]:
+   ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':answer,'disconnectXero':{'ok':True,'confirmedByXero':True}})
+   try:
+    await page.goto(URL)
+    note=page.get_by_role('note',name='Owner only')
+    await expect(note.get_by_role('heading',name='Managed By The Verified Owner Only')).to_be_visible()
+    for name in ['Connect To Xero','Disconnect','Record My Acceptance','Use This Organisation','Cancel And Disconnect']:
+     await expect(page.get_by_role('button',name=name)).to_have_count(0)
+    for region in ['Connection','Setup steps','Release and safeguards','Privacy notice and terms','Setup']:
+     await expect(page.get_by_role('region',name=region,exact=True)).to_have_count(0)
+    await expect(page.get_by_text('Restricted Pilot')).to_have_count(0)
+    assert [c[0] for c in calls]==['xeroSetupState'],calls
+    assert not outside,outside
+    await no_overflow(page)
+    passed(f'{label}: only an owner-only note is shown; no control, notice, setup or pilot panel; one readiness question and no other server call')
+   except Exception:
+    print(await page.locator('body').aria_snapshot());raise
+   finally: await ctx.close()
   # 3b. Verified identity: everything else ready, but the settings are missing, or name someone else: Connect stays off.
   for label,ident,badge,reason in [('not saved',(False,False,False),'Not Saved','the verified business and Xero organisation are not saved on the server'),('another person',(True,False,True),'Not You Or Not This Business','the connection is limited to one named owner in one verified business')]:
    ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':readiness(True,True,True,True,ident)})
@@ -154,7 +173,7 @@ async def main():
   ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':readiness(True,True,True,True)},role='resource_manager')
   try:
    await page.goto(URL)
-   await expect(page.get_by_text('The Xero Connection Is For Owner/Admins')).to_be_visible()
+   await expect(page.get_by_text('The Xero Connection Is For The Verified Owner')).to_be_visible()
    await expect(page.get_by_role('button',name='Connect To Xero')).to_have_count(0)
    assert not calls,calls
    passed('Resource Manager: refused on the page, no Xero server call made')

@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_authenticated/t/$tenantId/settings/xero"
 function XeroGate() {
   const { ctx } = useTenant();
   if (!canSeeFinance(ctx.access)) {
-    return <NotPermitted title="The Xero Connection Is For Owner/Admins">Only an Owner/Admin of this business, with Commercial switched on, can connect or disconnect Xero.</NotPermitted>;
+    return <NotPermitted title="The Xero Connection Is For The Verified Owner">Only the verified owner of this business can connect, disconnect, refresh or manage Xero.</NotPermitted>;
   }
   return <XeroSettings />;
 }
@@ -61,7 +61,9 @@ function XeroSettings() {
   const accept = useServerFn(acceptXeroPolicy);
   const [agreed, setAgreed] = useState(false);
   const setup = useQuery({ queryKey: [...xeroKey(tenantId), "setup"], staleTime: 0, gcTime: 0, queryFn: () => readSetup({ data: { tenantId } }) });
-  const connection = useQuery(xeroConnectionQuery(tenantId));
+  // The database's own record of the verified owner. Anything else, a missing answer included, is treated as not the owner.
+  const isOwner = setup.data?.ok === true && (setup.data as { owner?: boolean }).owner === true;
+  const connection = useQuery({ ...xeroConnectionQuery(tenantId), enabled: isOwner });
   const [confirming, setConfirming] = useState(false);
   const again = () => queryClient.invalidateQueries({ queryKey: xeroKey(tenantId) });
 
@@ -130,6 +132,18 @@ function XeroSettings() {
   ];
   const next = steps.findIndex((x) => !x.done);
 
+  if (state && !isOwner) {
+    return (
+      <div className="max-w-3xl space-y-5">
+        <PageHeader title="Xero" description="A read-only link to this business's Xero organisation." />
+        <section className={CARD} aria-label="Owner only" role="note">
+          <h2 className={H2}>Managed By The Verified Owner Only</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Only the verified owner of this business can connect, authorise, refresh, disconnect or manage Xero, and only they can see what was read from it. Nothing about the connection or from Xero is shown to anyone else, here, in Finance or in the cash forecast.</p>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-3xl space-y-5">
       <PageHeader title="Xero" description="A read-only link to this business's Xero organisation. It reads sales invoices and payments; it never creates, changes or sends anything in Xero." />
@@ -196,7 +210,7 @@ function XeroSettings() {
 
       <section className={CARD} aria-label="Release and safeguards">
         <h2 className={H2}>Release And Safeguards</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Signing in to Xero, choosing an organisation and refreshing are refused by the server until all five are in place. Disconnecting is always available.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Signing in to Xero, choosing an organisation and refreshing are refused by the server until all five are in place. Disconnecting is always available to the verified owner, and to nobody else.</p>
         {state ? (
           <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
             <div><dt className="text-xs text-muted-foreground">Release</dt><dd className="mt-1">{state.released ? <StatusBadge tone="ok">Released</StatusBadge> : <StatusBadge tone="paused">Not Released</StatusBadge>}</dd></div>
@@ -263,7 +277,7 @@ function XeroSettings() {
         <p className="mt-3 text-sm text-muted-foreground">The secret and tokens stay on the server. They are never shown here, sent to the browser or written to logs.</p>
       </section>
 
-      <XeroPilot tenantId={tenantId} timeZone={timeZone} enabled={setup.isFetched} />
+      <XeroPilot tenantId={tenantId} timeZone={timeZone} enabled={setup.isFetched && isOwner} />
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

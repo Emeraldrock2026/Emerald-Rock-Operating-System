@@ -12528,10 +12528,12 @@ export type Database = {
       }
       xero_disconnect_purge: { Args: { _tenant: string }; Returns: Json }
       xero_gate: { Args: { _tenant: string }; Returns: Json }
+      xero_named_reader: { Args: { _tenant: string }; Returns: boolean }
       xero_note_rate_limit: {
         Args: { _retry_after: number; _tenant: string }
         Returns: undefined
       }
+      xero_owner_guard: { Args: { _tenant: string }; Returns: undefined }
       xero_pilot_policy_gate: { Args: { _tenant: string }; Returns: Json }
       xero_push_begin: {
         Args: {

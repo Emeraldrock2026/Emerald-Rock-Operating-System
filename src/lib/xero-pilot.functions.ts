@@ -39,6 +39,9 @@ function requirePilotGate(userId: string, tenantId: string | null): void {
 async function guard(supabase: Caller, tenantId: string): Promise<void> {
   const allowed = await supabase.rpc("finance_admin", { _tenant: tenantId });
   if (allowed.error || allowed.data !== true) throw new XeroError("NOT_AUTHORISED");
+  // The database's own record of the verified owner must agree with the server settings; anything else refuses.
+  const owner = await supabase.rpc("xero_named_reader", { _tenant: tenantId });
+  if (owner.error || owner.data !== true) throw new XeroError("XERO_NOT_NAMED");
 }
 type Rpc = { rpc(f: string, a: Record<string, string>): PromiseLike<{ data: unknown; error: { message: string } | null }> };
 /** Only whether the shared request limits and audit trail (0118) are installed. Its acceptance answer is never used here. */

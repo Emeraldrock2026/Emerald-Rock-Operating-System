@@ -16,7 +16,7 @@ OK=0
 def passed(s):
  global OK
  OK+=1;print('PASS',s,flush=True)
-SETUP={'ok':True,'setup':{'missing':[],'redirectUri':'http://localhost:8080/xero/callback','redirectProblem':None},'released':False,'controlsInstalled':True,'policy':{'version':'2026-12-27','status':'draft','publishedInDatabase':False,'accepted':False}}
+SETUP={'ok':True,'owner':True,'setup':{'missing':[],'redirectUri':'http://localhost:8080/xero/callback','redirectProblem':None},'released':False,'controlsInstalled':True,'policy':{'version':'2026-12-27','status':'draft','publishedInDatabase':False,'accepted':False}}
 SHA='5'*64
 def notice(status='published',accepted_at=None,open_items=0):
  return {'version':'pilot-2027-01-10','status':status,'title':'Restricted Xero Pilot (Preview Only): Privacy Notice And Internal Terms','sha256':SHA,'openItems':open_items,'acceptedAt':accepted_at,
@@ -94,7 +94,7 @@ async def main():
   await scenario(browser,'other owner',{'xeroSetupState':SETUP,'xeroPilotState':pilot(namedPerson=False)},other_owner)
 
   async def manager(page,calls,outside,w):
-   await expect(page.get_by_text('The Xero Connection Is For Owner/Admins')).to_be_visible()
+   await expect(page.get_by_text('The Xero Connection Is For The Verified Owner')).to_be_visible()
    await expect(box(page)).to_have_count(0)
    assert not calls,calls
    passed('Resource Manager: no pilot panel and no server call')

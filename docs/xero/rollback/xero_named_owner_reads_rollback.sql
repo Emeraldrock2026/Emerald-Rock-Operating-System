@@ -1,4 +1,4 @@
--- Undoes docs/xero/proposed/xero_named_owner_reads.sql. Removes only what that file added; reads return to the
+-- Undoes drizzle/migrations/0126_xero_named_owner_reads.sql. Removes only what that file added; reads return to the
 -- existing rule (an active Owner/Admin with Commercial on). No data is touched.
 drop policy if exists "Only the verified owner reads the Xero connection" on public.xero_connections;
 drop policy if exists "Only the verified owner reads Xero refresh runs" on public.xero_sync_runs;

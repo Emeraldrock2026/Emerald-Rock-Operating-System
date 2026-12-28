@@ -56,7 +56,7 @@ describe("Xero privacy notice and terms", () => {
   const gate = (o: Partial<{ policyVersion: string | null; contentSha256: string | null; assented: boolean }> = {}) => ({ policyVersion: "2027-01-10", contentSha256: "x", assented: true, ...o });
   it("is final wording awaiting approval, not in force, and cannot be accepted", async () => {
     expect(XERO_POLICY.status).toBe("awaiting-approval");
-    expect(XERO_POLICY.version).toBe("2026-12-27-2");
+    expect(XERO_POLICY.version).toBe("2026-12-27-3");
     expect(XERO_POLICY.version).toMatch(/^[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]{1,2})?$/);
     const sha = await xeroPolicySha256();
     expect(xeroAssentProblem(XERO_POLICY, sha, { policyVersion: XERO_POLICY.version, contentSha256: sha, assented: true })).toBe("XERO_POLICY_DRAFT");
@@ -84,16 +84,42 @@ describe("Xero privacy notice and terms", () => {
   it("names the company, the responsible person, the data, the purpose, the stated basis, rights, the regulator and the AI exclusion", () => {
     const text = xeroPolicyText();
     for (const phrase of ["EMERALD ROCK CONSULTANCY LIMITED", "16985953", "WA3 2AP", "Owner, Daniel Thorpe", "accounting.invoices.read", "accounting.payments.read", "contact name", "13-week cash forecast", "internal reconciliation",
-      "assessed and documented legitimate interests", "object to this processing at any time", "Information Commissioner's Office", "0303 123 1113", "within one month", "never given to River", "never used to train",
+      "assessed and documented legitimate interests", "object to this processing at any time", "Information Commissioner's Office", "0303 123 1113", "within one month", "does not give data read from Xero", "has no feature that uses it to train",
       "within 24 hours of discovery", "400 days", "dan@emeraldrockgroup.com", "Megan Thorpe", "not verified training or guaranteed availability", "No private deputy email is published"]) expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
   });
   it("certifies nothing: no claim of compliance, legal review, verified hosting or a fixed retention period", () => {
     const text = xeroPolicyText();
     expect(text).not.toMatch(/is compliant|complies with|guarantees? compliance|fully compliant|GDPR compliant|approved by (a )?(solicitor|lawyer|the ICO)|has been legally reviewed|securely stored|bank[- ]grade|ISO ?27001|SOC ?2/i);
     for (const phrase of ["it is not legal advice and it does not record an independent legal review", "has not been separately confirmed by ERC", "ERC has not verified that", "Not known to ERC when this version was prepared", "no reply had been received",
-      "No fixed retention period in days or months has been set", "it is not an assurance about provider or build-tooling access", "has not been formally adopted", "the stored copy is not encrypted by the app"]) expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
+      "No fixed retention period in days or months has been set", "It is not an assurance about what the hosting provider or the build tooling can reach or do", "has not been formally adopted", "the stored copy is not encrypted by the app"]) expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
     expect(text).not.toContain("not shared with any other third party");
     expect(text).not.toContain("Paid invoices and payments are read for the last 400 days only");
+  });
+  it("claims only what the app and its database enforce, and says where that stops", () => {
+    const text = xeroPolicyText();
+    // Statements the earlier version made more firmly than the app can show.
+    for (const gone of ["cannot be opened", "is never given to River", "is never used to train", "It is used for no other purpose", "Nobody can accept on your behalf", "will always be made this way",
+      "can be removed in full by disconnecting", "The UK treats European Economic Area", "does not sell the information", "refuses visitors who are not signed in",
+      "let active Owner/Admins of this business with Commercial switched on read the stored copy", "could read those records, choose or remove balances"]) expect([gone, text.includes(gone)]).toEqual([gone, false]);
+    for (const phrase of ["These are rules in the app and its database. They are not a statement about the hosting provider or the tooling used to build the app",
+      "Anyone who holds both the stored value and the key could open it", "What the hosting platform records about requests on its own account is not known to ERC",
+      "in the one request checked", "ERC has not taken advice on how that applies here", "The app cannot tell by itself that a fact has changed", "the app enforces reacceptance of new wording but cannot enforce that undertaking",
+      "subject to what section 7 says about backups and provider logs", "As ERC read them on 27/12/2026", "Check Xero's current terms at the time"]) expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
+  });
+  it("says who can see and manage Xero exactly as the database and server enforce it", () => {
+    const text = xeroPolicyText();
+    const reads = src("drizzle/migrations/0126_xero_named_owner_reads.sql"), manage = src("drizzle/migrations/0127_xero_owner_only_management.sql"), fns = src("src/lib/xero.functions.ts");
+    expect(text).toContain("only the verified owner of the business can sign in to Xero, confirm the organisation, refresh, disconnect, choose or remove balances for the cash forecast, or read the stored copy, the connection details, the chosen balances, the audit trail, the counters and the record of acceptance");
+    for (const table of ["xero_connections", "xero_sync_runs", "xero_invoice_snapshots", "xero_payment_snapshots", "xero_cash_selections"]) expect([table, new RegExp(`on public\\.${table}\\s+as restrictive for select`).test(reads)]).toEqual([table, true]);
+    for (const table of ["xero_assents", "xero_audit_events", "xero_limits", "xero_request_usage"]) expect([table, new RegExp(`on public\\.${table}\\s+as restrictive for select`).test(manage)]).toEqual([table, true]);
+    for (const fn of ["select_xero_invoices_for_cash", "set_xero_cash_expected_date", "remove_xero_cash_selection"]) expect([fn, manage.includes(`('${fn}',`)]).toEqual([fn, true]);
+    expect(text).toContain("the database refuses to record an acceptance for anyone other than the verified owner"); expect(reads).toContain("create trigger xero_assents_owner_guard before insert on public.xero_assents");
+    expect(text).toContain("says that the Xero part was withheld"); expect(manage).toContain("''restricted'', not public.xero_named_reader(_tenant)");
+    expect(text).toContain("an invoice cannot be recorded by hand under a number that is already being followed from Xero"); expect(manage).not.toMatch(/\('guard_issued_vs_xero'/);
+    expect(text).toContain("Only the verified owner can disconnect. For that person it works when the connection is switched off, when the server settings are missing and without any acceptance.");
+    const drop = fns.slice(fns.indexOf("export const disconnectXero"), fns.indexOf("export const refreshXero"));
+    expect(drop).toContain("await guard(context.supabase, data.tenantId);"); expect(drop).not.toMatch(/requireRelease|requireNamed|requireAssent/);
+    expect(text).toContain("No way of authorising a second person has been built");
   });
   it("describes what the code really stores, keeps and removes", () => {
     const text = xeroPolicyText();

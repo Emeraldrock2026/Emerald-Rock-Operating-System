@@ -35,7 +35,7 @@ describe("verified identity for the ordinary Xero connection", () => {
     expect(identityReadiness({}, P, B)).toEqual({ saved: false, namedPerson: false, namedBusiness: false });
     expect(JSON.stringify(identityReadiness(env(), P, B))).not.toMatch(/[0-9a-f]{8}-/);
   });
-  it("every gated entry point checks the release gate, then the verified identity, then the role, then acceptance; disconnect checks only the role", () => {
+  it("every gated entry point checks the release gate, then the verified identity, then the role and verified owner, then acceptance; disconnect checks only the verified owner", () => {
     const f = src("src/lib/xero.functions.ts");
     const body = (name: string) => f.slice(f.indexOf(`export const ${name} =`)).split("\nexport const ")[0] ?? "";
     for (const name of ["startXero", "chooseXeroOrganisation", "refreshXero"]) {
@@ -52,8 +52,24 @@ describe("verified identity for the ordinary Xero connection", () => {
     // The callback: the server step refuses a missing identity or another person before it reads or marks the stored state.
     const consume = src("src/lib/xero.server.ts"); const c = consume.slice(consume.indexOf("export async function consumeState"));
     expect(c.indexOf('throw new XeroError("XERO_NOT_NAMED")')).toBeLessThan(c.indexOf('admin.from("xero_oauth_states")'));
+    // Disconnect: the database's verified owner only, never held back by the release gate or the server settings.
     expect(body("disconnectXero")).not.toContain("requireNamed");
     expect(body("disconnectXero")).not.toContain("requireRelease");
+    expect(body("disconnectXero").indexOf("await guard(context.supabase, data.tenantId);")).toBeGreaterThan(0);
+    expect(body("disconnectXero").indexOf("await guard(context.supabase, data.tenantId);")).toBeLessThan(body("disconnectXero").indexOf("disconnect("));
+    // The guard every managing entry point uses asks the database for the verified owner and refuses on anything but true.
+    const all = src("src/lib/xero.functions.ts");
+    const g = all.slice(all.indexOf("async function guard("), all.indexOf("/** What the database says about the policy"));
+    expect(g).toContain("await viewGuard(supabase, tenantId);");
+    expect(g).toContain('if (!(await isOwner(supabase, tenantId))) throw new XeroError("XERO_NOT_NAMED");');
+    expect(all).toContain('const r = await supabase.rpc("xero_named_reader", { _tenant: tenantId });\n  return !r.error && r.data === true;');
+    // Only the readiness question uses the wider check, and it returns no Xero data.
+    expect(all.split("await viewGuard(").length - 1).toBe(2);
+    expect(body("xeroSetupState")).toContain("await viewGuard(context.supabase, data.tenantId);");
+    expect(body("xeroSetupState")).not.toContain("admin()");
+    // The restricted trial uses the same database check.
+    const pilot = src("src/lib/xero-pilot.functions.ts");
+    expect(pilot).toContain('const owner = await supabase.rpc("xero_named_reader", { _tenant: tenantId });\n  if (owner.error || owner.data !== true) throw new XeroError("XERO_NOT_NAMED");');
   });
   it("is the only ordinary file that reads those settings, and it takes nothing else from the restricted trial", () => {
     const me = src("src/lib/xero/identity.ts");

@@ -25,6 +25,7 @@ function xeroCash(v: unknown): XeroCash | null {
   return {
     status: status === "pending" || status === "connected" || status === "reauthorise" ? status : null, organisation: date(x["organisation"]),
     last_success_at: date(x["last_success_at"]), last_error: date(x["last_error"]), paid_after_balance: nn(x["paid_after_balance"]),
+    restricted: x["restricted"] === true,
     items: list(x["items"]).map((i): XeroCashItem => ({
       id: str(i["id"]), xero_invoice_id: str(i["xero_invoice_id"]), invoice_number: str(i["invoice_number"]), contact_name: str(i["contact_name"]),
       due_date: date(i["due_date"]), expected_date: date(i["expected_date"]), total: Number(i["total"] ?? 0), amount_paid: nn(i["amount_paid"]),

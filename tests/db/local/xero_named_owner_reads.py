@@ -1,4 +1,4 @@
-"""Proposed narrowing of who may read imported Xero rows (docs/xero/proposed/xero_named_owner_reads.sql), checked in
+"""Narrowing of who may read imported Xero rows (applied as migration 0126), checked in
 private local PostgreSQL. Made-up businesses, people and invoices only. No connection to the app's database or to Xero."""
 import pathlib,sys
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
@@ -6,8 +6,8 @@ from pg import Checks,fresh,must,ROOT
 T,T2='00000000-0000-0000-0000-00000000ea11','00000000-0000-0000-0000-00000000ea12'
 O,O2,RM,EMP,OT='10000000-0000-0000-0000-00000000ea11','10000000-0000-0000-0000-00000000ea14','10000000-0000-0000-0000-00000000ea12','10000000-0000-0000-0000-00000000ea15','10000000-0000-0000-0000-00000000ea13'
 RUN,RUN2='20000000-0000-0000-0000-00000000ea11','20000000-0000-0000-0000-00000000ea12'
-PROPOSED='docs/xero/proposed/xero_named_owner_reads.sql'; ROLLBACK='docs/xero/rollback/xero_named_owner_reads_rollback.sql'
-MIG=[f'drizzle/migrations/{f.name}' for f in sorted((ROOT/'drizzle/migrations').glob('*.sql')) if int(f.name[:4])>115]
+PROPOSED='drizzle/migrations/0126_xero_named_owner_reads.sql'; ROLLBACK='docs/xero/rollback/xero_named_owner_reads_rollback.sql'
+MIG=[f'drizzle/migrations/{f.name}' for f in sorted((ROOT/'drizzle/migrations').glob('*.sql')) if 115<int(f.name[:4])<126]
 db=fresh('erc_xero_named_reads',*MIG); c=Checks(db)
 must(db,f"""
 insert into auth.users(id,email) values ('{O}','owner@zz-nr.test'),('{O2}','owner2@zz-nr.test'),('{RM}','rm@zz-nr.test'),('{EMP}','emp@zz-nr.test'),('{OT}','other@zz-nr.test');
@@ -98,9 +98,9 @@ c.check('with no verified owner recorded for a business, nobody can record accep
 must(db,f"update tenants set owner_user_id='{OT}' where id='{T2}'")
 c.check('the guard cannot be called directly by a signed-in person',O,"select has_function_privilege('authenticated','public.xero_assent_owner_guard()','execute')::text",'false')
 
-# Stated limitation: the cash forecast function runs with its owner's rights, so a second Owner/Admin still sees chosen balances there.
+# Not closed by 0126 alone: the cash forecast function runs with its owner's rights. Closed by the next change (xero_owner_only.py).
 c.check('limitation kept visible: the verified owner sees the chosen balance in the cash forecast',O,CASH(),'1')
-c.check('limitation kept visible: a second Owner/Admin with Commercial on still sees it there (not closed by this file)',O2,CASH(),'1')
+c.check('limitation kept visible: a second Owner/Admin with Commercial on still sees it there until the next change (not closed by this file)',O2,CASH(),'1')
 c.check('a Resource Manager is still refused the cash forecast',RM,CASH(),'err:')
 
 must(db,file=str(ROOT/ROLLBACK),one=True)

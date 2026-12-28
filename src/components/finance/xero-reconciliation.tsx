@@ -51,7 +51,15 @@ export function XeroReconciliation({ tab }: { tab: XeroTab }) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: xeroKey(tenantId) }),
   });
 
-  if (connection.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (position.data?.xero?.restricted) {
+    return (
+      <div className={EMPTY} role="note">
+        <p className="font-semibold text-foreground">Xero Is For The Verified Owner Only</p>
+        <p className="mt-1">Only the business's verified owner can see, refresh or manage anything from Xero. Nothing from Xero is shown to you here or in the cash forecast.</p>
+      </div>
+    );
+  }
+  if (connection.isLoading || position.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (connection.error) return <p role="alert" className="text-sm text-destructive">{friendlyError(connection.error)}</p>;
   const settings = <Link to="/t/$tenantId/settings/xero" params={{ tenantId }} className="font-semibold text-primary underline underline-offset-2">Settings &gt; Xero</Link>;
   if (!c || c.status === "pending") {

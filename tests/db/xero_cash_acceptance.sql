@@ -18,6 +18,8 @@ begin
  insert into tenant_memberships(tenant_id,user_id,email,role,status,commercial_access) values
   (t,u,'owner@xca.test','owner_admin','active',true),(t,rc,'rmc@xca.test','resource_manager','active',true),
   (t,w,'emp@xca.test','employee','active',false),(t2,o,'owner@xco.test','owner_admin','active',true);
+ -- Since 0126/0127 only the verified owner of a business reads or manages anything from Xero.
+ update tenants set owner_user_id=u where id=t; update tenants set owner_user_id=o where id=t2;
  insert into clients(id,tenant_id,name) values(c,t,'Acme Developments');
  insert into xero_connections(tenant_id,status,xero_tenant_id,xero_tenant_name,xero_connection_id) values(t,'connected','org-1','Acme Org','c-1');
  insert into xero_sync_runs(id,tenant_id,xero_tenant_id) values(r1,t,'org-1');

@@ -883,6 +883,20 @@
       "when": 1798412853320,
       "tag": "0125_xero_pilot_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1798415229131,
+      "tag": "0126_xero_named_owner_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1798415422807,
+      "tag": "0127_xero_owner_only_management",
+      "breakpoints": true
     }
   ]
 }

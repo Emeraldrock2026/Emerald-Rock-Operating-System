@@ -17,6 +17,8 @@ begin
  insert into tenant_memberships(tenant_id,user_id,email,role,status,commercial_access) values
   (t,u,'owner@xsq.test','owner_admin','active',true),(t,rc,'rmc@xsq.test','resource_manager','active',true),
   (t,w,'emp@xsq.test','employee','active',false),(t,su,'gone@xsq.test','owner_admin','suspended',true),(t2,o,'owner@xso.test','owner_admin','active',true);
+ -- Since 0126/0127 only the verified owner of a business reads or manages anything from Xero.
+ update tenants set owner_user_id=u where id=t; update tenants set owner_user_id=o where id=t2;
  insert into clients(id,tenant_id,name) values(c,t,'Acme Developments');
  -- What the server stores after a sign-in (service role in the app; no Xero call here).
  insert into xero_oauth_states(state_hash,tenant_id,user_id,redirect_uri,expires_at) values('hash-1',t,u,'https://os.example/xero/callback',now()+interval '10 minutes');

@@ -3,8 +3,9 @@
 Prepared 27/12/2026 on Dan's instruction to build the complete integration through the ordinary flow, without
 requiring the restricted pilot first.
 
-**State after this build: code in the preview only. Nothing was published, deployed, switched on, signed in to, sent to
-Xero, accepted or written to the shared database.** Read-only counts taken on 27/12/2026 at the start of the work:
+**State on 27/12/2026 after Dan approved the access fix: code in the preview; two access-only database changes
+applied (0126 and 0127, section 5), which add rules and change no data. Nothing was published, deployed, switched on,
+signed in to, sent to Xero or accepted. Xero is not connected.** Read-only counts taken on 27/12/2026 at the start of the work:
 1 business, 1 active Owner/Admin in it, a verified owner recorded for it, 0 Xero connections, 0 ordinary notice
 versions, 0 ordinary acceptances, 0 pilot acceptances, 0 Xero audit lines. This document does not claim compliance,
 legal review, verified hosting or Xero's approval.
@@ -46,7 +47,13 @@ Added in this build (`src/lib/xero/identity.ts`, enforced in `xero.functions.ts`
   every link that Xero user made. When Xero cannot be asked, nothing is revoked blind and the result is reported as
   unconfirmed. A stored connection for any other organisation is refused at refresh and left in place for the owner
   to disconnect.
-- **Disconnect** still needs only the Owner/Admin check, so a connection can always be removed.
+- **Verified owner only, in the database as well (added on Dan's approval, 27/12/2026).** Every managing step also
+  asks the database whether the signed-in person is the verified owner it records for the business
+  (`xero_named_reader`, from `tenants.owner_user_id`). So the server settings and the database must both name the
+  same person. Readiness on Settings > Xero is still answered for any Owner/Admin with Commercial on, as yes/no values
+  only; such a person who is not the owner sees one owner-only note and no control, notice, setup or pilot panel.
+- **Disconnect** needs the database's verified owner and nothing else: not the release gate, the server settings or
+  acceptance. The owner can therefore always remove a connection, and nobody else can.
 
 ## 3. The Notice: Exact Differences
 
@@ -54,10 +61,10 @@ Three texts now exist. Only the pilot's is published.
 
 | | Earlier ordinary draft | **Full integration (this build)** | Pilot notice |
 |---|---|---|---|
-| Version | `2026-12-27` | `2026-12-27-2` | `pilot-2026-12-27` |
+| Version | `2026-12-27` | `2026-12-27-3` (replaces `-2`, also never published) | `pilot-2026-12-27` |
 | Status | superseded, never published or accepted | **final wording awaiting approval, not in force** | published for ERC only; not accepted |
-| Fingerprint | n/a | `419203165b1a3ffc89b1b2c792211c367fd6608acf6c61582b723e343ad871cb` | `524b0e63fbd1d568196f4d391d6dfee7510e401abe74d59dd340c035a2347372` |
-| File | `drafts/superseded/…-2026-12-27.md` | `drafts/full-integration-notice-and-terms.md` | `drafts/pilot-notice-and-terms.md` |
+| Fingerprint | n/a | `859d69fe879e174acd163f07efdf70b1c1d865cffa7727c0e26c3088ef1e044e` | `524b0e63fbd1d568196f4d391d6dfee7510e401abe74d59dd340c035a2347372` |
+| File | `drafts/superseded/…-2026-12-27.md` (and `…-2026-12-27-2.md`) | `drafts/full-integration-notice-and-terms.md` | `drafts/pilot-notice-and-terms.md` |
 | Store | none | `xero_policy_versions` / `xero_assents` | `xero_pilot_policy_versions` / `xero_pilot_assents` |
 
 Full integration compared with the earlier ordinary draft:
@@ -81,6 +88,32 @@ Full integration compared with the earlier ordinary draft:
    reconciliation".
 9. **Removed**: references to approvals of migration 0118 as if they were notice content.
 
+### Version `2026-12-27-3` Compared With `2026-12-27-2` (Corrections Of 27/12/2026)
+
+Version `-2` was never published or accepted. `-3` corrects statements that claimed more than the app can show, and
+brings "who can see it" into line with the access changes.
+
+| Section | Was | Now |
+|---|---|---|
+| 1 | Limits described as server settings only | Two records must agree (server settings and the database's verified owner); stated as rules in the app and database, not about the provider or build tooling |
+| 1 | "Nobody can accept on your behalf" | The app has no such feature and the database refuses acceptance for anyone but the verified owner |
+| 2 | "There is no scheduled or background reading"; "No … record is created, changed, sent or deleted in Xero" | What the app asks for and sends: read permissions only, no such request |
+| 3 | "It is used for no other purpose" | The app uses it for nothing else; people's own use is in section 8 |
+| 4 | A copied token "cannot be opened"; "only the app's server reads them" | Fails to open in another business's record; anyone with both value and key could open it; scoped to people signed in to the app |
+| 4 | App log lines described without limit | Adds that what the hosting platform records, including the callback address carrying Xero's single-use code, is not known |
+| 5 | Other Owner/Admins could read the copy, choose balances and disconnect | **Verified owner only** for all of it; no second person can be authorised without a new version; other Owner/Admins get a forecast with the Xero part withheld; the one kept double-counting rule and what it reveals |
+| 5 | "does not sell … or intentionally disclose"; preview "refuses visitors"; "The UK treats EEA…" | "The app sends it to no one else", sub-processors unknown; "in the one request checked"; stated as ERC's understanding, no advice taken |
+| 5 | A wrong statement "will be replaced" | ERC will replace it; the app cannot tell by itself that a fact has changed |
+| 6 | "is never given to River … never used to train" | What the app's code does and has no feature for; not an assurance about provider or tooling |
+| 7 | Disconnect "works when the connection is switched off" | Only the verified owner can disconnect; for them it always works |
+| 9 | Copy "can be removed in full by disconnecting" | Removed from the app's database, subject to backups and provider logs |
+| 10 | Xero and ICO requirements stated as fact | As ERC read or understands them on 27/12/2026; check the current terms |
+| 11 | A material change "will always be made this way" | ERC's undertaking; the app enforces reacceptance of wording, not the undertaking |
+
+The published **pilot** notice (`pilot-2026-12-27`) was not touched. It uses some of the same firmer phrases (for
+example on tokens and AI). Correcting it means a new pilot version and a new publication row, which needs Dan's
+instruction; see section 6.
+
 Full integration compared with the pilot notice: the pilot shows figures on screen and stores none; this one stores a
 copy and feeds Reconciliation and chosen cash balances. Titles, version forms, stores and fingerprints differ, each
 says it does not count for the other, and tests check all of that.
@@ -95,9 +128,9 @@ Nothing below has been done.
    copy, and whether to wait for the hosting and Xero replies.
 3. **Publish the notice** (one code change, one data row): set `status: "published"` in `src/lib/xero/policy.ts`, then
    run the statement printed by `bun scripts/xero-policy.ts`:
-   `insert into public.xero_policy_versions (version, content_sha256) values ('2026-12-27-2', '<fingerprint>');`
+   `insert into public.xero_policy_versions (version, content_sha256) values ('2026-12-27-3', '<fingerprint>');`
    Verify read-only that the row matches the code. This publishes wording only.
-4. **Optional, recommended before step 6:** approve and apply `proposed/xero_named_owner_reads.sql` (section 5).
+4. **Done on 27/12/2026:** the access changes in section 5 are applied. Nothing further is needed here.
 5. **Accept it yourself** in Settings > Xero, signed in as Dan in ERC. Nobody can do this for you.
 6. **Confirm in Xero**: the app's redirect URI equals `XERO_REDIRECT_URI` exactly, and under Connected apps no other
    organisation is linked to this app.
@@ -107,29 +140,43 @@ Nothing below has been done.
 8. **Connect**: Settings > Xero > Connect To Xero, tick only ERC's organisation, then Use This Organisation.
 9. **First refresh**: Finance > Xero Reconciliation > Refresh From Xero.
 
-To stop at any point: Disconnect (always available), and remove `XERO_RELEASE`.
+To stop at any point: Disconnect (always available to the verified owner, and only to them), and remove
+`XERO_RELEASE`.
 
-## 5. Proposed, Unapplied Database Change
+Every step from 3 onwards must be done signed in as Dan in ERC. Another Owner/Admin sees an owner-only note on
+Settings > Xero and is refused by the server and the database at each step.
 
-`proposed/xero_named_owner_reads.sql` (rollback in `rollback/`). Additive: two functions, five restrictive read
-policies and one trigger, so that only the verified owner (who must still be an active Owner/Admin with Commercial on) can read the
-connection, refresh runs, invoice copies, payment copies and chosen balances directly, and so that the database itself
-records acceptance of the ordinary notice only for the verified owner (today the app's server refuses anyone else, but
-the database function alone would accept any Owner/Admin with Commercial on once a version is published). It changes no role, table, row,
-existing policy or function. 92 private-database checks pass (`tests/db/local/xero_named_owner_reads.py`), including
-that undoing it restores the previous state exactly.
+## 5. Database Access Changes Applied On Dan's Approval (27/12/2026)
 
-Today this changes nothing in practice, because the verified owner is the only Owner/Admin in ERC. It matters only if
-another Owner/Admin is added.
+Both add rules only. No table, column, row, role or membership was changed and nobody gained access. Each was run on a
+private copy first, and each has an undo file in `rollback/` that the tests prove restores the previous state exactly.
+
+| Migration | What it does | Private checks |
+|---|---|---|
+| `0126_xero_named_owner_reads` | Only the verified owner (who must still be an active Owner/Admin with Commercial on) reads the connection, refresh runs, invoice copies, payment copies and chosen balances. The database records acceptance of the ordinary notice only for the verified owner. | 92 (`xero_named_owner_reads.py`) |
+| `0127_xero_owner_only_management` | Closes what 0126 could not: the cash forecast gives anyone else no Xero connection details, chosen balances or payment total and marks the Xero part as withheld; choosing, re-dating and removing Xero balances, contact links, invoice settings, the draft-creation switch and releasing a push record are verified owner only; acceptances, audit trail, contact links, push records, request limits and usage and invoice settings are readable by the verified owner only. | 124 (`xero_owner_only.py`) |
+
+"Verified owner" is `tenants.owner_user_id`, which only the server or a platform migration can set; an Owner/Admin
+cannot make themselves the owner (tested). With no owner recorded, nobody reads or manages anything from Xero.
+
+Read-only verification on the shared database after applying: see the commit message and the summary given to Dan
+(owner recorded for ERC, 12 owner-only read rules present, the ten changed functions carry the owner check, 0 Xero
+connections, tokens, copies, selections, acceptances or audit lines, both release switches absent).
 
 ## 6. Limitations And Outstanding Points
 
-1. **Reads and acceptance are not yet limited to the named owner in the database.** Until the proposed change is
-   applied, another Owner/Admin could record their own acceptance by calling the database directly; it would open
-   nothing, but the row could not be removed. Server steps are; direct reads follow the
-   Finance rule until the proposed change is applied. Even then, the cash forecast function and the three
-   chosen-balance functions run with their own rights and check the Finance rule, so a second Owner/Admin would still
-   see and manage chosen Xero balances in Cash. Closing that means replacing those functions and is not attempted.
+1. **One kept rule reveals one fact to other Owner/Admins.** Recording an invoice by hand is refused when its number
+   is already counted from Xero (`guard_issued_vs_xero`), to stop double counting. A second Owner/Admin who types such
+   a number learns that that number is followed from Xero; no amount, customer or date. Removing the rule for
+   non-owners would let the same money be counted twice in the owner's forecast, so it is kept and stated in the notice.
+   A second Owner/Admin's cash forecast also leaves out Xero balances, so it can differ from the owner's; it says so.
+1a. **No way to authorise a second person exists.** "Unless explicitly authorised" is met by there being no
+   authorisation at all: only the verified owner. Adding a named second person would need a database change, a
+   server change and a new notice version.
+1b. **Platform-level access is outside these rules.** The hosting provider and the build tooling can reach the
+   database and server settings; the notice says so. The rules above govern people signed in to the app.
+1c. **The published pilot notice still has the firmer wording** that was corrected in the ordinary notice. It is in
+   force for nobody (0 acceptances) and the pilot is locked. Correcting it needs a new pilot version and publication.
 2. **The ordinary notice store is not per business.** `xero_policy_versions` has no business column, so a published
    version is the current version for every business. Only ERC exists, and the verified-identity rule stops any other
    business using the connection, but the wording must not be assumed suitable for another business.
@@ -159,10 +206,13 @@ another Owner/Admin is added.
 | Suite | Result |
 |---|---|
 | Rule and server tests (`bunx vitest run`) | see the commit message for the full count; new: `xero-receivables.test.ts` (20), `identity.test.ts` (6), 9 verified-identity server tests, rewritten notice tests |
-| Private database: named-owner reads and owner-only acceptance | 92 |
+| Private database: named-owner reads and owner-only acceptance (0126) | 92 |
+| Private database: owner-only management and cash forecast withholding (0127) | 124 |
 | Private database: existing Xero controls / pilot storage / pilot notice | 124 / 44 / 70 (unchanged) |
-| Screens: Xero Reconciliation (`tests/browser/xero/reconciliation.py`) | 15 at 1280 and 15 at 390 |
-| Screens: Settings > Xero (`check.py`) | 11 at 1280 and 390 |
+| Private database: business deletion / reset rehearsal / River owner controls / line managers / sickness | 39 / 36 / 94 / 150 / 107 (unchanged) |
+| Private database: older cash forecast / Xero cash / Xero acceptance files, before and after the change | 167 / 69 / 70 (fixtures now name a verified owner) |
+| Screens: Xero Reconciliation and cash forecast (`tests/browser/xero/reconciliation.py`) | 17 at 1280 and 17 at 390, including a second Owner/Admin |
+| Screens: Settings > Xero (`check.py`) | 13 at 1280 and 390, including a second Owner/Admin |
 | Screens: pilot panel (`pilot.py`) | 17 at 1280 and 390 (unchanged) |
 
 Covered: credits, voided/deleted/draft invoices, bills and credit notes, duplicates on either side, blank numbers, GBP

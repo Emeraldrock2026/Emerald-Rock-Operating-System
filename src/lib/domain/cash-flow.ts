@@ -24,6 +24,8 @@ export interface XeroCash {
   status: "pending" | "connected" | "reauthorise" | null; organisation: string | null; last_success_at: string | null; last_error: string | null;
   /** Xero payments on chosen invoices dated after the opening balance: reported, never added to the balance. null = none or no balance. */
   paid_after_balance: number | null; items: XeroCashItem[];
+  /** true = the database withheld everything from Xero because this person is not the business's verified owner. */
+  restricted?: boolean;
 }
 export const XERO_CASH_STATE_LABEL: Record<XeroCashState, string> = {
   counted: "In the forecast", paid: "Paid in Xero: not counted", nothing_due: "Nothing outstanding in Xero: not counted",

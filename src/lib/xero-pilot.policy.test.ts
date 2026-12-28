@@ -21,7 +21,7 @@ const gateFor = async (p: XeroPilotPolicy, over: Partial<PilotPolicyGate> = {}):
 
 describe("pilot notice: kept apart from the ordinary connection's notice", () => {
   it("the ordinary connection's own wording is a separate version that is still not in force", async () => {
-    expect([XERO_POLICY.version, XERO_POLICY.status]).toEqual(["2026-12-27-2", "awaiting-approval"]);
+    expect([XERO_POLICY.version, XERO_POLICY.status]).toEqual(["2026-12-27-3", "awaiting-approval"]);
     expect(src("docs/xero/drafts/full-integration-notice-and-terms.md")).toContain(await xeroPolicySha256());
     expect(src("src/lib/xero/policy.ts")).not.toMatch(/pilot/i);
   });
@@ -69,7 +69,7 @@ describe("pilot notice: kept apart from the ordinary connection's notice", () =>
     expect(/assented|policyVersion|contentSha256/.test(controls)).toBe(false);
     const need = pilot.slice(pilot.indexOf("async function requireAssent("), pilot.indexOf("const admin = async"));
     expect(need).toContain("pilotAssentProblem(XERO_PILOT_POLICY, await xeroPilotPolicySha256(), await readPilotGate(supabase, tenantId))");
-    expect(pilot.match(/rpc\("([a-z_]+)"/g)?.sort()).toEqual(['rpc("finance_admin"', 'rpc("record_xero_pilot_assent"', 'rpc("xero_gate"', 'rpc("xero_pilot_policy_gate"']);
+    expect(pilot.match(/rpc\("([a-z_]+)"/g)?.sort()).toEqual(['rpc("finance_admin"', 'rpc("record_xero_pilot_assent"', 'rpc("xero_gate"', 'rpc("xero_named_reader"', 'rpc("xero_pilot_policy_gate"']);
   });
 });
 
