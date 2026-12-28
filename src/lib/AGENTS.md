@@ -19,3 +19,6 @@
 - Released revisions and `library_events` are guarded as immutable; change a published document only through a new revision.
 - A business's crib card wording lives in `crib_cards` (function-only, Owner/Admin writes); linked Library documents are stored by id and resolved per person to the current issued revision in the database, so a card can never show a document its reader may not open.
 - River reaches the Library only through `river_library_*` under the owner-switched `library` scope; only Public/Internal extracts may enter a provider prompt, and Assist returns text without any save path, so River never widens Library access or changes a document.
+
+# People & HR
+- Recruitment and offboarding are HR-admin function-only; personal tasks are owner-only even from admins. Keep their reads out of River, global search, shared exports and audit_log, because they hold private material.

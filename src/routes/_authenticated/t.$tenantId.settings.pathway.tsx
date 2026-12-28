@@ -120,7 +120,7 @@ function Pathway({ tenantId, data }: { tenantId: string; data: PathwayAdmin }) {
         </ol>
         <div className="mt-3">{editing === "new" ? form(null) : <Button type="button" variant="outline" onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden /> Add Level</Button>}
           {editing !== "new" && missing.length ? <Button type="button" variant="ghost" className="ml-2" disabled={busy} title={missing.join(", ")}
-            onClick={() => window.confirm(`Add ${missing.length === ERC_PATHWAY_TEMPLATE.length ? "the eight ERC levels" : `the ${missing.length} ERC levels not yet listed`}, from Graduate Planning Consultant to Partner? You can edit, reorder or remove them afterwards.`) && template.mutate()}>Add ERC Standard Levels</Button> : null}</div>
+            onClick={() => window.confirm(`Add ${missing.length === ERC_PATHWAY_TEMPLATE.length ? "the eight ERC levels" : `the ${missing.length} ERC levels not yet listed`}, from Graduate Planning Consultant to Partner? You can edit, reorder or remove them afterwards.`) && template.mutate(undefined)}>Add ERC Standard Levels</Button> : null}</div>
       </section>
 
       <section aria-labelledby="as-h" className={CARD}>

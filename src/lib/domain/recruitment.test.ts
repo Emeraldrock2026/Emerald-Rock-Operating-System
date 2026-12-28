@@ -43,7 +43,7 @@ describe("recruitment rules", () => {
     expect(retentionDue({ stage: "applied", retention_review_on: "2026-01-01" }, TODAY)).toBe(false);
   });
   it("counts tabs from real rows", () => {
-    expect(recruitmentCounts(data(), TODAY)).toEqual({ openVacancies: 1, vacancies: 1, applications: 2, due: 3, overdue: 1, archive: 2 });
+    expect(recruitmentCounts(data(), TODAY)).toEqual({ openVacancies: 1, vacancies: 1, applications: 3, due: 3, overdue: 1, archive: 2 });
     expect(vacancyCounts(data(), "v1")).toEqual({ total: 3, active: 2, hired: 1 });
   });
   it("filters by vacancy, stage, archive and search text", () => {

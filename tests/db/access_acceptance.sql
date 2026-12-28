@@ -468,5 +468,13 @@ begin
     if not has_function_privilege('anon','public.crib_cards(uuid)','EXECUTE') and not has_function_privilege('anon','public.river_library_search(uuid,text)','EXECUTE') and not has_function_privilege('anon','public.river_set_library(uuid,uuid,boolean)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Guidance or River Library anonymous access');end if;
     if not has_function_privilege('authenticated','public.river_library_on(uuid)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'River Library helper callable');end if;
   end if;
+  -- P1.03 People & HR: private function-only recruitment/offboarding and owner-only personal tasks.
+  -- Behavioural positive/negative controls are independently exercised by tests/db/local/people_p103.py.
+  if to_regclass('public.recruitment_applications') is not null then
+    if not has_table_privilege('authenticated','public.recruitment_applications','SELECT') and not has_table_privilege('authenticated','public.recruitment_candidates','SELECT') and not has_table_privilege('authenticated','public.employee_offboarding','UPDATE') then passes:=passes+1;else fails:=array_append(fails,'P103 private direct table access');end if;
+    if not has_function_privilege('anon','public.recruitment_overview(uuid)','EXECUTE') and not has_function_privilege('anon','public.recruitment_handover(uuid,uuid,date,boolean,integer[],integer)','EXECUTE') and not has_function_privilege('anon','public.offboarding_get(uuid,uuid)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'P103 anonymous private functions');end if;
+    if not has_function_privilege('authenticated','public.recruit_log(uuid,uuid,uuid,text,text,text,text)','EXECUTE') and not has_function_privilege('authenticated','public.recruit_guard(uuid)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'P103 internal helper callable');end if;
+    if (select count(*) from pg_class where relnamespace='public'::regnamespace and relname in ('recruitment_vacancies','recruitment_candidates','recruitment_applications','recruitment_events','personal_tasks','employee_offboarding') and relrowsecurity)=6 and not has_table_privilege('anon','public.personal_tasks','SELECT') then passes:=passes+1;else fails:=array_append(fails,'P103 row security and private tasks');end if;
+  end if;
   raise exception 'RESULT passes=% fails=%', passes, fails;
 end $$;

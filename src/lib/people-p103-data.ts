@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { readAllPages } from "@/lib/read-all-pages";
 import { CV_TYPES, parseRecruitment, type Recruitment } from "@/lib/domain/recruitment";
 import { parseOffboarding, parseTasks, type Offboarding, type Priority, type Task } from "@/lib/domain/tasks";
 
@@ -62,9 +63,8 @@ export interface TaskList { tasks: Task[]; projects: Record<string, { reference:
 export const tasksQuery = (tenantId: string, userId: string) => queryOptions({
   queryKey: tasksKey(tenantId, userId),
   queryFn: async (): Promise<TaskList> => {
-    const { data, error } = await supabase.from("personal_tasks").select("id, title, notes, due_on, priority, project_id, done_at, created_at").eq("tenant_id", tenantId).eq("user_id", userId).order("created_at").order("id").limit(1000);
-    if (error) throw error;
-    const tasks = parseTasks(data);
+    const rows = await readAllPages((from, to) => supabase.from("personal_tasks").select("id, title, notes, due_on, priority, project_id, done_at, created_at").eq("tenant_id", tenantId).eq("user_id", userId).order("created_at").order("id").range(from, to));
+    const tasks = parseTasks(rows);
     const ids = [...new Set(tasks.flatMap((t) => (t.project_id ? [t.project_id] : [])))];
     const projects: TaskList["projects"] = {};
     if (ids.length) {
@@ -106,8 +106,6 @@ export const closeOffboarding = (tenantId: string, o: { id: string; version: num
 export const taskProjectsQuery = (tenantId: string) => queryOptions({
   queryKey: ["tenant", tenantId, "my-task-projects"] as const,
   queryFn: async (): Promise<{ id: string; reference: string; name: string }[]> => {
-    const { data, error } = await supabase.from("projects").select("id, reference, name").eq("tenant_id", tenantId).order("reference", { ascending: false }).order("id").limit(1000);
-    if (error) throw error;
-    return data ?? [];
+    return readAllPages((from, to) => supabase.from("projects").select("id, reference, name").eq("tenant_id", tenantId).order("reference", { ascending: false }).order("id").range(from, to));
   },
 });

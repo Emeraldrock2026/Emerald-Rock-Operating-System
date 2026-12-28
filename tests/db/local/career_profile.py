@@ -3,7 +3,9 @@ Made-up businesses and people; nothing here connects to the app's database, its 
 import pathlib,sys
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from pg import Checks,fresh,must,ROOT
-MIG=[str(f.relative_to(ROOT)) for f in sorted((ROOT/'drizzle/migrations').glob('*.sql')) if int(f.name[:4])>115 and 'career' not in f.name]
+# Isolate this prepared change at its predecessor (0135). The later People migration indexes a career table;
+# replaying it before career would fail. Full-current integration is covered by people_p103.py.
+MIG=[str(f.relative_to(ROOT)) for f in sorted((ROOT/'drizzle/migrations').glob('*.sql')) if 115 < int(f.name[:4]) < 136]
 applied=sorted((ROOT/'drizzle/migrations').glob('*career*.sql'))
 FEATURE=str(applied[0].relative_to(ROOT)) if applied else 'docs/career/proposed/career_profile.sql'
 ROLLBACK='docs/career/rollback/career_profile_rollback.sql'

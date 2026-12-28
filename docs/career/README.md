@@ -1,8 +1,8 @@
 # Professional Profile, Skills, Project Experience and Development Pathway
 
-Status: built in preview. **The database change is prepared and not applied**: `proposed/career_profile.sql` (adds only). Until it is
-applied and the private `employee-photos` file store is created, the screens show "isn't switched on yet" and save nothing; the CV,
-training matrix and the rest of My Space work as before.
+Status: enabled in the existing OS preview on 28/12/2026 through additive migration `0136_career_profile.sql`,
+following 124 isolated checks (including rollback). The private `employee-photos` store accepts JPEG up to 2 MB.
+No business profile, photo or pathway levels were created. Existing screens are reused; optional ERC levels require an Owner/Admin action.
 
 ## What it adds
 - Seven tables: `employee_career_profiles`, `employee_employment_history`, `employee_memberships`, `employee_skills`,
@@ -24,10 +24,12 @@ training matrix and the rest of My Space work as before.
 - A level never changes anyone's access role and nobody is moved automatically.
 - Photos are converted to black and white in the browser before upload, shown with a black-and-white filter and converted again for the PDF.
 
-## To switch on (needs Dan's approval; preview and published share the database)
-1. Apply `proposed/career_profile.sql` unchanged.
-2. Create the private file store `employee-photos` (JPEG only, 2 MB limit).
-3. Verify live by structure and counts only, then move the file reference out of `proposed`.
+## P1.03 completion
+The prepared SQL was applied unchanged. An index for the project composite foreign key followed in 0137.
+The eight ERC career levels are offered by **Add ERC Standard Levels** in Settings > Development Pathway, with confirmation.
+They start with blank role/requirements for the owner to define, can be edited/reordered, and never change permissions.
+Skill level 5 is labelled Expert / Mentor. Qualifications continue to use the existing training/certificate records.
+Managers retain only existing direct-report skill-matrix access; private professional profiles and full CVs are self/Owner/Admin only.
 
 Rollback: `rollback/career_profile_rollback.sql` (removes the tables and anything saved in them; photos are removed from the store separately).
 
@@ -35,3 +37,5 @@ Rollback: `rollback/career_profile_rollback.sql` (removes the tables and anythin
 - `tests/db/local/career_profile.py` — private local database, made-up people: 124 checks (roles, tenant separation, photos, matrix scope, linked projects, pathway, business deletion, rollback).
 - `src/lib/domain/career.test.ts`, `cv.test.ts` — rules for levels, experience merging, contract type, pathway, matrix cells and CV content.
 - `tests/browser/career/check.py [390]` — mocked screens: before/after the update, greyscale photo bytes, CV PDF text and image, matrix, settings, employee denial.
+
+P1.03 verification and remaining real steps: `docs/people/P1.03-people-hr.md`.

@@ -143,7 +143,7 @@ async def main():
         for name in ("Asta Powerproject","Microsoft Project","Primavera P6","TILOS","Excel","Power BI","Bluebeam Revu"): await expect(sk.get_by_role("button", name=name, exact=True)).to_be_visible()
         ok("skills: the seven named software packages are offered as quick adds")
         await sk.get_by_role("button", name="Primavera P6", exact=True).click()
-        assert [o.strip() for o in await sk.get_by_label("Proficiency", exact=True).locator("option").all_inner_texts()]==["Not Rated Yet","1 Awareness","2 Foundation","3 Competent","4 Advanced","5 Expert"]; ok("skills: levels are 1 Awareness to 5 Expert, with not rated kept separate")
+        assert [o.strip() for o in await sk.get_by_label("Proficiency", exact=True).locator("option").all_inner_texts()]==["Not Rated Yet","1 Awareness","2 Foundation","3 Competent","4 Advanced","5 Expert / Mentor"]; ok("skills: levels are 1 Awareness to 5 Expert / Mentor, with not rated kept separate")
         await sk.get_by_label("Proficiency", exact=True).select_option("4"); await sk.get_by_role("button", name="Add Skill").click()
         row=sk.locator("li").filter(has_text="Primavera P6"); await expect(row).to_contain_text("4 Advanced"); await expect(row).to_contain_text("Self-rated"); ok("skills: Primavera P6 saved at 4 Advanced and marked self-rated")
         await sk.get_by_role("button", name="Add Professional Skill").click(); await sk.get_by_label("Skill", exact=True).fill("ZZ Delay Analysis"); await sk.get_by_role("button", name="Add Skill").click()
@@ -242,6 +242,17 @@ async def main():
         await expect(page.get_by_role("button", name="Edit ZZ Principal")).to_have_count(0); ok("settings: a level in use can't be removed; an unused one can")
         await page.goto(f"{B}/t/{T}/people/me?section=career", wait_until="domcontentloaded")
         pw=await open_panel(page,"Development Pathway"); await expect(pw.locator("section").filter(has_text="Current Level")).to_contain_text("ZZ Senior Planner"); await expect(pw).to_contain_text("This is the highest level defined at the moment."); ok("the person then sees that level, with no next level invented")
+        await ctx.close()
+
+        # ---- Optional ERC template: explicit action only, eight editable levels, no access changes
+        w=World(); ctx,page=await page_for(b,w,"/settings/pathway")
+        await expect(page.get_by_role("button",name="Add ERC Standard Levels",exact=True)).to_be_visible()
+        assert not w.saves
+        await page.get_by_role("button",name="Add ERC Standard Levels",exact=True).click()
+        await expect(page.get_by_role("button",name="Edit Partner",exact=True)).to_be_visible()
+        assert [r["name"] for r in w.rows["pathway_levels"]]==["Graduate Planning Consultant","Assistant Planning Consultant","Planning Consultant","Senior Planning Consultant","Principal Consultant","Associate Director","Director","Partner"]
+        assert not [n for n,b in w.mk.calls if n=="tenant_memberships"]
+        ok("optional ERC template: eight levels in order only after confirmation, no role/grant changes")
         await ctx.close()
 
         # ---- 6. An employee: no settings controls, no pathway requests there

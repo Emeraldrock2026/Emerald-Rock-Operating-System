@@ -16,6 +16,7 @@ import { reminderRows } from "@/lib/domain/notifications";
 import { projectsQuery } from "@/lib/projects-data";
 import { myEmployeeQuery } from "@/lib/time-data";
 import { useTenant } from "@/lib/use-tenant";
+import { TodoShortcut } from "@/components/my-space/todo";
 
 export const Route = createFileRoute("/_authenticated/t/$tenantId/day")({
   head: () => ({
@@ -37,6 +38,7 @@ function MyDayPage() {
   const today = todayIn(ctx.tenant?.timezone ?? "Europe/London");
   const me = useQuery(myEmployeeQuery(tenantId, user.id));
   const name = firstName(me.data?.full_name);
+  const navigate = Route.useNavigate();
 
   return (
     <div className="max-w-4xl">
@@ -47,6 +49,7 @@ function MyDayPage() {
       <div className="space-y-4">
         <MyDayCard today={today} me={me} />
         <OutstandingCard me={me} />
+        {me.data?.active ? <TodoShortcut tenantId={tenantId} userId={user.id} today={today} onOpen={() => void navigate({ to: "/t/$tenantId/people/me", params: { tenantId }, search: { section: "todo" } })} /> : null}
         {me.data ? canSeeOpportunities(access) ? <MyBdCard today={today} employeeId={me.data.id} /> : <MyWorkflowCard today={today} employeeId={me.data.id} /> : null}
       </div>
       {me.data || canSeeTeam(access) || canSeeBusiness(access) ? (

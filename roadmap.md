@@ -132,3 +132,10 @@
 - [x] Library (28/12/2026): controlled documents with types, references, classification, workflow, files, exports, acknowledgements and retention review.
 - [x] Library integration (28/12/2026): editable crib cards with permitted Library links, River Library scope (off by default) with local look-up, Assist With River, ISO 9001:2026 references, dump-and-restore check.
 - [ ] Waits on Dan: switch River's Library access on per person in Control Centre if wanted; review card wording; confirm signed in. River AI answers and Assist still wait on the approved, verified usage cap.
+
+## P1.03 People & HR Development
+- [x] Career profile and private JPEG photo store: 124 isolated checks; additive change applied.
+- [x] Recruitment, personal tasks and offboarding: 175 isolated checks; additive change applied, no business rows created.
+- [x] Recruitment screen, private To Do List and Today shortcut, optional ERC levels, HR-only offboarding linked.
+- [x] Targeted browser checks (15+15 People, 43+43 career/CV, 11+11 leave), role/project/leave/performance regression, 1,665 tests and clean build; independent review clean; docs/people/P1.03-people-hr.md.
+- [ ] P1.07: Dan’s full real-account UAT, real HR/recruitment/pathway/retention setup and commissioning; no publication in this package.

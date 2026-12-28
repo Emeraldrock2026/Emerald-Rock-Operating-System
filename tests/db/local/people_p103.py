@@ -4,7 +4,7 @@ import pathlib,sys
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from pg import Checks,fresh,must,ROOT
 NAME='people_p103'
-MIG=[str(f.relative_to(ROOT)) for f in sorted((ROOT/'drizzle/migrations').glob('*.sql')) if int(f.name[:4])>115 and NAME not in f.name]
+MIG=[str(f.relative_to(ROOT)) for f in sorted((ROOT/'drizzle/migrations').glob('*.sql')) if int(f.name[:4])>115 and NAME not in f.name and 'people_tasks_active' not in f.name]
 applied=sorted((ROOT/'drizzle/migrations').glob(f'*{NAME}*.sql'))
 FEATURE=str(applied[0].relative_to(ROOT)) if applied else f'docs/people/proposed/{NAME}.sql'
 ROLLBACK=f'docs/people/rollback/{NAME}_rollback.sql'
@@ -35,6 +35,9 @@ must(db,f"insert into project_team(tenant_id,project_id,employee_id,project_role
 must(db,"insert into storage.buckets(id,name) values('recruitment-files','recruitment-files') on conflict do nothing; grant select,insert,update,delete on storage.objects to anon")
 before=must(db,FINGER); audit0=must(db,"select count(*) from audit_log"); members0=must(db,"select md5(string_agg(t::text,'|' order by id)) from tenant_memberships t"); users0=must(db,"select count(*) from auth.users")
 must(db,file=str(ROOT/FEATURE),one=True)
+active=sorted((ROOT/'drizzle/migrations').glob('*people_tasks_active*.sql'))
+ACTIVE=str(active[0].relative_to(ROOT)) if active else 'docs/people/proposed/people_tasks_active.sql'
+must(db,file=str(ROOT/ACTIVE),one=True)
 NEW="'recruitment_vacancies','recruitment_candidates','recruitment_applications','recruitment_events','personal_tasks','employee_offboarding'"
 c.check('six new tables, all with row rules on','',f"select count(*)||'|'||count(*) filter (where relrowsecurity) from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname in ({NEW})",'6|6')
 c.check('signed-out visitors hold no right on any new table','',f"select count(*) from unnest(array[{NEW}]) t, unnest(array['select','insert','update','delete']) p where has_table_privilege('anon','public.'||t,p)",'0')
@@ -166,6 +169,13 @@ c.check('the task can still be edited and completed',ANNA,"update personal_tasks
 c.check('but cannot be re-linked to a project that is closed to them',ANNA,f"update personal_tasks set project_id='{P2}' where title='ZZ depot note'",'err:TASK_PROJECT')
 c.check('the person removes their own task',ANNA,"delete from personal_tasks where title='ZZ ring the client' returning 'gone'",'gone')
 c.check('tasks never reach the history log','',f"select count(*) from audit_log where row_to_json(audit_log)::text like '%ZZ depot note%' or row_to_json(audit_log)::text like '%ZZ owner task%'",'0')
+# A deactivated person record loses task access even with an active membership.
+must(db,f"update employees set active=false where id='{E['anna']}'")
+c.check('a deactivated person sees no tasks despite an active membership',ANNA,seen,'0')
+c.check('a deactivated person cannot add a task',ANNA,task(A,'ZZ inactive'),'err:row-level security')
+c.check('a deactivated person cannot change or remove existing tasks',ANNA,"with u as (update personal_tasks set notes='ZZ inactive' returning 1), d as (delete from personal_tasks returning 1) select (select count(*) from u)+(select count(*) from d)",'0')
+must(db,f"update employees set active=true where id='{E['anna']}'")
+c.check('reactivating the person restores only their own remaining task',ANNA,seen,'1')
 # ---- offboarding
 c.check('an Owner/Admin starts an offboarding checklist',OWNER,f"select (offboarding_start('{A}','{E['ben']}',current_date+30)->>'id') is not null",'t')
 OB=must(db,"select id from employee_offboarding")
@@ -186,5 +196,6 @@ must(db,f"update tenants set status='suspended' where id='{A}'")
 c.check('permanent deletion of a business still works with all of this saved',PLAT,f"select (platform_delete_business('{A}','ZZ People A')->>'rows')::int > 0",'t')
 c.check("and removes that business's recruitment, tasks and checklists",'',"select (select count(*) from recruitment_vacancies)+(select count(*) from recruitment_candidates)+(select count(*) from recruitment_applications)+(select count(*) from recruitment_events)+(select count(*) from personal_tasks)+(select count(*) from employee_offboarding)",'0')
 must(db,file=str(ROOT/ROLLBACK),one=True)
+must(db,'drop function public.personal_tasks_access(uuid)')
 c.check('after rollback the database structure is exactly as before the change','',FINGER,before)
 c.done('people P1.03')

@@ -13364,6 +13364,7 @@ export type Database = {
         Args: { _employee: string; _tenant: string }
         Returns: Json
       }
+      personal_tasks_access: { Args: { _tenant: string }; Returns: boolean }
       plan_access: { Args: { _tenant: string }; Returns: boolean }
       plan_appendix_snapshot: {
         Args: { _opportunity: string; _tenant: string }

@@ -74,7 +74,7 @@ export function recruitmentCounts(d: Recruitment, today: string) {
   return {
     openVacancies: d.vacancies.filter((v) => !v.archived_at && v.status === "open").length,
     vacancies: d.vacancies.filter((v) => !v.archived_at).length,
-    applications: live.filter((a) => isOpenStage(a.stage)).length,
+    applications: live.length,
     due: live.filter((a) => ["overdue", "today"].includes(dueState(a, today))).length + d.applications.filter((a) => retentionDue(a, today)).length,
     overdue: live.filter((a) => dueState(a, today) === "overdue").length,
     archive: d.vacancies.filter((v) => v.archived_at).length + d.applications.filter((a) => a.archived_at).length,
