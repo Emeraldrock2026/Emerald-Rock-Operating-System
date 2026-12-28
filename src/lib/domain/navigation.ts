@@ -1,4 +1,5 @@
 import { can, type MembershipContext } from "./permissions";
+import { canUsePlan } from "./plan/access";
 import { canUseProgrammeIntegrity } from "./programme-integrity/access";
 import type { RiverGate } from "./river/controls";
 import { canUseRiver } from "./river/access";
@@ -7,10 +8,10 @@ import { canUseRiver } from "./river/access";
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
  * the database remains the source of truth for the data behind each one.
  */
-export type NavKey = "home" | "projects" | "resources" | "integrity" | "river" | "people" | "space" | "business";
+export type NavKey = "home" | "projects" | "resources" | "plan" | "integrity" | "river" | "people" | "space" | "business";
 export type NavPath =
   | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
-  | "/t/$tenantId/time" | "/t/$tenantId/integrity" | "/t/$tenantId/river" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
+  | "/t/$tenantId/time" | "/t/$tenantId/plan" | "/t/$tenantId/integrity" | "/t/$tenantId/river" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
 export interface NavEntry { key: NavKey; label: string; to: NavPath }
 
 /** My Business is for Owner/Admins and managers: the people who can see everyone in the business. */
@@ -43,6 +44,8 @@ export function mainNav(access: MembershipContext | null, approver = false, rive
   if (can(access, "projects.view_allocated")) items.push({ key: "projects", label: can(access, "projects.view_all") ? "Projects" : "My Projects", to: "/t/$tenantId/projects" });
   if (can(access, "allocations.view_own")) items.push({ key: "resources", label: can(access, "allocations.view_all") ? "Resources" : "My Work", to: "/t/$tenantId/planner" });
   else if (can(access, "time.own")) items.push({ key: "resources", label: everyone ? "Resources" : "My Work", to: "/t/$tenantId/time" });
+  // Plan: programmes for proposals and consultancy work, for every active member with Clients & Projects on.
+  if (canUsePlan(access)) items.push({ key: "plan", label: "Plan", to: "/t/$tenantId/plan" });
   // Its own place in the menu: a standalone check of a programme file, following the Programmes module for every role.
   if (canUseProgrammeIntegrity(access)) items.push({ key: "integrity", label: "PlanSure", to: "/t/$tenantId/integrity" });
   // River, the read-only assistant: its own place in the menu for every active member with Projects on.
@@ -64,6 +67,7 @@ export function areaOf(path: string, access: MembershipContext | null): Area {
     case "": return "home";
     case "projects": case "opportunities": case "clients": case "onboarding": case "signing": return "projects";
     case "planner": case "team": case "time": return "resources";
+    case "plan": return "plan";
     case "integrity": return "integrity";
     case "river": return "river";
     case "people": return second === "me" ? "space" : "people";

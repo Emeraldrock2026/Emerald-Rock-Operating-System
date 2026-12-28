@@ -58,6 +58,7 @@ export function mastheadFor(path: string, section: string | undefined, labels: P
       return { title: labels["people"] ?? "People", art: "people" };
     case "integrity": return { title: "PlanSure", art: "projects" };
     case "river": return { title: "River", art: "projects" };
+    case "plan": return { title: "Plan", art: "diary" };
     case "projects": return { title: "Projects", art: money ? "finance" : "projects" };
     case "clients": return { title: "Clients", art: money ? "finance" : "projects" };
     case "planner": return { title: labels["planner"] ?? "Planner", art: "diary" };

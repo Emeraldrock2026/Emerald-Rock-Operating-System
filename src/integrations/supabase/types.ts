@@ -6142,6 +6142,241 @@ export type Database = {
           },
         ]
       }
+      plan_appendix_issues: {
+        Row: {
+          id: string
+          opportunity_id: string
+          page_size: string
+          pages: number
+          programme_id: string
+          programme_revision: string
+          programme_title: string
+          programme_version: number
+          recorded_at: string
+          recorded_by: string
+          revision_id: string
+          sha256: string
+          size_bytes: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          opportunity_id: string
+          page_size: string
+          pages: number
+          programme_id: string
+          programme_revision: string
+          programme_title: string
+          programme_version: number
+          recorded_at?: string
+          recorded_by: string
+          revision_id: string
+          sha256: string
+          size_bytes: number
+          tenant_id: string
+        }
+        Update: {
+          id?: string
+          opportunity_id?: string
+          page_size?: string
+          pages?: number
+          programme_id?: string
+          programme_revision?: string
+          programme_title?: string
+          programme_version?: number
+          recorded_at?: string
+          recorded_by?: string
+          revision_id?: string
+          sha256?: string
+          size_bytes?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_appendix_issues_revision_id_fkey"
+            columns: ["revision_id"]
+            isOneToOne: true
+            referencedRelation: "opportunity_proposal_revisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_appendix_issues_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_appendix_issues_tenant_id_opportunity_id_fkey"
+            columns: ["tenant_id", "opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "plan_appendix_issues_tenant_id_programme_id_fkey"
+            columns: ["tenant_id", "programme_id"]
+            isOneToOne: false
+            referencedRelation: "plan_programmes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      plan_programmes: {
+        Row: {
+          archived_at: string | null
+          archived_by: string | null
+          content: NonNullable<Json>
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          opportunity_id: string | null
+          project_id: string | null
+          request_id: string
+          revision: string
+          tenant_id: string
+          title: string
+          updated_at: string
+          updated_by: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
+          content: NonNullable<Json>
+          created_at?: string
+          created_by: string
+          id?: string
+          kind?: string
+          opportunity_id?: string | null
+          project_id?: string | null
+          request_id: string
+          revision?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+          updated_by: string
+          version?: number
+        }
+        Update: {
+          archived_at?: string | null
+          archived_by?: string | null
+          content?: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          opportunity_id?: string | null
+          project_id?: string | null
+          request_id?: string
+          revision?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_programmes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_programmes_tenant_id_opportunity_id_fkey"
+            columns: ["tenant_id", "opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "plan_programmes_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      plan_proposal_appendices: {
+        Row: {
+          attached_at: string
+          attached_by: string
+          id: string
+          opportunity_id: string
+          page_size: string
+          pages: number
+          programme_id: string
+          programme_revision: string
+          programme_title: string
+          programme_version: number
+          sha256: string
+          size_bytes: number
+          storage_path: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attached_at?: string
+          attached_by: string
+          id?: string
+          opportunity_id: string
+          page_size: string
+          pages: number
+          programme_id: string
+          programme_revision: string
+          programme_title: string
+          programme_version: number
+          sha256: string
+          size_bytes: number
+          storage_path: string
+          tenant_id: string
+        }
+        Update: {
+          attached_at?: string
+          attached_by?: string
+          id?: string
+          opportunity_id?: string
+          page_size?: string
+          pages?: number
+          programme_id?: string
+          programme_revision?: string
+          programme_title?: string
+          programme_version?: number
+          sha256?: string
+          size_bytes?: number
+          storage_path?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_proposal_appendices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_proposal_appendices_tenant_id_opportunity_id_fkey"
+            columns: ["tenant_id", "opportunity_id"]
+            isOneToOne: true
+            referencedRelation: "opportunities"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "plan_proposal_appendices_tenant_id_programme_id_fkey"
+            columns: ["tenant_id", "programme_id"]
+            isOneToOne: false
+            referencedRelation: "plan_programmes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       platform_admin_bootstrap: {
         Row: {
           created_at: string
@@ -11242,6 +11477,152 @@ export type Database = {
       performance_person: {
         Args: { _employee: string; _tenant: string }
         Returns: Json
+      }
+      plan_access: { Args: { _tenant: string }; Returns: boolean }
+      plan_archive: {
+        Args: {
+          _archived: boolean
+          _expected_version: number
+          _id: string
+          _tenant: string
+        }
+        Returns: number
+      }
+      plan_attach_appendix: {
+        Args: {
+          _expected_version: number
+          _page_size: string
+          _pages: number
+          _path: string
+          _programme: string
+          _sha256: string
+          _size: number
+          _tenant: string
+        }
+        Returns: Json
+      }
+      plan_can_read: {
+        Args: {
+          _created_by: string
+          _kind: string
+          _opportunity: string
+          _project: string
+          _tenant: string
+        }
+        Returns: boolean
+      }
+      plan_can_write: {
+        Args: {
+          _created_by: string
+          _opportunity: string
+          _project: string
+          _tenant: string
+        }
+        Returns: boolean
+      }
+      plan_check_links: {
+        Args: {
+          _kind: string
+          _opportunity: string
+          _project: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      plan_content_ok: { Args: { _content: Json }; Returns: boolean }
+      plan_create: {
+        Args: {
+          _content: Json
+          _kind: string
+          _opportunity: string
+          _project: string
+          _request_id: string
+          _revision: string
+          _tenant: string
+          _title: string
+        }
+        Returns: string
+      }
+      plan_link: {
+        Args: {
+          _expected_version: number
+          _id: string
+          _opportunity: string
+          _project: string
+          _tenant: string
+        }
+        Returns: number
+      }
+      plan_locked: {
+        Args: { _expected_version: number; _id: string; _tenant: string }
+        Returns: {
+          archived_at: string | null
+          archived_by: string | null
+          content: NonNullable<Json>
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          opportunity_id: string | null
+          project_id: string | null
+          request_id: string
+          revision: string
+          tenant_id: string
+          title: string
+          updated_at: string
+          updated_by: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "plan_programmes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      plan_note: {
+        Args: {
+          _action: string
+          _category: string
+          _id: string
+          _table: string
+          _tenant: string
+          _values: Json
+        }
+        Returns: undefined
+      }
+      plan_record_appendix_issue: {
+        Args: {
+          _opportunity: string
+          _revision: string
+          _sha256: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      plan_remove_appendix: {
+        Args: { _opportunity: string; _tenant: string }
+        Returns: string
+      }
+      plan_rename: {
+        Args: {
+          _expected_version: number
+          _id: string
+          _tenant: string
+          _title: string
+        }
+        Returns: number
+      }
+      plan_save: {
+        Args: {
+          _content: Json
+          _expected_version: number
+          _id: string
+          _revision: string
+          _tenant: string
+          _title: string
+        }
+        Returns: number
       }
       planner_hidden_bookings: {
         Args: { _from: string; _tenant: string; _to: string }
