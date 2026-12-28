@@ -137,4 +137,4 @@ async def main():
   except Exception:
    print('FAILED URL',page.url,'ERRORS',errors,'STOPS',w.stopped,'READS',w.urls[-6:]); print(await page.locator('body').aria_snapshot());raise
   finally:await ctx.close();await b.close()
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

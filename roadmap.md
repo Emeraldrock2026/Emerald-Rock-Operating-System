@@ -107,3 +107,8 @@
 - [x] Additive storage privately verified before application (0128/0129); linked-object and tenant permissions enforced server-side; issued appendices immutable.
 - [x] Private permissions/regressions, desktop/phone isolated workflows and actual A4/A3 PDF visual review.
 - [ ] Dan: real signed-in preview UAT with his own programme and proposal; nothing published and no live test data inserted.
+
+## Plan PDF Column Selection (28/12/2026)
+- [x] PDF follows all six selected columns in editor order, with dynamic widths and calculated summary/milestone cells.
+- [x] Immediate preview invalidation, saved export/appendix agreement and unchanged prior attachment verified using isolated fixtures.
+- [x] Actual PDF header/value/swatch and multi-page regression coverage for A4/A3; no database changes or publication.

@@ -1,6 +1,6 @@
 import { LineCapStyle, PDFDocument, StandardFonts, rgb, setCharacterSpacing, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { fromDay, toDay, weekdayOf, workCalendar } from "@/lib/domain/plan/calendar";
-import { calendarNote, legendOf, monthName, scheduleOf, shortDate, type PlanContent, type PlanPage } from "@/lib/domain/plan/content";
+import { calendarNote, COLUMN_LABEL, PLAN_COLUMNS, legendOf, monthName, scheduleOf, shortDate, type PlanColumn, type PlanContent, type PlanPage } from "@/lib/domain/plan/content";
 import type { ScheduledActivity } from "@/lib/domain/plan/schedule";
 import { pdfSafe, wrapText } from "@/lib/domain/reports";
 
@@ -120,14 +120,32 @@ export async function buildPlanPdf(content: PlanContent, opts: PlanPdfOptions = 
   if (!Number.isNaN(stamp.getTime())) { doc.setCreationDate(stamp); doc.setModificationDate(stamp); }
 
   const s = scheduleOf(content), rows = s.rows;
-  const right = W - 30, extra = W - 842, nameExtra = Math.round(extra * 0.34);
-  const X = { name: 41, lead: 196 + nameExtra, finish: 250 + nameExtra, L: 308 + nameExtra };
+  const right = W - 30, extra = W - 842;
+  // Use the editor's order, never the order in which checkboxes were toggled.
+  const visible = PLAN_COLUMNS.filter(col => !content.hidden.includes(col));
+  const widths: Record<PlanColumn, number> = { duration: 46, start: 65, finish: 65, responsibility: 86, colour: 60, follows: 68 };
+  const factor = size === "A3" ? 1.15 : 1;
+  const optionalWidth = visible.reduce((n, col) => n + widths[col] * factor, 0);
+  const nameWidth = (size === "A3" ? 250 : 148) + (PLAN_COLUMNS.length - visible.length) * 15;
+  let left = 30 + nameWidth;
+  const cells = visible.map(col => { const cell = { col, x: left, width: widths[col] * factor }; left += cell.width; return cell; });
+  const X = { name: 41, L: 30 + nameWidth + optionalWidth };
+  const references = new Map(rows.map((row, i) => [row.id, i + 1]));
+  const cellValue = (row: ScheduledActivity, col: PlanColumn): string => {
+    switch (col) {
+      case "duration": return row.kind === "task" ? String(row.duration) : row.kind === "milestone" ? "0" : row.span ? String(row.span) : "";
+      case "start": return row.startDay === null ? "" : shortDate(fromDay(row.startDay));
+      case "finish": return row.finishDay === null ? "" : shortDate(fromDay(row.finishDay));
+      case "responsibility": return row.responsibility.trim();
+      case "follows": return row.preds.map(id => references.get(id)).filter((n): n is number => n !== undefined).join(", ") || "—";
+      case "colour": return ""; // A swatch, not an unrelated colour string.
+    }
+  };
   const available = right - X.L;
   const today = toDay(content.start);
   const startDay = s.startDay ?? today, finishDay = s.finishDay ?? startDay;
   const tl = planTimeline(startDay, finishDay, content, available);
   const cw = tl.width / Math.max(1, tl.columns.length);
-  const spansYears = fromDay(startDay).slice(0, 4) !== fromDay(finishDay).slice(0, 4) && finishDay - startDay > 330;
 
   // Bottom of the page: footer line, notes growing upward from their line, legend above them.
   const footerY = H - 35.4;
@@ -164,9 +182,13 @@ export async function buildPlanPdf(content: PlanContent, opts: PlanPdfOptions = 
   })();
   const legendBase = (last: boolean) => H - 74.4 - (last ? Math.max(0, noteLines.length - 1) * 11 : 0);
   const tableLimit = (last: boolean) => legendBase(last) - 18;
-  const cap = Math.max(1, Math.floor((tableLimit(false) - TABLE_TOP) / ROW)), capLast = Math.max(1, Math.floor((tableLimit(true) - TABLE_TOP) / ROW));
-  const onePage = rows.length <= Math.floor((tableLimit(true) - TABLE_TOP) / MIN_ROW);
-  const rowH = onePage && rows.length > capLast ? (tableLimit(true) - TABLE_TOP) / rows.length : ROW;
+  // Keep all predecessor references readable, including long lists, on every size/page.
+  const cellLines = (row: ScheduledActivity, cell: (typeof cells)[number]) => wrapText(clean(cellValue(row, cell.col), S), cell.width - 12, t => S.widthOfTextAtSize(t, 7.6));
+  const minRow = Math.max(MIN_ROW, ...rows.flatMap(row => cells.map(cell => cellLines(row, cell).length * 8.5 + 6)));
+  const standardRow = Math.max(ROW, minRow);
+  const cap = Math.max(1, Math.floor((tableLimit(false) - TABLE_TOP) / standardRow)), capLast = Math.max(1, Math.floor((tableLimit(true) - TABLE_TOP) / standardRow));
+  const onePage = rows.length <= Math.floor((tableLimit(true) - TABLE_TOP) / minRow);
+  const rowH = onePage && rows.length > capLast ? (tableLimit(true) - TABLE_TOP) / rows.length : standardRow;
   const chunks: ScheduledActivity[][] = [];
   if (onePage) chunks.push(rows);
   else {
@@ -212,7 +234,8 @@ export async function buildPlanPdf(content: PlanContent, opts: PlanPdfOptions = 
     });
     // Table head and timeline head.
     box(30, 168, right - 30, 23, INK); box(30, 191, right - 30, 18, "#EEF3F1");
-    put(X.name, 183, "Activity", 9, WHITE, S); put(X.lead, 183, "Lead", 9, WHITE, S); put(X.finish, 183, "Finish", 9, WHITE, S);
+    put(X.name, 183, "Activity", 9, WHITE, S);
+    cells.forEach(cell => put(cell.x + 6, 183, COLUMN_LABEL[cell.col], 8, WHITE, S));
     put(X.name, 203, fit(title, S, 8, X.L - X.name - 12), 8, SOFT, S);
     tl.groups.forEach((g, i) => {
       const w = tl.width / tl.columns.length, x = X.L + g.from * w, gw = (g.to - g.from + 1) * w;
@@ -252,16 +275,11 @@ export async function buildPlanPdf(content: PlanContent, opts: PlanPdfOptions = 
     const k = rowH / ROW, base = 14.5 * k + (1 - k) * 2;
     chunk.forEach((row, i) => {
       const y = TABLE_TOP + i * rowH, indent = Math.min(row.level, 4) * 8;
-      if (row.kind === "summary") {
-        box(30, y, right - 30, rowH, MINT);
-        put(X.name + indent, y + base, fit(row.name.trim() || "Untitled Section", B, 9.4, X.lead - X.name - indent - 8), 9.4, GREEN, B);
-        line(30, y + rowH, right, y + rowH);
-        return;
-      }
+      if (row.kind === "summary") box(30, y, right - 30, rowH, MINT);
       tl.columns.forEach((col, j) => { if (col.shaded) box(X.L + j * cw, y, cw, rowH, "#EFF1F1"); });
       for (let j = 0; j <= tl.columns.length; j++) { const strong = j === tl.columns.length || tl.columns[j]!.weekStart; line(X.L + j * cw, y, X.L + j * cw, y + rowH, strong ? "#C4D5D1" : GRID, strong ? 0.55 : 0.3); }
       line(30, y + rowH, right, y + rowH);
-      const f = row.kind === "milestone" ? S : R, nameW = X.lead - X.name - indent - 8, name = row.name.trim() || (row.kind === "milestone" ? "Untitled Milestone" : "Untitled Activity");
+      const f = row.kind === "summary" ? B : row.kind === "milestone" ? S : R, nameW = nameWidth - 11 - indent - 8, name = row.name.trim() || (row.kind === "summary" ? "Untitled Section" : row.kind === "milestone" ? "Untitled Milestone" : "Untitled Activity");
       if (width(clean(name, f), f, 8.6) <= nameW) put(X.name + indent, y + base, name, 8.6, INK, f);
       else {
         const lines = wrapText(clean(name, f), nameW, (t) => f.widthOfTextAtSize(t, 7.1));
@@ -269,9 +287,19 @@ export async function buildPlanPdf(content: PlanContent, opts: PlanPdfOptions = 
         if (two) { put(X.name + indent, y + rowH / 2 - 1.6, lines[0]!, 7.1, INK, f); put(X.name + indent, y + rowH / 2 + 6.4, fit(lines.slice(1).join(" "), f, 7.1, nameW), 7.1, INK, f); }
         else put(X.name + indent, y + base, fit(name, f, 7.6, nameW), 7.6, INK, f);
       }
-      if (row.responsibility.trim()) put(X.lead, y + base, fit(row.responsibility.trim(), S, 8.4, X.finish - X.lead - 6), 8.4, row.colour, S);
+      cells.forEach(cell => {
+        if (cell.col === "colour") { box(cell.x + 6, y + (rowH - 9) / 2, 17, 9, row.colour); return; }
+        const lines = cellLines(row, cell);
+        const top = y + (rowH - lines.length * 8.5) / 2 + 7;
+        lines.forEach((value, j) => put(cell.x + 6, top + j * 8.5, value, 7.6, cell.col === "responsibility" ? row.colour : INK, S));
+      });
       if (row.startDay === null || row.finishDay === null) return;
-      put(X.finish, y + base, finishLabel(row.finishDay), 8.4, INK, S);
+      if (row.kind === "summary") {
+        const x1 = X.L + tl.left(row.startDay), x2 = X.L + tl.right(row.finishDay), mid = y + rowH / 2;
+        box(x1, mid - 2, Math.max(3, x2 - x1), 4, row.colour);
+        line(x1, mid, x1, mid + 5, row.colour, 1); line(x2, mid, x2, mid + 5, row.colour, 1);
+        return;
+      }
       if (row.kind === "milestone") { diamond(X.L + (tl.left(row.startDay) + tl.right(row.startDay)) / 2, y + rowH / 2, row.colour); return; }
       const top = y + (rowH - 10) / 2;
       if (tl.scale !== "day") { const x1 = tl.left(row.startDay), x2 = tl.right(row.finishDay); box(X.L + x1 + 1.5, top, Math.max(3, x2 - x1 - 3), 10, row.colour, 1.4); return; }
@@ -286,7 +314,6 @@ export async function buildPlanPdf(content: PlanContent, opts: PlanPdfOptions = 
     });
     if (!rows.length) put(X.name, TABLE_TOP + 14.5, "No activities yet.", 8.6, SOFT, R);
   });
-  function finishLabel(day: number): string { const d = shortDate(fromDay(day)); return spansYears ? `${d.slice(0, 6)} ${d.slice(9, 11)}` : d.slice(0, 6); }
   return { bytes: await doc.save(), pages: chunks.length, page: size, scale: tl.scale, rowHeight: rowH, rowsPerPage: chunks.map((c) => c.length), fontsEmbedded: custom, text };
 }
 
