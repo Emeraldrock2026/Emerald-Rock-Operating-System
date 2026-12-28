@@ -7,7 +7,7 @@ Status: **code in preview; database controls applied to the shared database on 2
 setting was added, nothing was published, and no client or financial data was read. The connection remains switched
 off for everyone. This document does not claim compliance or Xero's approval.
 
-> **Full integration (27/12/2026, later):** the ordinary flow is now the complete ongoing read-only integration, tied to the verified ERC business, owner and organisation, with its own final notice awaiting approval; see [full-integration.md](full-integration.md). Still switched off; nothing published or applied.
+> **Full integration (27/12/2026, later):** the ordinary flow is now the complete ongoing read-only integration, tied to the verified ERC business, owner and organisation, with its own notice; see [full-integration.md](full-integration.md). Notice version `2026-12-27-3` was published on Dan's instruction on 28/12/2026 and is accepted by nobody; the connection is still switched off and not connected, and the app has not been deployed.
 
 Related: `hosting-evidence.md`, `drafts/full-integration-notice-and-terms.md` (replaces the superseded `drafts/superseded/privacy-notice-and-terms-2026-12-27.md`), `drafts/incident-procedure.md`,
 `erc-read-only-pilot-preflight.md` (current preflight; Dan reports the provider enquiries sent, replies pending),

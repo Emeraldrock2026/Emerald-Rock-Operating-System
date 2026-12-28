@@ -3,7 +3,13 @@
 Prepared 27/12/2026 on Dan's instruction to build the complete integration through the ordinary flow, without
 requiring the restricted pilot first.
 
-**State on 27/12/2026 after Dan approved the access fix: code in the preview; two access-only database changes
+**State on 28/12/2026: notice version `2026-12-27-3` is published on Dan's explicit instruction (section 4, step 3),
+exactly as he reviewed it, and recorded once in the database. It has been accepted by nobody. Both release switches
+are absent, Xero is not connected, nothing was sent to Xero, no financial record was read and the app was not
+deployed. Publishing the notice made no new claim about the hosting provider's or Xero's replies, which remain
+outstanding.**
+
+**Earlier state on 27/12/2026 after Dan approved the access fix: code in the preview; two access-only database changes
 applied (0126 and 0127, section 5), which add rules and change no data. Nothing was published, deployed, switched on,
 signed in to, sent to Xero or accepted. Xero is not connected.** Read-only counts taken on 27/12/2026 at the start of the work:
 1 business, 1 active Owner/Admin in it, a verified owner recorded for it, 0 Xero connections, 0 ordinary notice
@@ -57,12 +63,12 @@ Added in this build (`src/lib/xero/identity.ts`, enforced in `xero.functions.ts`
 
 ## 3. The Notice: Exact Differences
 
-Three texts now exist. Only the pilot's is published.
+Three texts now exist. The full integration notice and the pilot's are each published, separately; neither is accepted.
 
 | | Earlier ordinary draft | **Full integration (this build)** | Pilot notice |
 |---|---|---|---|
 | Version | `2026-12-27` | `2026-12-27-3` (replaces `-2`, also never published) | `pilot-2026-12-27` |
-| Status | superseded, never published or accepted | **final wording awaiting approval, not in force** | published for ERC only; not accepted |
+| Status | superseded, never published or accepted | **published 28/12/2026 on Dan's instruction; not accepted** | published for ERC only; not accepted |
 | Fingerprint | n/a | `859d69fe879e174acd163f07efdf70b1c1d865cffa7727c0e26c3088ef1e044e` | `524b0e63fbd1d568196f4d391d6dfee7510e401abe74d59dd340c035a2347372` |
 | File | `drafts/superseded/…-2026-12-27.md` (and `…-2026-12-27-2.md`) | `drafts/full-integration-notice-and-terms.md` | `drafts/pilot-notice-and-terms.md` |
 | Store | none | `xero_policy_versions` / `xero_assents` | `xero_pilot_policy_versions` / `xero_pilot_assents` |
@@ -120,19 +126,31 @@ says it does not count for the other, and tests check all of that.
 
 ## 4. Exact Steps To Publish And Activate (Each Needs Dan's Own Instruction)
 
-Nothing below has been done.
+Steps 1, 3 and 4 are done. Steps 5 onwards have not been done and each still needs Dan's own instruction or action.
 
-1. **Approve the wording.** Read `drafts/full-integration-notice-and-terms.md` (or Settings > Xero > Privacy Notice
+1. **Done on 28/12/2026:** Dan approved version `2026-12-27-3` with its fingerprint. For any later wording: read `drafts/full-integration-notice-and-terms.md` (or Settings > Xero > Privacy Notice
    And Terms). Any edit changes the fingerprint; rerun `bun scripts/xero-policy.ts --write`.
 2. **Decide the outstanding points in section 6**, in particular whether ERC's documented assessment covers a stored
    copy, and whether to wait for the hosting and Xero replies.
-3. **Publish the notice** (one code change, one data row): set `status: "published"` in `src/lib/xero/policy.ts`, then
+3. **Done on 28/12/2026 at 00:22 UTC, on Dan's explicit instruction.** Checked first, all matching: the fingerprint
+   recomputed from the wording in the code (`859d69fe…1e044e`), version `2026-12-27-3`, no bracketed item, 0 earlier
+   versions, 0 acceptances, 0 connections, one business only (ERC) with dan@emeraldrockgroup.com as verified owner
+   and sole active Owner/Admin, 12 owner-only read rules and the acceptance guard in place. Then `status` became
+   `published` with no change to the wording, and one row was added, guarded so that it is added only while the list
+   is empty; the version is also the table's key, so it cannot be recorded twice. Read back: exactly one row, same
+   version and fingerprint, not retired. A test now pins the published fingerprint, so any edit to the wording fails
+   and needs a new version and approval. The procedure for a later version remains: set `status: "published"` in `src/lib/xero/policy.ts`, then
    run the statement printed by `bun scripts/xero-policy.ts`:
    `insert into public.xero_policy_versions (version, content_sha256) values ('2026-12-27-3', '<fingerprint>');`
    Verify read-only that the row matches the code. This publishes wording only.
 4. **Done on 27/12/2026:** the access changes in section 5 are applied. Nothing further is needed here.
-5. **Accept it yourself** in Settings > Xero, signed in as Dan in ERC. Nobody can do this for you.
-6. **Confirm in Xero**: the app's redirect URI equals `XERO_REDIRECT_URI` exactly, and under Connected apps no other
+5. **Accept it yourself** (not done; available now with release off): sign in to the preview as
+   dan@emeraldrockgroup.com, choose Emerald Rock, open Settings > Xero, go to the Privacy Notice And Terms card, open
+   "Read (Version 2026-12-27-3)", tick the box and press Record My Acceptance. Nobody can do this for you. It is
+   recorded once per person, business and version and does not switch the connection on.
+6. **Confirm in Xero** (not done; only Dan can see Xero's side): checked on 28/12/2026 without contacting Xero, the
+   saved `XERO_REDIRECT_URI` is exactly the main preview address followed by `/xero/callback`, over HTTPS with
+   nothing after it. Still for Dan: the app's redirect URI in Xero equals that address exactly, and under Connected apps no other
    organisation is linked to this app.
 7. **Release**: add the server setting `XERO_RELEASE`. `preview-uat` opens only the one preview address registered as
    the callback; `approved` opens every address and is needed for the published site. This needs no deployment for

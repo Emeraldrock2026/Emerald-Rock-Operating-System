@@ -1,10 +1,9 @@
 # Xero Connection (Read-Only, Ongoing): Privacy Notice And Terms Of Use
 
-> **FINAL WORDING AWAITING DAN'S APPROVAL - NOT IN FORCE.** Version 2026-12-27-3, status `awaiting-approval`.
-> For the ordinary, ongoing read-only Xero connection (stored copy, Xero Reconciliation, chosen balances in the cash
-> forecast). It reports ERC's own lawful-basis decision; it is not legal advice, has not been reviewed by a solicitor,
-> does not claim that the app meets UK GDPR or Xero's requirements, and has been accepted by nobody. The server refuses
-> to record acceptance until the status is `published` and the same version and fingerprint are in the database.
+> **PUBLISHED ON DAN'S INSTRUCTION.** Version 2026-12-27-3, status `published`.
+> It reports ERC's own lawful-basis decision; it is not legal advice and records no independent legal review. It is in
+> force for a person only once the same version and fingerprint are recorded in the database and that person has
+> accepted it themselves. Publication is not use: switching the connection on is a separate decision.
 > It is separate from the restricted preview trial's notice (`pilot-notice-and-terms.md`, version `pilot-2026-12-27`),
 > which is unchanged. Neither counts for the other.
 >

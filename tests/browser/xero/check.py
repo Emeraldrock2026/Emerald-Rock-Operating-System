@@ -113,6 +113,34 @@ async def main():
   except Exception:
    print(await page.locator('body').aria_snapshot());raise
   finally: await ctx.close()
+  # 3-now. Today's state (28/12/2026): published and registered, release off, not accepted. The owner can read and accept; Connect stays off.
+  ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':readiness(False,True,True,False),'acceptXeroPolicy':{'ok':True}},action='acceptXeroPolicy')
+  try:
+   await page.goto(URL)
+   box=page.get_by_role('region',name='Release and safeguards')
+   for badge in ['Not Released','Installed','Matched','Published','Not Recorded']:
+    await expect(box.get_by_text(badge,exact=True)).to_be_visible()
+   terms=page.get_by_role('region',name='Privacy notice and terms')
+   await expect(terms.get_by_role('note')).to_have_count(0)
+   await expect(terms.get_by_text('Awaiting Approval',exact=False)).to_have_count(0)
+   await terms.get_by_text('Read (Version 2026-12-27-3)',exact=True).click()
+   await expect(terms.get_by_text('operated by EMERALD ROCK CONSULTANCY LIMITED',exact=False)).to_be_visible()
+   await expect(terms.get_by_role('checkbox')).not_to_be_checked()
+   record=page.get_by_role('button',name='Record My Acceptance',exact=True)
+   await expect(record).to_be_disabled()
+   assert 'acceptXeroPolicy' not in [c[0] for c in calls],calls
+   await terms.get_by_role('checkbox').check()
+   await expect(record).to_be_enabled()
+   await record.click()
+   await expect(page.get_by_text('Your acceptance was recorded.')).to_be_visible()
+   assert [c[0] for c in calls].count('acceptXeroPolicy')==1 and not outside,(calls,outside)
+   await expect(page.get_by_role('button',name='Connect To Xero',exact=True)).to_be_disabled()
+   await expect(page.get_by_text('Connecting is switched off because the connection has not been released for use')).to_be_visible()
+   await no_overflow(page)
+   passed('published with release off: Published / Not Released shown, wording readable, never pre-ticked, acceptance only after the tick and sent once, Connect To Xero stays off')
+  except Exception:
+   print(await page.locator('body').aria_snapshot());raise
+  finally: await ctx.close()
   # 3a. A second Owner/Admin with Commercial on (not the verified owner), or an answer that does not say: nothing to manage, nothing read.
   for label,answer in [('a second Owner/Admin',readiness(True,True,True,True,owner=False)),('an answer that does not say who the owner is',{k:v for k,v in readiness(True,True,True,True).items() if k!='owner'})]:
    ctx,page,calls,outside=await page_for(browser,{'xeroSetupState':answer,'disconnectXero':{'ok':True,'confirmedByXero':True}})

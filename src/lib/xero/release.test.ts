@@ -54,12 +54,20 @@ describe("Xero release gate rule", () => {
 
 describe("Xero privacy notice and terms", () => {
   const gate = (o: Partial<{ policyVersion: string | null; contentSha256: string | null; assented: boolean }> = {}) => ({ policyVersion: "2027-01-10", contentSha256: "x", assented: true, ...o });
-  it("is final wording awaiting approval, not in force, and cannot be accepted", async () => {
-    expect(XERO_POLICY.status).toBe("awaiting-approval");
+  it("is published as exactly the wording Dan reviewed, and publication alone is not acceptance", async () => {
+    expect(XERO_POLICY.status).toBe("published");
     expect(XERO_POLICY.version).toBe("2026-12-27-3");
     expect(XERO_POLICY.version).toMatch(/^[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]{1,2})?$/);
     const sha = await xeroPolicySha256();
-    expect(xeroAssentProblem(XERO_POLICY, sha, { policyVersion: XERO_POLICY.version, contentSha256: sha, assented: true })).toBe("XERO_POLICY_DRAFT");
+    // The fingerprint Dan approved on 28/12/2026 and the one recorded in the database. Any edit to the wording fails here.
+    expect(sha).toBe("859d69fe879e174acd163f07efdf70b1c1d865cffa7727c0e26c3088ef1e044e");
+    const listed = { policyVersion: XERO_POLICY.version, contentSha256: sha };
+    expect(xeroAssentProblem(XERO_POLICY, sha, { ...listed, assented: false })).toBe("XERO_ASSENT_REQUIRED");
+    expect(xeroAssentProblem(XERO_POLICY, sha, { policyVersion: null, contentSha256: null, assented: false })).toBe("XERO_POLICY_UNPUBLISHED");
+    expect(xeroAssentProblem(XERO_POLICY, sha, { ...listed, contentSha256: "0".repeat(64), assented: true })).toBe("XERO_POLICY_UNPUBLISHED");
+    expect(xeroAssentProblem({ ...XERO_POLICY, status: "awaiting-approval" }, sha, { ...listed, assented: true })).toBe("XERO_POLICY_DRAFT");
+    // Publishing and accepting never release the connection: that is a separate server setting.
+    expect(xeroReleased(undefined, true)).toBe(false);
     expect(src("src/lib/xero.functions.ts")).toContain('if (XERO_POLICY.status !== "published") throw new XeroError("XERO_POLICY_DRAFT");');
   });
   it("has no placeholder left, and wording with one could never be accepted even if marked published", async () => {
@@ -146,9 +154,10 @@ describe("Xero privacy notice and terms", () => {
     expect(xeroPolicyText()).toContain("Accepting this text is not acceptance of the trial's, and accepting the trial's is not acceptance of this text.");
     expect(xeroPolicyText()).not.toContain("[scope:");
   });
-  it("matches the review copy in docs word for word, which is marked as awaiting approval and carries the fingerprint", async () => {
+  it("matches the review copy in docs word for word, which is marked as published and carries the fingerprint", async () => {
     const doc = src("docs/xero/drafts/full-integration-notice-and-terms.md");
-    expect(doc).toContain("FINAL WORDING AWAITING DAN'S APPROVAL - NOT IN FORCE");
+    expect(doc).toContain("PUBLISHED ON DAN'S INSTRUCTION");
+    expect(doc).not.toContain("AWAITING DAN'S APPROVAL");
     expect(doc).toContain(await xeroPolicySha256());
     const reviewBody = doc.slice(doc.indexOf("## 1."), doc.length).trimEnd();
     expect(reviewBody).toBe(XERO_POLICY.sections.map((s) => `## ${s.heading}\n\n${s.paragraphs.join("\n\n")}`).join("\n\n"));

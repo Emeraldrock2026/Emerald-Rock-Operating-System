@@ -6,7 +6,7 @@
 > nobody's acceptance. It is in force for a person only once the same version and fingerprint are registered for the
 > business in the pilot's own store and that person has accepted it themselves. Any edit to the wording changes the
 > fingerprint and un-publishes it until the new version is registered and accepted again.
-> It is separate from the ordinary connection's own notice (`full-integration-notice-and-terms.md`), which is not in force.
+> It is separate from the ordinary connection's own notice (`full-integration-notice-and-terms.md`), which is published separately.
 >
 > Fingerprint of this exact wording (SHA-256): `524b0e63fbd1d568196f4d391d6dfee7510e401abe74d59dd340c035a2347372`
 

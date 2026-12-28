@@ -20,8 +20,8 @@ const gateFor = async (p: XeroPilotPolicy, over: Partial<PilotPolicyGate> = {}):
   ({ scope: XERO_PILOT_POLICY_SCOPE, policyVersion: p.version, contentSha256: await xeroPilotPolicySha256(p), assented: true, assentedAt: "2027-01-10T10:00:00.000Z", ...over });
 
 describe("pilot notice: kept apart from the ordinary connection's notice", () => {
-  it("the ordinary connection's own wording is a separate version that is still not in force", async () => {
-    expect([XERO_POLICY.version, XERO_POLICY.status]).toEqual(["2026-12-27-3", "awaiting-approval"]);
+  it("the ordinary connection's own wording is a separate, separately published version", async () => {
+    expect([XERO_POLICY.version, XERO_POLICY.status]).toEqual(["2026-12-27-3", "published"]);
     expect(src("docs/xero/drafts/full-integration-notice-and-terms.md")).toContain(await xeroPolicySha256());
     expect(src("src/lib/xero/policy.ts")).not.toMatch(/pilot/i);
   });
@@ -44,7 +44,8 @@ describe("pilot notice: kept apart from the ordinary connection's notice", () =>
     const ordinaryLive = { ...XERO_POLICY, status: "published" as const };
     // Even if the pilot's answer were handed to the ordinary rule, the version and fingerprint are not the ordinary text's.
     expect(xeroAssentProblem(ordinaryLive, await xeroPolicySha256(ordinaryLive), g)).toBe("XERO_POLICY_UNPUBLISHED");
-    expect(xeroAssentProblem(XERO_POLICY, await xeroPolicySha256(), g)).toBe("XERO_POLICY_DRAFT");
+    expect(xeroAssentProblem(XERO_POLICY, await xeroPolicySha256(), g)).toBe("XERO_POLICY_UNPUBLISHED");
+    expect(xeroAssentProblem({ ...XERO_POLICY, status: "awaiting-approval" }, await xeroPolicySha256(), g)).toBe("XERO_POLICY_DRAFT");
   });
   it("a recorded ordinary acceptance never satisfies the pilot gate", async () => {
     const ordinaryLive = { ...XERO_POLICY, status: "published" as const };

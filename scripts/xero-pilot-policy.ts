@@ -28,7 +28,7 @@ export async function pilotReviewCopy(): Promise<string> {
   return `# ${XERO_PILOT_POLICY.title}
 
 ${banner}
-> It is separate from the ordinary connection's own notice (\`full-integration-notice-and-terms.md\`), which is not in force.
+> It is separate from the ordinary connection's own notice (\`full-integration-notice-and-terms.md\`), which is published separately.
 >
 > Fingerprint of this exact wording (SHA-256): \`${sha}\`
 

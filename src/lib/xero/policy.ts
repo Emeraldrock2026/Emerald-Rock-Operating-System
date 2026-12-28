@@ -4,11 +4,12 @@
  * the cash forecast. It is separate from the restricted preview trial's notice, which has its own wording, version
  * names, storage and acceptances; accepting either never counts for the other.
  *
- * STATUS: FINAL WORDING AWAITING DAN'S APPROVAL. NOT IN FORCE. It reports ERC's own lawful-basis decision; it is not
- * legal advice and records no independent legal review. While `status` is not "published" the server refuses to
- * record anyone's acceptance, and the database has no published version to accept either. Publishing is a separate,
- * approved step: change `status` to "published" and record this version and its fingerprint in the database. ANY
- * change to the wording changes the fingerprint. A test refuses wording with [square-bracket] placeholders.
+ * STATUS: PUBLISHED ON DAN'S INSTRUCTION (28/12/2026), version 2026-12-27-3, exactly as he reviewed it. It reports
+ * ERC's own lawful-basis decision; it is not legal advice and records no independent legal review. Publication is not
+ * acceptance and not use: it counts for a person only once that person has accepted this exact version themselves, and
+ * the connection stays off until it is separately released. The same version and fingerprint are recorded once in the
+ * database. ANY change to the wording changes the fingerprint and un-publishes it: the database row would no longer
+ * match, so give changed wording a new version and a new approval. A test pins the published fingerprint.
  */
 export type XeroPolicyStatus = "draft" | "awaiting-approval" | "published";
 export interface XeroPolicySection { heading: string; paragraphs: string[] }
@@ -16,7 +17,7 @@ export interface XeroPolicy { version: string; status: XeroPolicyStatus; title: 
 
 export const XERO_POLICY: XeroPolicy = {
   version: "2026-12-27-3",
-  status: "awaiting-approval",
+  status: "published",
   title: "Xero Connection (Read-Only, Ongoing): Privacy Notice And Terms Of Use",
   sections: [
     { heading: "1. What This Covers", paragraphs: [

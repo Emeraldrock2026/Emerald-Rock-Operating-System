@@ -45,8 +45,9 @@
 - [x] Finance > Xero Reconciliation rebuilt: summary, ageing, customer balances and concentration, invoices with filters/search/detail, receipts and part-payments, exceptions; cash selection unchanged and never double-counted.
 - [x] Settings > Xero: eight setup steps, separate personal acceptance, pilot panel last.
 - [x] Access fix approved by Dan and applied (0126, 0127): only the verified owner reads or manages anything from Xero, in the database and on the server, including inside the cash forecast; disconnect is owner-only. Private database and screen checks for a second Owner/Admin. See docs/xero/full-integration.md section 5.
-- [x] Notice corrected to version `2026-12-27-3` (overclaims removed, access described as enforced); `-2` superseded; not published.
-- [ ] Waits on Dan: review and approve the revised notice wording (`2026-12-27-3`); decide whether the published pilot notice should get the same corrections (new pilot version); confirm ERC's assessment covers a stored copy; decide whether to wait for hosting/Xero replies; then separate instructions to publish the notice, apply the proposed change, accept, set `XERO_RELEASE`, connect and refresh.
+- [x] Notice corrected to version `2026-12-27-3` (overclaims removed, access described as enforced); `-2` superseded.
+- [x] Notice `2026-12-27-3` published on Dan's explicit instruction (28/12/2026): fingerprint verified against the code, status `published`, one matching row recorded; not accepted, release off, Xero not connected, app not deployed.
+- [ ] Waits on Dan: accept the notice himself in Settings > Xero; confirm in Xero the callback address and that no other organisation is linked; hosting/Xero replies (new notice version if they change it); confirm ERC's assessment covers a stored copy; decide whether the published pilot notice should get the same corrections; then separate instructions to set `XERO_RELEASE`, connect and refresh.
 
 ## Emerald Rock Interior Artwork
 
