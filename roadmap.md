@@ -47,7 +47,8 @@
 - [x] Access fix approved by Dan and applied (0126, 0127): only the verified owner reads or manages anything from Xero, in the database and on the server, including inside the cash forecast; disconnect is owner-only. Private database and screen checks for a second Owner/Admin. See docs/xero/full-integration.md section 5.
 - [x] Notice corrected to version `2026-12-27-3` (overclaims removed, access described as enforced); `-2` superseded.
 - [x] Notice `2026-12-27-3` published on Dan's explicit instruction (28/12/2026): fingerprint verified against the code, status `published`, one matching row recorded; not accepted, release off, Xero not connected, app not deployed.
-- [ ] Waits on Dan: accept the notice himself in Settings > Xero; confirm in Xero the callback address and that no other organisation is linked; hosting/Xero replies (new notice version if they change it); confirm ERC's assessment covers a stored copy; decide whether the published pilot notice should get the same corrections; then separate instructions to set `XERO_RELEASE`, connect and refresh.
+- [x] Dan accepted `2026-12-27-3` himself (28/12/2026 00:29 UTC); on his instruction `XERO_RELEASE=preview-uat` set (dedicated preview address only; pilot switch absent; published site refused; nothing sent to Xero).
+- [ ] Waits on Dan: confirm in Xero the callback address and that no other organisation is linked; connect and first refresh himself; hosting/Xero replies still pending (new notice version if they change it); confirm ERC's assessment covers a stored copy; decide whether the published pilot notice should get the same corrections. `approved` release and deployment need separate instructions.
 
 ## Emerald Rock Interior Artwork
 

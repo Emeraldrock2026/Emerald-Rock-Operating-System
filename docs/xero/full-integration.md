@@ -3,7 +3,14 @@
 Prepared 27/12/2026 on Dan's instruction to build the complete integration through the ordinary flow, without
 requiring the restricted pilot first.
 
-**State on 28/12/2026: notice version `2026-12-27-3` is published on Dan's explicit instruction (section 4, step 3),
+**State on 28/12/2026 at 00:33 UTC: on Dan's explicit instruction the server setting `XERO_RELEASE` was added with
+the value `preview-uat` (ordinary full integration, the dedicated preview callback address only). Checked first:
+Dan's own acceptance of `2026-12-27-3` with the matching fingerprint for ERC (recorded 00:29 UTC), the callback
+address, and the identity settings. `XERO_PILOT_RELEASE` remains absent. The published site and every other address
+stay refused, the app was not deployed, and nothing was sent to Xero: no sign-in, no consent, no read. Connecting and
+refreshing remain Dan's own actions. The hosting provider's and Xero's replies remain outstanding.**
+
+**Earlier on 28/12/2026: notice version `2026-12-27-3` is published on Dan's explicit instruction (section 4, step 3),
 exactly as he reviewed it, and recorded once in the database. It has been accepted by nobody. Both release switches
 are absent, Xero is not connected, nothing was sent to Xero, no financial record was read and the app was not
 deployed. Publishing the notice made no new claim about the hosting provider's or Xero's replies, which remain
