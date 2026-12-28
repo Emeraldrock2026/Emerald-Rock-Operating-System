@@ -1,14 +1,18 @@
-"""Resource Planner: page checks with made-up people, projects and bookings. Every planner read is mocked and every write is kept in this
-script's memory, so nothing reaches the database. Run: python3 tests/browser/planner/planner.py [width] (1280 by default, 390 for a phone)."""
+"""Resource Planner: page checks with made-up people, projects and bookings. Every planner read is mocked, every write is kept in this
+script's memory and sign-in is made up, so nothing reaches the database and no real account is used. Run: python3 tests/browser/planner/planner.py [width] (1280 by default, 390 for a phone)."""
 import asyncio, sys, json, re, uuid
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright, expect
-from lovable_playwright_defaults import signed_in_context
+import pathlib
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
+from strict import Strict, isolated_context, T as STRICT_T
 W=int(sys.argv[1]) if len(sys.argv)>1 else 1280
 PHONE=W<768
-T="9dc6a64c-5c2c-4b23-885c-a1fed0adc2a7"; B="http://localhost:8080"
+T=STRICT_T; B="http://localhost:8080"
+# Sign-in and the business are made up (tests/browser/strict.py): whatever this script does not answer itself is answered empty there, never by the database.
+ST=Strict(role="owner_admin",commercial=False,modules=("clients_projects","resource_planning"))
 TD=datetime.now(ZoneInfo("Europe/London")).date(); M=TD-timedelta(days=TD.weekday())
 d=lambda n:(M+timedelta(days=n)).isoformat(); uk=lambda n:(M+timedelta(days=n)).strftime("%d/%m/%Y")
 DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
@@ -34,7 +38,7 @@ def ranged(rows,q):
     return out if q.get("offset",["0"])[0]=="0" else []
 async def handle(route):
     r=route.request; u=r.url
-    if "supabase.co" not in u or "/auth/" in u: return await route.continue_()
+    if "/rest/v1/" not in u: return await ST.handle(route)   # pages, sign-in and anything else: the made-up stand-in
     m=r.method; pu=urlparse(u); tail=pu.path.split("/v1/")[-1]; q=parse_qs(pu.query); name=tail.replace("rpc/","")
     js=lambda body,status=200: route.fulfill(status=status, content_type="application/json", body=json.dumps(body))
     store={"allocations":S.work,"internal_allocations":S.internal}.get(tail)
@@ -47,7 +51,7 @@ async def handle(route):
         if tail=="calendar_closures": return await js([{"id":str(uuid.uuid4()),"kind":"shutdown","name":"ZZ Shutdown","starts_on":d(4),"ends_on":d(4)}])
         if store is not None: return await js(ranged(store,q))
         if tail=="tenant_memberships" and S.role and "commercial_access" in u and "role" in u and "email" not in u: return await js({"id":str(uuid.UUID(int=400)),"role":S.role,"status":"active","commercial_access":False})
-        return await route.continue_()
+        return await ST.handle(route)
     if name=="my_project_client_names": return await js([])
     if name=="availability_blocks":
         b=r.post_data_json; return await js([{"employee_id":E1,"day":d(3)}] if b["_from"]<=d(3)<=b["_to"] else [])
@@ -63,11 +67,11 @@ async def handle(route):
             for x in hit: store.remove(x)
             S.writes.append((m,tail,idq)); return await js([{"id":x["id"]} for x in hit])
     if m in("PATCH","DELETE","PUT") or (m=="POST" and (not tail.startswith("rpc/") or re.match(r"(set|record|create|confirm|generate|issue|cancel|save|reverse|update|delete|remove|add|move|decide|request)_",name))): S.blocked.append((m,tail)); return await route.abort()
-    return await route.continue_()
+    return await ST.handle(route)
 async def main():
     seed()
     async with async_playwright() as p:
-        b=await p.chromium.launch(headless=True); ctx=await signed_in_context(b, viewport={"width":W,"height":1800 if not PHONE else 900}); page=await ctx.new_page()
+        b=await p.chromium.launch(headless=True); ctx=await isolated_context(b, viewport={"width":W,"height":1800 if not PHONE else 900}); page=await ctx.new_page()
         await page.route("**/*", handle)
         page.on("pageerror", lambda e: print("PAGEERROR", str(e)[:400])); page.on("console", lambda m: print("CONSOLE", m.text[:300]) if m.type=="error" and "404" not in m.text else None)
         async def on_dialog(dl): S.confirms.append(dl.message); await dl.accept()
@@ -183,12 +187,12 @@ async def main():
             await expect(day("ZZ Alex Planner",7)).to_contain_text("26-0001"); await expect(day("ZZ Alex Planner",8)).to_contain_text("8 h free"); await page.get_by_role("button",name="Previous week").click(); await expect(summary).to_contain_text(f"{uk(0)} to {uk(6)}")
             passed("lookahead: 4 and 8 weeks from the chosen Monday with date range, each week's free hours and clashes per person, a day opens straight from the multi-week view, Next/Today/date picker/open week all land on Mondays"+("" if PHONE else "; names and headings are sticky"))
             # --- restricted view
-            S.role="employee"; n0=len(S.writes); await page.goto(f"{B}/t/{T}/planner?from={d(0)}"); await expect(page.get_by_role("heading",name="My work",level=1)).to_be_visible(timeout=40000); await expect(people_rows).to_have_count(1)
+            S.role="employee"; ST.role="employee"; n0=len(S.writes); await page.goto(f"{B}/t/{T}/planner?from={d(0)}"); await expect(page.get_by_role("heading",name="My work",level=1)).to_be_visible(timeout=40000); await expect(people_rows).to_have_count(1)
             await expect(key.get_by_role("button")).to_have_count(0); await expect(key.get_by_text("ZZ Tower Wharf")).to_be_visible(); await expect(page.get_by_label("Show people booked on")).to_have_count(0); await expect(page.get_by_role("button",name="Suggest rebalancing")).to_have_count(0)
             await day("ZZ Alex Planner",0).click(); await expect(dlg).to_contain_text("ZZ-26-0001-RES-PLN · ZZ Tower Wharf — 5 h"); await expect(dlg.get_by_role("button",name=re.compile("Add|Edit|Remove|Confirm"))).to_have_count(0); await page.keyboard.press("Escape")
             await day("ZZ Alex Planner",3).click(); await expect(dlg.get_by_role("status")).to_contain_text("You are unavailable on this day (leave or absence)"); assert len(S.writes)==n0
             passed("restricted view: an employee sees only their own row with the same colours, no booking chips, filters or edit controls, and nothing is written")
-            assert not S.blocked, S.blocked; passed("no write reached the database")
+            assert not S.blocked and not ST.forwarded and not ST.refused, (S.blocked,ST.refused); passed("no write reached the database")
         except Exception as e:
             print("FAIL", type(e).__name__, str(e)[:1500]); print((await page.locator("main").aria_snapshot())[:5000]); await page.screenshot(path="/tmp/browser/planner/failure.png"); await b.close(); sys.exit(1)
         await page.goto(f"{B}/t/{T}/planner?from={d(0)}"); 

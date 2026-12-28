@@ -88,3 +88,10 @@ References to standards are cross-references; nothing claims certification.
 - `python3 tests/db/local/library_guidance.py` — 107 checks (cards, River Library scope, revocation, dump and restore).
 - `src/lib/river-library.test.ts` — 21 checks with a stand-in provider.
 - `python3 tests/browser/library/integration.py [1280|390]` — 13 checks each.
+
+
+## Access checks on their own
+
+`tests/db/library_guidance_access.sql` holds the Library, guidance-card and River Library access checks as one read-only query
+(catalogue look-ups only), so they run without the older checks in `tests/db/access_acceptance.sql`, which stop earlier on unrelated
+historical failures. Every row should say true.
