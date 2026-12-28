@@ -1,4 +1,4 @@
-import { SharePointSetupField } from "@/components/projects/sharepoint-folder";
+import { SharePointSetupField, SetupTeamReminder } from "@/components/projects/sharepoint-folder";
 import { checkSetupSharePointLink } from "@/lib/domain/sharepoint-link";
 import { saveSharePointLinkAtSetup } from "@/lib/sharepoint-link-data";
 import { ChevronDown, Plus } from "lucide-react";
@@ -349,6 +349,7 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
           </fieldset>
         ) : null}
         <SharePointSetupField id="np-sharepoint" value={spLink} onChange={(v) => { setSpLink(v); if (spError) setSpError(null); }} error={spError} />
+        <SetupTeamReminder />
         {(templates.data ?? []).some((t) => t.active) ? (
           <div>
             <label className="text-sm font-medium" htmlFor="np-template">Template</label>

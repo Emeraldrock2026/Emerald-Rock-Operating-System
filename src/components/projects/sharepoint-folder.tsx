@@ -136,3 +136,13 @@ export function SharePointSetupField({ id, value, onChange, error }: { id: strin
     </div>
   );
 }
+
+/** Shown in project set-up: naming a project manager never grants access, and an enquiry's contact is not copied. */
+export function SetupTeamReminder({ fromEnquiry }: { fromEnquiry?: boolean }) {
+  return (
+    <p role="note" className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground">
+      {fromEnquiry ? "The opportunity's lead becomes the project manager but" : "The project manager"} is not added to the project team automatically. Add them to the team on the project before they can open it.
+      {fromEnquiry ? " The client contact stays on the enquiry." : ""}
+    </p>
+  );
+}

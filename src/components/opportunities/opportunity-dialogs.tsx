@@ -1,4 +1,4 @@
-import { SharePointSetupField } from "@/components/projects/sharepoint-folder";
+import { SharePointSetupField, SetupTeamReminder } from "@/components/projects/sharepoint-folder";
 import { checkSetupSharePointLink } from "@/lib/domain/sharepoint-link";
 import { saveSharePointLinkAtSetup } from "@/lib/sharepoint-link-data";
 import { useState, type KeyboardEvent } from "react";
@@ -295,6 +295,7 @@ export function AppointmentDialog({ tenantId, opportunity, clientName, notice, a
       ) : null}
       {needCodes && state === "awaiting" ? <p className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} role="status">No project number can be issued yet: an Owner/Admin must confirm the next number in Settings &gt; Project numbering before this appointment can be confirmed.</p> : null}
       <SharePointSetupField id="app-sharepoint" value={spLink} onChange={(v) => { setSpLink(v); if (spError) setSpError(null); }} error={spError} />
+      <SetupTeamReminder fromEnquiry />
       <div className="space-y-1.5">
         <div className="flex items-start gap-2">
           <Checkbox id="app-confirm" checked={f.confirmed} onCheckedChange={(v) => setF((p) => ({ ...p, confirmed: v === true }))} aria-invalid={!!errors.confirmed} className="mt-0.5" />
