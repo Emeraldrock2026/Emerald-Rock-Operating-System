@@ -8391,6 +8391,7 @@ export type Database = {
           scope: string
           sector_code: string | null
           service_code: string | null
+          sharepoint_folder_url: string | null
           site_address: string
           start_date: string
           status: Database["public"]["Enums"]["project_status"]
@@ -8418,6 +8419,7 @@ export type Database = {
           scope?: string
           sector_code?: string | null
           service_code?: string | null
+          sharepoint_folder_url?: string | null
           site_address?: string
           start_date: string
           status?: Database["public"]["Enums"]["project_status"]
@@ -8444,6 +8446,7 @@ export type Database = {
           scope?: string
           sector_code?: string | null
           service_code?: string | null
+          sharepoint_folder_url?: string | null
           site_address?: string
           start_date?: string
           status?: Database["public"]["Enums"]["project_status"]
@@ -13680,6 +13683,7 @@ export type Database = {
         }
         Returns: number
       }
+      sharepoint_folder_url_ok: { Args: { _url: string }; Returns: boolean }
       sickness_actor_name: { Args: { _tenant: string }; Returns: string }
       sickness_can_manage: {
         Args: { _absence: string; _tenant: string }

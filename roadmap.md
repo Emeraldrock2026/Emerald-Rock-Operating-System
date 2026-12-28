@@ -74,7 +74,7 @@
 ## SharePoint Folder Link On Projects (Preview Only)
 
 - [x] Optional SharePoint Folder address per project (Details: add/change/remove/open; Documents: open). Address only; strict safety rules; degrades cleanly before the database update. 55 rule tests, 105 private database checks, 16 screen scenarios. See docs/sharepoint/README.md.
-- [ ] Waits on Dan: approval to apply docs/sharepoint/proposed/project_sharepoint_link.sql (additive). Until then saving is not possible.
+- [x] Database change applied 28/12/2026 as migration 0135 (P1.02, authorised by Dan); the link is also asked for at project set-up. Evidence: docs/projects/P1.02-project-setup.md.
 - [ ] After approval: apply unchanged, verify live, move the file reference, try one real folder link with Dan's Microsoft sign-in.
 
 ## Professional Profile, Skills, Experience And Development Pathway (Preview Only)

@@ -93,3 +93,11 @@ export function safeSharePointFolderUrl(stored: string | null | undefined): stri
 export function sharePointHost(url: string): string {
   return /^https:\/\/([a-z0-9.]+)\//.exec(url)?.[1] ?? "";
 }
+
+/** The optional link asked for when a project is first set up: blank means "skip, add it later", anything typed must pass the same rules. */
+export type SetupSharePointLink = { ok: true; url: string | null } | { ok: false; text: string };
+export function checkSetupSharePointLink(typed: string | null | undefined): SetupSharePointLink {
+  if (!typed || typed.trim() === "") return { ok: true, url: null };
+  const checked = checkSharePointFolderUrl(typed);
+  return checked.ok ? { ok: true, url: checked.url } : { ok: false, text: SHAREPOINT_PROBLEM_TEXT[checked.problem] };
+}

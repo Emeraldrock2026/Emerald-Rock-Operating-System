@@ -31,3 +31,17 @@ describe("SharePoint folder link", () => {
     expect(sharePointHost("https://emeraldrock.sharepoint.com/sites/P/Lib/A")).toBe("emeraldrock.sharepoint.com");
   });
 });
+
+describe("the optional link at project set-up", () => {
+  it("treats blank as a skip, tidies an accepted link and refuses the rest with a reason", async () => {
+    const { checkSetupSharePointLink } = await import("./sharepoint-link");
+    expect(checkSetupSharePointLink("")).toEqual({ ok: true, url: null });
+    expect(checkSetupSharePointLink("   ")).toEqual({ ok: true, url: null });
+    expect(checkSetupSharePointLink(null)).toEqual({ ok: true, url: null });
+    expect(checkSetupSharePointLink(" https://ZZfictional.sharepoint.com/sites/Projects/Shared%20Documents/ZZ-9001 ")).toEqual({ ok: true, url: "https://zzfictional.sharepoint.com/sites/Projects/Shared%20Documents/ZZ-9001" });
+    const shared = checkSetupSharePointLink("https://zzfictional.sharepoint.com/:f:/s/Projects/EaBcDeFgHiJkLmNoPq?e=AbC123");
+    expect(shared.ok).toBe(false);
+    expect(checkSetupSharePointLink("https://zzfictional-my.sharepoint.com/personal/zz/Documents/A").ok).toBe(false);
+    expect(checkSetupSharePointLink("http://zzfictional.sharepoint.com/sites/Projects/Shared%20Documents/A").ok).toBe(false);
+  });
+});

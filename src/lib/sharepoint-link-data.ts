@@ -40,3 +40,13 @@ export async function saveSharePointLink(tenantId: string, projectId: string, in
   }
   if (!data?.length) throw new SharePointLinkError("You don't have permission to change this project's SharePoint Folder link.");
 }
+
+/**
+ * Straight after a project is created: saves the address typed during set-up. The project already exists, so a refusal here never
+ * undoes it; the text returned says the link was not saved and where to add it. Null means saved, or nothing to save.
+ */
+export async function saveSharePointLinkAtSetup(tenantId: string, projectId: string, url: string | null): Promise<string | null> {
+  if (url === null) return null;
+  try { await saveSharePointLink(tenantId, projectId, url); return null; }
+  catch { return "The project was created, but its SharePoint Folder link wasn't saved. Add it from the project's Details."; }
+}

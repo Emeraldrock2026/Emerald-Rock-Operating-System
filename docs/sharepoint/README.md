@@ -1,7 +1,9 @@
 # SharePoint Folder link on projects
 
-Status (27/12/2026): built in preview; **database change proposed, not applied**. Until it is applied the app shows people who manage a
-project a short "not switched on yet" notice and shows nothing to anyone else; project pages, the project list and Documents work as before.
+Status (28/12/2026): **applied** as migration `0135_project_sharepoint_link.sql` after Dan's authorisation (P1.02), byte-identical to the
+reviewed proposal. Read-only check afterwards: optional empty column, constraint, history trigger and checking function present; project
+rules unchanged (4); no project held a link. The optional question is also asked when a project is first set up (see P1.02 evidence,
+`docs/projects/P1.02-project-setup.md`).
 
 ## What it does
 - Each project may hold one optional SharePoint folder address. SharePoint stays the source of truth: the OS stores an address only —
@@ -20,8 +22,7 @@ Refused: anything not https; user name/password; ports; look-alike or extra-dot 
 sharing links (`/:f:/s/…`, `/:x:/…` etc.); `_layouts`, `_api`, guest-access pages; token-like fields; site home pages; over 2,000 characters.
 Shared cases for both the app and the database: src/lib/domain/sharepoint-link.cases.json.
 
-## Proposed database change (needs Dan's approval; preview and published share one database)
-`docs/sharepoint/proposed/project_sharepoint_link.sql` — additive only:
+## Database change (applied 28/12/2026 as migration 0135) — additive only:
 1. function `sharepoint_folder_url_ok(text)`;
 2. new empty column `projects.sharepoint_folder_url` (every existing project stays empty);
 3. constraint so only a tidy, accepted address (or nothing) can be stored;

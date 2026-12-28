@@ -122,3 +122,17 @@ export function SharePointFolder({ tenantId, projectId, canEdit, variant = "card
     </section>
   );
 }
+
+/** The optional question at project set-up. Leaving it blank skips it; the link can be added, changed or removed later from Details. */
+export function SharePointSetupField({ id, value, onChange, error }: { id: string; value: string; onChange: (v: string) => void; error?: string | null }) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>SharePoint Folder Link (Optional)</Label>
+      <Input id={id} type="url" inputMode="url" autoComplete="off" spellCheck={false} maxLength={SHAREPOINT_URL_MAX} value={value}
+        placeholder="https://yourcompany.sharepoint.com/sites/…" aria-invalid={error ? true : undefined} aria-describedby={`${id}-help${error ? ` ${id}-err` : ""}`}
+        onChange={(e) => onChange(e.target.value)} />
+      {error ? <p id={`${id}-err`} role="alert" className="text-sm text-destructive">{error}</p> : null}
+      <p id={`${id}-help`} className="text-xs text-muted-foreground">Leave blank to skip; you can add it later from the project's Details. Only the address is saved, using a People With Existing Access link or the folder's browser address. Files stay in SharePoint.</p>
+    </div>
+  );
+}

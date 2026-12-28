@@ -1,3 +1,6 @@
+import { SharePointSetupField } from "@/components/projects/sharepoint-folder";
+import { checkSetupSharePointLink } from "@/lib/domain/sharepoint-link";
+import { saveSharePointLinkAtSetup } from "@/lib/sharepoint-link-data";
 import { ChevronDown, Plus } from "lucide-react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -278,8 +281,14 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
   const [service, setService] = useState("");
   const [numberId, setNumberId] = useState("");
   const blocked = numbering.isPending || !!numbering.error || (state === "awaiting" && !numberId);
+  const [spLink, setSpLink] = useState("");
+  const [spError, setSpError] = useState<string | null>(null);
   const create = useMutation({
     mutationFn: async (v: ProjectFormValues) => {
+      // An unsafe or mistyped SharePoint link stops here, before anything is created; blank is a skip.
+      const sp = checkSetupSharePointLink(spLink);
+      if (!sp.ok) { setSpError(sp.text); throw new Error("SHAREPOINT_LINK"); }
+      setSpError(null);
       if (state !== "off" && !numberId && (!sector || !service)) throw new Error("NUMBERING_CODES");
       // reference is filled in by the database
       const codes = state === "off" ? {} : numberId ? { number_id: numberId } : { sector_code: sector, service_code: service };
@@ -290,17 +299,19 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
         const r = await supabase.rpc("apply_project_template", { _project: data.id, _template: templateId });
         if (r.error) templateError = friendlyError(r.error);
       }
-      return { ...data, templateError };
+      const linkError = await saveSharePointLinkAtSetup(tenantId, data.id, sp.url);
+      return { ...data, templateError, linkError };
     },
     onSuccess: (d) => {
       if (d.templateError) toast.error(`Project ${d.reference} was created, but the template couldn't be applied: ${d.templateError} You can apply it from the project's setup tab.`);
       else toast.success(`Project ${d.reference} created as Draft.`);
+      if (d.linkError) toast.error(d.linkError);
       onOpenChange(false);
       void qc.invalidateQueries({ queryKey: ["tenant", tenantId, "projects"] });
       void qc.invalidateQueries({ queryKey: ["tenant", tenantId, "numbering"] });
       void navigate({ to: "/t/$tenantId/projects/$projectId", params: { tenantId, projectId: d.id } });
     },
-    onError: (e) => toast.error(e instanceof Error && e.message === "NUMBERING_CODES" ? "Choose a sector and a service for the project reference." : friendlyError(e)),
+    onError: (e) => toast.error(e instanceof Error && e.message === "SHAREPOINT_LINK" ? "Check the SharePoint Folder link, or clear it to skip." : e instanceof Error && e.message === "NUMBERING_CODES" ? "Choose a sector and a service for the project reference." : friendlyError(e)),
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -337,6 +348,7 @@ function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
             )}
           </fieldset>
         ) : null}
+        <SharePointSetupField id="np-sharepoint" value={spLink} onChange={(v) => { setSpLink(v); if (spError) setSpError(null); }} error={spError} />
         {(templates.data ?? []).some((t) => t.active) ? (
           <div>
             <label className="text-sm font-medium" htmlFor="np-template">Template</label>

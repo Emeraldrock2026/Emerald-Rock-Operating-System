@@ -1,3 +1,6 @@
+import { SharePointSetupField } from "@/components/projects/sharepoint-folder";
+import { checkSetupSharePointLink } from "@/lib/domain/sharepoint-link";
+import { saveSharePointLinkAtSetup } from "@/lib/sharepoint-link-data";
 import { useState, type KeyboardEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -251,14 +254,22 @@ export function AppointmentDialog({ tenantId, opportunity, clientName, notice, a
   const [sector, setSector] = useState("");
   const [service, setService] = useState("");
   const [codeErrors, setCodeErrors] = useState<{ sector?: string; service?: string }>({});
+  const [spLink, setSpLink] = useState("");
+  const [spError, setSpError] = useState<string | null>(null);
   const save = useBdAction(tenantId, async () => {
     const r = checkAppointment(f);
+    // Checked before anything is created; blank is a skip.
+    const sp = checkSetupSharePointLink(spLink);
+    setSpError(sp.ok ? null : sp.text);
     const ce = needCodes ? { ...(sector ? {} : { sector: "Choose a sector." }), ...(service ? {} : { service: "Choose a service." }) } : {};
     setCodeErrors(ce);
     if (!r.ok) { setErrors(r.errors); throw new Error(CHECK_FORM); }
     setErrors({});
-    if (Object.keys(ce).length) throw new Error(CHECK_FORM);
-    return confirmAppointment(tenantId, opportunity.id, baseVersion, requestId, r.value, needCodes ? { sector, service } : undefined);
+    if (Object.keys(ce).length || !sp.ok) throw new Error(CHECK_FORM);
+    const projectId = await confirmAppointment(tenantId, opportunity.id, baseVersion, requestId, r.value, needCodes ? { sector, service } : undefined);
+    const linkError = await saveSharePointLinkAtSetup(tenantId, projectId, sp.url);
+    if (linkError) toast.error(linkError);
+    return projectId;
   }, "Appointment confirmed. The project has been created as a draft.", onDone);
   return (
     <FormDialog title="Confirm Appointment" description={`Marks this opportunity won and creates one draft project for ${clientName} with the fee and hours below. This can't be undone here.`}
@@ -283,6 +294,7 @@ export function AppointmentDialog({ tenantId, opportunity, clientName, notice, a
         </>
       ) : null}
       {needCodes && state === "awaiting" ? <p className="rounded-md border px-3 py-2 text-sm text-warning-foreground" style={{ borderColor: "var(--warning)", background: "var(--warning-surface)" }} role="status">No project number can be issued yet: an Owner/Admin must confirm the next number in Settings &gt; Project numbering before this appointment can be confirmed.</p> : null}
+      <SharePointSetupField id="app-sharepoint" value={spLink} onChange={(v) => { setSpLink(v); if (spError) setSpError(null); }} error={spError} />
       <div className="space-y-1.5">
         <div className="flex items-start gap-2">
           <Checkbox id="app-confirm" checked={f.confirmed} onCheckedChange={(v) => setF((p) => ({ ...p, confirmed: v === true }))} aria-invalid={!!errors.confirmed} className="mt-0.5" />
