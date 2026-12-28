@@ -400,5 +400,10 @@ begin
     if v_river is false then passes:=passes+1; else fails:=array_append(fails,'River cross tenant capability'); end if;
     execute 'reset role'; perform set_config('request.jwt.claims','',true);
   end if;
+  -- Plan adds no direct-write privileges and uses tenant-checked actions.
+  if to_regclass('public.plan_programmes') is not null then
+    if not has_table_privilege('authenticated','public.plan_programmes','INSERT') and not has_table_privilege('authenticated','public.plan_programmes','UPDATE') and not has_table_privilege('authenticated','public.plan_programmes','DELETE') then passes:=passes+1;else fails:=array_append(fails,'Plan direct writes');end if;
+    if not has_function_privilege('anon','public.plan_create(uuid,uuid,text,text,text,uuid,uuid,jsonb)','EXECUTE') then passes:=passes+1;else fails:=array_append(fails,'Plan anonymous create');end if;
+  end if;
   raise exception 'RESULT passes=% fails=%', passes, fails;
 end $$;

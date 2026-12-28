@@ -6,9 +6,9 @@ export function PdfPreview({bytes}:{bytes:Uint8Array}){
   void(async()=>{try{
    const pdfjs=await import("pdfjs-dist");pdfjs.GlobalWorkerOptions.workerSrc=new URL("pdfjs-dist/build/pdf.worker.min.mjs",import.meta.url).href;
    const task=pdfjs.getDocument({data:bytes.slice()});destroy=()=>void task.destroy();const pdf=await task.promise;
-   if(stopped||!root.current)return;root.current.replaceChildren();
-   for(let i=1;i<=pdf.numPages;i++){if(stopped)return;const page=await pdf.getPage(i);const viewport=page.getViewport({scale:1.4});const canvas=document.createElement("canvas");canvas.width=viewport.width;canvas.height=viewport.height;canvas.style.width="100%";canvas.style.height="auto";canvas.style.display="block";canvas.style.background="white";canvas.style.marginBottom="20px";canvas.setAttribute("aria-label",`PDF Page ${i}`);root.current.append(canvas);const ctx=canvas.getContext("2d");if(ctx)await page.render({canvas,canvasContext:ctx,viewport}).promise;}
-   if(!stopped)setReady(true);
+   if(stopped||!root.current)return;const canvases:HTMLCanvasElement[]=[];
+   for(let i=1;i<=pdf.numPages;i++){if(stopped)return;const page=await pdf.getPage(i);const viewport=page.getViewport({scale:1.4});const canvas=document.createElement("canvas");canvas.width=viewport.width;canvas.height=viewport.height;canvas.style.width="100%";canvas.style.height="auto";canvas.style.display="block";canvas.style.background="white";canvas.style.marginBottom="20px";canvas.setAttribute("aria-label",`PDF Page ${i}`);canvases.push(canvas);const ctx=canvas.getContext("2d");if(ctx)await page.render({canvas,canvasContext:ctx,viewport}).promise;}
+   if(!stopped&&root.current){root.current.replaceChildren(...canvases);setReady(true);}
   }catch(e){if(!stopped)setError(e instanceof Error?e.message:"The PDF preview could not be drawn.");}})();
   return()=>{stopped=true;destroy?.();};
  },[bytes]);

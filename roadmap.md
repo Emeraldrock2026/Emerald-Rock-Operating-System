@@ -101,3 +101,9 @@
 - [x] Outlook connection storage approved and applied 27/12/2026 (0123); 120 rolled-back live checks, no test data left.
 - [ ] Dan: confirm the Entra registration (callback, delegated Calendars.ReadBasic, account type), then try Connect Outlook and a fresh sign-in in preview himself.
 - [x] My Diary storage approved and applied 27/12/2026 (0122), byte-for-byte; nothing else applied, not published.
+
+## Plan (28/12/2026)
+- [x] Integrated programme home/editor, calendar and finish-to-start rules, autosave, templates, PDF preview/export and proposal appendix.
+- [x] Additive storage privately verified before application (0128/0129); linked-object and tenant permissions enforced server-side; issued appendices immutable.
+- [x] Private permissions/regressions, desktop/phone isolated workflows and actual A4/A3 PDF visual review.
+- [ ] Dan: real signed-in preview UAT with his own programme and proposal; nothing published and no live test data inserted.

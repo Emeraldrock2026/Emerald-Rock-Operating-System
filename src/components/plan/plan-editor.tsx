@@ -46,7 +46,7 @@ function Editor({record:r,reload}:{record:PlanRecord;reload:()=>unknown}){
   if(e.key.toLowerCase()==="z"){e.preventDefault();setHistory(h=>e.shiftKey?redo(h):undo(h));}else if(e.key.toLowerCase()==="y"){e.preventDefault();setHistory(h=>redo(h));}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[canChange]);
  const schedule=useMemo(()=>scheduleOf(c),[c.activities,c.calendar]);
  const [pdf,setPdf]=useState<PlanPdf|null>(null),[pdfError,setPdfError]=useState(""),[pdfBusy,setPdfBusy]=useState(false);
- useEffect(()=>{let alive=true;const timer=setTimeout(()=>{setPdfBusy(true);void (async()=>{try{const p=await buildPlanPdf(c,{fonts:await loadPlanFonts()});if(alive){setPdf(p);setPdfError("");}}catch(e){if(alive)setPdfError(e instanceof Error?e.message:"The PDF could not be built.");}finally{if(alive)setPdfBusy(false);}})();},450);return()=>{alive=false;clearTimeout(timer);};},[c]);
+ useEffect(()=>{let alive=true;setPdf(null);setPdfBusy(true);const timer=setTimeout(()=>{void (async()=>{try{const p=await buildPlanPdf(c,{fonts:await loadPlanFonts()});if(alive){setPdf(p);setPdfError("");}}catch(e){if(alive)setPdfError(e instanceof Error?e.message:"The PDF could not be built.");}finally{if(alive)setPdfBusy(false);}})();},450);return()=>{alive=false;clearTimeout(timer);};},[c]);
  const pdfUrl=useMemo(()=>pdf?URL.createObjectURL(new Blob([pdf.bytes as BlobPart],{type:"application/pdf"})):null,[pdf]);
  useEffect(()=>()=>{if(pdfUrl)URL.revokeObjectURL(pdfUrl);},[pdfUrl]);
  const freshPdf=async()=>buildPlanPdf(c,{fonts:await loadPlanFonts()});
