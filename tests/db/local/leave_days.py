@@ -215,7 +215,6 @@ c.check("…nor by the line manager", U["mgr"], book("bh", "birthday", "2027-12-
 c.check("…an Owner/Admin reviews it and records a nearby working day", U["owner"], book("bh", "birthday", "2027-12-29") + "->>'status'", "approved")
 c.check("the windows are offered without the date of birth", U["pt"], f"select (w->>'from')||'|'||(w->>'to')||'|'||(w->>'taken') from jsonb_array_elements(leave_overview('{t}','{E['pt']}','2027-06-01')->'birthday'->'windows') w where w->>'from' like '2027%'", "2027-08-09|2027-08-20|1.0")
 c.check("birthday leave is off where the policy has not switched it on", U["other"], f"select leave_book('{T2}','{E['other']}','birthday','2027-04-19','2027-04-19','full','full','','{rid(9006)}')", "err:LEAVE_BIRTHDAY_OFF")
-c.check("approving a second copy of a taken birthday is refused", "", "select 1", "1")
 
 # A weekend birthday that crosses the calendar-year boundary still has just one gift.
 c.check("HR sets a January birthday for the year-boundary test", U["owner"], facts("owner", "rm", "'1990-01-02'", "'2025-01-01'", 1), "ok")

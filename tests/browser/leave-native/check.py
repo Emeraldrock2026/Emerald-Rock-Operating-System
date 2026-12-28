@@ -91,6 +91,11 @@ async def main():
    await expect(page.get_by_role('region',name='Leave requests')).to_contain_text('4 days · Pending')
    assert len(w.called('leave_book'))==1 and w.records[0]['first_part']=='pm'
    passed('calendar-first employee leave shows days, half-day preview, named approver and no sickness reporting; confirmation saves once')
+   w.fail=True
+   await page.get_by_label('From',exact=True).fill(f'{Y}-02-15');await page.get_by_label('To',exact=True).fill(f'{Y}-02-19');await page.get_by_role('button',name='Confirm Leave Request',exact=True).click()
+   await expect(page.get_by_text('not enough days',exact=False)).to_be_visible()
+   await expect(page.get_by_label('From',exact=True)).to_have_value(f'{Y}-02-15');assert len(w.records)==1;w.fail=False
+   passed('a server refusal stays visible and keeps entered dates without creating a false booking')
    await page.reload();await expect(page.get_by_role('region',name='Leave requests')).to_contain_text('4 days · Pending')
    await page.get_by_text('Going-On-Leave Checklist · Optional And Private',exact=True).click();await page.get_by_role('checkbox',name='Client informed well ahead',exact=True).check();await page.get_by_label('Handover Colleague',exact=True).fill('ZZ Colleague');await page.get_by_role('button',name='Save Checklist',exact=True).click()
    await expect(page.get_by_role('button',name='Save Checklist',exact=True)).to_be_disabled();assert w.checklist['items']['client']

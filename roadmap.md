@@ -119,8 +119,10 @@
 - [ ] Dan's real-account check of saving and attaching (isolated fixtures only so far).
 
 ## Calendar-First Leave In Days (28/12/2026)
-- [ ] Private database checks; additive native-days and manager-only sickness rules; preserve legacy rights.
-- [ ] Calendar request/move, line-manager approvals, manager on-behalf records and private holiday checklist.
-- [ ] Sanitised eight-week availability calendar for all staff; days throughout leave and approvals.
-- [ ] Editable, versioned draft leave policy, explicit release and private PDF upload/download.
-- [ ] Regression, privacy and desktop/mobile checks; review, documentation and commit. No publication or live test writes.
+- [x] Private database checks; additive native-days and manager-only sickness rules; preserve legacy rights.
+- [x] Calendar request/move, line-manager approvals, manager on-behalf records and private holiday checklist.
+- [x] Sanitised eight-week availability calendar for all staff; days throughout leave and approvals.
+- [x] Editable, versioned draft leave policy, explicit release and private PDF upload/download.
+- [x] Regression, privacy and desktop/mobile checks; review, documentation and commit. No publication or live test writes.
+
+- [ ] Dan: review/save the ERC policy draft and choose whether to release it; complete missing private leave facts or HR-review uncertain entitlements. Real-account UAT remains untested.
