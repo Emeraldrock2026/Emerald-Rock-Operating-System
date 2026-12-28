@@ -134,9 +134,11 @@ describe("Finance access", () => {
     expect(canSeeFinance(ctx({ tenantActive: false }))).toBe(false);
     expect(canSeeFinance(null)).toBe(false);
   });
-  it("stays available with Timesheets off and adds no main menu item", () => {
+  it("stays available with Timesheets off and is in the main menu only for the people the gate lets in", () => {
     const noTime = ctx({ enabledModules: new Set<ModuleId>(["clients_projects", "commercial"]) });
     expect(canSeeFinance(noTime)).toBe(true);
-    expect(mainNav(ctx(), false).some((i) => i.label === "Finance")).toBe(false);
+    expect(mainNav(ctx(), false).some((i) => i.label === "Finance")).toBe(canSeeFinance(ctx()));
+    expect(mainNav(ctx({ status: "suspended" }), false).some((i) => i.label === "Finance")).toBe(false);
+    expect(mainNav(ctx({ role: "resource_manager", commercialAccess: true }), false).some((i) => i.label === "Finance")).toBe(false);
   });
 });

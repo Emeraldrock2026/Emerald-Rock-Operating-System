@@ -1,14 +1,12 @@
 import { can, type MembershipContext } from "./permissions";
 import { canUsePlan } from "./plan/access";
 import { canUseProgrammeIntegrity } from "./programme-integrity/access";
-import type { RiverGate } from "./river/controls";
-import { canUseRiver } from "./river/access";
 
 /**
  * The single tenant navigation. Only areas that exist, are switched on and are permitted appear;
  * the database remains the source of truth for the data behind each one.
  */
-export type NavKey = "home" | "projects" | "resources" | "plan" | "integrity" | "river" | "people" | "space" | "business";
+export type NavKey = "home" | "opportunities" | "projects" | "resources" | "plan" | "integrity" | "time" | "business" | "people" | "space" | "settings";
 export type NavPath =
   | "/t/$tenantId" | "/t/$tenantId/approvals" | "/t/$tenantId/team" | "/t/$tenantId/overview" | "/t/$tenantId/people" | "/t/$tenantId/projects" | "/t/$tenantId/planner"
   | "/t/$tenantId/time" | "/t/$tenantId/plan" | "/t/$tenantId/integrity" | "/t/$tenantId/river" | "/t/$tenantId/finance" | "/t/$tenantId/opportunities" | "/t/$tenantId/clients" | "/t/$tenantId/exports" | "/t/$tenantId/settings" | "/t/$tenantId/people/me";
@@ -33,47 +31,58 @@ export function canSeeApprovals(access: MembershipContext | null, approver: bool
 }
 
 /**
- * The short primary menu. Home is always first; each further area appears only when the person may open something in it.
- * Notifications and approvals live behind the bell, Settings in the account menu, and everything else is a tab inside its area.
+ * The primary menu in lifecycle order: Home, Opportunities, Projects, Resources, Plan, PlanSure, Time, Finance, People,
+ * My Space and Settings. Each area appears only when the person may open something in it, by the same gates as its pages;
+ * a job title never adds one. Notifications and approvals live behind the bell, and River floats beside the page.
  * `approver` comes from the database: being a line manager is not a role.
  */
-export function mainNav(access: MembershipContext | null, approver = false, river?: RiverGate | null): NavEntry[] {
+export function mainNav(access: MembershipContext | null, approver = false): NavEntry[] {
   const items: NavEntry[] = [{ key: "home", label: "Home", to: "/t/$tenantId" }];
   if (!access) return items;
   const everyone = can(access, "employees.view_all");
+  const active = access.status === "active" && access.tenantActive;
+  // The pipeline and proposals: Owner/Admins with Commercial on, exactly as the database decides.
+  if (canSeeOpportunities(access)) items.push({ key: "opportunities", label: "Opportunities", to: "/t/$tenantId/opportunities" });
   if (can(access, "projects.view_allocated")) items.push({ key: "projects", label: can(access, "projects.view_all") ? "Projects" : "My Projects", to: "/t/$tenantId/projects" });
   if (can(access, "allocations.view_own")) items.push({ key: "resources", label: can(access, "allocations.view_all") ? "Resources" : "My Work", to: "/t/$tenantId/planner" });
-  else if (can(access, "time.own")) items.push({ key: "resources", label: everyone ? "Resources" : "My Work", to: "/t/$tenantId/time" });
   // Plan: programmes for proposals and consultancy work, for every active member with Clients & Projects on.
   if (canUsePlan(access)) items.push({ key: "plan", label: "Plan", to: "/t/$tenantId/plan" });
   // Its own place in the menu: a standalone check of a programme file, following the Programmes module for every role.
   if (canUseProgrammeIntegrity(access)) items.push({ key: "integrity", label: "PlanSure", to: "/t/$tenantId/integrity" });
-  // River, the read-only assistant: its own place in the menu for every active member with Projects on.
-  if (canUseRiver(access, river)) items.push({ key: "river", label: "River", to: "/t/$tenantId/river" });
-  const active = access.status === "active" && access.tenantActive;
+  // Timesheets and expenses.
+  if (can(access, "time.own")) items.push({ key: "time", label: "Time", to: "/t/$tenantId/time" });
+  // Finance for the people the database lets into it; managers keep My Business under the same place in the menu.
+  if (canSeeFinance(access)) items.push({ key: "business", label: "Finance", to: "/t/$tenantId/finance" });
+  else if (canSeeBusiness(access)) items.push({ key: "business", label: "Business", to: "/t/$tenantId/overview" });
   if (active && (everyone || approver)) items.push({ key: "people", label: everyone ? "People" : "My Team", to: "/t/$tenantId/people" });
   if (can(access, "hr.own")) items.push({ key: "space", label: "My Space", to: "/t/$tenantId/people/me" });
-  if (canSeeBusiness(access)) items.push({ key: "business", label: "Business", to: "/t/$tenantId/overview" });
+  if (active) items.push({ key: "settings", label: "Settings", to: "/t/$tenantId/settings" });
   return items;
 }
 
+/** How the menu is grouped, with a divider between groups; Settings sits apart at the foot. */
+export const NAV_GROUPS: readonly (readonly NavKey[])[] = [["home"], ["opportunities", "projects", "resources", "plan", "integrity"], ["time", "business"], ["people", "space"]];
+
 /** The part of the app a page belongs to; it decides the highlighted menu item and the tabs above the page. */
-export type Area = NavKey | "settings" | "notifications";
+export type Area = NavKey | "river" | "notifications";
 /** `path` is the address after the business, e.g. "/projects/123". */
 export function areaOf(path: string, access: MembershipContext | null): Area {
   const first = path.split("/").filter(Boolean)[0] ?? "";
   const second = path.split("/").filter(Boolean)[1] ?? "";
   switch (first) {
     case "": return "home";
-    case "projects": case "opportunities": case "clients": case "onboarding": case "signing": return "projects";
-    case "planner": case "team": case "time": return "resources";
+    case "projects": case "clients": return "projects";
+    // The pipeline pages are their own area for the people who may open them; anyone else stays under Projects.
+    case "opportunities": case "onboarding": case "signing": case "benchmark": return canSeeOpportunities(access) ? "opportunities" : "projects";
+    case "planner": case "team": return "resources";
+    case "time": return "time";
     case "plan": return "plan";
     case "integrity": return "integrity";
     case "river": return "river";
     case "people": return second === "me" ? "space" : "people";
     case "overview": case "finance": return "business";
     // Exports follow whoever may use them: a business tool for managers, part of their own work for everyone else.
-    case "exports": return canSeeBusiness(access) ? "business" : "resources";
+    case "exports": return canSeeBusiness(access) ? "business" : "time";
     case "settings": return "settings";
     case "approvals": return "notifications";
     default: return "home";
@@ -94,13 +103,17 @@ export function areaTabs(area: Area, access: MembershipContext | null, flags: Ta
   const out: TabEntry[] = [];
   if (area === "projects") {
     // Projects is one register with no competing tabs; its other tools sit in the register's More menu (projectTools).
+  } else if (area === "opportunities" && canSeeOpportunities(access)) {
+    out.push({ label: "Pipeline", to: "/t/$tenantId/opportunities" }, { label: "Client Onboarding", to: "/t/$tenantId/onboarding" }, { label: "Approval & Signing", to: "/t/$tenantId/signing" },
+      { label: "Workload Forecast", to: "/t/$tenantId/opportunities/forecast" }, { label: "Commission Benchmark", to: "/t/$tenantId/benchmark" });
+  } else if (area === "time") {
+    if (can(access, "time.own")) out.push({ label: "Timesheets", to: "/t/$tenantId/time" });
+    if (flags.hasExports && !canSeeBusiness(access)) out.push({ label: "Exports", to: "/t/$tenantId/exports" });
   } else if (area === "resources") {
     if (can(access, "allocations.view_own")) out.push({ label: can(access, "allocations.view_all") ? "Planner" : "My Plan", to: "/t/$tenantId/planner" });
     if (canSeeTeam(access)) out.push({ label: "Team Workload", to: "/t/$tenantId/team" });
     // A line manager who does not manage the plan gets the read-only view of their own reports only.
     else if (flags.teamReports && active) out.push({ label: "My Team", to: "/t/$tenantId/team" });
-    if (can(access, "time.own")) out.push({ label: "Timesheets", to: "/t/$tenantId/time" });
-    if (flags.hasExports && !canSeeBusiness(access)) out.push({ label: "Exports", to: "/t/$tenantId/exports" });
   } else if (area === "people" && active) {
     out.push({ label: everyone ? "Directory" : "My Record", to: "/t/$tenantId/people" });
     if (can(access, "hr.own") || can(access, "hr.admin")) out.push({ label: "Leave & Absence", to: "/t/$tenantId/people/absence" });

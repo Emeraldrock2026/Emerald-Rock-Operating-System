@@ -163,3 +163,14 @@ export function managerSentence(m: MyManager | null, timeOn: boolean): string {
   if (!m.active) return `Your line manager is ${m.name}, who is currently inactive. An Owner/Admin decides your leave and time.`;
   return what.length ? `Your line manager is ${m.name}. They can decide your ${what.join(" and ")}; an Owner/Admin can too.` : `Your line manager is ${m.name}. An Owner/Admin decides your leave and time.`;
 }
+
+const DECISIONS: readonly NotificationKind[] = ["approve_leave", "approve_time", "flag"];
+const URGENCY_ORDER: Record<Urgency, number> = { overdue: 0, soon: 1, open: 2 };
+/**
+ * The Action Centre order: things waiting on this person's decision first, then their own items by urgency.
+ * It only reorders the real list; it never adds, counts or invents an item.
+ */
+export function actionCentreItems(list: readonly Notification[]): Notification[] {
+  const rank = (n: Notification) => (DECISIONS.includes(n.kind) ? 0 : 1 + URGENCY_ORDER[n.urgency]);
+  return list.map((n, i) => ({ n, i })).sort((a, b) => rank(a.n) - rank(b.n) || a.i - b.i).map((x) => x.n);
+}

@@ -33,7 +33,11 @@ function SourceLine({ source, tenantId }: { source: RiverSource; tenantId: strin
   return <li className="flex min-w-0 gap-1.5">{tag}<span className="min-w-0 break-words">{source.label}</span></li>;
 }
 
-export function RiverChat({ tenantId, userId, businessName, projectId, onProject }: { tenantId: string; userId: string; businessName: string; projectId: string | null; onProject: (id: string | null) => void }) {
+/** `compact` stacks the conversation above its context for the side panel; `starters` replaces the opening suggestions with ones for the page behind it. */
+export function RiverChat({ tenantId, userId, businessName, projectId, onProject, compact = false, starters }: {
+  tenantId: string; userId: string; businessName: string; projectId: string | null; onProject: (id: string | null) => void;
+  compact?: boolean; starters?: (i: { project: boolean; integrity: boolean }) => string[];
+}) {
   const session = useRiverSession(tenantId, userId);
   const held = useHeldCheck(tenantId, userId);
   const getContext = useServerFn(getRiverContext), ask = useServerFn(askRiver);
@@ -88,18 +92,18 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
     </div>
   );
   const v = context.data.view;
-  const suggestions = riverSuggestions({ project: !!v.project, integrity: sharing });
+  const suggestions = (starters ?? riverSuggestions)({ project: !!v.project, integrity: sharing });
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <section aria-label="Conversation with River" className="order-2 flex min-w-0 flex-col rounded-lg border border-border bg-card lg:order-1">
+    <div className={compact ? "grid gap-4" : "grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]"}>
+      <section aria-label="Conversation with River" className={`flex min-w-0 flex-col rounded-lg border border-border bg-card ${compact ? "order-1" : "order-2 lg:order-1"}`}>
         {!connected ? (
           <div role="status" className="m-4 mb-0 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-foreground">
             <p className="font-semibold">AI not connected</p>
             <p className="mt-1 text-muted-foreground">River can't answer yet because no AI service has been switched on for it. Nothing you type is sent anywhere. You can still choose a project and see exactly what River would be given.</p>
           </div>
         ) : null}
-        <div role="log" aria-live="polite" aria-label="Messages" className="min-h-[16rem] flex-1 space-y-4 p-4">
+        <div role="log" aria-live="polite" aria-label="Messages" className={`${compact ? "min-h-[11rem]" : "min-h-[16rem]"} flex-1 space-y-4 p-4`}>
           {session.items.length === 0 ? (
             <div>
               <h2 className="font-display text-lg font-bold text-foreground">Hello, I'm River.</h2>
@@ -144,7 +148,7 @@ export function RiverChat({ tenantId, userId, businessName, projectId, onProject
         </form>
       </section>
 
-      <aside aria-label="Context" className="order-1 min-w-0 space-y-4 lg:order-2">
+      <aside aria-label="Context" className={`min-w-0 space-y-4 ${compact ? "order-2" : "order-1 lg:order-2"}`}>
         <div className="rounded-lg border border-border bg-card p-4">
           <h2 className="font-display text-base font-bold text-foreground">Context</h2>
           <dl className="mt-2 space-y-2 text-sm">

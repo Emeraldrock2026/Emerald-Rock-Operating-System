@@ -23,10 +23,12 @@ describe("who may use River", () => {
     expect(canAttachIntegrity(member(), gate)).toBe(true);
     expect(canAttachIntegrity(member({ modules: ["clients_projects"] }))).toBe(false);
   });
-  it("has its own menu item and area, hidden from people who cannot use it", () => {
-    expect(mainNav(member(), false, gate).find((n) => n.key === "river")).toEqual({ key: "river", label: "River", to: "/t/$tenantId/river" });
-    expect(mainNav(member({ status: "suspended" })).some((n) => n.key === "river")).toBe(false);
-    expect(mainNav(member({ modules: [] })).some((n) => n.key === "river")).toBe(false);
+  it("floats beside the page rather than sitting in the menu, and keeps its own area for the full page", () => {
+    expect(mainNav(member(), false).some((n) => n.label === "River")).toBe(false);
+    expect(canUseRiver(member({ status: "suspended" }), gate)).toBe(false);
+    expect(canUseRiver(member({ modules: [] }), gate)).toBe(false);
+    expect(canUseRiver(member(), { ...gate, allowed: false })).toBe(false);
+    expect(canUseRiver(member(), { ...gate, emergencyOff: true })).toBe(false);
     expect(areaOf("/river", member())).toBe("river");
   });
   it("is read-only in this version", () => expect(RIVER_ACTIVE_TIER).toBe("read"));

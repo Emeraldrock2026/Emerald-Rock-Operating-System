@@ -1,3 +1,4 @@
+import { Lightbulb } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -111,7 +112,7 @@ export function CommissionWorkflow({ target, stageActions, children }: { target:
           <div className="mt-3 flex flex-wrap gap-2">
             {n.next ? <Button size="sm" variant={n.ready ? "default" : "outline"} disabled={!n.ready || act.isPending} onClick={() => setDoing({ kind: "advance", exception: false })}>Move To {STAGE_LABEL[n.next]}</Button> : null}
             <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "action" })}>Update Action</Button>
-            <Button size="sm" variant="outline" aria-expanded={open === s.stage} onClick={() => setOpen(open === s.stage ? null : s.stage)}><span aria-hidden>🧠</span> Guidance And Checks</Button>
+            <Button size="sm" variant="outline" aria-expanded={open === s.stage} onClick={() => setOpen(open === s.stage ? null : s.stage)}><Lightbulb className="size-4 text-primary" aria-hidden /> Guidance And Checks</Button>
             {n.next && n.exception ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "advance", exception: true })}>Record Director's Exception</Button> : null}
             {stageNo(s.stage) > 0 ? <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "back" })}>Send Back</Button> : null}
             <Button size="sm" variant="outline" onClick={() => setDoing({ kind: "hold" })}>{s.on_hold ? "Take Off Hold" : "Put On Hold"}</Button>
@@ -130,7 +131,7 @@ export function CommissionWorkflow({ target, stageActions, children }: { target:
                 <span aria-hidden className={st === "done" ? "font-semibold text-success" : st === "current" ? "font-semibold text-primary" : "text-muted-foreground"}>{st === "done" ? "✓" : i + 1}</span>
                 <span className="min-w-0"><span className={`font-medium ${st === "locked" || st === "next" ? "text-muted-foreground" : "text-foreground"}`}>{STAGE_LABEL[stage]}</span>
                   <span className="block text-xs text-muted-foreground">{st === "done" ? "Complete" : st === "current" ? "Current stage" : lock}</span></span>
-                <Button type="button" size="sm" variant="ghost" className="shrink-0 px-2" aria-expanded={open === stage} aria-label={`Guidance for ${STAGE_LABEL[stage]}`} onClick={() => setOpen(open === stage ? null : stage)}><span aria-hidden>🧠</span></Button>
+                <Button type="button" size="sm" variant="ghost" className="shrink-0 px-2" aria-expanded={open === stage} aria-label={`Guidance for ${STAGE_LABEL[stage]}`} onClick={() => setOpen(open === stage ? null : stage)}><Lightbulb className="size-4 text-primary" aria-hidden /></Button>
               </div>
               {stageActions?.[stage] && st === "done" ? <div className="mt-2 flex flex-wrap gap-2 pl-8">{stageActions[stage]}</div> : null}
               {open === stage && gd && stage !== s.stage ? <CribCard stage={stage} content={gd.content} version={gd.version} state={s} busy={act.isPending} onTick={(key, done) => act.mutate(() => tickCheck(tenantId, t, key, done))} /> : null}

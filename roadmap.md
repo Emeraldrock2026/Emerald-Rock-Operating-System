@@ -126,3 +126,7 @@
 - [x] Regression, privacy and desktop/mobile checks; review, documentation and commit. No publication or live test writes.
 
 - [ ] Dan: review/save the ERC policy draft and choose whether to release it; complete missing private leave facts or HR-review uncertain entitlements. Real-account UAT remains untested.
+
+## OS refinement
+- [x] Phase 1 (28/12/2026): slim lifecycle rail, masthead logo, floating River panel, lightbulb crib cards, bell as Action Centre.
+- [ ] Phase 2 (waits on Dan): Library menu item, admin editing of crib cards, Library links on cards; move remaining long page descriptions into crib cards page by page.

@@ -78,7 +78,7 @@ export function longDateGB(timeZone: string, now = new Date()): string {
  * Full-width band above every page: the real date, the area name and a line drawing.
  * `art` is "emerald" for the standard colours, "plain" for a business with its own dark colours and "none" on light ones.
  */
-export function Masthead({ info, date, tone, className, children }: { info: MastheadInfo; date: string; tone: "emerald" | "plain" | "none"; className?: string; children?: ReactNode }) {
+export function Masthead({ info, date, tone, className, children, brand, beside }: { info: MastheadInfo; date: string; tone: "emerald" | "plain" | "none"; className?: string; children?: ReactNode; /** The full logo, top left. */ brand?: ReactNode; /** Sits beside the title, e.g. the crib card lightbulb. */ beside?: ReactNode }) {
   const art = ART[info.art];
   return (
     <div className={cn("nav-surface relative isolate overflow-hidden", className)}>
@@ -90,9 +90,13 @@ export function Masthead({ info, date, tone, className, children }: { info: Mast
       )}
       {/* Keeps the words readable where the drawing runs underneath them on narrow screens. */}
       <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-4/5 bg-linear-to-r from-sidebar via-sidebar/75 to-transparent lg:w-2/5" />
-      <div className="flex h-28 flex-col justify-center px-4 sm:h-44 md:px-10 lg:h-[clamp(15rem,22vw,20.5rem)]">
+      {brand ? <div className="absolute left-4 top-3 hidden sm:block md:left-10 lg:top-6">{brand}</div> : null}
+      <div className={cn("flex h-28 flex-col justify-center px-4 sm:h-44 md:px-10 lg:h-[clamp(15rem,22vw,20.5rem)]", brand && "sm:pt-12 lg:pt-14")}>
         <p className="font-display text-[10px] font-semibold uppercase tracking-[0.3em] text-sidebar-foreground sm:text-sm sm:tracking-[0.36em]">{date}</p>
-        <p className="mt-1.5 max-w-full font-display text-[1.7rem] font-bold leading-[1.05] tracking-tight text-sidebar-accent-foreground sm:mt-3 sm:text-5xl lg:text-[3.6rem]">{info.title}</p>
+        <div className="mt-1.5 flex max-w-full items-center gap-3 sm:mt-3">
+          <p className="min-w-0 font-display text-[1.7rem] font-bold leading-[1.05] tracking-tight text-sidebar-accent-foreground sm:text-5xl lg:text-[3.6rem]">{info.title}</p>
+          {beside}
+        </div>
       </div>
       {children}
     </div>

@@ -100,3 +100,17 @@ export function riverSuggestions(i: { project: boolean; integrity: boolean }): s
     "Explain what I can access",
   ];
 }
+
+/**
+ * Starter prompts for the floating River panel, chosen from the page the person is on. They only ever ask about what River
+ * is actually given (the person's access, one chosen project, findings they shared), so no prompt implies wider sight.
+ */
+export function riverStarters(i: { project: boolean; integrity: boolean; area: string }): string[] {
+  const out: string[] = [];
+  if (i.project) out.push("Summarise this project", "What is the next action on this project and when is it due?");
+  if (i.integrity) out.push("What are the programme integrity findings?", "Identify programme risks and actions");
+  if (!i.project && i.area === "projects") out.push("How many projects can I open, and what can you tell me about one?");
+  if (!i.integrity && (i.area === "integrity" || i.area === "plan")) out.push("What can you do with a PlanSure check I choose to share?");
+  out.push("Explain what I can access");
+  return out.slice(0, 4);
+}

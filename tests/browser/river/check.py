@@ -66,6 +66,10 @@ async def main_nav(page):
         await page.get_by_role('button',name='Menu',exact=True).click()
         return page.get_by_role('dialog').get_by_role('navigation',name='Main',exact=True)
     return page.get_by_role('navigation',name='Main',exact=True).filter(visible=True)
+async def open_river(page):
+    """River is no longer a menu item: the floating button opens the panel, whose link leads to the full page."""
+    await page.get_by_role('button',name='Open River',exact=True).click()
+    await page.get_by_role('dialog',name='River',exact=True).get_by_role('link',name='Open River As A Full Page',exact=True).click()
 async def in_view(page,loc):
     await loc.scroll_into_view_if_needed(); box=await loc.bounding_box()
     assert box and box['x']>=0 and box['x']+box['width']<=W+1,box
@@ -81,11 +85,10 @@ async def journey(browser):
     w,c,page,errs=await start(browser)
     try:
         await page.goto(f'{B}/t/{T}',wait_until='domcontentloaded')
-        nav=await main_nav(page); link=nav.get_by_role('link',name='River',exact=True)
-        await expect(link).to_be_visible(); await link.hover(trial=True); await in_view(page,link); await link.click()
+        link=page.get_by_role('button',name='Open River',exact=True)
+        await expect(link).to_be_visible(); await link.hover(trial=True); await in_view(page,link); await open_river(page)
         await expect(page.get_by_role('heading',name="Hello, I'm River.",exact=True)).to_be_visible()
         assert page.url.endswith(f'/t/{T}/river'),page.url
-        if W>=1024: await expect(nav.get_by_role('link',name='River',exact=True)).to_have_attribute('aria-current','page')
         passed('River has its own menu item (drawer on a phone) and opens a chat with a welcome')
         side=page.get_by_role('complementary',name='Context',exact=True)
         await expect(side.get_by_text('ZZ Test Business',exact=True)).to_be_visible(); await expect(side.get_by_text('Owner/Admin',exact=True)).to_be_visible()
@@ -254,7 +257,9 @@ async def menu_gates(browser):
                 await page.goto(f'{B}/t/{T}',wait_until='domcontentloaded')
                 nav=await main_nav(page); await expect(nav.get_by_role('link',name='Home',exact=True)).to_be_visible()
                 on='clients_projects' in modules
-                await expect(nav.get_by_role('link',name='River',exact=True)).to_have_count(1 if on else 0)
+                await expect(nav.get_by_role('link',name='River',exact=True)).to_have_count(0)
+                if W<1024: await page.keyboard.press('Escape')
+                await expect(page.get_by_role('button',name='Open River',exact=True)).to_have_count(1 if on else 0)
                 if not on:
                     await page.goto(f'{B}/t/{T}/river',wait_until='domcontentloaded')
                     await expect(page.get_by_role('heading').filter(has_text=re.compile('isn.t switched on',re.I)).first).to_be_visible()

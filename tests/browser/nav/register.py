@@ -104,7 +104,7 @@ async def main():
             tabs=page.get_by_role("navigation",name="Projects tabs")
             # 1. Director: six areas, Projects highlighted, one register with no competing tab strip; other tools behind More
             await page.goto(f"{B}/t/{T}/projects"); await expect(page.get_by_role("heading",name="Project Register",level=1)).to_be_visible(timeout=60000)
-            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","Projects","Resources","People","My Space","Business"])
+            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","Opportunities","Projects","Resources","Plan","Finance","People","My Space"])
             await expect(nav.get_by_role("link",name="Projects",exact=True)).to_have_attribute("aria-current","page"); await close()
             await expect(tabs).to_have_count(0); main_=page.get_by_role("main")
             await expect(main_.get_by_role("button",name="New Projects")).to_have_count(1); await expect(main_.get_by_role("button",name="New Project",exact=True)).to_have_count(0)
@@ -187,7 +187,7 @@ async def main():
             await expect(sec.get_by_role("button",name="Photos",exact=True)).to_have_count(0); await expect(ess).to_have_count(0)
             passed("a switched-off section is hidden for an Owner/Admin too, with a clear direct-link restriction")
             # 6. Bell and account menu replace the old menu entries
-            await expect(page.get_by_role("link",name=re.compile("^Notifications")).filter(visible=True)).to_have_attribute("href",re.compile("/approvals$"))
+            await page.get_by_role("button",name=re.compile("^Action Centre")).filter(visible=True).click(); await expect(page.get_by_role("region",name="Action Centre",exact=True).get_by_role("link",name=re.compile("^Open (All )?Notifications"))).to_have_attribute("href",re.compile("/approvals$")); await page.keyboard.press("Escape")
             nav=await menu(); await expect(nav.get_by_role("link",name=re.compile("Approvals|Notifications|Settings|Exports|Clients|Timesheets"))).to_have_count(0)
             await page.get_by_role("button",name=re.compile("^Account menu")).filter(visible=True).click(); await page.get_by_role("menuitem",name="Settings").click()
             await expect(page.get_by_role("navigation",name="Settings tabs").get_by_role("link",name="All Settings")).to_have_attribute("aria-current","page",timeout=40000)
@@ -198,7 +198,7 @@ async def main():
             for n in ["Leave & Absence","Training","Onboarding","Performance","Documents"]: await expect(pt.get_by_role("link",name=n,exact=True)).to_be_visible(timeout=40000)
             await page.get_by_label("Search people").fill("bea"); await expect(page.get_by_role("main").get_by_role("link",name="ZZ Bea Manager")).to_be_visible(); await expect(page.get_by_role("main").get_by_role("link",name="ZZ Alex Owner")).to_have_count(0)
             await page.goto(f"{B}/t/{T}/exports"); bt=page.get_by_role("navigation",name="Business tabs"); await expect(bt.get_by_role("link",name="Exports")).to_have_attribute("aria-current","page",timeout=40000); await expect(bt.get_by_role("link")).to_have_text(["Overview","Finance","Exports"])
-            await page.goto(f"{B}/t/{T}/people/me?section=leave"); sp=page.get_by_role("navigation",name="My Space"); await expect(sp.get_by_role("button",name="Annual Leave")).to_have_attribute("aria-current","page",timeout=40000)
+            await page.goto(f"{B}/t/{T}/people/me?section=leave"); sp=page.get_by_role("navigation",name="My Space"); await expect(sp.get_by_role("button",name="Leave",exact=True)).to_have_attribute("aria-current","page",timeout=40000)
             for n in ["Day To Day","Development","Records"]: await expect(sp.get_by_text(n,exact=True)).to_be_visible()
             await sp.get_by_role("button",name="My Diary").click(); await expect(page).to_have_url(re.compile("section=diary")); await expect(sp.get_by_role("button",name="My Diary")).to_have_attribute("aria-current","page")
             nav=await menu(); await expect(nav.get_by_role("link",name="My Space")).to_have_attribute("aria-current","page"); await close()
@@ -220,7 +220,7 @@ async def main():
             await expect(tabs).to_have_count(0); await main_.get_by_role("button",name="More project tools").click(); await expect(page.get_by_role("menuitem")).to_have_text(["Clients"]); await page.keyboard.press("Escape"); await expect(page.get_by_role("menu")).to_have_count(0)
             await expect(page.get_by_role("status",name="Win rate")).to_have_count(0); await expect(page.get_by_role("button",name="New Projects")).to_have_count(0); await expect(page.get_by_role("button",name="New Project",exact=True)).to_have_count(0)
             await expect(rows.filter(has_text="From enquiry")).to_have_count(0); assert "opportunities" not in S.calls, S.calls
-            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","Resources","People","My Space","Business"]); await close()
+            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","Resources","Plan","Business","People","My Space"]); await close()
             await page.goto(f"{B}/t/{T}/opportunities"); await expect(page.get_by_role("main").get_by_text("The Pipeline Is For Owner/Admins")).to_be_visible(timeout=40000); assert "opportunities" not in S.calls, S.calls
             await page.goto(f"{B}/t/{T}/opportunities/{O2}"); await expect(page.get_by_role("main").get_by_text("Enquiries Are For Owner/Admins")).to_be_visible(timeout=40000); assert "opportunities" not in S.calls and "receive_enquiry" not in S.calls, S.calls
             await page.goto(f"{B}/t/{T}/projects/{P1}"); await sec.get_by_role("button",name="Project Team").click(timeout=60000)
@@ -230,7 +230,7 @@ async def main():
             # 10. Employee: own areas only, own projects, nothing about clients, people or the pipeline requested
             S.role="employee"; S.calls.clear()
             await page.goto(f"{B}/t/{T}/projects"); await expect(page.get_by_role("heading",name="My Projects",level=1)).to_be_visible(timeout=60000); await expect(rows).to_have_count(1)
-            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","My Work","My Space"]); await close()
+            nav=await menu(); await expect(nav.get_by_role("link")).to_have_text(["Home","My Projects","My Work","Plan","My Space"]); await close()
             await expect(tabs).to_have_count(0); await expect(page.get_by_role("button",name="New Projects")).to_have_count(0); await expect(page.get_by_role("button",name="New Project",exact=True)).to_have_count(0)
             assert "opportunities" not in S.calls and "clients" not in S.calls, S.calls
             # Photos is still off for this project: no tab for a team member, and a direct link says so instead of showing photos
@@ -238,7 +238,7 @@ async def main():
             await expect(sec.get_by_role("button",name="Photos")).to_have_count(0); await expect(main_.get_by_text("ZZ Photo")).to_have_count(0); await expect(sec.get_by_role("button",name="Financials")).to_have_count(0)
             await main_.get_by_role("button",name="Go To The Project Dashboard").click(); await expect(ess).to_be_visible(timeout=40000); await expect(page).not_to_have_url(re.compile("tab="))
             await page.goto(f"{B}/t/{T}/projects/{P1}?tab=financials"); await expect(page.get_by_role("region",name="Section not available")).to_be_visible(timeout=60000); await expect(page.get_by_role("region",name="Fees, budget and financials")).to_have_count(0)
-            await page.goto(f"{B}/t/{T}/planner"); wt=page.get_by_role("navigation",name="Resources tabs"); await expect(wt.get_by_role("link",name="My Plan")).to_have_attribute("aria-current","page",timeout=40000); await expect(wt.get_by_role("link",name="Team Workload")).to_have_count(0)
+            await page.goto(f"{B}/t/{T}/planner"); wt=page.get_by_role("navigation",name="Resources tabs"); await expect(page.get_by_role("main").get_by_role("heading",level=1).first).to_be_visible(timeout=40000); await expect(wt).to_have_count(0)
             passed("an employee sees Home, My Projects, My Work and My Space, and only their own projects")
             # 11. My Business loads at this width even when the cash reply carries no date
             S.role=None; S.commercial=False

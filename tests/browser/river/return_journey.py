@@ -6,7 +6,7 @@ import asyncio, json, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check as R
-from check import start, run_demo, main_nav, in_view, no_sideways_scroll, clean, fail, MINE, T, B, W, OUT
+from check import start, run_demo, main_nav, open_river, in_view, no_sideways_scroll, clean, fail, MINE, T, B, W, OUT
 from playwright.async_api import async_playwright, expect
 TOTAL=7; OK=0
 def passed(s):
@@ -71,7 +71,7 @@ async def standalone(browser):
         # Clear result, then reload.
         await page.get_by_role('button',name='Clear Result',exact=True).click()
         await expect(page.get_by_role('heading',name=NONE,exact=True)).to_be_visible(); await expect(result(page)).to_have_count(0)
-        nav=await main_nav(page); await nav.get_by_role('link',name='River',exact=True).click()
+        await open_river(page)
         await expect(page.get_by_role('complementary',name='Context',exact=True)).to_be_visible(); await expect(back(page)).to_have_count(0)
         nav=await main_nav(page); await nav.get_by_role('link',name='PlanSure',exact=True).click()
         await expect(page.get_by_role('heading',name=NONE,exact=True)).to_be_visible()
@@ -114,7 +114,7 @@ async def with_project(browser):
         # Another project, or none, never shows this project's result; the result waits for its own project.
         nav=await main_nav(page); await nav.get_by_role('link',name='PlanSure',exact=True).click()
         await expect(page.get_by_role('heading',name=NONE,exact=True)).to_be_visible(); await expect(result(page)).to_have_count(0)
-        nav=await main_nav(page); await nav.get_by_role('link',name='River',exact=True).click()
+        await open_river(page)
         before=reads(); await back(page).click()
         await shown(page); await expect(page.get_by_text(KEPT,exact=True)).to_be_visible()
         assert reads()>before,'the project was not asked for again on return'
@@ -127,7 +127,7 @@ async def with_project(browser):
         await expect(page.get_by_role('heading',name="This Project Isn't Available To You",exact=True)).to_be_visible()
         await expect(result(page)).to_have_count(0); await expect(page.get_by_text('64.96',exact=True)).to_have_count(0)
         state['team']=True
-        nav=await main_nav(page); await nav.get_by_role('link',name='River',exact=True).click()
+        await open_river(page)
         await expect(page.get_by_role('complementary',name='Context',exact=True)).to_be_visible(); await expect(back(page)).to_have_count(0)
         await page.go_back()
         await expect(page.get_by_role('heading',name=NONE,exact=True)).to_be_visible(); await expect(result(page)).to_have_count(0)
@@ -141,7 +141,7 @@ async def with_project(browser):
         await expect(page.get_by_role('heading',name="Programmes Isn't Switched On For This Project",exact=True)).to_be_visible()
         await expect(result(page)).to_have_count(0)
         state['module']=True
-        nav=await main_nav(page); await nav.get_by_role('link',name='River',exact=True).click()
+        await open_river(page)
         await expect(page.get_by_role('complementary',name='Context',exact=True)).to_be_visible(); await expect(back(page)).to_have_count(0)
         await page.go_back()
         # Signing out drops whatever is held, before the next person uses the tab.
