@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useTenant } from "@/lib/use-tenant";
 import { todayIn } from "@/lib/domain/dates";
 import { fromDay, isDateOnly, englandWalesBankHolidays } from "@/lib/domain/plan/calendar";
-import { COLUMN_LABEL, legendOf, nextRevision, PLAN_COLUMNS, readContent, scheduleOf, shortDate, toTemplate, type PlanContent, type PlanColumn } from "@/lib/domain/plan/content";
+import { COLUMN_LABEL, nextRevision, PLAN_COLUMNS, readContent, scheduleOf, shortDate, toTemplate, type PlanContent, type PlanColumn } from "@/lib/domain/plan/content";
 import { push, redo, startHistory, undo } from "@/lib/domain/plan/history";
 import { addAfter, newActivity } from "@/lib/domain/plan/ops";
 import { MAX_ACTIVITIES } from "@/lib/domain/plan/schedule";
@@ -25,6 +25,7 @@ import { buildPlanPdf, planFileName, sha256Hex, type PlanPdf } from "@/lib/plan-
 import { loadPlanFonts } from "@/lib/plan-fonts";
 import { PdfPreview } from "./pdf-preview";
 import { ActivityGrid } from "./activity-grid";
+import { LegendPanel } from "./legend-panel";
 import { downloadBytes } from "./plan-home";
 
 export function PlanPage({programmeId}:{programmeId:string}){
@@ -86,7 +87,7 @@ function Editor({record:r,reload}:{record:PlanRecord;reload:()=>unknown}){
   <ActivityGrid content={c} change={change} selected={selected} select={setSelected} disabled={!canChange}/>
   <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
    <section className="rounded-xl border border-border bg-card p-5"><h2 className="mb-3 font-display text-lg font-semibold">Notes & Assumptions</h2><Textarea aria-label="Notes And Assumptions" rows={4} maxLength={2000} value={c.notes} disabled={!canChange} onChange={e=>change({...c,notes:e.target.value},"notes")} placeholder="What dates, access, inputs or assumptions does this programme depend on?"/><p className="mt-2 text-xs text-muted-foreground">Printed on the last programme sheet. Long notes wrap across lines.</p></section>
-   <section className="rounded-xl border border-border bg-card p-5"><h2 className="mb-3 font-display text-lg font-semibold">Legend</h2>{legendOf(c).length?legendOf(c).map(e=><label key={e.colour} className="mb-2 flex items-center gap-3"><span className="h-3 w-7 shrink-0 rounded" style={{background:e.colour}}/><Input aria-label={`Legend ${e.colour}`} value={c.legend[e.colour]??e.label} placeholder={e.label} disabled={!canChange} onChange={x=>change({...c,legend:{...c.legend,[e.colour]:x.target.value}},`legend:${e.colour}`)} className="h-8"/></label>):<p className="text-sm text-muted-foreground">The colours used by your activities appear here.</p>}</section>
+   <LegendPanel content={c} change={change} disabled={!canChange} selected={selected}/>
   </div>
   <section className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-5" aria-label="Programme Output">
    <div className="mr-auto"><h2 className="font-display text-lg font-semibold">Programme Sheet</h2><p className="mt-1 text-sm text-muted-foreground">{pdfBusy?"Updating PDF…":pdf?`${pdf.pages} ${pdf.page} landscape ${pdf.pages===1?"page":"pages"} · ${pdf.scale=== "day"?"Daily":pdf.scale==="week"?"Weekly":"Monthly"} timeline · ${pdf.rowHeight<22?"Fitted To One Page":"Readable Rows"}`:"Building the PDF…"}</p>{pdfError?<p role="alert" className="text-sm text-destructive">{pdfError}</p>:null}</div>

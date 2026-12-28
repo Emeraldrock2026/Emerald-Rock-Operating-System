@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CALENDAR, englandWalesBankHolidays, fromDay, toDay, weekdayOf, workCalendar, type PlanCalendar } from "./calendar";
+import { addLegendItem, colourChoices, editLegendItem, legendProblem, MAX_LEGEND_ITEMS, removeLegendItem, resetLegendLabel, setLegendLabel } from "./legend";
 import { calendarNote, emptyContent, legendOf, nextRevision, readContent, rebase, scheduleOf, shortDate, toTemplate } from "./content";
 import { push, redo, startHistory, undo } from "./history";
 import { addAfter, canIndent, duplicate, edit, indent, link, move, newActivity, remove, unlink } from "./ops";
@@ -173,7 +174,7 @@ describe("Plan documents", () => {
   it("builds the legend from the colours in use and describes what the calendar omits", () => {
     const c = { ...emptyContent("2026-12-14"), legend: { "#102925": "Main Contractor" }, activities: normalise([t("a", "2026-12-14", 5, { responsibility: "ERC" }), t("b", "2026-12-14", 3, { colour: "#102925", responsibility: "MS" }),
       t("s", "2026-12-14", 0, { kind: "summary", colour: "#FF0000" }), t("c", "2026-12-14", 1, { responsibility: "Client" })]) };
-    expect(legendOf(c)).toEqual([{ colour: "#08765E", label: "ERC / Client" }, { colour: "#102925", label: "Main Contractor" }]);
+    expect(legendOf(c).map(({ colour, label, overridden }) => ({ colour, label, overridden }))).toEqual([{ colour: "#08765E", label: "ERC / Client", overridden: false }, { colour: "#102925", label: "Main Contractor", overridden: true }]);
     expect([calendarNote(cal()), calendarNote(cal({ bankHolidays: false })), calendarNote(cal({ workingDays: Array(7).fill(true), bankHolidays: false })), calendarNote(cal({ workingDays: [true, true, true, true, false, false, false] }))])
       .toEqual(["Weekends and bank holidays omitted", "Weekends omitted", "Every day shown", "Non-working days and bank holidays omitted"]);
     expect(shortDate("2027-01-04")).toBe("04 Jan 2027");
@@ -189,5 +190,68 @@ describe("Plan undo and redo", () => {
     h = undo(undo(undo(undo(h)))); expect([h.present, h.future]).toEqual(["a", ["b", "cd", "cde"]]);
     h = redo(h); expect(h.present).toBe("b");
     h = push(h, "z"); expect([h.present, h.future, redo(h).present]).toEqual(["z", [], "z"]);
+  });
+});
+describe("Plan legend items", () => {
+  const doc = () => ({ ...emptyContent("2026-12-14"), activities: normalise([t("a", "2026-12-14", 5, { responsibility: "ERC" }), t("b", "2026-12-14", 3, { colour: "#102925", responsibility: "MS" })]) });
+  const view = (c: ReturnType<typeof doc>) => legendOf(c).map((e) => `${e.colour} ${e.label}${e.manual ? " +" : ""}${e.used ? "" : " unused"}`);
+  it("adds an item before any activity exists and keeps it visible while unused", () => {
+    const r = addLegendItem(emptyContent("2026-12-14"), "#b7791f", "  Client Review ");
+    expect(r.problem).toBeNull();
+    expect(r.content.legendItems).toEqual([{ colour: "#B7791F", label: "Client Review" }]);
+    expect(view(r.content)).toEqual(["#B7791F Client Review + unused"]);
+  });
+  it("merges a matching colour whatever its letter case, once, and keeps automatic entries", () => {
+    const c = addLegendItem(doc(), "#08765e", "ERC Team").content;
+    expect(view(c)).toEqual(["#08765E ERC Team +", "#102925 MS"]);
+    expect(addLegendItem(c, "#08765E", "Again").problem).toBe("That colour already has a legend item. Edit that one instead.");
+    expect(addLegendItem(c, "#08765e", "Again").content).toBe(c);
+  });
+  it("refuses a missing label, a bad colour and more than the limit, in words", () => {
+    expect(legendProblem(doc(), "#08765E", "  ")).toBe("Give the legend item a label.");
+    expect(legendProblem(doc(), "green", "x")).toBe("Choose a colour, written like #08765E.");
+    expect(legendProblem(doc(), "#123456", "x".repeat(41))).toBe("Keep the label to 40 characters.");
+    let c = doc();
+    for (let i = 0; i < MAX_LEGEND_ITEMS; i++) c = addLegendItem(c, `#0000${i.toString(16).padStart(2, "0")}`, `Item ${i}`).content;
+    expect(c.legendItems).toHaveLength(MAX_LEGEND_ITEMS);
+    expect(addLegendItem(c, "#FF0000", "One too many").problem).toBe("A programme can hold up to 24 added legend items. Remove one first.");
+  });
+  it("editing or removing a legend item never recolours or removes an activity", () => {
+    const start = addLegendItem(doc(), "#08765E", "ERC Team").content, before = JSON.stringify(start.activities);
+    const moved = editLegendItem(start, "#08765e", { colour: "#9b2c2c", label: "Risk" });
+    expect(moved.problem).toBeNull();
+    expect(JSON.stringify(moved.content.activities)).toBe(before);
+    expect(view(moved.content)).toEqual(["#08765E ERC", "#102925 MS", "#9B2C2C Risk + unused"]);
+    const gone = removeLegendItem(moved.content, "#9b2c2c");
+    expect(JSON.stringify(gone.activities)).toBe(before);
+    expect(view(gone)).toEqual(["#08765E ERC", "#102925 MS"]);
+    const two = addLegendItem(moved.content, "#2B6CB0", "Other").content;
+    expect(editLegendItem(two, "#2B6CB0", { colour: "#9B2C2C" }).problem).toBe("That colour already has a legend item. Edit that one instead.");
+  });
+  it("overrides an automatic label, resets it, and removing an added item returns the automatic wording", () => {
+    const over = setLegendLabel(doc(), "#102925", "Main Contractor");
+    expect(legendOf(over)[1]).toMatchObject({ label: "Main Contractor", overridden: true, automatic: "MS", manual: false });
+    expect(legendOf(resetLegendLabel(over, "#102925"))[1]).toMatchObject({ label: "MS", overridden: false });
+    const added = addLegendItem(over, "#102925", "Contractor Works").content;
+    expect(added.legend).toEqual({});
+    expect(view(removeLegendItem(added, "#102925"))).toEqual(["#08765E ERC", "#102925 MS"]);
+    expect(setLegendLabel(added, "#102925", "Renamed").legendItems).toEqual([{ colour: "#102925", label: "Renamed" }]);
+  });
+  it("saves and reloads added items, drops stale labels for unused colours, and survives templates", () => {
+    const c = addLegendItem({ ...doc(), legend: { "#FF00FF": "Old Colour No Longer Used", "#102925": "Main Contractor" } }, "#b7791f", "Client Review").content;
+    expect(view(c)).toEqual(["#08765E ERC", "#102925 Main Contractor", "#B7791F Client Review + unused"]);
+    const back = readContent(JSON.parse(JSON.stringify(c)), "2030-01-01");
+    expect(back.legendItems).toEqual([{ colour: "#B7791F", label: "Client Review" }]);
+    expect(back.legend).toEqual({ "#102925": "Main Contractor" });
+    expect(readContent(JSON.parse(JSON.stringify(back)), "2030-01-01")).toEqual(back);
+    expect(toTemplate(back).legendItems).toEqual(back.legendItems);
+    expect(readContent({ legendItems: [{ colour: "#abcdef", label: "A" }, { colour: "#ABCDEF", label: "B" }, { colour: "red", label: "C" }, null, { colour: "#111111", label: 5 }] }, "2030-01-01").legendItems)
+      .toEqual([{ colour: "#ABCDEF", label: "A" }, { colour: "#111111", label: "" }]);
+    expect(readContent({}, "2030-01-01").legendItems).toEqual([]);
+  });
+  it("offers legend colours first as bar colours, each once", () => {
+    const c = addLegendItem(doc(), "#abcdef", "Custom").content, choices = colourChoices(c);
+    expect(choices.slice(0, 3)).toEqual(["#08765E", "#102925", "#ABCDEF"]);
+    expect(new Set(choices).size).toBe(choices.length);
   });
 });

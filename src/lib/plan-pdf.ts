@@ -1,6 +1,7 @@
 import { LineCapStyle, PDFDocument, StandardFonts, rgb, setCharacterSpacing, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { fromDay, toDay, weekdayOf, workCalendar } from "@/lib/domain/plan/calendar";
 import { calendarNote, COLUMN_LABEL, PLAN_COLUMNS, legendOf, monthName, scheduleOf, shortDate, type PlanColumn, type PlanContent, type PlanPage } from "@/lib/domain/plan/content";
+import { MAX_LEGEND_PRINTED } from "@/lib/domain/plan/legend";
 import type { ScheduledActivity } from "@/lib/domain/plan/schedule";
 import { pdfSafe, wrapText } from "@/lib/domain/reports";
 
@@ -14,7 +15,7 @@ import { pdfSafe, wrapText } from "@/lib/domain/reports";
 export interface PlanPdfFonts { regular: Uint8Array | ArrayBuffer; light: Uint8Array | ArrayBuffer; semibold: Uint8Array | ArrayBuffer; bold: Uint8Array | ArrayBuffer }
 export interface PlanPdfOptions { page?: PlanPage; /** Selawik (the open twin of Segoe UI). Without it the standard PDF sans-serif is used. */ fonts?: PlanPdfFonts | null; generatedAt?: string }
 export type PlanPdfScale = "day" | "week" | "month";
-export interface PlanPdf { bytes: Uint8Array; pages: number; page: PlanPage; scale: PlanPdfScale; rowHeight: number; rowsPerPage: number[]; fontsEmbedded: boolean; /** Every piece of text drawn, page by page, for checking. */ text: string[][] }
+export interface PlanPdf { bytes: Uint8Array; pages: number; page: PlanPage; scale: PlanPdfScale; rowHeight: number; rowsPerPage: number[]; fontsEmbedded: boolean; /** Every piece of text drawn, page by page, for checking. */ text: string[][]; /** Where each legend entry was placed, line by line, for checks. */ legend: { x: number; width: number; colour: string | null; label: string }[][] }
 
 export const PLAN_PAGE: Record<PlanPage, { w: number; h: number }> = { A4: { w: 842, h: 595.4 }, A3: { w: 1190.55, h: 841.89 } };
 export const PLAN_STRAPLINE = ["PLAN", "CONTROL", "PROTECT", "IMPROVE", "DEVELOP"] as const;
@@ -180,8 +181,28 @@ export async function buildPlanPdf(content: PlanContent, opts: PlanPdfOptions = 
     const all = [lines[0] ?? "", ...rest];
     return all.length > 8 ? [...all.slice(0, 7), fit(`${all[7]} ${all.slice(8).join(" ")}`, R, 8.2, right - 30)] : all;
   })();
+  // The legend wraps onto as many lines as it needs; the table gives up rows to it, so nothing is clipped or overlaps.
+  const cornerNote = tl.scale === "day" ? calendarNote(content.calendar) : "Bars drawn to working days";
+  const legendLines = (() => {
+    const all = legendOf(content);
+    const shown: { colour: string | null; label: string; mark: "swatch" | "diamond" | "none" }[] = (all.length > MAX_LEGEND_PRINTED ? all.slice(0, MAX_LEGEND_PRINTED - 1) : all).map((e) => ({ colour: e.colour, label: e.label, mark: "swatch" }));
+    if (rows.some((r) => r.kind === "milestone")) shown.push({ colour: null, label: "Milestone", mark: "diamond" });
+    if (all.length > MAX_LEGEND_PRINTED) shown.push({ colour: null, label: `+ ${all.length - MAX_LEGEND_PRINTED + 1} more colours`, mark: "none" });
+    const lines: { x: number; width: number; colour: string | null; label: string; mark: "swatch" | "diamond" | "none" }[][] = [[]];
+    const firstLimit = right - width(clean(cornerNote, R), R, 8.5) - 16;
+    let lx = 30;
+    for (const e of shown) {
+      const label = fit(e.label, S, 8.6, 150), own = (e.mark === "none" ? 0 : 24) + width(label, S, 8.6);
+      if (lx + own > (lines.length === 1 ? firstLimit : right) && lines[lines.length - 1]!.length) { lines.push([]); lx = 30; }
+      lines[lines.length - 1]!.push({ x: lx, width: own, colour: e.colour, label, mark: e.mark });
+      lx += own + 22;
+    }
+    return lines;
+  })();
+  const LEGEND_LINE = 13;
   const legendBase = (last: boolean) => H - 74.4 - (last ? Math.max(0, noteLines.length - 1) * 11 : 0);
-  const tableLimit = (last: boolean) => legendBase(last) - 18;
+  const legendTop = (last: boolean) => legendBase(last) - (legendLines.length - 1) * LEGEND_LINE;
+  const tableLimit = (last: boolean) => legendTop(last) - 18;
   // Keep all predecessor references readable, including long lists, on every size/page.
   const cellLines = (row: ScheduledActivity, cell: (typeof cells)[number]) => wrapText(clean(cellValue(row, cell.col), S), cell.width - 12, t => S.widthOfTextAtSize(t, 7.6));
   const minRow = Math.max(MIN_ROW, ...rows.flatMap(row => cells.map(cell => cellLines(row, cell).length * 8.5 + 6)));
@@ -244,16 +265,14 @@ export async function buildPlanPdf(content: PlanContent, opts: PlanPdfOptions = 
     });
     tl.columns.forEach((col, i) => { if (col.label) put(X.L + cw * i + cw / 2, 203, col.label, cw < 14 ? 6.4 : 8, SOFT, S, 0.5); });
     // Legend, notes and footer.
-    const ly = legendBase(last);
-    let lx = 30;
-    const legend = legendOf(content), limit = right - 150;
-    for (const e of legend) {
-      const label = fit(e.label, S, 8.6, 150), need = 24 + width(label, S, 8.6) + 22;
-      if (lx + need > limit) break;
-      box(lx, ly - 8, 17, 9, e.colour, 1); put(lx + 24, ly, label, 8.6, INK, S); lx += need;
-    }
-    if (rows.some((r) => r.kind === "milestone") && lx + 90 < limit) { diamond(lx + 8, ly - 3.5, INK); put(lx + 24, ly, "Milestone", 8.6, INK, S); }
-    put(right, ly, tl.scale === "day" ? calendarNote(content.calendar) : "Bars drawn to working days", 8.5, SOFT, R, 1);
+    const ly = legendTop(last);
+    legendLines.forEach((entries, n) => entries.forEach((e) => {
+      const y = ly + n * LEGEND_LINE;
+      if (e.mark === "swatch") box(e.x, y - 8, 17, 9, e.colour!, 1);
+      if (e.mark === "diamond") diamond(e.x + 8, y - 3.5, INK);
+      put(e.x + (e.mark === "none" ? 0 : 24), y, e.label, 8.6, e.mark === "none" ? SOFT : INK, S);
+    }));
+    put(right, ly, cornerNote, 8.5, SOFT, R, 1);
     if (last && noteLines.length) {
       const top = notesBase - (noteLines.length - 1) * 11;
       put(30, top, "NOTES & ASSUMPTIONS", 7.2, SOFT, B, 0, 1);
@@ -314,7 +333,8 @@ export async function buildPlanPdf(content: PlanContent, opts: PlanPdfOptions = 
     });
     if (!rows.length) put(X.name, TABLE_TOP + 14.5, "No activities yet.", 8.6, SOFT, R);
   });
-  return { bytes: await doc.save(), pages: chunks.length, page: size, scale: tl.scale, rowHeight: rowH, rowsPerPage: chunks.map((c) => c.length), fontsEmbedded: custom, text };
+  return { bytes: await doc.save(), pages: chunks.length, page: size, scale: tl.scale, rowHeight: rowH, rowsPerPage: chunks.map((c) => c.length), fontsEmbedded: custom, text,
+    legend: legendLines.map((entries) => entries.map((e) => ({ x: e.x, width: e.width, colour: e.colour, label: e.label }))) };
 }
 
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {

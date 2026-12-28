@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { addDays, fromDay, toDay, weekdayOf, workCalendar } from "@/lib/domain/plan/calendar";
 import { COLUMN_LABEL, monthName, scheduleOf, shortDate, type PlanContent, type PlanColumn } from "@/lib/domain/plan/content";
 import { canIndent, duplicate, edit, indent, link, move, remove, shiftStart, unlink, type ActivityEdit } from "@/lib/domain/plan/ops";
+import { colourChoices } from "@/lib/domain/plan/legend";
 import type { ScheduledActivity } from "@/lib/domain/plan/schedule";
 interface Props {content:PlanContent;change:(c:PlanContent,tag?:string)=>void;selected:string|null;select:(id:string)=>void;disabled:boolean}
 const HEIGHT=48, HEAD=58;
@@ -42,6 +43,7 @@ export function ActivityGrid({content:c,change,selected,select,disabled}:Props){
  },[lo,count,c.scale]);
  const sel=s.rows.find(r=>r.id===selected);
  return <div>
+ <datalist id="plan-colour-choices">{colourChoices(c).map(k=><option key={k} value={k}/>)}</datalist>
  <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
   <span className="mr-1 font-medium">{selected?sel?.name||"Untitled Activity":"Select An Activity"}</span>
   <Button variant="outline" size="sm" disabled={disabled||!selected} aria-label="Duplicate Activity" onClick={()=>selected&&rows(duplicate(c.activities,selected,()=>crypto.randomUUID()))}><Copy className="size-4"/>Duplicate</Button>
@@ -63,7 +65,7 @@ export function ActivityGrid({content:c,change,selected,select,disabled}:Props){
    <div style={{paddingLeft:8+r.level*14}} className="flex min-w-0 items-center"><Input value={r.name} aria-label={`Activity Name ${i+1}`} placeholder={r.kind==="summary"?"Section Heading":r.kind==="milestone"?"Milestone Name":"Activity Name"} disabled={disabled} onChange={e=>update(r.id,{field:"name",value:e.target.value})} className={`h-9 min-w-0 rounded-none border-transparent bg-transparent px-0 shadow-none focus:border-ring ${r.kind==="summary"?"font-semibold text-primary":""}`}/></div>
    {show.map(col=><div key={col} className="min-w-0 px-1">{col==="duration"?<Input type="number" min={1} max={2000} value={r.kind==="task"?r.duration:r.kind==="milestone"?0:r.span||""} aria-label={`Duration ${r.name||"Untitled Activity"}`} disabled={disabled||r.kind!=="task"} onChange={e=>update(r.id,{field:"duration",value:Number(e.target.value)})} className="h-8 rounded-none border-transparent px-1 text-xs focus:border-ring"/>:
    col==="start"||col==="finish"?dateInput(r,col):col==="responsibility"?<Input aria-label={`Responsibility ${r.name||"Untitled Activity"}`} value={r.responsibility} disabled={disabled} onChange={e=>update(r.id,{field:"responsibility",value:e.target.value})} className="h-8 rounded-none border-transparent px-1 text-xs focus:border-ring"/>:
-   col==="colour"?<input type="color" aria-label={`Bar Colour ${r.name||"Untitled Activity"}`} value={r.colour} disabled={disabled||r.kind==="summary"} onChange={e=>update(r.id,{field:"colour",value:e.target.value})} className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent"/>:
+   col==="colour"?<input type="color" list="plan-colour-choices" aria-label={`Bar Colour ${r.name||"Untitled Activity"}`} value={r.colour} disabled={disabled||r.kind==="summary"} onChange={e=>update(r.id,{field:"colour",value:e.target.value})} className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent"/>:
    <span className="block truncate font-mono text-xs text-muted-foreground" title={r.preds.map(p=>s.rows.find(x=>x.id===p)?.name??"").join(", ")}>{r.preds.map(p=>s.rows.findIndex(x=>x.id===p)+1).join(", ")||"—"}</span>}</div>)}
   </div>)}
   {s.rows.length===0?<div className="flex h-32 items-center p-5 text-sm text-muted-foreground">Add your first activity above.</div>:null}

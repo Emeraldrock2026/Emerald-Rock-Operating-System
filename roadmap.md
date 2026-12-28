@@ -112,3 +112,8 @@
 - [x] PDF follows all six selected columns in editor order, with dynamic widths and calculated summary/milestone cells.
 - [x] Immediate preview invalidation, saved export/appendix agreement and unchanged prior attachment verified using isolated fixtures.
 - [x] Actual PDF header/value/swatch and multi-page regression coverage for A4/A3; no database changes or publication.
+
+## Plan Legend Items (28/12/2026)
+- [x] Add Legend Item (colour, label) before or after activities; edit, remove, reset; usable as bar colours; never recolours activities.
+- [x] Legend wraps in the PDF on A4/A3 with pagination making room; same in preview, downloads, home exports and new appendices.
+- [ ] Dan's real-account check of saving and attaching (isolated fixtures only so far).

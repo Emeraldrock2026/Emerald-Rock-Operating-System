@@ -1,5 +1,6 @@
 import { DEFAULT_CALENDAR, fromDay, isDateOnly, toDay, workCalendar, type PlanCalendar } from "./calendar";
 import { DEFAULT_COLOUR, isColour } from "./ops";
+import { legendOf, pruneLegend, readLegendItems, type LegendItem } from "./legend";
 import { MAX_ACTIVITIES, MAX_DURATION, MAX_LEVEL, normalise, schedule, type ActivityKind, type PlanActivity, type Schedule } from "./schedule";
 
 /**
@@ -29,6 +30,8 @@ export interface PlanContent {
   page: PlanPage;
   /** What each bar colour means in the legend, keyed by #RRGGBB. Colours without a label use their responsibility. */
   legend: Record<string, string>;
+  /** Legend items someone added on purpose. They print whether or not an activity uses the colour. */
+  legendItems: LegendItem[];
   activities: PlanActivity[];
 }
 
@@ -38,7 +41,7 @@ export const isRevision = (s: string) => /^[A-Za-z0-9.\-]{1,12}$/.test(s);
 
 export function emptyContent(today: string): PlanContent {
   return { v: 1, client: "", projectName: "", projectRef: "", title: "Programme", revision: "A", issueDate: today, start: today, notes: "", calendar: { ...DEFAULT_CALENDAR, workingDays: [...DEFAULT_CALENDAR.workingDays] },
-    hidden: [], scale: "week", page: "A4", legend: {}, activities: [] };
+    hidden: [], scale: "week", page: "A4", legend: {}, legendItems: [], activities: [] };
 }
 
 export function readCalendar(v: unknown): PlanCalendar {
@@ -69,12 +72,13 @@ export function readContent(v: unknown, today: string): PlanContent {
   const legend: Record<string, string> = {};
   if (o["legend"] && typeof o["legend"] === "object") for (const [k, val] of Object.entries(o["legend"] as Record<string, unknown>).slice(0, 40)) if (isColour(k) && typeof val === "string" && val.trim()) legend[k.toUpperCase()] = text(val, 40);
   const revision = text(o["revision"], 12);
-  return {
+  const out: PlanContent = {
     v: 1, client: text(o["client"], 120), projectName: text(o["projectName"], 160), projectRef: text(o["projectRef"], 60), title: text(o["title"], 200) || base.title,
     revision: isRevision(revision) ? revision : "A", issueDate: isDateOnly(o["issueDate"]) ? o["issueDate"] : today, start, notes: text(o["notes"], 2000), calendar: readCalendar(o["calendar"]),
     hidden: Array.isArray(o["hidden"]) ? PLAN_COLUMNS.filter((c) => (o["hidden"] as unknown[]).includes(c)) : [],
-    scale: o["scale"] === "day" || o["scale"] === "month" ? o["scale"] : "week", page: o["page"] === "A3" ? "A3" : "A4", legend, activities: normalise(activities),
+    scale: o["scale"] === "day" || o["scale"] === "month" ? o["scale"] : "week", page: o["page"] === "A3" ? "A3" : "A4", legend, legendItems: readLegendItems(o["legendItems"]), activities: normalise(activities),
   };
+  return { ...out, legend: pruneLegend(out) };
 }
 
 export const scheduleOf = (c: PlanContent): Schedule => schedule(c.activities, c.calendar);
@@ -114,22 +118,6 @@ export function rebase(c: PlanContent, newStart: string, today: string): PlanCon
   return { ...c, start: fromDay(target), issueDate: today, activities };
 }
 
-export interface LegendEntry { colour: string; label: string }
-/** One entry per bar colour actually used by a task or milestone, in the order they first appear. */
-export function legendOf(c: PlanContent): LegendEntry[] {
-  const out = new Map<string, Set<string>>();
-  for (const a of c.activities) {
-    if (a.kind === "summary") continue;
-    const k = a.colour.toUpperCase();
-    if (!out.has(k)) out.set(k, new Set());
-    if (a.responsibility.trim()) out.get(k)!.add(a.responsibility.trim());
-  }
-  return [...out.entries()].map(([colour, who]) => {
-    const names = [...who];
-    return { colour, label: c.legend[colour]?.trim() || (names.length === 0 ? "Activity" : names.length <= 2 ? names.join(" / ") : "Various") };
-  });
-}
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** 2027-01-04 → "04 Jan 2027". */
 export function shortDate(iso: string | null): string {
@@ -145,3 +133,6 @@ export function calendarNote(c: PlanCalendar): string {
   if (!days && !hol) return "Every day shown";
   return `${[days, hol].filter(Boolean).join(" and ")} omitted`.replace(/^b/, "B").replace(/^h/, "H");
 }
+
+export { legendOf };
+export type { LegendEntry, LegendItem } from "./legend";
