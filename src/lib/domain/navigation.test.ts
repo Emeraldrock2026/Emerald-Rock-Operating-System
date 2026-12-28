@@ -104,7 +104,7 @@ describe("Area tabs", () => {
     expect(tabs("resources", ctx("employee"), { approver: true })).toEqual(["My Plan"]);
   });
   it("shows team pages only when the database has something for this person", () => {
-    expect(tabs("people", ctx("owner_admin"), { training: true, starters: true })).toEqual(["Directory", "Leave & Absence", "Training", "Onboarding", "Performance", "Documents"]);
+    expect(tabs("people", ctx("owner_admin"), { training: true, starters: true })).toEqual(["Directory", "Leave & Absence", "Training", "Recruitment", "Onboarding", "Performance", "Documents"]);
     expect(tabs("people", ctx("resource_manager"))).toEqual(["Directory", "Leave & Absence"]);
     expect(tabs("people", ctx("employee"), { approver: true, training: true })).toEqual(["My Record", "Leave & Absence", "Training", "Performance"]);
     expect(tabs("people", ctx("employee"))).toEqual(["My Record", "Leave & Absence"]);

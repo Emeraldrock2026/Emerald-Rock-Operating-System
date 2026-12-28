@@ -17,11 +17,15 @@ import { ReviewsSection } from "@/components/performance/reviews";
 import { DiarySection, ProfileSection, TrainingSection } from "./sections";
 import { CARD, type Viewer } from "./shared";
 import { EmployeeDashboard } from "./dashboard";
+import { TodoSection, TodoShortcut } from "./todo";
+import { useTenant } from "@/lib/use-tenant";
 import { leaveOverviewQuery } from "@/lib/leave-native-data";
 
 /** One person's space. Which sections exist depends only on whether the viewer is that person. */
 export function EmployeeSpace({ v, section, onSelect }: { v: Viewer; section: SpaceSection; onSelect: (s: SpaceSection) => void }) {
+  const { user } = useTenant();
   switch (section) {
+    case "todo": return v.isSelf ? <TodoSection tenantId={v.tenantId} userId={user.id} today={v.today} /> : null;
     case "diary": return v.isSelf ? <DiarySection v={v} /> : null;
     case "check-ins": return <ConversationsSection tenantId={v.tenantId} employeeId={v.employee.id} today={v.today} />;
     case "reviews": return <ReviewsSection tenantId={v.tenantId} employeeId={v.employee.id} today={v.today} />;
@@ -43,6 +47,7 @@ const TILE = "group inline-flex min-h-16 w-full items-center justify-center gap-
 
 /** The person at a glance: who they are, their leave, their development and their documents. Every figure is read, none assumed. */
 function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => void }) {
+  const { user } = useTenant();
   const leave = useQuery(leaveOverviewQuery(v.tenantId, v.employee.id, v.today));
   const checkIns = useQuery(checkInsQuery(v.tenantId, v.employee.id));
   const reviews = useQuery(reviewsQuery(v.tenantId, v.employee.id));
@@ -85,6 +90,7 @@ function Summary({ v, onSelect }: { v: Viewer; onSelect: (s: SpaceSection) => vo
         <Button type="button" className="h-11 px-5 text-[15px]" onClick={() => onSelect("leave")}><CalendarDays aria-hidden /> {v.isSelf ? "Book Leave" : "Leave"}</Button>
       </div>
       {v.isSelf ? <DocumentActionsCard v={v} onSelect={onSelect} /> : null}
+      {v.isSelf ? <TodoShortcut tenantId={v.tenantId} userId={user.id} today={v.today} onOpen={() => onSelect("todo")} /> : null}
       {v.isSelf ? <EmployeeDashboard v={v} onSelect={onSelect} /> : null}
       <div className="grid gap-5 lg:grid-cols-2">
         <section aria-label="Profile and annual leave" className={CARD}>

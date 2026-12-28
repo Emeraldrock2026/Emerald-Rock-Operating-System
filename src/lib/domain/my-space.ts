@@ -6,12 +6,13 @@ import { leaveParts, PART_PROBLEM_TEXT, partsClash, requestEnds, requestParts, t
  * My space: the eight personal sections. These rules mirror the database, which is the source of truth
  * (row rules, guards and the leave functions in migration 0041). Nothing here assumes an allowance or working hours.
  */
-export type SpaceSection = "summary" | "diary" | "check-ins" | "reviews" | "training" | "development" | "leave" | "profile" | "payslips" | "contracts" | "documents" | "cv" | "career";
+export type SpaceSection = "summary" | "diary" | "check-ins" | "reviews" | "training" | "development" | "leave" | "profile" | "payslips" | "contracts" | "documents" | "cv" | "career" | "todo";
 
 /** `group` clusters the tabs: everyday things first, then development, then records. */
 const SECTIONS: { value: SpaceSection; label: string; group: string }[] = [
   { value: "summary", label: "Summary", group: "Day To Day" },
   { value: "diary", label: "My Diary", group: "Day To Day" },
+  { value: "todo", label: "To Do List", group: "Day To Day" },
   { value: "check-ins", label: "Check-ins", group: "Development" },
   { value: "reviews", label: "Quarterly Reviews", group: "Development" },
   { value: "training", label: "Training & Development", group: "Development" },
@@ -25,9 +26,9 @@ const SECTIONS: { value: SpaceSection; label: string; group: string }[] = [
   { value: "cv", label: "CV", group: "Records" },
 ];
 
-/** The diary belongs to its author only, so it is never offered when looking at someone else. */
+/** The diary and the to-do list belong to their author only, so they are never offered when looking at someone else. */
 export function spaceSections(isSelf: boolean): { value: SpaceSection; label: string; group: string }[] {
-  return SECTIONS.filter((s) => isSelf || s.value !== "diary");
+  return SECTIONS.filter((s) => isSelf || (s.value !== "diary" && s.value !== "todo"));
 }
 
 export function isSpaceSection(value: unknown, isSelf: boolean): value is SpaceSection {

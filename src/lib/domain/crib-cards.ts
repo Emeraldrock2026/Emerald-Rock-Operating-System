@@ -94,6 +94,14 @@ const CARDS: Record<string, Pick<CribCard, "title" | "how" | "rules" | "links" |
     rules: ["Only an Owner/Admin records a probation outcome.", "An outcome never changes anyone's access by itself."],
     links: [{ label: "People", to: `${T}/people` }, { label: "Training", to: `${T}/people/training` }],
   },
+  recruitment: {
+    title: "Recruitment",
+    how: ["Add a vacancy, then record each real application against it.", "Move a candidate through Applied, Shortlisted, Interview, Offer and Accepted; give a reason for Unsuccessful or Withdrawn.",
+      "Once an offer is accepted, Hand Over To Onboarding adds the person and starts their plan."],
+    rules: ["Only Owner/Admins can see vacancies, candidates, notes and CVs.", "The handover happens once and carries only name, role and email; no sign-in or invitation is created.",
+      "Notes, feedback and the CV stay in recruitment.", "A retention review date is a prompt; nothing is deleted automatically."],
+    links: [{ label: "Onboarding", to: `${T}/people/onboarding` }, { label: "People", to: `${T}/people` }],
+  },
   client_onboarding: {
     title: "Client Onboarding",
     how: ["Create the client's personal link and send it to them yourself, then review what comes back before approving.", "Approval clears the client for an appointment."],
@@ -126,7 +134,7 @@ const CARDS: Record<string, Pick<CribCard, "title" | "how" | "rules" | "links" |
   },
   space: {
     title: "My Space",
-    how: ["Your diary, leave, development and records, grouped Day To Day, Development and Records.", "Request leave by choosing dates on the calendar; your line manager decides it."],
+    how: ["Your diary, leave, development and records, grouped Day To Day, Development and Records.", "Request leave by choosing dates on the calendar; your line manager decides it.", "To Do List is your own private list; link a task to a project you can open."],
     rules: ["Leave is counted in days and half days.", "To report sickness, contact your line manager directly.", "Only you and authorised HR see what is here."],
     links: [{ label: "Time", to: `${T}/time` }, { label: "Leave & Absence", to: `${T}/people/absence` }, { label: "My Day", to: `${T}/day` }],
   },
@@ -152,6 +160,7 @@ export function cribKey(area: string, path: string, search: Record<string, unkno
   if (parts[0] === "people" && parts[1] === "absence") return "leave";
   if (parts[0] === "people" && parts[1] === "performance") return "performance";
   if (parts[0] === "people" && parts[1] === "onboarding") return "onboarding";
+  if (parts[0] === "people" && parts[1] === "recruitment") return "recruitment";
   if (parts[0] === "onboarding") return "client_onboarding";
   if (parts[0] === "opportunities" && parts[2] === "proposal") return "proposals";
   if (parts[0] === "finance") return "finance";

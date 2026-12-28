@@ -93,7 +93,7 @@ export function areaOf(path: string, access: MembershipContext | null): Area {
 }
 
 export type TabPath = NavPath | SettingsPath | "/t/$tenantId/forums" | "/t/$tenantId/onboarding" | "/t/$tenantId/signing" | "/t/$tenantId/opportunities/forecast" | "/t/$tenantId/benchmark"
-  | "/t/$tenantId/people/absence" | "/t/$tenantId/people/training" | "/t/$tenantId/people/onboarding" | "/t/$tenantId/people/performance" | "/t/$tenantId/people/documents";
+  | "/t/$tenantId/people/absence" | "/t/$tenantId/people/training" | "/t/$tenantId/people/onboarding" | "/t/$tenantId/people/performance" | "/t/$tenantId/people/documents" | "/t/$tenantId/people/recruitment";
 export interface TabEntry { label: string; to: TabPath }
 /** What only the database knows about this person: line-manager duties and which team pages have anything for them. */
 export interface TabFlags { teamReports?: boolean; hasExports?: boolean; approver?: boolean; training?: boolean; starters?: boolean }
@@ -121,6 +121,8 @@ export function areaTabs(area: Area, access: MembershipContext | null, flags: Ta
     out.push({ label: everyone ? "Directory" : "My Record", to: "/t/$tenantId/people" });
     if (can(access, "hr.own") || can(access, "hr.admin")) out.push({ label: "Leave & Absence", to: "/t/$tenantId/people/absence" });
     if (flags.training) out.push({ label: "Training", to: "/t/$tenantId/people/training" });
+    // Recruitment is kept by Owner/Admins only; the database refuses everyone else.
+    if (can(access, "hr.admin")) out.push({ label: "Recruitment", to: "/t/$tenantId/people/recruitment" });
     if (flags.starters) out.push({ label: "Onboarding", to: "/t/$tenantId/people/onboarding" });
     if (can(access, "hr.admin") || flags.approver) out.push({ label: "Performance", to: "/t/$tenantId/people/performance" });
     if (can(access, "hr.admin")) out.push({ label: "Documents", to: "/t/$tenantId/people/documents" });
@@ -171,7 +173,7 @@ export function backLink(path: string): BackEntry | null {
   if (first === "clients") return second ? { label: "Clients", to: "/t/$tenantId/clients" } : register;
   if (first === "onboarding" || first === "signing" || first === "benchmark") return register;
   if (first === "opportunities") return second && second !== "forecast" && third === "proposal" ? { label: "The Enquiry", to: "/t/$tenantId/opportunities", enquiryId: second } : register;
-  if (first === "people" && second && !["me", "absence", "training", "onboarding", "performance", "documents"].includes(second)) return { label: "People", to: "/t/$tenantId/people" };
+  if (first === "people" && second && !["me", "absence", "training", "onboarding", "performance", "documents", "recruitment"].includes(second)) return { label: "People", to: "/t/$tenantId/people" };
   return null;
 }
 

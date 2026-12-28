@@ -10,7 +10,7 @@ const lvl = (id: string, position: number, name = id): PathwayLevel => ({ id, na
 
 describe("skill levels", () => {
   it("are exactly the five Dan named, in order", () => {
-    expect(SKILL_LEVELS.map((l) => `${l.level} ${l.label}`)).toEqual(["1 Awareness", "2 Foundation", "3 Competent", "4 Advanced", "5 Expert"]);
+    expect(SKILL_LEVELS.map((l) => `${l.level} ${l.label}`)).toEqual(["1 Awareness", "2 Foundation", "3 Competent", "4 Advanced", "5 Expert / Mentor"]);
   });
   it("suggests the seven named software packages and still allows custom entries", () => {
     expect([...SOFTWARE_SUGGESTIONS]).toEqual(["Asta Powerproject", "Microsoft Project", "Primavera P6", "TILOS", "Excel", "Power BI", "Bluebeam Revu"]);

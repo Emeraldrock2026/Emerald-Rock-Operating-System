@@ -21,6 +21,7 @@ import { loginState, normaliseEmail } from "@/lib/domain/login-access";
 import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { EmployeeSpace } from "@/components/my-space/space";
 import { LineManagerCard } from "@/components/people/line-manager";
+import { OffboardingCard } from "@/components/people/offboarding";
 import { SignInStatus } from "@/components/people/sign-in-status";
 import { membersQuery } from "@/lib/people";
 import { PersonOnboardingCard } from "@/components/people/starters";
@@ -185,6 +186,7 @@ function PersonPage() {
             </div>
           ) : null}
           {hrAdmin ? <LineManagerCard tenantId={tenantId} employee={e} people={employees.data ?? []} /> : null}
+          {hrAdmin && !isSelf ? <OffboardingCard tenantId={tenantId} employeeId={e.id} name={e.full_name} /> : null}
           {hrAdmin ? <PersonOnboardingCard tenantId={tenantId} employee={e} today={today} /> : null}
         </section>
 

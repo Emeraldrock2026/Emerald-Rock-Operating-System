@@ -2885,6 +2885,64 @@ export type Database = {
           },
         ]
       }
+      employee_career_profiles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          photo_path: string | null
+          professional_title: string
+          summary: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          years_experience: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          photo_path?: string | null
+          professional_title?: string
+          summary?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          years_experience?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          photo_path?: string | null
+          professional_title?: string
+          summary?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          years_experience?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_career_profiles_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_career_profiles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_documents: {
         Row: {
           effective_on: string | null
@@ -2951,6 +3009,67 @@ export type Database = {
           },
           {
             foreignKeyName: "employee_documents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_employment_history: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          employer: string
+          ended_on: string | null
+          id: string
+          role: string
+          started_on: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          employer: string
+          ended_on?: string | null
+          id?: string
+          role?: string
+          started_on?: string | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          employer?: string
+          ended_on?: string | null
+          id?: string
+          role?: string
+          started_on?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_employment_history_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_employment_history_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -3055,6 +3174,128 @@ export type Database = {
           },
           {
             foreignKeyName: "employee_leave_facts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_memberships: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          grade: string
+          id: string
+          postnominals: string
+          renewal_on: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          grade?: string
+          id?: string
+          postnominals?: string
+          renewal_on?: string | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          grade?: string
+          id?: string
+          postnominals?: string
+          renewal_on?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_memberships_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_memberships_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_offboarding: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          id: string
+          items: NonNullable<Json>
+          leaving_on: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          id?: string
+          items: NonNullable<Json>
+          leaving_on: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          id?: string
+          items?: NonNullable<Json>
+          leaving_on?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_offboarding_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_offboarding_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -3235,6 +3476,62 @@ export type Database = {
             columns: ["tenant_id", "plan_id"]
             isOneToOne: false
             referencedRelation: "employee_onboarding_plans"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      employee_pathway_levels: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          level_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          level_id: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          level_id?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_pathway_levels_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_pathway_levels_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_pathway_levels_tenant_id_level_id_fkey"
+            columns: ["tenant_id", "level_id"]
+            isOneToOne: false
+            referencedRelation: "pathway_levels"
             referencedColumns: ["tenant_id", "id"]
           },
         ]
@@ -3422,6 +3719,92 @@ export type Database = {
           },
         ]
       }
+      employee_project_experience: {
+        Row: {
+          client: string
+          contract_type: string
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          ended_on: string | null
+          id: string
+          name: string
+          project_id: string | null
+          responsibilities: string
+          role: string
+          sector: string
+          started_on: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          value_gbp: number | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          client?: string
+          contract_type?: string
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          ended_on?: string | null
+          id?: string
+          name?: string
+          project_id?: string | null
+          responsibilities?: string
+          role?: string
+          sector?: string
+          started_on?: string | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          value_gbp?: number | null
+          version?: number
+        }
+        Update: {
+          client?: string
+          contract_type?: string
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          ended_on?: string | null
+          id?: string
+          name?: string
+          project_id?: string | null
+          responsibilities?: string
+          role?: string
+          sector?: string
+          started_on?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          value_gbp?: number | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_project_experience_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_project_experience_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_project_experience_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       employee_rate_changes: {
         Row: {
           action: string
@@ -3539,6 +3922,67 @@ export type Database = {
           },
           {
             foreignKeyName: "employee_rates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_skills: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          id: string
+          level: number | null
+          name: string
+          rated_by: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          id?: string
+          level?: number | null
+          name: string
+          rated_by?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          id?: string
+          level?: number | null
+          name?: string
+          rated_by?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_skills_tenant_id_employee_id_fkey"
+            columns: ["tenant_id", "employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "employee_skills_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -6706,6 +7150,57 @@ export type Database = {
           },
         ]
       }
+      pathway_levels: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          position: number
+          responsibilities: string
+          role_summary: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          position?: number
+          responsibilities?: string
+          role_summary?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          position?: number
+          responsibilities?: string
+          role_summary?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pathway_levels_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       performance_reviews: {
         Row: {
           agreed_goals: string
@@ -6794,6 +7289,64 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      personal_tasks: {
+        Row: {
+          created_at: string
+          done_at: string | null
+          due_on: string | null
+          id: string
+          notes: string
+          priority: string
+          project_id: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          done_at?: string | null
+          due_on?: string | null
+          id?: string
+          notes?: string
+          priority?: string
+          project_id?: string | null
+          tenant_id: string
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          done_at?: string | null
+          due_on?: string | null
+          id?: string
+          notes?: string
+          priority?: string
+          project_id?: string | null
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_tasks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personal_tasks_tenant_id_project_id_fkey"
+            columns: ["tenant_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -8762,6 +9315,316 @@ export type Database = {
             columns: ["tenant_id", "to_record_id"]
             isOneToOne: false
             referencedRelation: "project_records"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      recruitment_applications: {
+        Row: {
+          applied_on: string
+          archived_at: string | null
+          candidate_id: string
+          created_at: string
+          created_by: string | null
+          cv_name: string | null
+          cv_path: string | null
+          handed_over_at: string | null
+          hired_employee_id: string | null
+          id: string
+          interview_feedback: string
+          interview_on: string | null
+          next_action: string
+          next_action_due: string | null
+          notes: string
+          outcome_reason: string
+          owner_employee_id: string | null
+          retention_review_on: string | null
+          source: string
+          stage: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          vacancy_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          applied_on: string
+          archived_at?: string | null
+          candidate_id: string
+          created_at?: string
+          created_by?: string | null
+          cv_name?: string | null
+          cv_path?: string | null
+          handed_over_at?: string | null
+          hired_employee_id?: string | null
+          id?: string
+          interview_feedback?: string
+          interview_on?: string | null
+          next_action?: string
+          next_action_due?: string | null
+          notes?: string
+          outcome_reason?: string
+          owner_employee_id?: string | null
+          retention_review_on?: string | null
+          source?: string
+          stage?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          vacancy_id: string
+          version?: number
+        }
+        Update: {
+          applied_on?: string
+          archived_at?: string | null
+          candidate_id?: string
+          created_at?: string
+          created_by?: string | null
+          cv_name?: string | null
+          cv_path?: string | null
+          handed_over_at?: string | null
+          hired_employee_id?: string | null
+          id?: string
+          interview_feedback?: string
+          interview_on?: string | null
+          next_action?: string
+          next_action_due?: string | null
+          notes?: string
+          outcome_reason?: string
+          owner_employee_id?: string | null
+          retention_review_on?: string | null
+          source?: string
+          stage?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          vacancy_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recruitment_applications_tenant_id_candidate_id_fkey"
+            columns: ["tenant_id", "candidate_id"]
+            isOneToOne: false
+            referencedRelation: "recruitment_candidates"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "recruitment_applications_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recruitment_applications_tenant_id_hired_employee_id_fkey"
+            columns: ["tenant_id", "hired_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "recruitment_applications_tenant_id_owner_employee_id_fkey"
+            columns: ["tenant_id", "owner_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "recruitment_applications_tenant_id_vacancy_id_fkey"
+            columns: ["tenant_id", "vacancy_id"]
+            isOneToOne: false
+            referencedRelation: "recruitment_vacancies"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      recruitment_candidates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          email: string | null
+          full_name: string
+          id: string
+          phone: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          full_name: string
+          id?: string
+          phone?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          full_name?: string
+          id?: string
+          phone?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recruitment_candidates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recruitment_events: {
+        Row: {
+          actor: string | null
+          application_id: string | null
+          at: string
+          from_value: string | null
+          id: string
+          kind: string
+          note: string
+          tenant_id: string
+          to_value: string | null
+          vacancy_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          application_id?: string | null
+          at?: string
+          from_value?: string | null
+          id?: string
+          kind: string
+          note?: string
+          tenant_id: string
+          to_value?: string | null
+          vacancy_id: string
+        }
+        Update: {
+          actor?: string | null
+          application_id?: string | null
+          at?: string
+          from_value?: string | null
+          id?: string
+          kind?: string
+          note?: string
+          tenant_id?: string
+          to_value?: string | null
+          vacancy_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recruitment_events_tenant_id_application_id_fkey"
+            columns: ["tenant_id", "application_id"]
+            isOneToOne: false
+            referencedRelation: "recruitment_applications"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "recruitment_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recruitment_events_tenant_id_vacancy_id_fkey"
+            columns: ["tenant_id", "vacancy_id"]
+            isOneToOne: false
+            referencedRelation: "recruitment_vacancies"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      recruitment_vacancies: {
+        Row: {
+          archived_at: string | null
+          closes_on: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string
+          number: number
+          opens_on: string | null
+          owner_employee_id: string | null
+          reference: string
+          salary_max: number | null
+          salary_min: number | null
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          closes_on?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string
+          number: number
+          opens_on?: string | null
+          owner_employee_id?: string | null
+          reference: string
+          salary_max?: number | null
+          salary_min?: number | null
+          status?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          archived_at?: string | null
+          closes_on?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string
+          number?: number
+          opens_on?: string | null
+          owner_employee_id?: string | null
+          reference?: string
+          salary_max?: number | null
+          salary_min?: number | null
+          status?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recruitment_vacancies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recruitment_vacancies_tenant_id_owner_employee_id_fkey"
+            columns: ["tenant_id", "owner_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
             referencedColumns: ["tenant_id", "id"]
           },
         ]
@@ -11731,6 +12594,10 @@ export type Database = {
         Args: { _employee: string; _tenant: string }
         Returns: Json
       }
+      employee_on_project: {
+        Args: { _employee: string; _project: string; _tenant: string }
+        Returns: boolean
+      }
       employee_onboarding: { Args: { _tenant: string }; Returns: Json }
       employee_part_absent_hours: {
         Args: { _day: string; _employee: string; _tenant: string }
@@ -11739,6 +12606,11 @@ export type Database = {
       employee_partial_booking_clash: {
         Args: { _day: string; _employee: string; _tenant: string }
         Returns: boolean
+      }
+      employee_photo_access: { Args: { _name: string }; Returns: boolean }
+      employee_profile_projects: {
+        Args: { _employee: string; _tenant: string }
+        Returns: Json
       }
       expense_inbox: { Args: { _tenant: string }; Returns: Json }
       expense_receipt_access: {
@@ -12420,6 +13292,34 @@ export type Database = {
       }
       numbering_sector_ok: { Args: { _code: string }; Returns: boolean }
       numbering_service_ok: { Args: { _code: string }; Returns: boolean }
+      offboarding_close: {
+        Args: {
+          _id: string
+          _status: string
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      offboarding_get: {
+        Args: { _employee: string; _tenant: string }
+        Returns: Json
+      }
+      offboarding_item: {
+        Args: {
+          _done: boolean
+          _id: string
+          _key: string
+          _note: string
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      offboarding_start: {
+        Args: { _employee: string; _leaving: string; _tenant: string }
+        Returns: Json
+      }
       onboarding_date: { Args: { _t: string }; Returns: string }
       onboarding_problem: {
         Args: { _data: Json; _kind: string }
@@ -12908,6 +13808,94 @@ export type Database = {
           _version: string
         }
         Returns: string
+      }
+      recruit_date: { Args: { _v: string }; Returns: string }
+      recruit_guard: { Args: { _tenant: string }; Returns: undefined }
+      recruit_log: {
+        Args: {
+          _application: string
+          _from: string
+          _kind: string
+          _note: string
+          _tenant: string
+          _to: string
+          _vacancy: string
+        }
+        Returns: undefined
+      }
+      recruit_person_ok: {
+        Args: { _employee: string; _tenant: string }
+        Returns: boolean
+      }
+      recruitment_application_save: {
+        Args: {
+          _candidate: string
+          _data: Json
+          _id: string
+          _tenant: string
+          _vacancy: string
+          _version: number
+        }
+        Returns: Json
+      }
+      recruitment_archive: {
+        Args: {
+          _archive: boolean
+          _id: string
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      recruitment_handover: {
+        Args: {
+          _id: string
+          _probation: boolean
+          _start: string
+          _tenant: string
+          _version: number
+          _weeks: number[]
+        }
+        Returns: Json
+      }
+      recruitment_move: {
+        Args: {
+          _id: string
+          _reason: string
+          _stage: string
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      recruitment_object_ok: { Args: { _name: string }; Returns: boolean }
+      recruitment_object_removable: {
+        Args: { _name: string }
+        Returns: boolean
+      }
+      recruitment_overview: { Args: { _tenant: string }; Returns: Json }
+      recruitment_set_cv: {
+        Args: {
+          _id: string
+          _name: string
+          _path: string
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      recruitment_vacancy_archive: {
+        Args: {
+          _archive: boolean
+          _id: string
+          _tenant: string
+          _version: number
+        }
+        Returns: Json
+      }
+      recruitment_vacancy_save: {
+        Args: { _data: Json; _id: string; _tenant: string; _version: number }
+        Returns: Json
       }
       register_employee_document: {
         Args: {
@@ -13821,6 +14809,7 @@ export type Database = {
         Returns: boolean
       }
       signing_object_ok: { Args: { _name: string }; Returns: boolean }
+      skills_matrix: { Args: { _tenant: string }; Returns: Json }
       space_can_publish: {
         Args: { _kind: string; _tenant: string }
         Returns: boolean

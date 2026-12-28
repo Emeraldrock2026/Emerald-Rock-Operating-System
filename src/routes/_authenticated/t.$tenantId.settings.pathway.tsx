@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { assignLevel, pathwayAdminQuery, removeLevel, reorderLevels, saveLevel, type PathwayAdmin } from "@/lib/career-data";
 import { friendlyError } from "@/lib/db-errors";
-import { CAREER_LIMITS, moveLevel, type PathwayLevel } from "@/lib/domain/career";
+import { CAREER_LIMITS, ERC_PATHWAY_TEMPLATE, missingTemplateLevels, moveLevel, type PathwayLevel } from "@/lib/domain/career";
 import { can } from "@/lib/domain/permissions";
 import { employeesQuery } from "@/lib/people";
 import { useTenant } from "@/lib/use-tenant";
@@ -75,7 +75,9 @@ function Pathway({ tenantId, data }: { tenantId: string; data: PathwayAdmin }) {
   const move = useMutation(write(async (a: { id: string; by: -1 | 1 }) => { const moves = moveLevel(data.levels, a.id, a.by); if (moves) await reorderLevels(tenantId, moves); }, "Order saved."));
   const remove = useMutation(write(async (id: string) => removeLevel(tenantId, id), "Level removed."));
   const assign = useMutation(write(async (a: { employeeId: string; levelId: string | null }) => assignLevel(tenantId, a.employeeId, a.levelId, data.assigned[a.employeeId]), "Current level saved."));
-  const busy = save.isPending || move.isPending || remove.isPending;
+  const missing = missingTemplateLevels(data.levels);
+  const template = useMutation(write(async () => { let position = Math.max(0, ...data.levels.map((l) => l.position)); for (const name of missing) await saveLevel(tenantId, { name, role_summary: "", responsibilities: "" }, null, ++position); }, "ERC levels added. Add each level's role and requirements."));
+  const busy = save.isPending || move.isPending || remove.isPending || template.isPending;
   const inUse = (id: string) => Object.values(data.assigned).filter((a) => a.level_id === id).length;
   const active = (people.data ?? []).filter((e) => e.active).sort((a, b) => a.full_name.localeCompare(b.full_name, "en-GB", { sensitivity: "base" }) || a.id.localeCompare(b.id));
 
@@ -116,7 +118,9 @@ function Pathway({ tenantId, data }: { tenantId: string; data: PathwayAdmin }) {
             </li>
           ))}
         </ol>
-        <div className="mt-3">{editing === "new" ? form(null) : <Button type="button" variant="outline" onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden /> Add Level</Button>}</div>
+        <div className="mt-3">{editing === "new" ? form(null) : <Button type="button" variant="outline" onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden /> Add Level</Button>}
+          {editing !== "new" && missing.length ? <Button type="button" variant="ghost" className="ml-2" disabled={busy} title={missing.join(", ")}
+            onClick={() => window.confirm(`Add ${missing.length === ERC_PATHWAY_TEMPLATE.length ? "the eight ERC levels" : `the ${missing.length} ERC levels not yet listed`}, from Graduate Planning Consultant to Partner? You can edit, reorder or remove them afterwards.`) && template.mutate()}>Add ERC Standard Levels</Button> : null}</div>
       </section>
 
       <section aria-labelledby="as-h" className={CARD}>

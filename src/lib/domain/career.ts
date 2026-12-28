@@ -8,7 +8,7 @@ import { codeLabel, SECTORS } from "./project-numbering";
  * never changed from here.
  */
 export const SKILL_LEVELS = [
-  { level: 1, label: "Awareness" }, { level: 2, label: "Foundation" }, { level: 3, label: "Competent" }, { level: 4, label: "Advanced" }, { level: 5, label: "Expert" },
+  { level: 1, label: "Awareness" }, { level: 2, label: "Foundation" }, { level: 3, label: "Competent" }, { level: 4, label: "Advanced" }, { level: 5, label: "Expert / Mentor" },
 ] as const;
 export const SOFTWARE_SUGGESTIONS = ["Asta Powerproject", "Microsoft Project", "Primavera P6", "TILOS", "Excel", "Power BI", "Bluebeam Revu"] as const;
 export const CONTRACT_TYPES = [
@@ -201,3 +201,11 @@ export function buildSkillsGrid(data: Pick<SkillsMatrixData, "people" | "skills"
 }
 export const skillCellAt = (row: SkillsGrid["rows"][number], key: string): SkillCell => row.cells[key] ?? NO_SKILL;
 export const skillCellText = (c: SkillCell): string => (c.state === "none" ? "Not listed" : c.state === "unrated" ? "Not rated" : `${levelLabel(c.level)}${c.self ? " · Self-rated" : " · Rated by Owner/Admin"}`);
+
+/** ERC's eight career levels, offered to Owner/Admins as an optional starting point. Nothing is added unless they choose it. */
+export const ERC_PATHWAY_TEMPLATE = ["Graduate Planning Consultant", "Assistant Planning Consultant", "Planning Consultant", "Senior Planning Consultant", "Principal Consultant", "Associate Director", "Director", "Partner"] as const;
+/** The template names this business does not already have, in template order (names compare without case or outer spaces). */
+export function missingTemplateLevels(levels: readonly Pick<PathwayLevel, "name">[]): string[] {
+  const have = new Set(levels.map((l) => l.name.trim().toLowerCase()));
+  return ERC_PATHWAY_TEMPLATE.filter((n) => !have.has(n.toLowerCase()));
+}

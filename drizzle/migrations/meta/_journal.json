@@ -953,6 +953,20 @@
       "when": 1798485157271,
       "tag": "0135_project_sharepoint_link",
       "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1798487071649,
+      "tag": "0136_career_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1798487426050,
+      "tag": "0137_people_p103",
+      "breakpoints": true
     }
   ]
 }
