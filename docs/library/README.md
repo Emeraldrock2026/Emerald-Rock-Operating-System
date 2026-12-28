@@ -93,5 +93,4 @@ References to standards are cross-references; nothing claims certification.
 ## Access checks on their own
 
 `tests/db/library_guidance_access.sql` holds the Library, guidance-card and River Library access checks as one read-only query
-(catalogue look-ups only), so they run without the older checks in `tests/db/access_acceptance.sql`, which stop earlier on unrelated
-historical failures. Every row should say true.
+(catalogue look-ups only), so they can run on their own; since P1.01 the full `tests/db/access_acceptance.sql` also reaches and passes them. Every row should say true.

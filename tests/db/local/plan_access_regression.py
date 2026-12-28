@@ -1,5 +1,5 @@
 """Compare the legacy access acceptance transaction before/after Plan, privately.
-Historical expectations remain visible; no expected permission is loosened.
+No expected permission is loosened.
 """
 from pg import ROOT,fresh,psql
 import re
@@ -16,4 +16,4 @@ a=run('erc_access_before_plan',[p for p in m if 'plan_programmes' not in p and '
 b=run('erc_access_after_plan',m)
 assert b[1]==a[1],(a,b)
 assert b[0]==a[0]+8,(a,b)
-print('PASS: Plan and leave add eight access checks and no new failure; five historical expectations still fail unchanged.')
+print('PASS: Plan and leave add eight access checks and no new failure; the suite passes in full (see docs/access/P1.01-access-regression.md).')

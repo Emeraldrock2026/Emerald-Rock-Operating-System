@@ -1,6 +1,6 @@
 -- Database acceptance checks for tenant isolation, roles, modules and business rules.
 -- Runs entirely inside one transaction and always ends by raising, so nothing is kept.
--- The final error message reports: RESULT passes=<n> fails={...}. Expect fails={}. Run through the privileged database query tool; sandbox psql cannot execute these helpers.
+-- The final error message reports: RESULT passes=<n> fails={...}. Expect fails={}. Private run: python3 tests/db/local/access_acceptance.py (throwaway local database).
 do $$
 declare
   v_river boolean;
@@ -16,6 +16,7 @@ declare
   eA2 uuid := '20000000-0000-0000-0000-000000000002';
   eAm uuid := '20000000-0000-0000-0000-000000000003';
   eB1 uuid := '20000000-0000-0000-0000-000000000004';
+  eRm uuid := '20000000-0000-0000-0000-000000000005';
   cA uuid := '30000000-0000-0000-0000-000000000001';
   cB uuid := '30000000-0000-0000-0000-000000000002';
   pA uuid := '40000000-0000-0000-0000-000000000001';
@@ -44,7 +45,7 @@ begin
     (tA, uMulti, 'multi@test.invalid', 'employee', 'active'),
     (tB, uMulti, 'multi@test.invalid', 'owner_admin', 'active');
   insert into employees (id, tenant_id, full_name, user_id) values
-    (eA1, tA, 'Alice A', uEmpA), (eA2, tA, 'Bob A', null), (eAm, tA, 'Multi A', uMulti), (eB1, tB, 'Brenda B', null);
+    (eA1, tA, 'Alice A', uEmpA), (eA2, tA, 'Bob A', null), (eAm, tA, 'Multi A', uMulti), (eB1, tB, 'Brenda B', null), (eRm, tA, 'Rita A', uRmA);
   insert into clients (id, tenant_id, name) values (cA, tA, 'Client A'), (cB, tB, 'Client B');
   today := tenant_today(tA);
   insert into projects (id, tenant_id, name, client_id, status, start_date, planned_finish_date) values
@@ -66,63 +67,63 @@ begin
   select count(*) into n from projects;
   if n = 3 then passes := passes + 1; else fails := fails || ('adminA projects ' || n); end if;
   select count(*) into n from projects where tenant_id = tB;
-  if n = 0 then passes := passes + 1; else fails := fails || 'adminA sees B projects'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'adminA sees B projects'); end if;
   select count(*) into n from employees where tenant_id = tB;
-  if n = 0 then passes := passes + 1; else fails := fails || 'adminA sees B employees'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'adminA sees B employees'); end if;
   select count(*) into n from project_commercials;
   if n = 1 then passes := passes + 1; else fails := fails || ('adminA commercials ' || n); end if;
   begin
     insert into projects (tenant_id, name, status, start_date, planned_finish_date) values (tB, 'Sneaky', 'active', today, today);
-    fails := fails || 'adminA inserted into B';
+    fails := array_append(fails, 'adminA inserted into B');
   exception when others then passes := passes + 1; end;
   begin
     insert into projects (tenant_id, name, client_id, status, start_date, planned_finish_date) values (tA, 'Cross', cB, 'active', today, today);
-    fails := fails || 'cross-tenant client accepted';
+    fails := array_append(fails, 'cross-tenant client accepted');
   exception when foreign_key_violation then passes := passes + 1; end;
   begin
     insert into allocations (tenant_id, employee_id, project_id, allocation_date, hours) values (tA, eB1, pA, today, 1);
-    fails := fails || 'cross-tenant employee accepted';
+    fails := array_append(fails, 'cross-tenant employee accepted');
   exception when foreign_key_violation then passes := passes + 1; end;
   update tenant_modules set enabled = false where tenant_id = tA and module_id = 'commercial';
   get diagnostics n = row_count;
-  if n = 0 then passes := passes + 1; else fails := fails || 'tenant admin changed a module'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'tenant admin changed a module'); end if;
   begin
     update tenant_memberships set role = 'employee' where user_id = uAdmA and tenant_id = tA;
-    fails := fails || 'self role change allowed';
+    fails := array_append(fails, 'self role change allowed');
   exception when others then
     if sqlerrm like 'SELF_CHANGE%' then passes := passes + 1; else fails := fails || ('self change: ' || sqlerrm); end if;
   end;
   begin
     update tenants set status = 'suspended' where id = tA;
-    fails := fails || 'tenant admin suspended tenant';
+    fails := array_append(fails, 'tenant admin suspended tenant');
   exception when others then
     if sqlerrm like 'PLATFORM_ONLY%' then passes := passes + 1; else fails := fails || ('suspend: ' || sqlerrm); end if;
   end;
   begin
     insert into audit_log (tenant_id, category, action, record_table) values (tA, 'project', 'insert', 'x');
-    fails := fails || 'user wrote audit';
+    fails := array_append(fails, 'user wrote audit');
   exception when insufficient_privilege then passes := passes + 1; end;
   select count(*) into n from audit_log where category = 'allocation' and tenant_id = tA;
   if n = 3 then passes := passes + 1; else fails := fails || ('adminA allocation audit ' || n); end if;
   begin
     insert into allocations (tenant_id, employee_id, project_id, allocation_date, hours) values (tA, eA1, pDraft, today, 1);
-    fails := fails || 'draft project accepted allocation';
+    fails := array_append(fails, 'draft project accepted allocation');
   exception when others then
     if sqlerrm like 'PROJECT_NOT_ALLOCATABLE%' then passes := passes + 1; else fails := fails || ('draft: ' || sqlerrm); end if;
   end;
   begin
     insert into allocations (tenant_id, employee_id, project_id, allocation_date, hours) values (tA, eA1, pA, today, 0);
-    fails := fails || 'zero hours accepted';
+    fails := array_append(fails, 'zero hours accepted');
   exception when check_violation then passes := passes + 1; end;
   begin
     update projects set status = 'completed' where id = pA;
-    fails := fails || 'closed project with future allocations';
+    fails := array_append(fails, 'closed project with future allocations');
   exception when others then
     if sqlerrm like 'PROJECT_HAS_FUTURE_ALLOCATIONS%' then passes := passes + 1; else fails := fails || ('close: ' || sqlerrm); end if;
   end;
   begin
     insert into working_patterns (tenant_id, employee_id, effective_from, thu_hours, fri_hours) values (tA, eA1, today - 7, 0, 0);
-    fails := fails || 'past pattern rewrote history';
+    fails := array_append(fails, 'past pattern rewrote history');
   exception when others then
     if sqlerrm like 'PATTERN_REWRITES_HISTORY%' then passes := passes + 1; else fails := fails || ('pattern: ' || sqlerrm); end if;
   end;
@@ -130,14 +131,14 @@ begin
   passes := passes + 1;
   begin
     update projects set reference = 'TTA-9999' where id = pA;
-    fails := fails || 'reference changed';
+    fails := array_append(fails, 'reference changed');
   exception when others then passes := passes + 1; end;
   update employees set active = false where id = eA2;
   select count(*) into n from allocations where employee_id = eA2 and needs_review;
   if n = 1 then passes := passes + 1; else fails := fails || ('deactivation flags ' || n); end if;
   begin
     insert into allocations (tenant_id, employee_id, project_id, allocation_date, hours) values (tA, eA2, pA2, today + 2, 1);
-    fails := fails || 'inactive employee allocated';
+    fails := array_append(fails, 'inactive employee allocated');
   exception when others then
     if sqlerrm like 'EMPLOYEE_INACTIVE%' then passes := passes + 1; else fails := fails || ('inactive: ' || sqlerrm); end if;
   end;
@@ -145,15 +146,33 @@ begin
   -- ---------- Resource Manager of A ----------
   perform set_config('request.jwt.claims', json_build_object('sub', uRmA, 'role', 'authenticated')::text, true);
   select count(*) into n from project_commercials;
-  if n = 0 then passes := passes + 1; else fails := fails || 'RM sees commercials without grant'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'RM sees commercials without grant'); end if;
+  -- Director-controlled project access (migration 0100, decided 21/12/2026): a manager sees a project and its bookings only while on its team.
+  select count(*) into n from allocations;
+  if n = 0 then passes := passes + 1; else fails := fails || ('RM off the team sees bookings ' || n); end if;
+  select count(*) into n from projects;
+  if n = 0 then passes := passes + 1; else fails := fails || ('RM off the team sees projects ' || n); end if;
+  begin
+    insert into project_team (tenant_id, project_id, employee_id, project_role) values (tA, pA, eRm, 'member');
+    fails := array_append(fails, 'RM added themselves to a project team');
+  exception when others then passes := passes + 1; end;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', uAdmA, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  insert into project_team (tenant_id, project_id, employee_id, project_role) values (tA, pA, eRm, 'member');
+  perform set_config('request.jwt.claims', json_build_object('sub', uRmA, 'role', 'authenticated')::text, true);
+  select count(*) into n from projects;
+  if n = 1 then passes := passes + 1; else fails := fails || ('RM on the team projects ' || n); end if;
   select count(*) into n from allocations;
   if n = 3 then passes := passes + 1; else fails := fails || ('RM allocations ' || n); end if;
+  select count(*) into n from project_commercials;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'RM on the team sees commercials without grant'); end if;
   select count(*) into n from audit_log;
   if n = 0 then passes := passes + 1; else fails := fails || ('RM sees audit ' || n); end if;
   begin
     update tenant_memberships set role = 'owner_admin' where user_id = uRmA;
     get diagnostics n = row_count;
-    if n = 0 then passes := passes + 1; else fails := fails || 'RM escalated role'; end if;
+    if n = 0 then passes := passes + 1; else fails := array_append(fails, 'RM escalated role'); end if;
   exception when others then passes := passes + 1; end;
 
   execute 'reset role';
@@ -162,32 +181,54 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', uRmA, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   select count(*) into n from project_commercials;
-  if n = 1 then passes := passes + 1; else fails := fails || 'RM with grant cannot see commercials'; end if;
-  select count(*) into n from audit_log where category = 'commercial';
-  if n = 1 then passes := passes + 1; else fails := fails || ('RM commercial audit ' || n); end if;
+  if n = 1 then passes := passes + 1; else fails := array_append(fails, 'RM with grant cannot see commercials'); end if;
+  select count(*) into n from project_commercials where project_id <> pA;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'RM with grant sees fees of unassigned projects'); end if;
+  -- Fee history is Owner/Admin only since migration 0100, even for a manager with the commercial grant.
+  select count(*) into n from audit_log;
+  if n = 0 then passes := passes + 1; else fails := fails || ('RM with grant sees audit ' || n); end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', uAdmA, 'role', 'authenticated')::text, true);
+  select count(*) into n from audit_log where category = 'commercial' and tenant_id = tA;
+  if n = 1 then passes := passes + 1; else fails := fails || ('adminA commercial audit ' || n); end if;
 
   -- ---------- Employee of A ----------
   perform set_config('request.jwt.claims', json_build_object('sub', uEmpA, 'role', 'authenticated')::text, true);
   select count(*) into n from project_commercials;
-  if n = 0 then passes := passes + 1; else fails := fails || 'employee sees commercials'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'employee sees commercials'); end if;
   select count(*) into n from allocations;
   if n = 2 then passes := passes + 1; else fails := fails || ('employee allocations ' || n); end if;
   select count(*) into n from employees;
   if n = 1 then passes := passes + 1; else fails := fails || ('employee sees employees ' || n); end if;
   select count(*) into n from clients;
-  if n = 0 then passes := passes + 1; else fails := fails || 'employee sees clients'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'employee sees clients'); end if;
+  -- Bookings never give access: booked on Project A but not on its team, the employee sees no project and no client name.
+  select count(*) into n from projects;
+  if n = 0 then passes := passes + 1; else fails := fails || ('booked employee off the team sees projects ' || n); end if;
+  select count(*) into n from my_project_client_names(tA);
+  if n = 0 then passes := passes + 1; else fails := fails || ('booked employee off the team gets client names ' || n); end if;
+  begin
+    insert into project_team (tenant_id, project_id, employee_id, project_role) values (tA, pA, eA1, 'member');
+    fails := array_append(fails, 'employee added themselves to a project team');
+  exception when others then passes := passes + 1; end;
+  perform set_config('request.jwt.claims', json_build_object('sub', uAdmA, 'role', 'authenticated')::text, true);
+  insert into project_team (tenant_id, project_id, employee_id, project_role) values (tA, pA, eA1, 'member');
+  perform set_config('request.jwt.claims', json_build_object('sub', uEmpA, 'role', 'authenticated')::text, true);
   select count(*) into n from projects;
   if n = 1 then passes := passes + 1; else fails := fails || ('employee projects ' || n); end if;
+  select count(*) into n from project_commercials;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'assigned employee sees commercials'); end if;
+  select count(*) into n from clients;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'assigned employee sees clients'); end if;
   begin
     insert into allocations (tenant_id, employee_id, project_id, allocation_date, hours) values (tA, eA1, pA, today, 1);
-    fails := fails || 'employee created allocation';
+    fails := array_append(fails, 'employee created allocation');
   exception when others then passes := passes + 1; end;
 
   -- ---------- Multi-tenant user: employee in A, admin in B ----------
   -- Invitations: only Owner/Admins may invite (Employee here); unknown emails need an account first
   begin
     perform add_member_invitation(tA, 'someone@test.invalid', 'employee');
-    fails := fails || 'employee could invite';
+    fails := array_append(fails, 'employee could invite');
   exception when others then
     if sqlerrm like 'NOT_AUTHORISED%' then passes := passes + 1; else fails := fails || ('emp invite: ' || sqlerrm); end if;
   end;
@@ -204,7 +245,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmB, 'role', 'authenticated')::text, true);
   begin
     insert into allocations (tenant_id, employee_id, project_id, allocation_date, hours) values (tB, eB1, pB, today, 1);
-    fails := fails || 'allocation allowed with module off';
+    fails := array_append(fails, 'allocation allowed with module off');
   exception when others then passes := passes + 1; end;
   select count(*) into n from projects;
   if n = 1 then passes := passes + 1; else fails := fails || ('adminB projects ' || n); end if;
@@ -214,33 +255,33 @@ begin
   select count(*) into n from tenants where id in (tA, tB);
   if n = 2 then passes := passes + 1; else fails := fails || ('platform tenants ' || n); end if;
   select count(*) into n from projects;
-  if n = 0 then passes := passes + 1; else fails := fails || 'platform admin sees projects'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'platform admin sees projects'); end if;
   select count(*) into n from employees;
-  if n = 0 then passes := passes + 1; else fails := fails || 'platform admin sees employees'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'platform admin sees employees'); end if;
   select count(*) into n from project_commercials;
-  if n = 0 then passes := passes + 1; else fails := fails || 'platform admin sees fees'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'platform admin sees fees'); end if;
   begin
     perform add_member_invitation(tA, 'someone@test.invalid', 'employee');
-    fails := fails || 'platform admin invited an employee';
+    fails := array_append(fails, 'platform admin invited an employee');
   exception when others then
     if sqlerrm like 'NOT_AUTHORISED%' then passes := passes + 1; else fails := fails || ('plat invite: ' || sqlerrm); end if;
   end;
   begin
     perform add_member_invitation(tA, 'nobody-here@test.invalid', 'owner_admin');
-    fails := fails || 'invitation without account accepted';
+    fails := array_append(fails, 'invitation without account accepted');
   exception when others then
     if sqlerrm like 'NO_ACCOUNT%' then passes := passes + 1; else fails := fails || ('no account: ' || sqlerrm); end if;
   end;
   begin
     update tenant_modules set enabled = false where tenant_id = tA and module_id = 'clients_projects';
-    fails := fails || 'disabled module with dependants';
+    fails := array_append(fails, 'disabled module with dependants');
   exception when others then
     if sqlerrm like 'MODULE_HAS_DEPENDANTS%' then passes := passes + 1; else fails := fails || ('dependants: ' || sqlerrm); end if;
   end;
   update tenant_modules set enabled = false where tenant_id = tB and module_id = 'clients_projects';
   begin
     update tenant_modules set enabled = true where tenant_id = tB and module_id = 'resource_planning';
-    fails := fails || 'enabled module without dependency';
+    fails := array_append(fails, 'enabled module without dependency');
   exception when others then
     if sqlerrm like 'MODULE_DEPENDENCY_DISABLED%' then passes := passes + 1; else fails := fails || ('dependency: ' || sqlerrm); end if;
   end;
@@ -252,21 +293,21 @@ begin
   -- Commercial disabled: admin A loses fees but keeps projects; re-enabling restores the same row
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmA, 'role', 'authenticated')::text, true);
   select count(*) into n from project_commercials;
-  if n = 0 then passes := passes + 1; else fails := fails || 'fees visible with Commercial off'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'fees visible with Commercial off'); end if;
   select count(*) into n from projects;
-  if n = 3 then passes := passes + 1; else fails := fails || 'projects lost with Commercial off'; end if;
+  if n = 3 then passes := passes + 1; else fails := array_append(fails, 'projects lost with Commercial off'); end if;
   perform set_config('request.jwt.claims', json_build_object('sub', uPlat, 'role', 'authenticated')::text, true);
   update tenant_modules set enabled = true where tenant_id = tA and module_id = 'commercial';
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmA, 'role', 'authenticated')::text, true);
   select count(*) into n from project_commercials where agreed_fee = 10000;
-  if n = 1 then passes := passes + 1; else fails := fails || 'fees not restored'; end if;
+  if n = 1 then passes := passes + 1; else fails := array_append(fails, 'fees not restored'); end if;
 
   -- Suspended tenant: all access gone; suspended membership likewise
   perform set_config('request.jwt.claims', json_build_object('sub', uPlat, 'role', 'authenticated')::text, true);
   update tenants set status = 'suspended' where id = tA;
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmA, 'role', 'authenticated')::text, true);
   select count(*) into n from projects;
-  if n = 0 then passes := passes + 1; else fails := fails || 'suspended tenant still readable'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'suspended tenant still readable'); end if;
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true);
   update tenants set status = 'active' where id = tA;
@@ -274,7 +315,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', uRmA, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   select count(*) into n from allocations;
-  if n = 0 then passes := passes + 1; else fails := fails || 'suspended member still reads'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'suspended member still reads'); end if;
 
   -- Platform overview: setup counts for platform admins only
   perform set_config('request.jwt.claims', json_build_object('sub', uPlat, 'role', 'authenticated')::text, true);
@@ -284,7 +325,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmA, 'role', 'authenticated')::text, true);
   begin
     perform * from platform_tenant_overview();
-    fails := fails || 'tenant admin read platform overview';
+    fails := array_append(fails, 'tenant admin read platform overview');
   exception when others then
     if sqlerrm like 'NOT_AUTHORISED%' then passes := passes + 1; else fails := fails || ('overview: ' || sqlerrm); end if;
   end;
@@ -298,18 +339,18 @@ begin
   execute 'set local role authenticated';
   begin
     insert into projects (tenant_id, name, client_id, status, start_date, planned_finish_date) values (tA, 'Inactive client', cA, 'draft', today, today);
-    fails := fails || 'project on inactive client';
+    fails := array_append(fails, 'project on inactive client');
   exception when others then
     if sqlerrm like 'CLIENT_INACTIVE%' then passes := passes + 1; else fails := fails || ('inactive client: ' || sqlerrm); end if;
   end;
   perform set_config('request.jwt.claims', json_build_object('sub', uEmpA, 'role', 'authenticated')::text, true);
   select count(*) into n from clients;
-  if n = 0 then passes := passes + 1; else fails := fails || 'employee reads clients'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'employee reads clients'); end if;
   select count(*) into n from my_project_client_names(tA);
   if n = 1 then passes := passes + 1; else fails := fails || ('employee client names ' || n); end if;
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmB, 'role', 'authenticated')::text, true);
   select count(*) into n from my_project_client_names(tA);
-  if n = 0 then passes := passes + 1; else fails := fails || 'other business reads client names'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'other business reads client names'); end if;
 
   -- Project stage 1: team members see their project; viewers can't add records; other businesses can't see the team
   execute 'reset role';
@@ -323,46 +364,46 @@ begin
   if n = 1 then passes := passes + 1; else fails := fails || ('team viewer projects ' || n); end if;
   begin
     insert into project_records (tenant_id, project_id, module_id, title) values (tA, pA2, 'rfis', 'Q');
-    fails := fails || 'viewer added record';
+    fails := array_append(fails, 'viewer added record');
   exception when others then passes := passes + 1; end;
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmB, 'role', 'authenticated')::text, true);
   select count(*) into n from project_team;
-  if n = 0 then passes := passes + 1; else fails := fails || 'other business sees team'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'other business sees team'); end if;
 
   -- Health settings use project permissions; weights never expose commercial figures.
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmA, 'role', 'authenticated')::text, true);
   insert into project_health_settings (tenant_id, project_id) values (tA, pA2);
   select count(*) into n from project_health_settings where project_id = pA2;
-  if n = 1 then passes := passes + 1; else fails := fails || 'health owner read'; end if;
+  if n = 1 then passes := passes + 1; else fails := array_append(fails, 'health owner read'); end if;
   perform set_config('request.jwt.claims', json_build_object('sub', uMulti, 'role', 'authenticated')::text, true);
   select count(*) into n from project_health_settings where project_id = pA2;
-  if n = 1 then passes := passes + 1; else fails := fails || 'health viewer read'; end if;
+  if n = 1 then passes := passes + 1; else fails := array_append(fails, 'health viewer read'); end if;
   update project_health_settings set actions_weight = 90 where project_id = pA2;
   get diagnostics n = row_count;
-  if n = 0 then passes := passes + 1; else fails := fails || 'health viewer write'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'health viewer write'); end if;
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmB, 'role', 'authenticated')::text, true);
   select count(*) into n from project_health_settings where project_id = pA2;
-  if n = 0 then passes := passes + 1; else fails := fails || 'health cross business read'; end if;
+  if n = 0 then passes := passes + 1; else fails := array_append(fails, 'health cross business read'); end if;
 
   -- Business dashboard configuration: owner writes, viewers read configuration only,
   -- outsiders cannot read, and project managers do not become business settings admins.
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmA, 'role', 'authenticated')::text, true);
   insert into tenant_dashboard_settings (tenant_id) values (tA);
   select count(*) into n from tenant_dashboard_settings where tenant_id=tA;
-  if n=1 then passes:=passes+1; else fails:=fails||'dashboard owner read'; end if;
+  if n=1 then passes:=passes+1; else fails := array_append(fails, 'dashboard owner read'); end if;
   perform set_config('request.jwt.claims', json_build_object('sub', uMulti, 'role', 'authenticated')::text, true);
   select count(*) into n from tenant_dashboard_settings where tenant_id=tA;
-  if n=1 then passes:=passes+1; else fails:=fails||'dashboard member read'; end if;
+  if n=1 then passes:=passes+1; else fails := array_append(fails, 'dashboard member read'); end if;
   update tenant_dashboard_settings set config=jsonb_set(config,'{freshness,milestones}','14') where tenant_id=tA;
   get diagnostics n=row_count;
-  if n=0 then passes:=passes+1; else fails:=fails||'dashboard member wrote'; end if;
+  if n=0 then passes:=passes+1; else fails := array_append(fails, 'dashboard member wrote'); end if;
   perform set_config('request.jwt.claims', json_build_object('sub', uRmA, 'role', 'authenticated')::text, true);
   update tenant_dashboard_settings set config=jsonb_set(config,'{freshness,milestones}','14') where tenant_id=tA;
   get diagnostics n=row_count;
-  if n=0 then passes:=passes+1; else fails:=fails||'dashboard RM wrote'; end if;
+  if n=0 then passes:=passes+1; else fails := array_append(fails, 'dashboard RM wrote'); end if;
   perform set_config('request.jwt.claims', json_build_object('sub', uAdmB, 'role', 'authenticated')::text, true);
   select count(*) into n from tenant_dashboard_settings where tenant_id=tA;
-  if n=0 then passes:=passes+1; else fails:=fails||'dashboard cross tenant read'; end if;
+  if n=0 then passes:=passes+1; else fails := array_append(fails, 'dashboard cross tenant read'); end if;
   execute 'reset role';
   -- Client profiles: linked contacts, verification and controlled proposals.
   execute 'reset role';
@@ -373,20 +414,20 @@ begin
   execute 'set local role authenticated';
   select version into n from clients where id=cA;
   perform verify_client_profile(cA,n,'Checked test incorporation evidence');
-  begin update clients set name='Unreviewed replacement' where id=cA;fails:=fails||'verified client direct replacement';exception when others then if sqlerrm like 'SENSITIVE_CHANGE_REVIEW_REQUIRED%' then passes:=passes+1;else fails:=fails||sqlerrm;end if;end;
-  select count(*) into n from client_contacts where client_id=cA and roles @> array['relationship','invoice_approver'];if n=1 then passes:=passes+1;else fails:=fails||'multi role contact';end if;
+  begin update clients set name='Unreviewed replacement' where id=cA;fails := array_append(fails, 'verified client direct replacement');exception when others then if sqlerrm like 'SENSITIVE_CHANGE_REVIEW_REQUIRED%' then passes:=passes+1;else fails:=fails||sqlerrm;end if;end;
+  select count(*) into n from client_contacts where client_id=cA and roles @> array['relationship','invoice_approver'];if n=1 then passes:=passes+1;else fails := array_append(fails, 'multi role contact');end if;
   perform set_config('request.jwt.claims',json_build_object('sub',uEmpA,'role','authenticated')::text,true);
-  select count(*) into n from client_contacts where client_id=cA;if n=0 then passes:=passes+1;else fails:=fails||'employee client contacts disclosure';end if;
+  select count(*) into n from client_contacts where client_id=cA;if n=0 then passes:=passes+1;else fails := array_append(fails, 'employee client contacts disclosure');end if;
   perform set_config('request.jwt.claims',json_build_object('sub',uAdmB,'role','authenticated')::text,true);
-  select count(*) into n from client_contacts where client_id=cA;if n=0 then passes:=passes+1;else fails:=fails||'cross tenant client contacts';end if;
+  select count(*) into n from client_contacts where client_id=cA;if n=0 then passes:=passes+1;else fails := array_append(fails, 'cross tenant client contacts');end if;
   execute 'reset role';perform set_config('request.jwt.claims','',true);
-  select count(*) into n from audit_log where tenant_id=tA and category='client' and record_id=cA::text;if n>0 then passes:=passes+1;else fails:=fails||'client audit missing';end if;
+  select count(*) into n from audit_log where tenant_id=tA and category='client' and record_id=cA::text;if n>0 then passes:=passes+1;else fails := array_append(fails, 'client audit missing');end if;
 
   -- Appointment boundary regression (full-suite isolated fixtures).
   insert into project_appointments(tenant_id,project_id,contracting_client_id,invoicing_client_id,title) values(tA,pA,cA,cA,'Access acceptance appointment');
   perform set_config('request.jwt.claims',json_build_object('sub',uAdmB,'role','authenticated')::text,true);
   execute 'set local role authenticated';
-  select count(*) into n from project_appointments where tenant_id=tA;if n=0 then passes:=passes+1;else fails:=fails||'cross tenant appointments';end if;
+  select count(*) into n from project_appointments where tenant_id=tA;if n=0 then passes:=passes+1;else fails := array_append(fails, 'cross tenant appointments');end if;
   execute 'reset role';perform set_config('request.jwt.claims','',true);
   -- Prepared owner-only River schema: no protected owner is inferred from these fixture admins.
   -- Skipped on the earlier schema; only read-only capability checks, no real grants or owner changes.
