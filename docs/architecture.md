@@ -618,3 +618,7 @@ Function-only tables and a private `library-files` bucket (migrations 0132–013
 - Personal tasks are private to `auth.uid()` even from Owner/Admins and managers, with active membership plus active linked person required (`personal_tasks_access`). Owner and tenant are immutable; new project links require `can_view_project`. Reads resolve linked project names through project RLS on every query so revoked links show no project metadata. They never enter shared search, River or audit. Query keys start `tenant/<id>/my-tasks/<user>`.
 - Offboarding is HR-admin function-only, four fixed items (handover/assets/access/knowledge), with versioned writes and completion only when every item is ticked. It never calls access-revocation functions. The UI points to the existing Users page for the explicit action. Both HR additions use the existing tenant-FK graph so platform deletion discovers them, verified privately.
 - Existing leave, approvals, manager fallback, sanitised availability, time and diary rules are unchanged. Evidence and limitations: `docs/people/P1.03-people-hr.md`.
+
+### Xero Profit & Loss (P1.04A)
+- `domain/xero-pnl.ts` parses, checks, compares and explains Xero's report; `xero-pnl.server.ts` reads it through `metered()` and stores nothing; `xero-pnl.functions.ts` runs the shared gates (`xero-gates.server.ts`) then the Profit & Loss switch and notice. Approval records: `xero_pnl_policy_versions`, `xero_pnl_assents`, `xero_pnl_audit_events` (0139), verified owner only. See docs/xero/profit-and-loss.md.
+

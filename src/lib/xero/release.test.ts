@@ -41,7 +41,9 @@ describe("Xero release gate rule", () => {
     expect(d.includes("await guard(")).toBe(true);
   });
   it("the supervised test value is tied to the one preview address registered as the callback", () => {
-    const f = src("src/lib/xero.functions.ts");
+    // The rule lives in the shared gates file (moved there unchanged so Profit & Loss runs exactly the same checks).
+    const f = src("src/lib/xero-gates.server.ts");
+    expect(src("src/lib/xero.functions.ts")).not.toMatch(/x-forwarded|referer|getRequest/i);
     expect(f).toContain("return xeroReleaseState({ setting: env[\"XERO_RELEASE\"], requestUrl: request.url, redirectUri: env[\"XERO_REDIRECT_URI\"], origin: request.headers.get(\"origin\"),");
     expect(f).toContain("platformPreviewHost: platformPreviewHost(env) }, isPreviewHost);");
     // The server never reads a forwarded header to decide where a request came to, except to hand it to the rule that can only refuse.

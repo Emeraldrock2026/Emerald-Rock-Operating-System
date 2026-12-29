@@ -139,3 +139,9 @@
 - [x] Recruitment screen, private To Do List and Today shortcut, optional ERC levels, HR-only offboarding linked.
 - [x] Targeted browser checks (15+15 People, 43+43 career/CV, 11+11 leave), role/project/leave/performance regression, 1,665 tests and clean build; independent review clean; docs/people/P1.03-people-hr.md.
 - [ ] P1.07: Dan’s full real-account UAT, real HR/recruitment/pathway/retention setup and commissioning; no publication in this package.
+
+## P1.04A Xero Profit & Loss (preview only)
+- [x] Read-only Xero Profit & Loss screen in Finance, owner-only, manual refresh, periods, prior comparison, check against Xero's net profit, ranked movements, evidence drill, rule-based River's Reading; additive approval records (0139); docs/xero/profit-and-loss.md.
+- [ ] Next turn: employee cost, project controls and same-period operating comparison beside Xero (extension point `PnlOperatingSignals`).
+- [ ] P1.07 (waits on Dan): review and publish the Profit & Loss notice, confirm the scope in the Xero developer portal, set `XERO_PNL_RELEASE`, real opt-in and UAT.
+

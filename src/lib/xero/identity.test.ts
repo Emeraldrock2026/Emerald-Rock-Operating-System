@@ -58,13 +58,19 @@ describe("verified identity for the ordinary Xero connection", () => {
     expect(body("disconnectXero").indexOf("await guard(context.supabase, data.tenantId);")).toBeGreaterThan(0);
     expect(body("disconnectXero").indexOf("await guard(context.supabase, data.tenantId);")).toBeLessThan(body("disconnectXero").indexOf("disconnect("));
     // The guard every managing entry point uses asks the database for the verified owner and refuses on anything but true.
-    const all = src("src/lib/xero.functions.ts");
+    // It lives in the shared gates file, moved there unchanged so Profit & Loss runs exactly the same checks.
+    const all = src("src/lib/xero-gates.server.ts");
     const g = all.slice(all.indexOf("async function guard("), all.indexOf("/** What the database says about the policy"));
     expect(g).toContain("await viewGuard(supabase, tenantId);");
     expect(g).toContain('if (!(await isOwner(supabase, tenantId))) throw new XeroError("XERO_NOT_NAMED");');
     expect(all).toContain('const r = await supabase.rpc("xero_named_reader", { _tenant: tenantId });\n  return !r.error && r.data === true;');
     // Only the readiness question uses the wider check, and it returns no Xero data.
-    expect(all.split("await viewGuard(").length - 1).toBe(2);
+    expect((all + f).split("await viewGuard(").length - 1).toBe(2);
+    // Profit & Loss has one readiness question of its own, also yes/no only; every other step there uses the full gates.
+    const pnl = src("src/lib/xero-pnl.functions.ts");
+    expect(pnl.split("await viewGuard(").length - 1).toBe(1);
+    expect(pnl.slice(pnl.indexOf("export const xeroPnlState ="), pnl.indexOf("export const acceptXeroPnlNotice =")).split("await viewGuard(").length - 1).toBe(1);
+    for (const name of ["startXeroPnl", "readXeroPnl"]) expect(pnl.slice(pnl.indexOf(`export const ${name} =`)).split("\nexport const ")[0]).toContain("await gates(context.supabase, data.tenantId, context.userId);");
     expect(body("xeroSetupState")).toContain("await viewGuard(context.supabase, data.tenantId);");
     expect(body("xeroSetupState")).not.toContain("admin()");
     // The restricted trial uses the same database check.
