@@ -110,6 +110,7 @@ export function EmployeeDashboard({ v, onSelect }: { v: Viewer; onSelect: (s: Sp
                 <li key={n.key}>
                   {n.link.to === "time" ? <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ week: n.link.week }} className={ROW}>{body}</Link>
                     : n.link.to === "space" ? section(n.link.section, body)
+                    : n.link.to === "finance" ? <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "dashboard", project: n.link.project }} className={ROW}>{body}</Link>
                     : <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={ROW}>{body}</Link>}
                 </li>
               );

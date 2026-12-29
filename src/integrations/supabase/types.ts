@@ -4727,6 +4727,45 @@ export type Database = {
           },
         ]
       }
+      finance_warning_settings: {
+        Row: {
+          limit_percent: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          warn_percent: number
+          watch_percent: number
+        }
+        ComputedFields: never
+        Insert: {
+          limit_percent?: number
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          warn_percent?: number
+          watch_percent?: number
+        }
+        Update: {
+          limit_percent?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          warn_percent?: number
+          watch_percent?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_warning_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       forum_replies: {
         Row: {
           author_name: string
@@ -13721,6 +13760,10 @@ export type Database = {
           submitted_hours: number
         }[]
       }
+      project_labour_signals: {
+        Args: { _from?: string; _tenant: string; _to?: string }
+        Returns: Json
+      }
       project_module_active: {
         Args: { _module: string; _project: string; _tenant: string }
         Returns: boolean
@@ -14552,6 +14595,16 @@ export type Database = {
           _other_expenses: number
           _overheads: number
           _tenant: string
+        }
+        Returns: number
+      }
+      set_finance_warning_levels: {
+        Args: {
+          _expected_version: number
+          _limit: number
+          _tenant: string
+          _warn: number
+          _watch: number
         }
         Returns: number
       }

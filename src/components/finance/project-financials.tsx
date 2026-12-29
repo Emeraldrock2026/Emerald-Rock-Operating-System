@@ -8,6 +8,7 @@ import { formatDateGB, todayIn } from "@/lib/domain/dates";
 import { checkEstimate, estimateCostInput, percent, forecastKnown, portfolio, projectFinancials, shownTotal, type EstimateForm, type FinancialFacts, type ProjectFacts, type ProjectFinancials as Fin } from "@/lib/domain/project-financials";
 import { projectFinancialsQuery, setProjectEstimate } from "@/lib/project-financials-data";
 import { useTenant } from "@/lib/use-tenant";
+import { CommissionControlBlock, CommissionControlOverview } from "./commission-control";
 import { CHECK_FORM, FormDialog, gbp, HEAD, TextField, useCashAction } from "./cash-parts";
 
 const money = (n: number | null, missing = "Withheld") => (n === null ? missing : gbp(n));
@@ -42,7 +43,7 @@ export function ProjectFinancials({ tenantId, projectId, bare }: { tenantId: str
   const [edit, setEdit] = useState(false);
   const p = q.data?.projects[0];
   const body = q.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : q.error ? <p role="alert" className="text-sm text-destructive">{friendlyError(q.error)}</p>
-    : !p || !q.data ? <p className="text-sm text-muted-foreground">That project isn't in this business.</p> : <Detail facts={q.data} p={p} onEstimate={() => setEdit(true)} />;
+    : !p || !q.data ? <p className="text-sm text-muted-foreground">That project isn't in this business.</p> : <Detail tenantId={tenantId} facts={q.data} p={p} onEstimate={() => setEdit(true)} />;
   return (
     <section aria-labelledby={`pf-${projectId}`} className={bare ? "space-y-4" : "space-y-4"}>
       <div>
@@ -55,7 +56,7 @@ export function ProjectFinancials({ tenantId, projectId, bare }: { tenantId: str
   );
 }
 
-function Detail({ facts, p, onEstimate }: { facts: FinancialFacts; p: ProjectFacts; onEstimate: () => void }) {
+function Detail({ tenantId, facts, p, onEstimate }: { tenantId: string; facts: FinancialFacts; p: ProjectFacts; onEstimate: () => void }) {
   const f = projectFinancials(p), e = p.estimate;
   return (
     <div className="space-y-4">
@@ -71,6 +72,8 @@ function Detail({ facts, p, onEstimate }: { facts: FinancialFacts; p: ProjectFac
           {f.risks.map((r) => <li key={r.text} className={`rounded-md border px-3 py-2 text-sm ${r.level === "high" ? "border-destructive/40 bg-destructive/10 text-foreground" : "border-warning/40 bg-warning-surface text-warning-foreground"}`}><span className="font-semibold">{r.level === "high" ? "At risk: " : "Watch: "}</span>{r.text}</li>)}
         </ul>
       ) : null}
+
+      <CommissionControlBlock tenantId={tenantId} p={p} f={f} />
 
       <Block title="Fee And Hours" about="The original agreement is kept. Only approved variations are in the revised figures, once; pending requests are exposure only.">
         <dl className={GRID}>
@@ -226,6 +229,7 @@ export function FinancialDashboard({ projectId }: { projectId?: string | undefin
           <ul className="mt-1 list-disc space-y-1 pl-5">{t.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
         </section>
       ) : null}
+      <CommissionControlOverview tenantId={tenantId} rows={rows} />
       <section aria-label="Projects" className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">Projects{t.highRisk ? ` · ${t.highRisk} At Risk` : ""}</h2>
         {!rows.length ? <p className="rounded-lg border border-dashed bg-card p-5 text-sm text-muted-foreground">No project has a fee, approved time, expenses or invoices yet.</p> : (

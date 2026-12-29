@@ -14,6 +14,7 @@ import { fillHours, formatPlanHours, INTERNAL_ACTIVITIES, parsePick, pickKey, ty
 import type { ProjectStatus } from "@/lib/domain/projects";
 import { friendlyError, StaleRecordError } from "@/lib/db-errors";
 import { cn } from "@/lib/utils";
+import { BookingImpactPanel } from "./booking-impact";
 import type { LookOf } from "./planner-board";
 
 type P = { id: string; reference: string; name: string; status: ProjectStatus; start_date: string; planned_finish_date: string };
@@ -24,7 +25,7 @@ type P = { id: string; reference: string; name: string; status: ProjectStatus; s
  * and the database applies the same closure, leave, inactive-person and project-status rules whatever this screen does.
  */
 export function DayDialog(props: {
-  tenantId: string; manage: boolean; employee: { id: string; full_name: string; active: boolean };
+  tenantId: string; manage: boolean; /** True only for an Owner/Admin with Commercial on: shows what a booking costs and is worth. */ finance?: boolean; employee: { id: string; full_name: string; active: boolean };
   date: DateOnly; day: PlanDay; entries: PlanEntry[]; projects: P[]; lookOf: LookOf; preset?: Pick;
   onClose: () => void; onChanged: () => void;
 }) {
@@ -163,6 +164,8 @@ export function DayDialog(props: {
               </div>
               <p className="text-xs text-muted-foreground">Quarter hours. To split the day, save this and add more work.</p>
             </div>
+            {props.finance && parsePick(target)?.kind === "project" ? <BookingImpactPanel tenantId={tenantId} employeeId={employee.id} projectId={parsePick(target)!.ref} date={date} hoursText={hours}
+              previousHours={existing && existing.kind === "project" && existing.ref === parsePick(target)!.ref ? existing.hours : 0} /> : null}
             <div className="grid gap-1.5"><Label htmlFor="an">Note (Optional)</Label><Input id="an" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></div>
             <div className="flex gap-2">
               <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : existing ? "Save Changes" : "Confirm And Save"}</Button>

@@ -127,7 +127,8 @@ function Planner() {
     ];
   }, [all, projects.data, manage, lookOf]);
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["tenant", tenantId, "allocations"] });
+  // Finance figures (project financials, labour control, budget alerts) rest on bookings, so they are re-read with them.
+  const invalidate = () => { void qc.invalidateQueries({ queryKey: ["tenant", tenantId, "finance"] }); return qc.invalidateQueries({ queryKey: ["tenant", tenantId, "allocations"] }); };
   const open = cell ? people.data?.find((e) => e.id === cell.employeeId) : undefined;
 
   return (
@@ -174,7 +175,7 @@ function Planner() {
       )}
 
       {cell && open ? (
-        <DayDialog key={`${cell.employeeId}${cell.date}${cell.preset ? pickKey(cell.preset) : ""}`} tenantId={tenantId} manage={manage}
+        <DayDialog key={`${cell.employeeId}${cell.date}${cell.preset ? pickKey(cell.preset) : ""}`} tenantId={tenantId} manage={manage} finance={manage && canSeeFinance(ctx.access)}
           employee={open} date={cell.date} day={dayOf(cell.employeeId, cell.date)} entries={entriesOf(cell.employeeId, cell.date)}
           projects={projects.data ?? []} lookOf={lookOf} {...(cell.preset ? { preset: cell.preset } : {})}
           onClose={() => setCell(null)} onChanged={invalidate} />

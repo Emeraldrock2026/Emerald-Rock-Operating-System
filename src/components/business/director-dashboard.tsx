@@ -9,9 +9,10 @@ import { friendlyError } from "@/lib/db-errors";
 import { keyDatesDueQuery } from "@/lib/director-data";
 import { buildCashForecast, WEEKS } from "@/lib/domain/cash-flow";
 import { addDays, formatDateGB, todayIn, isDateOnly } from "@/lib/domain/dates";
-import { capacityAhead, cashHeadline, DEADLINE_DAYS, DEADLINE_LABEL, openPipeline, outstandingApprovals, periodText, rankProjects, SECURED_DEFINITION, securedWork, upcomingDeadlines, type RiskState } from "@/lib/domain/director";
+import { capacityAhead, cashHeadline, DEADLINE_DAYS, DEADLINE_LABEL, openPipeline, outstandingApprovals, periodText, rankProjects, SECURED_DEFINITION, SECURED_GROUP_LABEL, securedSplit, securedWork, upcomingDeadlines, type RiskState } from "@/lib/domain/director";
 import { monthKey, monthLabel, teamUtilisation } from "@/lib/domain/finance-forecast";
 import { gbp } from "@/lib/domain/invoice-money";
+import { unallocatedHours } from "@/lib/domain/labour-control";
 import { canSeeApprovals, canSeeOpportunities } from "@/lib/domain/navigation";
 import { can } from "@/lib/domain/permissions";
 import { forecastKnown, percent, portfolio, projectFinancials, shownTotal } from "@/lib/domain/project-financials";
@@ -85,6 +86,8 @@ export function DirectorDashboard() {
   const total = rows && fin.data ? portfolio(rows, fin.data.unlinked) : null;
   const secured = rows ? securedWork(rows) : null;
   const securedShown = shownTotal({ total: secured?.remaining ?? 0, known: secured?.counted ?? 0, unknown: (secured?.live ?? 0) - (secured?.counted ?? 0) }, "live projects");
+  const split = rows ? securedSplit(rows) : null;
+  const unbooked = rows ? unallocatedHours(rows) : null;
   const ranked = rows ? rankProjects(rows) : [];
   // A cash reply without its date cannot be laid out in weeks; show cash as unavailable rather than failing the whole page.
   const forecast = cash.data && isDateOnly(cash.data.today) ? buildCashForecast(cash.data) : null;
@@ -156,6 +159,28 @@ export function DirectorDashboard() {
                 <Fig label={securedShown.complete ? "Revised fees, live projects" : "Revised fees, known projects"} value={secured.counted ? gbp(secured.fee) : "Withheld"} note={secured.counted ? `${gbp(secured.earned)} earned to date on ${secured.counted === 1 ? "it" : `those ${secured.counted}`}` : undefined} />
                 <Fig label="Open Opportunities At Full Fee" value={pipe ? gbp(pipe.summary.gross) : "Not available"} note={pipe ? "If every one were won; not a forecast" : undefined} />
               </dl>
+              {split ? (
+                <div aria-label="Secured work by how firm it is" className="border-t pt-3">
+                  <p className="text-xs font-semibold text-foreground">The Same Secured Work, By How Firm It Is</p>
+                  <dl className={`${GRID} mt-2`}>
+                    {(["supported", "at_risk", "awaiting", "on_hold"] as const).map((g) => { const w = split[g]; return (
+                      <Fig key={g} label={SECURED_GROUP_LABEL[g]} value={w.live === 0 ? "None" : w.counted === w.live ? gbp(w.remaining) : "Withheld"}
+                        note={w.live === 0 ? undefined : w.counted === w.live ? `${w.live} ${w.live === 1 ? "project" : "projects"}` : `${w.counted ? `${gbp(w.remaining)} known for ${w.counted} of ${w.live}` : `Unknown for ${w.live}`}`} />); })}
+                  </dl>
+                  <p className="mt-2 text-xs text-muted-foreground">Each live project is in one group only, so the four make up the total above and nothing is counted twice. Draft projects are set up but not yet started; open opportunities are in none of them.</p>
+                </div>
+              ) : null}
+              {unbooked ? (
+                <div aria-label="Secured hours not yet booked" className="border-t pt-3">
+                  <dl className={GRID}>
+                    <Fig label="Secured Hours Not Yet Booked" value={unbooked.counted === 0 && unbooked.live > 0 ? "Not available" : hours(unbooked.hours)} strong
+                      note={`Revised hours less approved time and usable bookings from today, on ${unbooked.counted} of ${unbooked.live} live ${unbooked.live === 1 ? "project" : "projects"}`} />
+                    <Fig label="Missing Or Unusable" value={`${unbooked.noBudget} with no revised hours`} tone={unbooked.noBudget ? "bad" : undefined}
+                      note={`${hours(unbooked.clash)} of bookings on closure or leave days${unbooked.overbooked ? ` · ${hours(unbooked.overbooked)} booked beyond hours left` : ""}${unbooked.timeOff ? ` · ${unbooked.timeOff} unknown with Timesheets off` : ""}`} />
+                  </dl>
+                  <p className="mt-2 text-xs text-muted-foreground">These hours have no dates until they are booked, so they are not spread across months here.</p>
+                </div>
+              ) : null}
               <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground">Remaining secured work:</span> {SECURED_DEFINITION} Won opportunities are counted once, as projects in secured work.</p>
             </>
           ) : null}

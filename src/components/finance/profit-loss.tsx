@@ -152,11 +152,12 @@ export function ProfitAndLoss({ operatingSignals = null }: { operatingSignals?: 
       {!visible ? <p className={EMPTY}>{ready ? "Nothing has been read from Xero in this visit. Choose a period and Refresh From Xero. Figures are not kept between visits." : "No Profit & Loss figures are available. Nothing is shown in their place."}</p>
         : <Report shown={visible} timeZone={timeZone} focus={focus} onFocus={setFocus} />}
 
-      <section aria-label="Operating signals from projects" className={EMPTY}>
+      {!operatingSignals && !("error" in planned) ? <OperatingSignalsPanel tenantId={tenantId} from={planned.from} to={planned.to} /> : null}
+      <section aria-label="Operating signals from projects (supplied)" className={EMPTY} hidden={!operatingSignals && !("error" in planned)}>
         <p className="font-semibold text-foreground">Operating Signals From Projects</p>
         {operatingSignals ? (
           <dl className="mt-2 grid gap-2 sm:grid-cols-3">{operatingSignals.signals.map((s) => <div key={s.label}><dt className="text-xs">{s.label}</dt><dd className="font-medium text-foreground">{s.value}</dd><dd className="text-xs">{s.basis}</dd></div>)}</dl>
-        ) : <p className="mt-1">Not available yet. When added, approved hours, earned value and invoiced fee for the same dates will sit beside Xero's figures for comparison only. They are never added to or taken from the profit above.</p>}
+        ) : <p className="mt-1">Not available: choose a valid period first. Nothing is shown in its place.</p>}
       </section>
     </div>
   );

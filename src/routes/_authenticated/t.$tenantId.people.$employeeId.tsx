@@ -22,6 +22,8 @@ import { SectionHeading, useSectionNav } from "@/components/app/section-nav";
 import { EmployeeSpace } from "@/components/my-space/space";
 import { LineManagerCard } from "@/components/people/line-manager";
 import { OffboardingCard } from "@/components/people/offboarding";
+import { PersonRateCard } from "@/components/finance/person-rate";
+import { canSeeFinance } from "@/lib/domain/navigation";
 import { SignInStatus } from "@/components/people/sign-in-status";
 import { membersQuery } from "@/lib/people";
 import { PersonOnboardingCard } from "@/components/people/starters";
@@ -188,6 +190,7 @@ function PersonPage() {
           {hrAdmin ? <LineManagerCard tenantId={tenantId} employee={e} people={employees.data ?? []} /> : null}
           {hrAdmin && !isSelf ? <OffboardingCard tenantId={tenantId} employeeId={e.id} name={e.full_name} /> : null}
           {hrAdmin ? <PersonOnboardingCard tenantId={tenantId} employee={e} today={today} /> : null}
+          {canSeeFinance(ctx.access) ? <PersonRateCard tenantId={tenantId} employee={e} today={today} /> : null}
         </section>
 
         <section aria-labelledby="hours-h" className="space-y-4">

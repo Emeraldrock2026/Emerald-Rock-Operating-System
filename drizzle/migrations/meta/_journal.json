@@ -981,6 +981,13 @@
       "when": 1798542183179,
       "tag": "0139_xero_pnl_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1798543824567,
+      "tag": "0140_labour_control",
+      "breakpoints": true
     }
   ]
 }

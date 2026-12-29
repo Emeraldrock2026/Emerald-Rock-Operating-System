@@ -17,7 +17,7 @@ import { employeesQuery } from "@/lib/people";
 import { useTenant } from "@/lib/use-tenant";
 
 interface Person { id: string; full_name: string; job_title: string; active: boolean }
-interface Editing { person: Person; rate: EmployeeRate | null; form: RateForm }
+export interface Editing { person: Person; rate: EmployeeRate | null; form: RateForm }
 
 const perHour = (n: number) => `${formatGBP(Math.round(n * 100) / 100)}/h`;
 const hours = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })} h`;
@@ -194,7 +194,7 @@ function History({ tenantId, employeeId, timeZone }: { tenantId: string; employe
   );
 }
 
-function RateDialog({ editing, tenantId, onClose }: { editing: Editing; tenantId: string; onClose: () => void }) {
+export function RateDialog({ editing, tenantId, onClose }: { editing: Editing; tenantId: string; onClose: () => void }) {
   const [form, setForm] = useState<RateForm>(editing.form);
   const [errors, setErrors] = useState<Partial<Record<keyof RateForm, string>>>({});
   const queryClient = useQueryClient();

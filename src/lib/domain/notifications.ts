@@ -13,13 +13,15 @@ export const TRAINING_WARNING_DAYS = 30;
 export interface ActionRow { id: string; description: string; owner: string; due_on: DateOnly | null; done: boolean }
 export interface TrainingRow { id: string; title: string; status: string; expires_on: DateOnly | null }
 
-export type NotificationKind = "timesheet_returned" | "timesheet_draft" | "action" | "training" | "approve_leave" | "approve_time" | "flag" | "library_approval" | "library_ack" | "library_review";
+export type NotificationKind = "timesheet_returned" | "timesheet_draft" | "action" | "training" | "approve_leave" | "approve_time" | "flag" | "library_approval" | "library_ack" | "library_review" | "budget";
 export type Urgency = "overdue" | "soon" | "open";
 export type NotificationLink =
   | { to: "time"; week: DateOnly }
   | { to: "space"; section: "check-ins" | "training" }
   | { to: "approvals" }
-  | { to: "library" };
+  | { to: "library" }
+  /** Finance, project financials: only ever produced for an Owner/Admin with Commercial on. */
+  | { to: "finance"; project: string };
 
 export interface Notification {
   /** Unique per underlying record, so the same thing is never listed twice. */
@@ -105,6 +107,8 @@ export interface NotificationInput {
   flagsOpen?: number | undefined;
   /** Library items waiting on this person, as counted by the database. */
   library?: { approvals: number; acknowledgements: number; reviews: number } | null | undefined;
+  /** Budget warnings, already worked out from finance figures the database only gives an Owner/Admin with Commercial on. */
+  budget?: readonly Notification[] | undefined;
 }
 
 /** One alert for flags raised to this person as a line manager; the flags themselves are listed on Notifications. */
@@ -125,7 +129,7 @@ export function libraryNotifications(l: NotificationInput["library"]): Notificat
 
 /** Everything for one person, most pressing group first, with no record listed twice. */
 export function buildNotifications(i: NotificationInput): Notification[] {
-  const all = [...timesheetNotifications(i.sheets ?? []), ...approvalNotifications(i.summary), ...flagNotifications(i.flagsOpen), ...libraryNotifications(i.library), ...actionNotifications(i.actions ?? [], i.today), ...trainingNotifications(i.training ?? [], i.today)];
+  const all = [...timesheetNotifications(i.sheets ?? []), ...approvalNotifications(i.summary), ...flagNotifications(i.flagsOpen), ...libraryNotifications(i.library), ...(i.budget ?? []), ...actionNotifications(i.actions ?? [], i.today), ...trainingNotifications(i.training ?? [], i.today)];
   const seen = new Set<string>();
   return all.filter((n) => (seen.has(n.key) ? false : (seen.add(n.key), true)));
 }

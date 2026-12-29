@@ -39,6 +39,20 @@ export function securedWork(rows: readonly Row[]): SecuredWork {
   return { remaining: remaining / 100, fee: fee / 100, earned: earned / 100, counted, live, noFee, earnedUnknown };
 }
 
+/**
+ * The same secured work, split so the headline is not read as all equally firm. Every live project is in exactly one group, so the
+ * four add up to securedWork() and nothing is counted twice: on hold; draft (set up, awaiting appointment or start); active with a
+ * high risk flagged; active and supported.
+ */
+export type SecuredGroup = "supported" | "at_risk" | "awaiting" | "on_hold";
+export const SECURED_GROUP_LABEL: Record<SecuredGroup, string> = { supported: "Active, Supported", at_risk: "Active, At Risk", awaiting: "Draft, Awaiting Appointment", on_hold: "On Hold" };
+export const securedGroup = (r: Row): SecuredGroup | null =>
+  !LIVE.has(r.facts.status) ? null : r.facts.status === "on_hold" ? "on_hold" : r.facts.status === "draft" ? "awaiting" : r.fin.risks.some((k) => k.level === "high") ? "at_risk" : "supported";
+export function securedSplit(rows: readonly Row[]): Record<SecuredGroup, SecuredWork> {
+  const of = (g: SecuredGroup) => securedWork(rows.filter((r) => securedGroup(r) === g));
+  return { supported: of("supported"), at_risk: of("at_risk"), awaiting: of("awaiting"), on_hold: of("on_hold") };
+}
+
 /* ---------- Projects ranked by risk ---------- */
 export type RiskState = "risk" | "watch" | "incomplete" | "clear";
 export interface RankedProject extends Row { high: number; watch: number; state: RiskState; headline: string | null }

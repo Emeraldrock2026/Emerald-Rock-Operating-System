@@ -139,6 +139,8 @@ function ForYou({ mine, approvals }: { mine: MyNotifications; approvals: boolean
                 ? <Link to="/t/$tenantId/time" params={{ tenantId }} search={{ week: n.link.week }} className={row}>{body(n)}</Link>
                 : n.link.to === "space"
                 ? <Link to="/t/$tenantId/people/me" params={{ tenantId }} search={{ section: n.link.section }} className={row}>{body(n)}</Link>
+                : n.link.to === "finance"
+                ? <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "dashboard", project: n.link.project }} className={row}>{body(n)}</Link>
                 : n.link.to === "library"
                 ? <Link to="/t/$tenantId/library" params={{ tenantId }} search={{ tab: "approvals" }} className={row}>{body(n)}</Link>
                 : <Link to="/t/$tenantId/approvals" params={{ tenantId }} className={row}>{body(n)}</Link>}

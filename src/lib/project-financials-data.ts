@@ -43,11 +43,7 @@ function readProject(x: Obj): ProjectFacts {
 }
 
 /** All projects with anything financial on them, or one project (which is always returned, even when empty). */
-export const projectFinancialsQuery = (tenantId: string, projectId?: string) =>
-  queryOptions({
-    queryKey: [...financeKey(tenantId), "project-financials", projectId ?? "all"],
-    ...PRIVATE,
-    queryFn: async (): Promise<FinancialFacts> => {
+export async function fetchProjectFinancials(tenantId: string, projectId?: string): Promise<FinancialFacts> {
       const { data, error } = await supabase.rpc("project_financials", projectId ? { _tenant: tenantId, _project: projectId } : { _tenant: tenantId });
       if (error) throw error;
       const d = obj(data), u = obj(d["unlinked"]);
@@ -56,8 +52,9 @@ export const projectFinancialsQuery = (tenantId: string, projectId?: string) =>
         unlinked: { count: n0(u["count"]), gross: n0(u["gross"]), outstanding: n0(u["outstanding"]),
           items: list(u["items"]).map((x) => ({ id: str(x["id"]), invoice_number: str(x["invoice_number"]), client_id: sn(x["client_id"]), client_name: str(x["client_name"]), issue_date: str(x["issue_date"]), due_date: str(x["due_date"]), gross: n0(x["gross"]), outstanding: n0(x["outstanding"]) })) },
       };
-    },
-  });
+}
+export const projectFinancialsQuery = (tenantId: string, projectId?: string) =>
+  queryOptions({ queryKey: [...financeKey(tenantId), "project-financials", projectId ?? "all"], ...PRIVATE, queryFn: () => fetchProjectFinancials(tenantId, projectId) });
 
 export interface EstimateInput { progress_percent: number | null; cost_to_complete: number | null; as_at: string; note: string }
 /** Records a new estimate; earlier ones are kept as history. The same request id is sent if the save is repeated, so it is recorded once. */

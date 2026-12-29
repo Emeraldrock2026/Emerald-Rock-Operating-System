@@ -8,6 +8,9 @@ import { librarySummaryQuery } from "@/lib/library-data";
 import { openFlags } from "@/lib/domain/flags";
 import { todayIn } from "@/lib/domain/dates";
 import { can } from "@/lib/domain/permissions";
+import { canSeeFinance } from "@/lib/domain/navigation";
+import { budgetNotifications } from "@/lib/domain/labour-control";
+import { budgetAlertsQuery } from "@/lib/labour-data";
 import { buildNotifications, notificationCount, parseMyManager, type ActionRow, type MyManager, type Notification, type TrainingRow } from "@/lib/domain/notifications";
 import type { ApprovalSummary } from "@/lib/domain/approvals";
 import type { OpenSheet } from "@/lib/domain/home";
@@ -81,7 +84,9 @@ export function useMyNotifications(ctx: TenantContext, tenantId: string, userId:
   const flagsOpen = flags.data ? openFlags(flags.data) : 0;
   // Library items waiting on this person; the database counts only documents they may act on.
   const library = useQuery({ ...librarySummaryQuery(tenantId), enabled: usable });
-  const list = buildNotifications({ today, sheets: sheets.data, actions: actions.data, training: training.data, summary: summary.data, flagsOpen, library: library.data });
+  // Budget warnings: asked for only by an Owner/Admin with Commercial on; the database refuses everyone else.
+  const budget = useQuery({ ...budgetAlertsQuery(tenantId), enabled: usable && canSeeFinance(ctx.access) });
+  const list = buildNotifications({ today, budget: budget.data ? budgetNotifications(budget.data) : undefined, sheets: sheets.data, actions: actions.data, training: training.data, summary: summary.data, flagsOpen, library: library.data });
   const failed = [me.error ? "your person record" : "", sheets.error ? "your timesheets" : "", actions.error ? "your check-in actions" : "", training.error ? "your training reminders" : "", summary.error ? "approvals" : "", flags.error ? "flags from your team" : "", library.error ? "the Library" : ""].filter(Boolean);
   return {
     list, count: notificationCount(list, summary.data, flagsOpen), summary: summary.data, sheets: sheets.data ?? [],

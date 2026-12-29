@@ -278,6 +278,8 @@ function Progress({ tasks, today }: { tasks: readonly StarterTask[]; today: Date
 function PlanDetail({ tenantId, plan, role, today, tz }: { tenantId: string; plan: StarterPlan; role: "admin" | "manager"; today: DateOnly; tz: string }) {
   const act = useAct(tenantId);
   const admin = role === "admin";
+  // Rates show only to an Owner/Admin with Commercial on; the database refuses them to every other HR admin and manager.
+  const finance = canSeeFinance(useTenant().ctx.access);
   const used = (plan.decisions?.length ?? 0) > 0 || plan.reviews.some((r) => r.held_on);
   return (
     <div className="space-y-5">
@@ -290,6 +292,7 @@ function PlanDetail({ tenantId, plan, role, today, tz }: { tenantId: string; pla
           <span className={`${PILL} ${TONE[STATUS_TONE[planStatus(plan, today)]]}`}>{STATUS_LABEL[planStatus(plan, today)]}</span>
         </div>
         <div className="mt-4"><Progress tasks={plan.tasks} today={today} /></div>
+        {admin && finance ? <div className="mt-4"><PersonRateCard tenantId={tenantId} employee={{ id: plan.employee_id, full_name: plan.full_name, job_title: plan.job_title, active: plan.active }} today={today} /></div> : null}
         {admin ? <p className="mt-3"><Link to="/t/$tenantId/people/$employeeId" params={{ tenantId, employeeId: plan.employee_id }} className={LINK}>Open {plan.full_name}'s Record <ArrowRight className="size-4" aria-hidden /></Link></p>
           : <p className="mt-3 text-xs text-muted-foreground">You can tick manager tasks and record that a review was held. HR/admin and starter tasks are ticked by them.</p>}
       </section>
