@@ -22,3 +22,6 @@
 
 # People & HR
 - Recruitment and offboarding are HR-admin function-only; personal tasks are owner-only even from admins. Keep their reads out of River, global search, shared exports and audit_log, because they hold private material.
+
+# Labour Control
+- `domain/labour-control.ts` composes `project_financials()` and `project_labour_signals()` (finance_admin only): burn is approved time only and cost stays separate from selling value, so every screen shows the same commission position.

@@ -622,3 +622,5 @@ Function-only tables and a private `library-files` bucket (migrations 0132–013
 ### Xero Profit & Loss (P1.04A)
 - `domain/xero-pnl.ts` parses, checks, compares and explains Xero's report; `xero-pnl.server.ts` reads it through `metered()` and stores nothing; `xero-pnl.functions.ts` runs the shared gates (`xero-gates.server.ts`) then the Profit & Loss switch and notice. Approval records: `xero_pnl_policy_versions`, `xero_pnl_assents`, `xero_pnl_audit_events` (0139), verified owner only. See docs/xero/profit-and-loss.md.
 
+### Labour control (P1.04B)
+- `domain/labour-control.ts` composes `project_financials()` and `project_labour_signals()` (0140, `finance_admin()` only) into burn, booking impact, flags, unbooked hours and the operating reading; `finance_warning_settings` holds the per-business levels. See `docs/finance/P1.04B-labour-control.md`.

@@ -10,6 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { friendlyError } from "@/lib/db-errors";
+import { PersonRateCard } from "@/components/finance/person-rate";
+import { canSeeFinance } from "@/lib/domain/navigation";
+import { useTenant } from "@/lib/use-tenant";
 import { formatDateGB, formatTimestamp, isDateOnly, type DateOnly } from "@/lib/domain/dates";
 import {
   byStage, canTick, CATEGORIES, CATEGORY_LABEL, checkDecision, checkHeld, checkReview, checkStart, checkTask, DEFAULT_WEEKS_TEXT, dueText, eventText, nextReview,

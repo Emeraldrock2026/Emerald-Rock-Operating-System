@@ -145,3 +145,7 @@
 - [ ] Next turn: employee cost, project controls and same-period operating comparison beside Xero (extension point `PnlOperatingSignals`).
 - [ ] P1.07 (waits on Dan): review and publish the Profit & Loss notice, confirm the scope in the Xero developer portal, set `XERO_PNL_RELEASE`, real opt-in and UAT.
 
+## P1.04B Labour Control (29/12/2026)
+
+- [x] Rate entry on person record and onboarding; planner Finance Impact; commission control with 70/85/100 warnings; Action Centre; secured split and unbooked hours; operating figures beside Profit & Loss. Migration 0140. Evidence in docs/finance/P1.04B-labour-control.md.
+- [ ] P1.07: real rates, warning levels, one real commission and one closed month checked with a real account.

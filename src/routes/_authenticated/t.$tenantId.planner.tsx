@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { RebalanceDialog } from "@/components/planner/rebalance-dialog";
 import { ColourKey, makeLook, PlannerGrid, type KeyItem, type PlanRow } from "@/components/planner/planner-board";
 import { DayDialog } from "@/components/planner/day-dialog";
+import { canSeeFinance } from "@/lib/domain/navigation";
 import { GAPS_TOGGLE, RangeControls } from "@/components/planner/range-controls";
 
 type PlannerSearch = { from?: DateOnly; weeks?: Lookahead; gaps?: boolean };

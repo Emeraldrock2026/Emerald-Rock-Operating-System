@@ -15,6 +15,7 @@ import {
   type PnlChoice, type PnlDriver, type PnlRead, type PnlOperatingSignals, type PnlPeriod, type PnlReport, type PnlSection,
 } from "@/lib/domain/xero-pnl";
 import { useTenant } from "@/lib/use-tenant";
+import { OperatingSignalsPanel } from "./operating-signals";
 import { xeroKey, xeroProblem } from "@/lib/xero-data";
 import { acceptXeroPnlNotice, readXeroPnl, startXeroPnl, xeroPnlState } from "@/lib/xero-pnl.functions";
 import { XERO_PNL_POLICY, XERO_PNL_SCOPE } from "@/lib/xero/pnl";
@@ -152,13 +153,13 @@ export function ProfitAndLoss({ operatingSignals = null }: { operatingSignals?: 
       {!visible ? <p className={EMPTY}>{ready ? "Nothing has been read from Xero in this visit. Choose a period and Refresh From Xero. Figures are not kept between visits." : "No Profit & Loss figures are available. Nothing is shown in their place."}</p>
         : <Report shown={visible} timeZone={timeZone} focus={focus} onFocus={setFocus} />}
 
-      {!operatingSignals && !("error" in planned) ? <OperatingSignalsPanel tenantId={tenantId} from={planned.from} to={planned.to} /> : null}
-      <section aria-label="Operating signals from projects (supplied)" className={EMPTY} hidden={!operatingSignals && !("error" in planned)}>
+      {ready && !operatingSignals && !("error" in planned) ? <OperatingSignalsPanel tenantId={tenantId} from={planned.from} to={planned.to} /> : (
+      <section aria-label="Operating signals from projects" className={EMPTY}>
         <p className="font-semibold text-foreground">Operating Signals From Projects</p>
         {operatingSignals ? (
           <dl className="mt-2 grid gap-2 sm:grid-cols-3">{operatingSignals.signals.map((s) => <div key={s.label}><dt className="text-xs">{s.label}</dt><dd className="font-medium text-foreground">{s.value}</dd><dd className="text-xs">{s.basis}</dd></div>)}</dl>
-        ) : <p className="mt-1">Not available: choose a valid period first. Nothing is shown in its place.</p>}
-      </section>
+        ) : <p className="mt-1">Not available until Profit &amp; Loss is switched on and a valid period is chosen. Nothing is shown in its place.</p>}
+      </section>)}
     </div>
   );
 }
