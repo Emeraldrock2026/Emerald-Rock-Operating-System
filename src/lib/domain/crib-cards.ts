@@ -120,6 +120,12 @@ const CARDS: Record<string, Pick<CribCard, "title" | "how" | "rules" | "links" |
     rules: ["A receipt is needed before an expense can be approved.", "Mileage on new work is 55p a mile.", "An approved receipt cannot be replaced."],
     links: [{ label: "Timesheets", to: `${T}/time` }, { label: "My Space", to: `${T}/people/me` }],
   },
+  pnl: {
+    title: "Profit & Loss (Xero)",
+    how: ["Choose a month, the financial year to date or your own dates, then Refresh From Xero.", "Start with Xero's net profit, then the movements, then open a line to see the evidence.", "River's Reading is worked out on the page by fixed rules; no AI model sees these figures."],
+    rules: ["Verified owner only. Figures are Xero's, read on request and never stored.", "Missing figures are shown as missing, never as nought, and no tax is estimated.", "Nothing from OS payroll, rates, timesheets, WIP, expenses or invoices is added to Xero's profit.", "ERC's financial year ends 31 January."],
+    links: [{ label: "Finance", to: `${T}/finance` }, { label: "Overview", to: `${T}/overview` }],
+  },
   finance: {
     title: "Finance",
     how: ["Work left to right: approved time, billing, invoice drafts, then cash.", "A draft is reviewed before it is exported for Xero by hand."],
@@ -163,7 +169,7 @@ export function cribKey(area: string, path: string, search: Record<string, unkno
   if (parts[0] === "people" && parts[1] === "recruitment") return "recruitment";
   if (parts[0] === "onboarding") return "client_onboarding";
   if (parts[0] === "opportunities" && parts[2] === "proposal") return "proposals";
-  if (parts[0] === "finance") return "finance";
+  if (parts[0] === "finance") return search["view"] === "pnl" ? "pnl" : "finance";
   if (area === "time" && search["view"] === "expenses") return "expenses";
   return area in CARDS ? area : null;
 }

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { CenteredPanel } from "@/components/app/centered-panel";
 import { completeXero } from "@/lib/xero.functions";
 import { completeXeroPilot } from "@/lib/xero-pilot.functions";
+import { completeXeroPnl } from "@/lib/xero-pnl.functions";
+import { XERO_PNL_STATE_PREFIX } from "@/lib/xero/pnl";
 import { xeroProblem } from "@/lib/xero-data";
 import { XERO_CALLBACK_PATH } from "@/lib/xero/oauth";
 import { XERO_PILOT_STATE_PREFIX } from "@/lib/xero/pilot";
@@ -38,6 +40,7 @@ function XeroCallback() {
   const navigate = useNavigate();
   const complete = useServerFn(completeXero);
   const completePilot = useServerFn(completeXeroPilot);
+  const completePnl = useServerFn(completeXeroPnl);
   const started = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -48,7 +51,16 @@ function XeroCallback() {
     // failed or refused sign-in never leaves them on screen, in a bookmark or in a link someone copies.
     if (typeof window !== "undefined" && window.location.search) window.history.replaceState(window.history.state, "", XERO_CALLBACK_PATH);
     if (error || !code || !state) {
-      setProblem(error === "access_denied" ? "You cancelled the Xero sign-in, so nothing was connected." : "Xero didn't send back what was needed, so nothing was connected. Start again from Settings > Xero.");
+      setProblem(state?.startsWith(XERO_PNL_STATE_PREFIX) ? (error === "access_denied" ? "You cancelled at Xero, so the Profit & Loss permission was not added. The existing Xero connection is unchanged." : "Xero didn't send back what was needed, so the Profit & Loss permission was not added. The existing Xero connection is unchanged.") : error === "access_denied" ? "You cancelled the Xero sign-in, so nothing was connected." : "Xero didn't send back what was needed, so nothing was connected. Start again from Settings > Xero.");
+      return;
+    }
+    // A sign-in started to add the Profit & Loss permission is finished only by its own entry point. If it fails, the
+    // existing connection is untouched and the owner is returned to the Profit & Loss screen's own message.
+    if (state.startsWith(XERO_PNL_STATE_PREFIX)) {
+      void completePnl({ data: { code, state } }).then(
+        (r) => { if (r.ok) void navigate({ to: "/t/$tenantId/finance", params: { tenantId: r.tenantId }, search: { view: "pnl" }, replace: true }); else setProblem(`${xeroProblem(r.code)} The existing Xero connection, its copy of invoices and payments and the cash forecast are unchanged.`); },
+        () => setProblem(`${xeroProblem(null)} The existing Xero connection is unchanged.`),
+      );
       return;
     }
     // A sign-in started by the restricted pilot is handed only to the pilot; the server checks the stored state either way.

@@ -103,7 +103,7 @@ export function DirectorDashboard() {
   const due = upcomingDeadlines(asAt, opps.data ?? null, cash.data?.open_invoices ?? null, dates.data ? dates.data.map((d) => ({ ...d, project: names.get(d.project_id)?.label ?? "", status: names.get(d.project_id)?.status ?? null })) : null, clientName);
 
   const attention: { text: string; link: ReactNode }[] = [];
-  const fl = (view: "dashboard" | "cash" | "utilisation" | "forecast", text: string) => <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view }} className={LINK}>{text}</Link>;
+  const fl = (view: "dashboard" | "cash" | "utilisation" | "forecast" | "pnl", text: string) => <Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view }} className={LINK}>{text}</Link>;
   if (total?.highRisk) attention.push({ text: `${total.highRisk} ${total.highRisk === 1 ? "project is" : "projects are"} at risk on cost, hours or forecast profit.`, link: fl("dashboard", "Project financials") });
   if (total && total.overbilled.total > 0) attention.push({ text: `${gbp(total.overbilled.total)}${total.overbilled.unknown ? " or more" : ""} has been invoiced ahead of what is earned.`, link: fl("dashboard", "Project financials") });
   if (forecast && forecast.overdue > 0) attention.push({ text: `${gbp(forecast.overdue)} incl. VAT is overdue on ${forecast.overdueCount} ${forecast.overdueCount === 1 ? "invoice" : "invoices"}.`, link: fl("cash", "Cash flow") });
@@ -130,7 +130,7 @@ export function DirectorDashboard() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card title="Projects, WIP and margin" basis={`All projects with financial records, to date. Excl. VAT.`} loads={[fin]} notes={total?.warnings ?? []}
-          links={<>{fl("dashboard", "Project financials and WIP")}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className={LINK}>Fees And Variations</Link></>}>
+          links={<>{fl("dashboard", "Project financials and WIP")}{fl("pnl", "Profit & Loss (Xero)")}<Link to="/t/$tenantId/finance" params={{ tenantId }} search={{ view: "fees" }} className={LINK}>Fees And Variations</Link></>}>
           {total ? (
             <dl className={GRID}>
               <Fig label="Work In Progress" value={shownTotal(total.wip).value} strong note={shownTotal(total.wip).note ?? "Earned, not yet invoiced"} />

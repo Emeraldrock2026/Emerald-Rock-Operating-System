@@ -11595,6 +11595,101 @@ export type Database = {
           },
         ]
       }
+      xero_pnl_assents: {
+        Row: {
+          assented_at: string
+          content_sha256: string
+          id: string
+          policy_version: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assented_at?: string
+          content_sha256: string
+          id?: string
+          policy_version: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          assented_at?: string
+          content_sha256?: string
+          id?: string
+          policy_version?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xero_pnl_assents_version"
+            columns: ["tenant_id", "policy_version"]
+            isOneToOne: false
+            referencedRelation: "xero_pnl_policy_versions"
+            referencedColumns: ["tenant_id", "version"]
+          },
+        ]
+      }
+      xero_pnl_audit_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: number
+          outcome: string
+          policy_version: string | null
+          request_count: number | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          outcome: string
+          policy_version?: string | null
+          request_count?: number | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          outcome?: string
+          policy_version?: string | null
+          request_count?: number | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      xero_pnl_policy_versions: {
+        Row: {
+          content_sha256: string
+          published_at: string
+          retired_at: string | null
+          tenant_id: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_sha256: string
+          published_at?: string
+          retired_at?: string | null
+          tenant_id: string
+          version: string
+        }
+        Update: {
+          content_sha256?: string
+          published_at?: string
+          retired_at?: string | null
+          tenant_id?: string
+          version?: string
+        }
+        Relationships: []
+      }
       xero_policy_versions: {
         Row: {
           content_sha256: string
@@ -13810,6 +13905,10 @@ export type Database = {
         }
         Returns: string
       }
+      record_xero_pnl_assent: {
+        Args: { _content_sha256: string; _tenant: string; _version: string }
+        Returns: string
+      }
       recruit_date: { Args: { _v: string }; Returns: string }
       recruit_guard: { Args: { _tenant: string }; Returns: undefined }
       recruit_log: {
@@ -14986,6 +15085,17 @@ export type Database = {
       }
       xero_owner_guard: { Args: { _tenant: string }; Returns: undefined }
       xero_pilot_policy_gate: { Args: { _tenant: string }; Returns: Json }
+      xero_pnl_audit_write: {
+        Args: {
+          _action: string
+          _actor: string
+          _outcome: string
+          _requests: number
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      xero_pnl_gate: { Args: { _tenant: string }; Returns: Json }
       xero_push_begin: {
         Args: {
           _draft: string

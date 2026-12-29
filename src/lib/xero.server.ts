@@ -100,9 +100,9 @@ export async function noteRateLimit(admin: Admin, tenantId: string, e: unknown):
   if (!(e instanceof XeroError) || e.code !== "XERO_RATE_LIMIT") return;
   try { await control(admin, "xero_note_rate_limit", { _tenant: tenantId, _retry_after: e.retryAfter }); } catch { /* the refusal itself is still returned */ }
 }
-const codeOf = (e: unknown) => (e instanceof XeroError ? e.code : "XERO_FAILED");
+export const codeOf = (e: unknown) => (e instanceof XeroError ? e.code : "XERO_FAILED");
 
-async function storeTokens(admin: Admin, cfg: XeroConfig, tenantId: string, t: TokenSet): Promise<void> {
+export async function storeTokens(admin: Admin, cfg: XeroConfig, tenantId: string, t: TokenSet): Promise<void> {
   dbFail((await admin.from("xero_tokens").upsert({
     tenant_id: tenantId, refresh_token_enc: await sealToken(cfg.tokenKey, tenantId, t.refreshToken), access_token_enc: await sealToken(cfg.tokenKey, tenantId, t.accessToken),
     access_expires_at: t.expiresAt.toISOString(), refresh_lock_until: null, rotated_at: new Date().toISOString(),
@@ -219,7 +219,7 @@ export async function accessToken(admin: Admin, tenantId: string, fetcher: Fetch
  * Connection ids at Xero that another business here still relies on (chosen or awaiting a choice). One Xero user can
  * link the same organisation for two businesses; deleting it for one would cut the other off, so these are left alone.
  */
-async function sharedConnectionIds(admin: Admin, tenantId: string): Promise<Set<string>> {
+export async function sharedConnectionIds(admin: Admin, tenantId: string): Promise<Set<string>> {
   const others = await admin.from("xero_connections").select("xero_connection_id, candidates").neq("tenant_id", tenantId);
   dbFail(others.error);
   return new Set((others.data ?? []).flatMap((o) => [o.xero_connection_id, ...candidates(o.candidates).map((c) => c.connectionId)]).filter((x): x is string => !!x));
